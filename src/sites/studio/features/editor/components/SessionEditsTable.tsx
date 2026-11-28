@@ -40,15 +40,15 @@ type EditAction =
 function formatRoundDotTooltip(dot: RevisionRoundDot) {
 	switch (dot.kind) {
 		case "available":
-			return `Round ${dot.roundNumber}: Available`;
+			return `Revision ${dot.roundNumber}: Not requested`;
 		case "unused":
-			return `Round ${dot.roundNumber}: Unused`;
+			return `Revision ${dot.roundNumber}: Unused`;
 		case "requested":
-			return `Round ${dot.roundNumber}: Requested · Due ${formatEditorEditDueDateTimeSydney(dot.dueAt)}`;
+			return `Revision ${dot.roundNumber}: Requested · Due ${formatEditorEditDueDateTimeSydney(dot.dueAt)}`;
 		case "delivered":
 			return dot.deliveredAt !== null
-				? `Round ${dot.roundNumber}: Delivered · ${formatShortMonthFullDate(dot.deliveredAt)}`
-				: `Round ${dot.roundNumber}: Delivered`;
+				? `Revision ${dot.roundNumber}: Delivered · ${formatShortMonthFullDate(dot.deliveredAt)}`
+				: `Revision ${dot.roundNumber}: Delivered`;
 		default:
 			return exhaustiveCheck(dot);
 	}
