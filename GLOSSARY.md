@@ -102,10 +102,10 @@ The post-production work for one purchased item of an editing add-on. For exampl
 An edit for a session that already had an editor and unfinished editing work when per-edit delivery rolled out. An admin delivers it to the client, and the client receives no revision allowance.
 
 **Studio review**:
-The stage after an editor hands off an edit for studio approval and before an admin sends it to the client.
+When an editor without direct client-send permission (for example, while on probation) submits edited deliverables to a studio admin to review before passing them on to the client.
 
 **Client review**:
-The status of a delivered edit while the client's revision window is open and no revision requests are outstanding.
+Submitting deliverables directly to the client (rather than for studio review) and the post-delivery period while a client's revision window is open. Delivered edits stay in **Sent** status with a small indicator while revisions are still available.
 
 **Revisions**:
 Changes requested by a client on a delivered edit through their private revision link. Use **Free revisions** and **Extra revisions** in customer-facing copy.
