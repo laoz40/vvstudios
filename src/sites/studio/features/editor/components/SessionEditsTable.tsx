@@ -331,7 +331,7 @@ export function SessionEditsTable({
 			sessionName={session.name}
 			afterDue={
 				<>
-					<TableHead className="w-36">Client revisions</TableHead>
+					<TableHead className="w-44">Client revisions</TableHead>
 					<TableHead>Client feedback</TableHead>
 				</>
 			}>
