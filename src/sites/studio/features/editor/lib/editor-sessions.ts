@@ -21,8 +21,7 @@ export type EditorSession = FunctionReturnType<
 export type Edit = NonNullable<EditorSession["edits"]>[number];
 
 export type RevisionRoundDot =
-	| { kind: "available"; roundNumber: number }
-	| { kind: "unused"; roundNumber: number }
+	| { kind: "not_requested"; roundNumber: number }
 	| { kind: "requested"; roundNumber: number; dueAt: number }
 	| { kind: "delivered"; roundNumber: number; deliveredAt: number | null };
 
@@ -82,8 +81,7 @@ function summarizeOpenEditRounds(rounds: Edit["revisionRounds"]) {
 
 function buildRoundDots(
 	rounds: Edit["revisionRounds"],
-	freeRounds: number,
-	isWindowClosed: boolean
+	freeRounds: number
 ): RevisionRoundDot[] {
 	const totalSlots = Math.max(freeRounds, rounds.length);
 
@@ -91,7 +89,7 @@ function buildRoundDots(
 		const round = rounds[index];
 
 		if (round === undefined) {
-			return { kind: isWindowClosed ? "unused" : "available", roundNumber: index + 1 };
+			return { kind: "not_requested", roundNumber: index + 1 };
 		}
 
 		switch (round.status) {
@@ -160,9 +158,7 @@ function buildEditRevisionSummary(
 		openRoundsCount,
 		openRevisionWindowEndsAt,
 		sentOpenRevisionWindowEndsAt,
-		roundDots: isEligible
-			? buildRoundDots(edit.revisionRounds, rule.freeRounds, revisionState.state.kind === "closed")
-			: null,
+		roundDots: isEligible ? buildRoundDots(edit.revisionRounds, rule.freeRounds) : null,
 		requiresClipNumber: rule.requiresClipNumber
 	};
 }

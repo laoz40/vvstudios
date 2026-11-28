@@ -39,10 +39,8 @@ type EditAction =
 
 function formatRoundDotTooltip(dot: RevisionRoundDot) {
 	switch (dot.kind) {
-		case "available":
+		case "not_requested":
 			return `Revision ${dot.roundNumber}: Not requested`;
-		case "unused":
-			return `Revision ${dot.roundNumber}: Unused`;
 		case "requested":
 			return `Revision ${dot.roundNumber}: Requested · Due ${formatEditorEditDueDateTimeSydney(dot.dueAt)}`;
 		case "delivered":
@@ -56,8 +54,7 @@ function formatRoundDotTooltip(dot: RevisionRoundDot) {
 
 function getRoundDotClassName(kind: RevisionRoundDot["kind"]) {
 	switch (kind) {
-		case "available":
-		case "unused":
+		case "not_requested":
 			return "border border-muted-foreground/60 bg-transparent";
 		case "requested":
 			return editStatuses.revision_requested.segmentClassName;
@@ -98,8 +95,8 @@ function EditFeedbackViewer({
 					type="button"
 					variant="outline"
 					size="xs"
-					aria-label={`View feedback for ${edit.label}`}>
-					View
+					aria-label={`View revisions for ${edit.label}`}>
+					View revisions
 				</Button>
 			}
 			onOpenChange={setOpen}
@@ -334,8 +331,8 @@ export function SessionEditsTable({
 			sessionName={session.name}
 			afterDue={
 				<>
-					<TableHead className="w-40">Client revisions</TableHead>
-					<TableHead className="w-28">Feedback</TableHead>
+					<TableHead className="w-36">Client revisions</TableHead>
+					<TableHead>Client feedback</TableHead>
 				</>
 			}>
 			{edits.map((edit) => {
