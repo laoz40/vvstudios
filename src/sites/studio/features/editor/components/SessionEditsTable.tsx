@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
-import { ArrowRight, Undo2 } from "lucide-react";
+import { ArrowRight, Clock, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "#/components/ui/button";
 import { TableCell, TableHead, TableRow } from "#/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { cn } from "#/lib/utils";
 import type { EditWorkStatus } from "#/domain/booking/edit-status";
+import { formatRevisionDeadline } from "#/domain/revisions/rules";
 import { hasPermission } from "#/lib/permissions";
-import { tryCatch } from "#/lib/result";
+import { exhaustiveCheck, tryCatch } from "#/lib/result";
 import { api } from "#convex/_generated/api";
 import { SessionEditsTableLayout } from "#studio/features/sessions/components/SessionEditsTableLayout";
 import { EditStatusBadge } from "#studio/features/sessions/components/EditStatusBadge";
@@ -18,12 +19,16 @@ import { deliverablesEmailErrorToast } from "#studio/features/editor/lib/deliver
 import {
 	getEditStatusActions,
 	type Edit,
-	type EditorSession
+	type EditRevisionSummary,
+	type EditorSession,
+	type RevisionRoundDot
 } from "#studio/features/editor/lib/editor-sessions";
+import { SubmittedRevisionsDialog } from "#studio/features/revisions/components/SubmittedRevisionsDialog";
 import {
 	formatEditorEditDueDateTime,
 	formatEditorEditDueDateTimeSydney,
 	formatEditorEditDueLabel,
+	formatShortMonthFullDate,
 	getEditorEditDueSubtitleClassName
 } from "#studio/lib/bookingdatetime";
 
@@ -32,15 +37,154 @@ type EditAction =
 	| { kind: "updating" }
 	| { kind: "confirming" | "sending"; toClient: boolean };
 
+function formatRoundDotTooltip(dot: RevisionRoundDot) {
+	switch (dot.kind) {
+		case "available":
+			return `Round ${dot.roundNumber}: Available`;
+		case "unused":
+			return `Round ${dot.roundNumber}: Unused`;
+		case "requested":
+			return `Round ${dot.roundNumber}: Requested · Due ${formatEditorEditDueDateTimeSydney(dot.dueAt)}`;
+		case "delivered":
+			return dot.deliveredAt !== null
+				? `Round ${dot.roundNumber}: Delivered · ${formatShortMonthFullDate(dot.deliveredAt)}`
+				: `Round ${dot.roundNumber}: Delivered`;
+		default:
+			return exhaustiveCheck(dot);
+	}
+}
+
+function getRoundDotClassName(kind: RevisionRoundDot["kind"]) {
+	switch (kind) {
+		case "available":
+		case "unused":
+			return "border border-muted-foreground/60 bg-transparent";
+		case "requested":
+			return editStatuses.revision_requested.segmentClassName;
+		case "delivered":
+			return editStatuses.sent.segmentClassName;
+		default:
+			return exhaustiveCheck(kind);
+	}
+}
+
+function EditFeedbackViewer({
+	edit,
+	requiresClipNumber
+}: {
+	edit: Edit;
+	requiresClipNumber: boolean;
+}) {
+	const [open, setOpen] = useState(false);
+
+	if (edit.revisionRounds.length === 0) {
+		return <span className="text-muted-foreground">-</span>;
+	}
+
+	const defaultExpandedRoundIds = edit.revisionRounds
+		.filter((round) => round.status === "requested")
+		.map((round) => round._id);
+
+	return (
+		<SubmittedRevisionsDialog
+			open={open}
+			title={edit.label}
+			rounds={edit.revisionRounds}
+			requiresClipNumber={requiresClipNumber}
+			defaultExpandedRoundIds={defaultExpandedRoundIds}
+			roundStatusVariant="staff"
+			trigger={
+				<Button
+					type="button"
+					variant="outline"
+					size="xs"
+					aria-label={`View feedback for ${edit.label}`}>
+					View
+				</Button>
+			}
+			onOpenChange={setOpen}
+		/>
+	);
+}
+
+function EditRevisionDots({
+	dots,
+	editLabel
+}: {
+	dots: RevisionRoundDot[] | null;
+	editLabel: string;
+}) {
+	if (dots === null) {
+		return <span className="text-muted-foreground">-</span>;
+	}
+
+	const summaryText = dots.map(formatRoundDotTooltip).join("; ");
+
+	return (
+		<Tooltip>
+			<TooltipTrigger asChild>
+				<button
+					type="button"
+					aria-label={`Client revisions for ${editLabel}: ${summaryText}`}
+					className="inline-flex w-fit items-center gap-1.5 rounded-sm py-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+					{dots.map((dot) => (
+						<span
+							key={dot.roundNumber}
+							aria-hidden
+							className={cn("size-2.5 shrink-0 rounded-full", getRoundDotClassName(dot.kind))}
+						/>
+					))}
+				</button>
+			</TooltipTrigger>
+			<TooltipContent>
+				<ul className="flex flex-col gap-0.5 text-left">
+					{dots.map((dot) => (
+						<li key={dot.roundNumber}>{formatRoundDotTooltip(dot)}</li>
+					))}
+				</ul>
+			</TooltipContent>
+		</Tooltip>
+	);
+}
+
+function OpenRevisionWindowIndicator({
+	editLabel,
+	windowEndsAt
+}: {
+	editLabel: string;
+	windowEndsAt: number;
+}) {
+	const deadline = formatRevisionDeadline(windowEndsAt);
+
+	return (
+		<Tooltip>
+			<TooltipTrigger asChild>
+				<button
+					type="button"
+					aria-label={`Client can submit revisions for ${editLabel} until ${deadline}`}
+					className="inline-flex shrink-0 items-center rounded-sm text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+					<Clock
+						className="size-3.5"
+						aria-hidden
+					/>
+				</button>
+			</TooltipTrigger>
+			<TooltipContent>Client can submit revisions until {deadline}</TooltipContent>
+		</Tooltip>
+	);
+}
+
 function EditStatusControl({
 	session,
 	edit,
+	openWindowEndsAt,
 	canManageEdits,
 	canSendToClient,
 	onDownloadingStarted
 }: {
 	session: EditorSession;
 	edit: Edit;
+	openWindowEndsAt: number | null;
 	canManageEdits: boolean;
 	canSendToClient: boolean | undefined;
 	onDownloadingStarted: () => void;
@@ -103,6 +247,12 @@ function EditStatusControl({
 				status={edit.status}
 				isUpdating={action.kind === "updating"}
 			/>
+			{openWindowEndsAt !== null ? (
+				<OpenRevisionWindowIndicator
+					editLabel={edit.label}
+					windowEndsAt={openWindowEndsAt}
+				/>
+			) : null}
 			{undoStatus !== undefined || nextStatus !== undefined || sendToClient !== undefined ? (
 				<div className="flex items-center gap-1">
 					{nextStatus !== undefined || sendToClient !== undefined ? (
@@ -159,14 +309,14 @@ function EditStatusControl({
 export function SessionEditsTable({
 	session,
 	edits,
-	dueAt,
+	editSummaries,
 	view,
 	canManageEdits,
 	onDownloadingStarted
 }: {
 	session: EditorSession;
 	edits: Edit[];
-	dueAt: number;
+	editSummaries: Map<Edit["_id"], EditRevisionSummary>;
 	view: "edits" | "history";
 	canManageEdits: boolean;
 	onDownloadingStarted: () => void;
@@ -179,51 +329,68 @@ export function SessionEditsTable({
 			hasPermission(access.permissions, "send:deliverables-email")
 		: undefined;
 
-	const dueDate = formatEditorEditDueDateTime(dueAt);
-	const dueDateSydney = formatEditorEditDueDateTimeSydney(dueAt);
-	const dueLabel = formatEditorEditDueLabel(dueAt);
-	const dueSubtitleClassName = getEditorEditDueSubtitleClassName(dueAt, view);
-
 	return (
 		<SessionEditsTableLayout
 			sessionName={session.name}
 			afterDue={
 				<>
-					<TableHead>Feedback</TableHead>
-					<TableHead>Notes</TableHead>
+					<TableHead className="w-40">Client revisions</TableHead>
+					<TableHead className="w-28">Feedback</TableHead>
 				</>
 			}>
-			{edits.map((edit) => (
-				<TableRow key={edit._id}>
-					<TableCell className="font-medium whitespace-normal">{edit.label}</TableCell>
-					<TableCell>
-						<EditStatusControl
-							session={session}
-							edit={edit}
-							canManageEdits={canManageEdits}
-							canSendToClient={canSendToClient}
-							onDownloadingStarted={onDownloadingStarted}
-						/>
-					</TableCell>
-					<TableCell>
-						{edit.status === "sent" ? (
-							<span className="text-muted-foreground">-</span>
-						) : (
-							<Tooltip>
-								<TooltipTrigger asChild>
-									<div className="flex w-fit cursor-pointer flex-col gap-1">
-										<p className="font-medium">{dueDate}</p>
-										<p className={cn("text-sm", dueSubtitleClassName)}>{dueLabel}</p>
-									</div>
-								</TooltipTrigger>
-								<TooltipContent>{dueDateSydney}</TooltipContent>
-							</Tooltip>
-						)}
-					</TableCell>
-					<TableCell className="text-muted-foreground">-</TableCell>
-					<TableCell className="text-muted-foreground">-</TableCell>
-				</TableRow>
-			))}
+			{edits.map((edit) => {
+				const summary = editSummaries.get(edit._id);
+				const editDueAt = summary?.dueAt ?? null;
+
+				return (
+					<TableRow key={edit._id}>
+						<TableCell className="font-medium whitespace-normal">{edit.label}</TableCell>
+						<TableCell>
+							<EditStatusControl
+								session={session}
+								edit={edit}
+								openWindowEndsAt={summary?.sentOpenRevisionWindowEndsAt ?? null}
+								canManageEdits={canManageEdits}
+								canSendToClient={canSendToClient}
+								onDownloadingStarted={onDownloadingStarted}
+							/>
+						</TableCell>
+						<TableCell>
+							{editDueAt === null ? (
+								<span className="text-muted-foreground">-</span>
+							) : (
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<div className="flex w-fit cursor-pointer flex-col gap-1">
+											<p className="font-medium">{formatEditorEditDueDateTime(editDueAt)}</p>
+											<p
+												className={cn(
+													"text-sm",
+													getEditorEditDueSubtitleClassName(editDueAt, view)
+												)}>
+												{formatEditorEditDueLabel(editDueAt)}
+											</p>
+										</div>
+									</TooltipTrigger>
+									<TooltipContent>{formatEditorEditDueDateTimeSydney(editDueAt)}</TooltipContent>
+								</Tooltip>
+							)}
+						</TableCell>
+						<TableCell>
+							<EditRevisionDots
+								dots={summary?.roundDots ?? null}
+								editLabel={edit.label}
+							/>
+						</TableCell>
+						<TableCell>
+							<EditFeedbackViewer
+								edit={edit}
+								requiresClipNumber={summary?.requiresClipNumber ?? false}
+							/>
+						</TableCell>
+					</TableRow>
+				);
+			})}
 		</SessionEditsTableLayout>
 	);
 }

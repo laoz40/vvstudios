@@ -9,6 +9,8 @@ import {
 import { getCustomerAddonDisplayLabel } from "#/domain/booking/catalog";
 import { okOrThrow } from "#convex/shared/lib/result";
 import { isEditorVisibleSession } from "#convex/editor/lib/editorSessions";
+import { listSessionRevisionRounds } from "#convex/revisions/lib/feedbackLinks";
+import { groupSubmittedRoundsByEdit } from "#convex/revisions/lib/feedbackSessionView";
 import { getEditorEditDueAt, getSydneyDateValue } from "#studio/lib/bookingdatetime";
 
 export function listEdits(ctx: QueryCtx, bookingId: Id<"bookings">) {
@@ -25,6 +27,46 @@ export function loadSessionEditSummaries(ctx: QueryCtx, session: Doc<"bookings">
 
 	return listEdits(ctx, session._id).map((edits) =>
 		edits.map(({ _id, label, status }) => ({ _id, label, status }))
+	);
+}
+
+export function listEditsForScope(ctx: QueryCtx, session: Doc<"bookings">) {
+	if (session.editStatusScope !== "edit") return okAsync(undefined);
+
+	return listEdits(ctx, session._id);
+}
+
+export function listRevisionRoundsForScope(ctx: QueryCtx, session: Doc<"bookings">) {
+	if (session.editStatusScope !== "edit") return okAsync(undefined);
+
+	return listSessionRevisionRounds(ctx, session._id);
+}
+
+export function buildEditorSessionEdits(
+	edits: ReadonlyArray<Doc<"edits">> | undefined,
+	rounds: ReadonlyArray<Doc<"revisionRounds">> | undefined
+) {
+	if (edits === undefined) return undefined;
+
+	const { counts, byEdit } = groupSubmittedRoundsByEdit(rounds ?? []);
+
+	return edits.map(
+		({ _id, addOn, addOnItemNumber, label, status, deliveredAt, revisionWindowEndsAt }) => {
+			const roundCounts = counts.get(_id) ?? { free: 0, paid: 0 };
+
+			return {
+				_id,
+				addOn,
+				addOnItemNumber,
+				label,
+				status,
+				deliveredAt,
+				revisionWindowEndsAt,
+				freeRoundsUsed: roundCounts.free,
+				paidRoundsUsed: roundCounts.paid,
+				revisionRounds: byEdit.get(_id) ?? []
+			};
+		}
 	);
 }
 

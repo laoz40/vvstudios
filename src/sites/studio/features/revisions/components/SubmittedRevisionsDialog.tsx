@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
 	Accordion,
 	AccordionContent,
@@ -11,26 +12,82 @@ import {
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
-	DialogTitle
+	DialogTitle,
+	DialogTrigger
 } from "#/components/ui/dialog";
-import { withFeedbackRowKeys } from "#/domain/revisions/rules";
+import {
+	formatRevisionShortDate,
+	withFeedbackRowKeys,
+	type RevisionFeedbackRowInput
+} from "#/domain/revisions/rules";
+import { exhaustiveCheck } from "#/lib/result";
+import { cn } from "#/lib/utils";
 import {
 	formatNotesCount,
-	formatSubmittedRoundStatus,
-	type RevisionEditCardItem
+	formatSubmittedRoundStatus
 } from "#studio/features/revisions/lib/revision-errors";
+import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
+import { formatShortMonthFullDate } from "#studio/lib/bookingdatetime";
+
+export type SubmittedRevisionRound = {
+	_id: string;
+	roundNumber: number;
+	status: "requested" | "delivered";
+	feedbackRows: ReadonlyArray<RevisionFeedbackRowInput>;
+	dueAt: number | null;
+	deliveredAt: number | null;
+};
+
+function getRoundStatusDisplay(round: SubmittedRevisionRound, variant: "client" | "staff") {
+	if (variant === "client") {
+		return {
+			copy: formatSubmittedRoundStatus(round),
+			textClassName: "text-primary",
+			dotClassName: "bg-primary"
+		};
+	}
+
+	switch (round.status) {
+		case "requested":
+			return {
+				copy:
+					round.dueAt !== null
+						? `Requested · Due ${formatRevisionShortDate(round.dueAt)}`
+						: "Requested",
+				textClassName: editStatuses.revision_requested.className,
+				dotClassName: editStatuses.revision_requested.segmentClassName
+			};
+		case "delivered":
+			return {
+				copy:
+					round.deliveredAt !== null
+						? `Delivered · ${formatShortMonthFullDate(round.deliveredAt)}`
+						: "Delivered",
+				textClassName: editStatuses.sent.className,
+				dotClassName: editStatuses.sent.segmentClassName
+			};
+		default:
+			return exhaustiveCheck(round.status);
+	}
+}
 
 export function SubmittedRevisionsDialog({
 	open,
 	title,
 	rounds,
 	requiresClipNumber,
+	defaultExpandedRoundIds,
+	roundStatusVariant = "client",
+	trigger,
 	onOpenChange
 }: {
 	open: boolean;
 	title: string;
-	rounds: RevisionEditCardItem["submittedRounds"];
+	rounds: ReadonlyArray<SubmittedRevisionRound>;
 	requiresClipNumber: boolean;
+	defaultExpandedRoundIds?: string[];
+	roundStatusVariant?: "client" | "staff";
+	trigger?: ReactNode;
 	onOpenChange: (open: boolean) => void;
 }) {
 	const roundsLabel =
@@ -40,6 +97,7 @@ export function SubmittedRevisionsDialog({
 		<Dialog
 			open={open}
 			onOpenChange={onOpenChange}>
+			{trigger !== undefined ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
 			<DialogContent className="flex flex-col sm:max-w-2xl">
 				<DialogHeader>
 					<DialogTitle>Revisions for {title}</DialogTitle>
@@ -48,9 +106,10 @@ export function SubmittedRevisionsDialog({
 
 				<Accordion
 					type="multiple"
+					defaultValue={defaultExpandedRoundIds}
 					className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 py-0.5">
 					{rounds.map((round) => {
-						const statusCopy = formatSubmittedRoundStatus(round);
+						const statusDisplay = getRoundStatusDisplay(round, roundStatusVariant);
 
 						return (
 							<AccordionItem
@@ -65,12 +124,16 @@ export function SubmittedRevisionsDialog({
 												· {formatNotesCount(round.feedbackRows.length)}
 											</span>
 										</span>
-										<span className="inline-flex items-center gap-1.5 text-primary">
+										<span
+											className={cn(
+												"inline-flex items-center gap-1.5",
+												statusDisplay.textClassName
+											)}>
 											<span
-												className="size-1.5 shrink-0 rounded-full bg-primary"
+												className={cn("size-1.5 shrink-0 rounded-full", statusDisplay.dotClassName)}
 												aria-hidden="true"
 											/>
-											<span>{statusCopy}</span>
+											<span>{statusDisplay.copy}</span>
 										</span>
 									</div>
 								</AccordionTrigger>

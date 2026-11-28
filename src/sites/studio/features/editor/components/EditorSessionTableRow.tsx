@@ -5,9 +5,11 @@ import {
 	SessionEditsInsetRow
 } from "#studio/features/sessions/components/SessionEditsInsetRow";
 import { SessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
+import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
 import { Button } from "#/components/ui/button";
 import { TableCell, TableRow } from "#/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
+import { formatRevisionDeadline, formatRevisionShortDate } from "#/domain/revisions/rules";
 import { cn } from "#/lib/utils";
 import { EditorDeliverableStatusBadge } from "#studio/features/editor/components/EditorDeliverableStatusBadge";
 import { SessionEditsTable } from "#studio/features/editor/components/SessionEditsTable";
@@ -30,13 +32,86 @@ import {
 
 type EditorSessionsView = "edits" | "history";
 
+type EditorSessionDue = ReturnType<typeof getEditorSessionDue>;
+
+function DeliverablesSummaryToggle({
+	sessionName,
+	due,
+	view,
+	jobsRowId,
+	isExpanded,
+	onToggle
+}: {
+	sessionName: string;
+	due: EditorSessionDue;
+	view: EditorSessionsView;
+	jobsRowId: string;
+	isExpanded: boolean;
+	onToggle: () => void;
+}) {
+	const editsDue = due.editsDue ?? 0;
+	const hasWorkDue = editsDue > 0 || due.revisionsDue > 0;
+
+	const showRevisionWindow =
+		view === "edits" && !hasWorkDue && due.latestRevisionWindowEndsAt !== null;
+
+	return (
+		<div className="flex flex-col items-start gap-0.5">
+			<button
+				type="button"
+				className="-ml-2 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+				aria-expanded={isExpanded}
+				aria-controls={jobsRowId}
+				onClick={onToggle}>
+				<ChevronRight
+					data-expanded={isExpanded}
+					className="size-4 shrink-0 transition-transform duration-200 ease-in data-[expanded=true]:rotate-90 motion-reduce:transition-none"
+					aria-hidden
+				/>
+				{hasWorkDue ? (
+					<span className="flex flex-col leading-snug tabular-nums">
+						{editsDue > 0 ? (
+							<span className="text-primary">
+								{editsDue} {editsDue === 1 ? "Deliverable" : "Deliverables"} due
+							</span>
+						) : null}
+						{due.revisionsDue > 0 ? (
+							<span className={editStatuses.revision_requested.className}>
+								{due.revisionsDue} {due.revisionsDue === 1 ? "Revision" : "Revisions"} due
+							</span>
+						) : null}
+					</span>
+				) : (
+					<span className="text-muted-foreground">All sent</span>
+				)}
+				<span className="sr-only">for {sessionName}</span>
+			</button>
+			{showRevisionWindow && due.latestRevisionWindowEndsAt !== null ? (
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<button
+							type="button"
+							aria-expanded={isExpanded}
+							aria-controls={jobsRowId}
+							className="cursor-pointer rounded-sm pl-5.5 text-left text-xs whitespace-normal text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+							onClick={onToggle}>
+							Revisions available until {formatRevisionShortDate(due.latestRevisionWindowEndsAt)}
+						</button>
+					</TooltipTrigger>
+					<TooltipContent>{formatRevisionDeadline(due.latestRevisionWindowEndsAt)}</TooltipContent>
+				</Tooltip>
+			) : null}
+		</div>
+	);
+}
+
 export function EditorSessionTableRow({
 	session,
 	due,
 	view
 }: {
 	session: EditorSession;
-	due: ReturnType<typeof getEditorSessionDue>;
+	due: EditorSessionDue;
 	view: EditorSessionsView;
 }) {
 	const [isEditorNotesOpen, setIsEditorNotesOpen] = useState(false);
@@ -69,26 +144,14 @@ export function EditorSessionTableRow({
 							onDownloadingStarted={() => setIsDriveDialogOpen(true)}
 						/>
 					) : (
-						<button
-							type="button"
-							className="-ml-2 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-							aria-expanded={isExpanded}
-							aria-controls={jobsRowId}
-							onClick={() => setIsExpanded((expanded) => !expanded)}>
-							<ChevronRight
-								data-expanded={isExpanded}
-								className="size-4 transition-transform duration-200 ease-in data-[expanded=true]:rotate-90 motion-reduce:transition-none"
-								aria-hidden
-							/>
-							{due.editsDue > 0 ? (
-								<span className="text-primary tabular-nums">
-									{due.editsDue} {due.editsDue === 1 ? "Deliverable" : "Deliverables"} due
-								</span>
-							) : (
-								<span className="text-muted-foreground">All sent</span>
-							)}
-							<span className="sr-only">for {session.name}</span>
-						</button>
+						<DeliverablesSummaryToggle
+							sessionName={session.name}
+							due={due}
+							view={view}
+							jobsRowId={jobsRowId}
+							isExpanded={isExpanded}
+							onToggle={() => setIsExpanded((expanded) => !expanded)}
+						/>
 					)}
 				</TableCell>
 				<TableCell>
@@ -173,7 +236,7 @@ export function EditorSessionTableRow({
 					<SessionEditsTable
 						session={session}
 						edits={session.edits}
-						dueAt={due.dueAt}
+						editSummaries={due.editSummaries}
 						view={view}
 						canManageEdits={isPastSession}
 						onDownloadingStarted={() => setIsDriveDialogOpen(true)}

@@ -15,6 +15,7 @@ import {
 	requireRevisionRound,
 	requireSubmittableFreeRevisionEdit,
 	scheduleRevisionRequestedEmailJob,
+	unarchiveSessionIfArchived,
 	validateSubmittedFeedbackRows
 } from "#convex/revisions/lib/submitRevision";
 
@@ -67,6 +68,7 @@ export function recordFreeRevisionSubmission(
 		});
 
 		yield* markEditRevisionRequested(ctx, submission.edit._id);
+		yield* unarchiveSessionIfArchived(ctx, session);
 		yield* scheduleRevisionRequestedEmailJob(ctx, revisionRoundId);
 
 		return ok({
