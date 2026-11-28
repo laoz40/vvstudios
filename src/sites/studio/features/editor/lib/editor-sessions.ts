@@ -79,10 +79,7 @@ function summarizeOpenEditRounds(rounds: Edit["revisionRounds"]) {
 	return { openRoundsCount, earliestOpenRoundDueAt };
 }
 
-function buildRoundDots(
-	rounds: Edit["revisionRounds"],
-	freeRounds: number
-): RevisionRoundDot[] {
+function buildRoundDots(rounds: Edit["revisionRounds"], freeRounds: number): RevisionRoundDot[] {
 	const totalSlots = Math.max(freeRounds, rounds.length);
 
 	return Array.from({ length: totalSlots }, (_, index): RevisionRoundDot => {
