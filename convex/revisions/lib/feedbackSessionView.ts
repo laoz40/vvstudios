@@ -58,7 +58,7 @@ export function requireEligibleFeedbackSession(
 	return ok(session);
 }
 
-function groupSubmittedRoundsByEdit(rounds: ReadonlyArray<Doc<"revisionRounds">>) {
+export function groupSubmittedRoundsByEdit(rounds: ReadonlyArray<Doc<"revisionRounds">>) {
 	const counts = new Map<Id<"edits">, { free: number; paid: number }>();
 
 	const byEdit = new Map<
@@ -68,6 +68,7 @@ function groupSubmittedRoundsByEdit(rounds: ReadonlyArray<Doc<"revisionRounds">>
 			roundNumber: number;
 			requestedAt: number;
 			dueAt: number | null;
+			deliveredAt: number | null;
 			status: "requested" | "delivered";
 			feedbackRows: Doc<"revisionRounds">["feedbackRows"];
 		}>
@@ -92,6 +93,7 @@ function groupSubmittedRoundsByEdit(rounds: ReadonlyArray<Doc<"revisionRounds">>
 			roundNumber: round.roundNumber,
 			requestedAt: round.requestedAt,
 			dueAt: round.dueAt ?? null,
+			deliveredAt: round.deliveredAt ?? null,
 			status: round.status,
 			feedbackRows: round.feedbackRows
 		});

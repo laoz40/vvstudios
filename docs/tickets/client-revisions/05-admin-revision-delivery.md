@@ -2,7 +2,7 @@
 
 **What to build:** Let admins read feedback from the session's **Edits** action and send the specific round an editor has handed off for studio review.
 
-**Blocked by:** 02 (Admin dashboard and initial delivery), 04 (Editor dashboard and revision delivery).
+**Blocked by:** 02 (Admin dashboard and initial delivery), 04B (Editor revision delivery, studio handoff and auto-completion).
 
 **Status:** ready-for-agent
 

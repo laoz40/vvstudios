@@ -23,8 +23,8 @@ export function SessionEditsTableLayout({
 			<TableHeader>
 				<TableRow>
 					<TableHead className="w-64">Edit</TableHead>
-					<TableHead className="w-64">Status</TableHead>
-					<TableHead className="w-36">Due</TableHead>
+					<TableHead className="w-72">Status</TableHead>
+					<TableHead className="w-64">Due</TableHead>
 					{afterDue}
 				</TableRow>
 			</TableHeader>

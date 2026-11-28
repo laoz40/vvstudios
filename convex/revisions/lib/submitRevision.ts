@@ -16,6 +16,7 @@ import { exhaustiveCheck } from "#/lib/result";
 import { internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
+import { setBookingArchived } from "#convex/shared/lib/archiveState";
 import { okOrThrow } from "#convex/shared/lib/result";
 
 export type SubmitFreeRevisionError =
@@ -140,6 +141,17 @@ export function insertFreeRevisionRound(
 
 export function markEditRevisionRequested(ctx: MutationCtx, editId: Id<"edits">) {
 	return okOrThrow(ctx.db.patch("edits", editId, { status: "revision_requested" }));
+}
+
+export function unarchiveSessionIfArchived(
+	ctx: MutationCtx,
+	session: Pick<Doc<"bookings">, "_id" | "archived">
+) {
+	if (!session.archived) {
+		return okAsync(null);
+	}
+
+	return setBookingArchived(ctx, session._id, false);
 }
 
 export function scheduleRevisionRequestedEmailJob(
