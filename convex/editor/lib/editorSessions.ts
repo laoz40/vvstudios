@@ -25,11 +25,14 @@ export function detectDeliverablesCustomerType(ctx: QueryCtx, session: Doc<"book
 			.withIndex("by_email", (query) => query.eq("email", session.email))
 			.collect()
 	).map((priorSessions) => {
-		const hasCompletedPriorSession = priorSessions.some(
-			(priorSession) => priorSession._id !== session._id && priorSession.editStatus === "completed"
+		const hasDeliveredPriorSession = priorSessions.some(
+			(priorSession) =>
+				priorSession._id !== session._id &&
+				(priorSession.editStatus === "completed" ||
+					(priorSession.editStatusScope === "edit" && priorSession.editStatus === "review"))
 		);
 
-		return hasCompletedPriorSession ? "recurring" : "first-time";
+		return hasDeliveredPriorSession ? "recurring" : "first-time";
 	});
 }
 

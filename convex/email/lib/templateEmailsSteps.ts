@@ -40,6 +40,20 @@ export function sendEditorAssignmentEmailWithHtml(
 	});
 }
 
+function buildDeliverablesEmailSubject(
+	args: Pick<SendSessionDeliverablesEmailArgs, "date" | "editLabel" | "isRevision">
+) {
+	const shortDate = formatSessionDateShort(args.date);
+
+	if (args.editLabel === undefined) {
+		return `Your VV Studios Deliverables Folder - ${shortDate}`;
+	}
+
+	return args.isRevision
+		? `Your revised ${args.editLabel} is ready - ${shortDate}`
+		: `Your ${args.editLabel} is ready - ${shortDate}`;
+}
+
 export function sendSessionDeliverablesEmailWithHtml(
 	args: SendSessionDeliverablesEmailArgs & { bookingId: Id<"bookings">; email: string },
 
@@ -47,10 +61,7 @@ export function sendSessionDeliverablesEmailWithHtml(
 ) {
 	return sendEmail({
 		to: [args.email],
-		subject:
-			args.editLabel === undefined
-				? `Your VV Studios Deliverables Folder - ${formatSessionDateShort(args.date)}`
-				: `Your ${args.editLabel} is ready - ${formatSessionDateShort(args.date)}`,
+		subject: buildDeliverablesEmailSubject(args),
 		html,
 		idempotencyKey: args.idempotencyKey,
 		logContext: { operation: "email.sendSessionDeliverables", bookingId: args.bookingId }

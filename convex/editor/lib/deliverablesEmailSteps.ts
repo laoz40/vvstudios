@@ -65,7 +65,25 @@ export type DeliverablesEmailLock = {
 	editId: Id<"edits">;
 	recipient: DeliverablesEmailRecipient;
 	lockId: string;
+	revisionRoundIds?: Id<"revisionRounds">[];
 };
+
+export function buildDeliverablesIdempotencyKey(
+	edit: Pick<DeliverablesEmailLock, "editId">,
+	recipient: DeliverablesEmailLock["recipient"],
+	selectedRoundNumbers: readonly number[],
+	previousDeliveryAt?: number
+) {
+	const scope = recipient === "client" ? "client" : "studio";
+
+	if (selectedRoundNumbers.length > 0) {
+		return `revision-edit:${scope}:${edit.editId}:${selectedRoundNumbers.join(",")}`;
+	}
+
+	const baseKey = `initial-edit:${scope}:${edit.editId}`;
+
+	return previousDeliveryAt === undefined ? baseKey : `${baseKey}:${previousDeliveryAt}`;
+}
 
 export function requestDeliverablesEmailLock(ctx: ActionCtx, lock: DeliverablesEmailLock) {
 	return fromConvexTuple(

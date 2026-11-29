@@ -1,34 +1,35 @@
+const DELIVERABLES_EMAIL_ERRORS = new Map<string, string>([
+	["NOT_AUTHENTICATED", "You are not signed in."],
+	["NOT_AUTHORIZED", "You do not have access to send deliverables emails."],
+	["BOOKING_NOT_FOUND", "That session no longer exists."],
+	["EDIT_NOT_FOUND", "That edit no longer exists."],
+	[
+		"INVALID_EDIT_STATUS",
+		"The status of this edit has changed. Check the edit before trying again."
+	],
+	[
+		"INVALID_REVISION_ROUNDS",
+		"One or more selected revision rounds are no longer available to deliver. Refresh and try again."
+	],
+	["EDIT_EMAIL_IN_PROGRESS", "An email is already being sent for this edit."],
+	["SESSION_NOT_ASSIGNED_TO_EDITOR", "This session is not eligible for a deliverables email."],
+	["SESSION_NOT_CONFIRMED", "This session is not eligible for a deliverables email."],
+	["SESSION_NOT_IN_PAST", "This session is not eligible for a deliverables email."],
+	["DELIVERABLES_FOLDER_EMPTY", "Deliverables is empty. Add the finished files before sending."],
+	["EMAIL_RENDER_FAILED", "Unable to send deliverables email."],
+	["EMAIL_REQUEST_FAILED", "Unable to send deliverables email."],
+	["EMAIL_RESPONSE_FAILED", "Unable to send deliverables email."]
+]);
+
 export function deliverablesEmailErrorToast(reason: string) {
 	const driveError = getDeliverablesDriveErrorToast(reason);
 
 	if (driveError !== undefined) return driveError;
 
-	switch (reason) {
-		case "NOT_AUTHENTICATED":
-			return "You are not signed in.";
-		case "NOT_AUTHORIZED":
-			return "You do not have access to send deliverables emails.";
-		case "BOOKING_NOT_FOUND":
-			return "That session no longer exists.";
-		case "EDIT_NOT_FOUND":
-			return "That edit no longer exists.";
-		case "INVALID_EDIT_STATUS":
-			return "The status of this edit has changed. Check the edit before trying again.";
-		case "EDIT_EMAIL_IN_PROGRESS":
-			return "An email is already being sent for this edit.";
-		case "SESSION_NOT_ASSIGNED_TO_EDITOR":
-		case "SESSION_NOT_CONFIRMED":
-		case "SESSION_NOT_IN_PAST":
-			return "This session is not eligible for a deliverables email.";
-		case "DELIVERABLES_FOLDER_EMPTY":
-			return "Deliverables is empty. Add the finished files before sending.";
-		case "EMAIL_RENDER_FAILED":
-		case "EMAIL_REQUEST_FAILED":
-		case "EMAIL_RESPONSE_FAILED":
-			return "Unable to send deliverables email.";
-		default:
-			return "Something went wrong while sending the deliverables email.";
-	}
+	return (
+		DELIVERABLES_EMAIL_ERRORS.get(reason) ??
+		"Something went wrong while sending the deliverables email."
+	);
 }
 
 function getDeliverablesDriveErrorToast(reason: string): string | undefined {

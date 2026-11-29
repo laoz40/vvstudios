@@ -5,6 +5,7 @@ import { internalMutation, mutation } from "#convex/_generated/server";
 import {
 	loadEditAccess,
 	authorizeAndLockDeliverablesEmail,
+	getSessionForCompletionRecheck,
 	saveEditingStatus,
 	saveEditDeliverablesEmailResult,
 	updateSessionStatusFromEdits
@@ -16,6 +17,8 @@ import { editWorkStatusValidator } from "#convex/schema";
 const editIdentity = { bookingId: v.id("bookings"), editId: v.id("edits") };
 
 const emailRecipient = v.union(v.literal("client"), v.literal("admin_review"));
+
+const optionalRevisionRoundIds = v.optional(v.array(v.id("revisionRounds")));
 
 export const updateEditStatus = mutation({
 	args: { ...editIdentity, status: editWorkStatusValidator },
@@ -29,7 +32,12 @@ export const updateEditStatus = mutation({
 });
 
 export const lockEditForDeliverablesEmail = internalMutation({
-	args: { ...editIdentity, recipient: emailRecipient, lockId: v.string() },
+	args: {
+		...editIdentity,
+		recipient: emailRecipient,
+		lockId: v.string(),
+		revisionRoundIds: optionalRevisionRoundIds
+	},
 	handler: (ctx, args) =>
 		safeTry(async function* () {
 			const access = yield* loadEditAccess(
@@ -41,7 +49,7 @@ export const lockEditForDeliverablesEmail = internalMutation({
 			const sender = yield* authorizeAndLockDeliverablesEmail(ctx, access, args);
 
 			const feedbackToken =
-				args.recipient === "client"
+				args.recipient === "client" && sender.hasRemainingRevisions
 					? yield* getOrCreateSessionFeedbackToken(ctx, access.session, access.edit)
 					: undefined;
 
@@ -50,7 +58,9 @@ export const lockEditForDeliverablesEmail = internalMutation({
 				editLabel: access.edit.label,
 				editAddOn: access.edit.addOn,
 				feedbackToken,
-				...sender
+				editorName: sender.editorName,
+				previousDeliveryAt: sender.previousDeliveryAt,
+				selectedRoundNumbers: sender.selectedRoundNumbers
 			});
 		}).match(tupleOk, tupleErr)
 });
@@ -60,6 +70,7 @@ export const recordDeliverablesEmailResult = internalMutation({
 		...editIdentity,
 		recipient: emailRecipient,
 		lockId: v.string(),
+		revisionRoundIds: optionalRevisionRoundIds,
 		outcome: v.union(
 			v.object({
 				kind: v.literal("sent"),
@@ -75,9 +86,23 @@ export const recordDeliverablesEmailResult = internalMutation({
 			yield* saveEditDeliverablesEmailResult(ctx, session, args);
 
 			if (args.outcome.kind === "sent") {
-				yield* updateSessionStatusFromEdits(ctx, session);
+				yield* updateSessionStatusFromEdits(ctx, session, args.outcome.sentAt);
 			}
 
 			return ok(null);
+		}).match(tupleOk, tupleErr)
+});
+
+export const recheckSessionCompletion = internalMutation({
+	args: { bookingId: v.id("bookings") },
+	handler: (ctx, args) =>
+		safeTry(async function* () {
+			const session = yield* getSessionForCompletionRecheck(ctx, args.bookingId);
+
+			if (session === null) {
+				return ok(null);
+			}
+
+			return ok(yield* updateSessionStatusFromEdits(ctx, session));
 		}).match(tupleOk, tupleErr)
 });

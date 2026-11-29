@@ -17,7 +17,9 @@ import { editStatuses } from "#studio/features/sessions/lib/edit-status-display"
 import { EditorSendForReviewDialog } from "#studio/features/editor/components/EditorSendForReviewDialog";
 import { deliverablesEmailErrorToast } from "#studio/features/editor/lib/deliverables-email-errors";
 import {
+	getDeliverableRevisionRounds,
 	getEditStatusActions,
+	type DeliverableRevisionRound,
 	type Edit,
 	type EditRevisionSummary,
 	type EditorSession,
@@ -35,14 +37,16 @@ import {
 type EditAction =
 	| { kind: "idle" }
 	| { kind: "updating" }
-	| { kind: "confirming" | "sending"; toClient: boolean };
+	| { kind: "confirming" | "sending"; toClient: boolean; isRevision: boolean };
 
 function formatRoundDotTooltip(dot: RevisionRoundDot) {
 	switch (dot.kind) {
 		case "not_requested":
 			return `Revision ${dot.roundNumber}: Not requested`;
 		case "requested":
-			return `Revision ${dot.roundNumber}: Requested · Due ${formatEditorEditDueDateTimeSydney(dot.dueAt)}`;
+			return dot.inStudioReview
+				? `Revision ${dot.roundNumber}: Studio review · Due ${formatEditorEditDueDateTimeSydney(dot.dueAt)}`
+				: `Revision ${dot.roundNumber}: Requested · Due ${formatEditorEditDueDateTimeSydney(dot.dueAt)}`;
 		case "delivered":
 			return dot.deliveredAt !== null
 				? `Revision ${dot.roundNumber}: Delivered · ${formatShortMonthFullDate(dot.deliveredAt)}`
@@ -191,10 +195,13 @@ function EditStatusControl({
 	const sendEditForStudioReview = useAction(api.editor.deliverablesEmail.sendEditForStudioReview);
 	const [action, setAction] = useState<EditAction>({ kind: "idle" });
 
+	const deliverableRounds = getDeliverableRevisionRounds(edit, canSendToClient);
+
 	const { nextStatus, undoStatus, sendToClient } = getEditStatusActions({
 		status: edit.status,
 		canManageEdits,
-		canSendToClient
+		canSendToClient,
+		deliverableRoundsCount: deliverableRounds.length
 	});
 
 	const sendLabel = sendToClient ? "Send to client" : "Send for review";
@@ -220,19 +227,51 @@ function EditStatusControl({
 		if (status === "downloading" && edit.status === "not_started") onDownloadingStarted();
 	}
 
-	async function sendEdit(toClient: boolean, notes: string) {
-		setAction({ kind: "sending", toClient });
+	async function sendEdit(
+		toClient: boolean,
+		isRevision: boolean,
+		notes: string,
+		selectedRoundIds?: ReadonlyArray<DeliverableRevisionRound["_id"]>
+	) {
+		setAction({ kind: "sending", toClient, isRevision });
 		const send = toClient ? sendEditToClient : sendEditForStudioReview;
-		const [error] = await tryCatch(send({ ...args, notes: notes.trim() || undefined }));
+
+		const [error] = await tryCatch(
+			send({
+				...args,
+				notes: notes.trim() || undefined,
+				revisionRoundIds: selectedRoundIds ? [...selectedRoundIds] : undefined
+			})
+		);
 
 		if (error !== null) {
-			setAction({ kind: "confirming", toClient });
+			setAction({ kind: "confirming", toClient, isRevision });
 			toast.error(deliverablesEmailErrorToast(error.reason));
 
 			return;
 		}
 
 		setAction({ kind: "idle" });
+
+		if (selectedRoundIds !== undefined && selectedRoundIds.length > 0) {
+			const selectedRounds = deliverableRounds.filter((round) =>
+				selectedRoundIds.includes(round._id)
+			);
+
+			const revisionTarget =
+				selectedRounds.length === 1 && selectedRounds[0] !== undefined
+					? `Revision ${selectedRounds[0].roundNumber} for ${edit.label}`
+					: `${selectedRoundIds.length} revisions for ${edit.label}`;
+
+			toast.success(
+				toClient
+					? `${revisionTarget} sent to ${session.name}.`
+					: `${revisionTarget} sent for review.`
+			);
+
+			return;
+		}
+
 		toast.success(
 			toClient ? `${edit.label} sent to ${session.name}.` : `${edit.label} sent for review.`
 		);
@@ -264,10 +303,14 @@ function EditStatusControl({
 								if (nextStatus !== undefined) {
 									void updateStatus(nextStatus);
 								} else if (sendToClient !== undefined) {
-									setAction({ kind: "confirming", toClient: sendToClient });
+									setAction({
+										kind: "confirming",
+										toClient: sendToClient,
+										isRevision: deliverableRounds.length > 0
+									});
 								}
 							}}>
-							Next
+							{nextStatus === undefined ? "Deliver" : "Next"}
 							<ArrowRight aria-hidden />
 						</Button>
 					) : null}
@@ -290,13 +333,17 @@ function EditStatusControl({
 				<EditorSendForReviewDialog
 					session={session}
 					editLabel={edit.label}
+					isRevisionDelivery={confirmation.isRevision}
+					deliverableRounds={confirmation.isRevision ? deliverableRounds : undefined}
 					canSendToClient={confirmation.toClient}
 					isSending={confirmation.kind === "sending"}
 					open
 					onOpenChange={(open) => {
 						if (!open) setAction({ kind: "idle" });
 					}}
-					onSend={(notes) => void sendEdit(confirmation.toClient, notes)}
+					onSend={(notes, selectedRoundIds) =>
+						void sendEdit(confirmation.toClient, confirmation.isRevision, notes, selectedRoundIds)
+					}
 				/>
 			) : null}
 		</div>

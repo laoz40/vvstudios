@@ -97,6 +97,7 @@ export default defineSchema({
 		requestedAt: v.number(),
 		dueAt: v.optional(v.number()),
 		deliveredAt: v.optional(v.number()),
+		studioReviewRequestedAt: v.optional(v.number()),
 		stripeCheckoutSessionId: v.optional(v.string()),
 		notificationEmailStatus: v.optional(v.union(v.literal("sent"), v.literal("failed")))
 	})
