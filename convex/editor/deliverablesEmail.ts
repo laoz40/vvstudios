@@ -31,21 +31,26 @@ export const sendSessionDeliverablesEmail = action({
 const sendEditArgs = {
 	bookingId: v.id("bookings"),
 	editId: v.id("edits"),
-	notes: v.optional(v.string())
+	notes: v.optional(v.string()),
+	revisionRoundIds: v.optional(v.array(v.id("revisionRounds")))
 };
 
 export const sendEditToClient = action({
 	args: sendEditArgs,
-	handler: (ctx, { bookingId, editId, notes }): Promise<Result<null, SendDeliverablesError>> =>
+	handler: (
+		ctx,
+		{ bookingId, editId, notes, revisionRoundIds }
+	): Promise<Result<null, SendDeliverablesError>> =>
 		safeTry(async function* () {
 			const { session, editAddOn, editLabel, feedbackToken, lock, idempotencyKey } =
-				yield* lockEditForEmail(ctx, { bookingId, editId }, "client");
+				yield* lockEditForEmail(ctx, { bookingId, editId, revisionRoundIds }, "client");
 
 			const sendResult = await sendClientDeliverablesEmail(ctx, session, notes, {
 				addOn: editAddOn,
 				feedbackToken,
 				label: editLabel,
-				idempotencyKey
+				idempotencyKey,
+				isRevision: revisionRoundIds !== undefined
 			});
 
 			yield* recordDeliverablesEmailResult(ctx, lock, sendResult, feedbackToken);
@@ -56,13 +61,13 @@ export const sendEditToClient = action({
 
 export const sendEditForStudioReview = action({
 	args: sendEditArgs,
-	handler: (ctx, { bookingId, editId, notes }): Promise<Result<null, SendDeliverablesError>> =>
+	handler: (
+		ctx,
+		{ bookingId, editId, notes, revisionRoundIds }
+	): Promise<Result<null, SendDeliverablesError>> =>
 		safeTry(async function* () {
-			const { session, editLabel, editorName, lock, idempotencyKey } = yield* lockEditForEmail(
-				ctx,
-				{ bookingId, editId },
-				"admin_review"
-			);
+			const { session, editLabel, editorName, selectedRoundNumbers, lock, idempotencyKey } =
+				yield* lockEditForEmail(ctx, { bookingId, editId, revisionRoundIds }, "admin_review");
 
 			const sendResult = await emailAdminsForEditReview(ctx, session._id, {
 				clientName: session.name,
@@ -70,6 +75,7 @@ export const sendEditForStudioReview = action({
 				editorName,
 				editorNotes: notes,
 				idempotencyKey,
+				revisionRoundNumbers: selectedRoundNumbers.length > 0 ? selectedRoundNumbers : undefined,
 				sessionDate: session.date
 			});
 

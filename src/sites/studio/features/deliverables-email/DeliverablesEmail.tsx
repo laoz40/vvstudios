@@ -9,6 +9,7 @@ export interface DeliverablesEmailProps {
 	editLabel?: string;
 	editorNotes?: string;
 	emailVariant: DeliverablesEmailVariant;
+	isRevision?: boolean;
 	name: string;
 	revisionInfo?: DeliverablesRevisionInfo;
 	signoffName: string;
@@ -20,11 +21,21 @@ export function DeliverablesEmail({
 	editLabel,
 	editorNotes,
 	emailVariant,
+	isRevision,
 	name,
 	revisionInfo,
 	signoffName
 }: DeliverablesEmailProps) {
-	const props = { bookingDate, driveLink, editLabel, editorNotes, name, revisionInfo, signoffName };
+	const props = {
+		bookingDate,
+		driveLink,
+		editLabel,
+		editorNotes,
+		isRevision,
+		name,
+		revisionInfo,
+		signoffName
+	};
 
 	if (emailVariant === "first-time") {
 		return <FirstTimeDeliverablesEmail {...props} />;

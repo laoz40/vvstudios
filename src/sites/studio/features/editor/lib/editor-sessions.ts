@@ -22,8 +22,15 @@ export type Edit = NonNullable<EditorSession["edits"]>[number];
 
 export type RevisionRoundDot =
 	| { kind: "not_requested"; roundNumber: number }
-	| { kind: "requested"; roundNumber: number; dueAt: number }
+	| { kind: "requested"; roundNumber: number; dueAt: number; inStudioReview: boolean }
 	| { kind: "delivered"; roundNumber: number; deliveredAt: number | null };
+
+export type DeliverableRevisionRound = {
+	_id: Edit["revisionRounds"][number]["_id"];
+	roundNumber: number;
+	feedbackCount: number;
+	dueAt: number;
+};
 
 export type EditRevisionSummary = {
 	dueAt: number | null;
@@ -34,21 +41,45 @@ export type EditRevisionSummary = {
 	requiresClipNumber: boolean;
 };
 
+export function getDeliverableRevisionRounds(
+	edit: Edit,
+	canSendToClient: boolean | undefined
+): DeliverableRevisionRound[] {
+	if (canSendToClient === undefined) return [];
+
+	return edit.revisionRounds
+		.filter(
+			(round) =>
+				round.status === "requested" && (canSendToClient || round.studioReviewRequestedAt === null)
+		)
+		.map((round) => ({
+			_id: round._id,
+			roundNumber: round.roundNumber,
+			feedbackCount: round.feedbackRows.length,
+			dueAt: getRoundDueAt(round)
+		}));
+}
+
 export function getEditStatusActions({
 	status,
 	canManageEdits,
-	canSendToClient
+	canSendToClient,
+	deliverableRoundsCount
 }: {
 	status: Edit["status"];
 	canManageEdits: boolean;
 	canSendToClient: boolean | undefined;
+	deliverableRoundsCount: number;
 }) {
 	const stepIndex = EDIT_WORK_STATUSES.findIndex((step) => step === status);
 
 	const canChangeStatus = canManageEdits && stepIndex >= 0;
 
 	const canSend =
-		canManageEdits && (status === "uploading" || (status === "review" && canSendToClient));
+		canManageEdits &&
+		(status === "uploading" ||
+			(status === "review" && canSendToClient === true) ||
+			(status === "revision_requested" && deliverableRoundsCount > 0));
 
 	return {
 		nextStatus: canChangeStatus ? EDIT_WORK_STATUSES.at(stepIndex + 1) : undefined,
@@ -91,7 +122,12 @@ function buildRoundDots(rounds: Edit["revisionRounds"], freeRounds: number): Rev
 
 		switch (round.status) {
 			case "requested":
-				return { kind: "requested", roundNumber: round.roundNumber, dueAt: getRoundDueAt(round) };
+				return {
+					kind: "requested",
+					roundNumber: round.roundNumber,
+					dueAt: getRoundDueAt(round),
+					inStudioReview: round.studioReviewRequestedAt !== null
+				};
 			case "delivered":
 				return {
 					kind: "delivered",
@@ -113,8 +149,8 @@ function resolveEditDueAt(
 		return null;
 	}
 
-	if (status === "revision_requested") {
-		return earliestOpenRoundDueAt ?? originalDueAt;
+	if (earliestOpenRoundDueAt !== null) {
+		return earliestOpenRoundDueAt;
 	}
 
 	return originalDueAt;
@@ -176,7 +212,11 @@ function summarizePerEditSessionDue(
 		const summary = buildEditRevisionSummary(session, edit, originalDueAt, nowMs);
 		editSummaries.set(edit._id, summary);
 
-		if (edit.status !== "sent" && edit.status !== "revision_requested") {
+		if (
+			edit.status !== "sent" &&
+			edit.status !== "revision_requested" &&
+			summary.openRoundsCount === 0
+		) {
 			deliverablesDue += 1;
 		}
 

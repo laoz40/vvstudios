@@ -12,6 +12,7 @@ import { grantAnyoneReaderPermission } from "#convex/drive/services/googleDriveP
 import { buildDeliverablesRevisionInfo } from "#convex/revisions/lib/feedbackLinks";
 
 import {
+	buildDeliverablesIdempotencyKey,
 	parseSavedDeliverablesFolderFromSetup,
 	queryDeliverablesSetup,
 	queryDeliverablesCustomerType,
@@ -45,6 +46,7 @@ export function sendClientDeliverablesEmail(
 		feedbackToken?: string;
 		label: string;
 		idempotencyKey: string;
+		isRevision?: boolean;
 	}
 ) {
 	return safeTry(async function* () {
@@ -63,6 +65,7 @@ export function sendClientDeliverablesEmail(
 			email: session.email,
 			emailVariant,
 			idempotencyKey: edit?.idempotencyKey,
+			isRevision: edit?.isRevision,
 			name: session.name,
 			revisionInfo: buildDeliverablesRevisionInfo(edit)
 		});
@@ -73,25 +76,21 @@ export function sendClientDeliverablesEmail(
 
 export function lockEditForEmail(
 	ctx: ActionCtx,
-	edit: Pick<DeliverablesEmailLock, "bookingId" | "editId">,
+	edit: Pick<DeliverablesEmailLock, "bookingId" | "editId" | "revisionRoundIds">,
 	recipient: DeliverablesEmailLock["recipient"]
 ) {
-	const lock = { ...edit, recipient, lockId: crypto.randomUUID() };
-
-	// Preserve the provider keys used by any earlier attempt.
-	const idempotencyKey =
-		recipient === "client"
-			? `initial-edit:client:${edit.editId}`
-			: `initial-edit:studio:${edit.editId}`;
+	const lock: DeliverablesEmailLock = { ...edit, recipient, lockId: crypto.randomUUID() };
 
 	return requestDeliverablesEmailLock(ctx, lock).map((delivery) => ({
 		...delivery,
 		lock,
 		// A retry uses the same key until the next successful delivery is recorded.
-		idempotencyKey:
-			delivery.previousDeliveryAt === undefined
-				? idempotencyKey
-				: `${idempotencyKey}:${delivery.previousDeliveryAt}`
+		idempotencyKey: buildDeliverablesIdempotencyKey(
+			edit,
+			recipient,
+			delivery.selectedRoundNumbers,
+			delivery.previousDeliveryAt
+		)
 	}));
 }
 

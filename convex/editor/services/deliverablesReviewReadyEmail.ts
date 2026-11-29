@@ -32,6 +32,7 @@ export function emailAdminsForDeliverablesReview(args: {
 	editLabel?: string;
 	editorName: string;
 	editorNotes?: string;
+	revisionRoundNumbers?: number[];
 	sessionDate: string;
 	idempotencyKey: string;
 }) {

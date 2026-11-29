@@ -230,6 +230,16 @@ export function getRevisionAddonRule(addOn: QuantityTrackedAddon): RevisionAddon
 	return REVISION_RULES_BY_ADDON[addOn];
 }
 
+export function hasRemainingRevisions(
+	addOn: QuantityTrackedAddon,
+	freeRoundsUsed: number,
+	paidRoundsUsed: number
+) {
+	const rule = getRevisionAddonRule(addOn);
+
+	return freeRoundsUsed < rule.freeRounds || paidRoundsUsed < MAX_PAID_REVISION_ROUNDS;
+}
+
 export function isSessionRevisionEligible(session: {
 	editStatusScope?: "session" | "edit";
 	editDeliveryMode?: "studio_review_only";
@@ -371,6 +381,30 @@ export function formatRevisionDeadline(windowEndsAt: number) {
 
 export function formatRevisionShortDate(timestamp: number) {
 	return revisionShortDateFormatter.format(timestamp);
+}
+
+function formatStaffRevisionRoundsLabel(roundNumbers: readonly number[]) {
+	if (roundNumbers.length === 0) return "";
+
+	if (roundNumbers.length === 1) return `Revision ${roundNumbers[0]}`;
+
+	const leading = roundNumbers.slice(0, -1).join(", ");
+	const last = roundNumbers.at(-1);
+
+	return `Revisions ${leading} & ${last}`;
+}
+
+export function formatStaffReviewEditDescription(
+	editLabel: string | undefined,
+	revisionRoundNumbers: readonly number[] | undefined
+) {
+	if (editLabel === undefined) return undefined;
+
+	if (revisionRoundNumbers === undefined || revisionRoundNumbers.length === 0) {
+		return editLabel;
+	}
+
+	return `${editLabel} (${formatStaffRevisionRoundsLabel(revisionRoundNumbers)})`;
 }
 
 type EditRevisionClosedReason = "pre_rollout" | "window_expired" | "allowance_exhausted";

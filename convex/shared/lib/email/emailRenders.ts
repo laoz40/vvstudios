@@ -10,7 +10,10 @@ import { PackageExpiryReminderEmail } from "#studio/features/package-reminder-em
 import { ReminderEmail } from "#studio/features/reminder-email/ReminderEmail";
 import { RescheduledBookingEmail } from "#studio/features/rescheduled-booking-email/RescheduledBookingEmail";
 import { ClientAssetsEmail } from "#studio/features/client-assets-email/ClientAssetsEmail";
-import type { DeliverablesRevisionInfo } from "#/domain/revisions/rules";
+import {
+	formatStaffReviewEditDescription,
+	type DeliverablesRevisionInfo
+} from "#/domain/revisions/rules";
 import { DeliverablesEmail } from "#studio/features/deliverables-email/DeliverablesEmail";
 import { EditorAssignmentEmail } from "#studio/features/editor-assignment-email/EditorAssignmentEmail";
 import { SessionNotesEmail } from "#studio/features/session-notes-email/SessionNotesEmail";
@@ -147,6 +150,7 @@ export type SendDeliverablesReviewReadyHostEmailArgs = {
 	editorName: string;
 	editorNotes?: string;
 	idempotencyKey?: string;
+	revisionRoundNumbers?: number[];
 	sessionDate: string;
 };
 
@@ -180,6 +184,7 @@ export type SendSessionDeliverablesEmailArgs = {
 	editorNotes?: string;
 	emailVariant: DeliverablesEmailVariant;
 	idempotencyKey?: string;
+	isRevision?: boolean;
 	name: string;
 	revisionInfo?: DeliverablesRevisionInfo;
 };
@@ -296,6 +301,7 @@ export function renderDeliverablesReviewReadyHostEmailHtml(
 					editLabel: args.editLabel,
 					editorName: args.editorName,
 					editorNotes: args.editorNotes?.trim() || undefined,
+					revisionRoundNumbers: args.revisionRoundNumbers,
 					sessionDateLabel
 				})
 			).then((html) => ({ html, recipients })),
@@ -489,6 +495,7 @@ export function renderSessionDeliverablesEmailHtml(args: SendSessionDeliverables
 					editLabel: args.editLabel,
 					editorNotes: args.editorNotes?.trim() || undefined,
 					emailVariant: args.emailVariant,
+					isRevision: args.isRevision,
 					name: args.name,
 					revisionInfo: args.revisionInfo,
 					signoffName: signoffName()
@@ -519,12 +526,10 @@ export function packageHostDetailsEmailSubject(args: SendPackageHostDetailsEmail
 export function deliverablesReviewReadyHostEmailSubject(
 	args: SendDeliverablesReviewReadyHostEmailArgs & { sessionDate: string }
 ) {
-	const subject =
-		args.editLabel === undefined
-			? "Deliverables ready for review"
-			: `${args.editLabel} ready for review`;
+	const editDescription =
+		formatStaffReviewEditDescription(args.editLabel, args.revisionRoundNumbers) ?? "Deliverables";
 
-	return `${subject} - ${args.clientName} - ${formatSessionDateShort(args.sessionDate)}`;
+	return `${editDescription} ready for review - ${args.clientName} - ${formatSessionDateShort(args.sessionDate)}`;
 }
 
 export function bookingRescheduledCustomerEmailSubject(args: { date: string }) {

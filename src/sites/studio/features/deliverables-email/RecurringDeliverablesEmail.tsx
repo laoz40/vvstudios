@@ -12,6 +12,7 @@ import {
 } from "@react-email/components";
 import type { DeliverablesRevisionInfo } from "#/domain/revisions/rules";
 import { BOOKING_INVOICE_BUSINESS } from "#studio/features/booking-invoice/lib/constants";
+import { getDeliverablesPreviewText } from "#studio/features/deliverables-email/lib/constants";
 import { DeliverablesRevisionSection } from "#studio/features/deliverables-email/DeliverablesRevisionSection";
 import { EmailFooter } from "#studio/components/email/EmailFooter";
 
@@ -20,6 +21,7 @@ export interface RecurringDeliverablesEmailProps {
 	driveLink: string;
 	editLabel?: string;
 	editorNotes?: string;
+	isRevision?: boolean;
 	name: string;
 	revisionInfo?: DeliverablesRevisionInfo;
 	signoffName: string;
@@ -30,10 +32,13 @@ export function RecurringDeliverablesEmail({
 	driveLink,
 	editLabel,
 	editorNotes,
+	isRevision,
 	name,
 	revisionInfo,
 	signoffName
 }: RecurringDeliverablesEmailProps) {
+	const previewText = getDeliverablesPreviewText(editLabel, isRevision);
+
 	return (
 		<Html>
 			<Head>
@@ -42,9 +47,7 @@ export function RecurringDeliverablesEmail({
 					name="format-detection"
 				/>
 			</Head>
-			<Preview>
-				{editLabel ? `Your ${editLabel} is ready.` : "Your final deliverables are ready."}
-			</Preview>
+			<Preview>{previewText}</Preview>
 			<Body style={body}>
 				<Container style={container}>
 					<Img
@@ -55,12 +58,19 @@ export function RecurringDeliverablesEmail({
 						style={logo}
 					/>
 					<Heading style={heading}>Hi {name},</Heading>
-					<Text style={paragraph}>
-						Great working with you again on the {bookingDate}.{" "}
-						{editLabel
-							? `Your ${editLabel} is ready.`
-							: "Your final deliverables are polished and ready to go:"}
-					</Text>
+					{isRevision && editLabel ? (
+						<Text style={paragraph}>
+							Your revised {editLabel} from your {bookingDate} session is ready in your Google Drive
+							folder.
+						</Text>
+					) : (
+						<Text style={paragraph}>
+							Great working with you again on the {bookingDate}.{" "}
+							{editLabel
+								? `Your ${editLabel} is ready.`
+								: "Your final deliverables are polished and ready to go:"}
+						</Text>
+					)}
 
 					<Section style={buttonWrapper}>
 						<Button
@@ -77,7 +87,7 @@ export function RecurringDeliverablesEmail({
 					<DeliverablesRevisionSection revisionInfo={revisionInfo} />
 					{editorNotes ? (
 						<Section style={section}>
-							<Text style={sectionTitle}>Editor notes</Text>
+							<Text style={sectionTitle}>Notes from VV Studios</Text>
 							<Text style={editorNotesText}>{editorNotes}</Text>
 						</Section>
 					) : null}

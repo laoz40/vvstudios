@@ -36,6 +36,7 @@ export type SubmittedRevisionRound = {
 	feedbackRows: ReadonlyArray<RevisionFeedbackRowInput>;
 	dueAt: number | null;
 	deliveredAt: number | null;
+	studioReviewRequestedAt?: number | null;
 };
 
 function getRoundStatusDisplay(round: SubmittedRevisionRound, variant: "client" | "staff") {
@@ -49,6 +50,14 @@ function getRoundStatusDisplay(round: SubmittedRevisionRound, variant: "client" 
 
 	switch (round.status) {
 		case "requested":
+			if (round.studioReviewRequestedAt !== undefined && round.studioReviewRequestedAt !== null) {
+				return {
+					copy: "Studio review",
+					textClassName: editStatuses.review.className,
+					dotClassName: editStatuses.review.segmentClassName
+				};
+			}
+
 			return {
 				copy:
 					round.dueAt !== null
@@ -158,7 +167,7 @@ export function SubmittedRevisionsDialog({
 					})}
 				</Accordion>
 
-				<DialogFooter className="border-t border-border pt-4">
+				<DialogFooter>
 					<Button
 						type="button"
 						variant="outline"

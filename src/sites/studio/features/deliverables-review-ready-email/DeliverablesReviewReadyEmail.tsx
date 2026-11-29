@@ -11,6 +11,7 @@ import {
 	Text
 } from "@react-email/components";
 import { studioSite } from "#/config/sites";
+import { formatStaffReviewEditDescription } from "#/domain/revisions/rules";
 import { BOOKING_INVOICE_BUSINESS } from "#studio/features/booking-invoice/lib/constants";
 import { EmailFooter } from "#studio/components/email/EmailFooter";
 import { hostBookingQuotes } from "#studio/features/host-booking-details-email/HostBookingDetailsEmail";
@@ -22,6 +23,7 @@ export type DeliverablesReviewReadyEmailProps = {
 	editLabel?: string;
 	editorName: string;
 	editorNotes?: string;
+	revisionRoundNumbers?: number[];
 	sessionDateLabel: string;
 };
 
@@ -32,10 +34,12 @@ export function DeliverablesReviewReadyEmail({
 	editLabel,
 	editorName,
 	editorNotes,
+	revisionRoundNumbers,
 	sessionDateLabel
 }: DeliverablesReviewReadyEmailProps) {
 	const selectedQuote = hostBookingQuotes[quoteIndex];
-	const reviewLabel = editLabel ?? "Deliverables";
+	const editDescription = formatStaffReviewEditDescription(editLabel, revisionRoundNumbers);
+	const reviewLabel = editDescription ?? "Deliverables";
 
 	if (selectedQuote === undefined) {
 		throw new Error("Expected host booking quote");
@@ -45,8 +49,8 @@ export function DeliverablesReviewReadyEmail({
 		<Html>
 			<Head />
 			<Preview>
-				{editorName} marked {clientName}&apos;s {editLabel ?? `${sessionDateLabel} session`} ready
-				for review.
+				{editorName} marked {clientName}&apos;s {editDescription ?? `${sessionDateLabel} session`}{" "}
+				ready for review.
 			</Preview>
 			<Body style={body}>
 				<Container style={container}>
@@ -60,10 +64,10 @@ export function DeliverablesReviewReadyEmail({
 					<Heading style={heading}>{reviewLabel} ready for review</Heading>
 					<Text style={paragraph}>
 						{editorName} marked <strong>{clientName}</strong>&apos;s{" "}
-						{editLabel ? (
+						{editDescription ? (
 							<>
-								<strong>{editLabel}</strong> from the <strong>{sessionDateLabel}</strong> session as
-								ready to review.
+								<strong>{editDescription}</strong> from the <strong>{sessionDateLabel}</strong>{" "}
+								session as ready to review.
 							</>
 						) : (
 							<>

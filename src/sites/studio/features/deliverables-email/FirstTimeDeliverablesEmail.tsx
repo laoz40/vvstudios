@@ -13,7 +13,10 @@ import {
 } from "@react-email/components";
 import type { DeliverablesRevisionInfo } from "#/domain/revisions/rules";
 import { BOOKING_INVOICE_BUSINESS } from "#studio/features/booking-invoice/lib/constants";
-import { DELIVERABLES_REVIEW_URL } from "#studio/features/deliverables-email/lib/constants";
+import {
+	DELIVERABLES_REVIEW_URL,
+	getDeliverablesPreviewText
+} from "#studio/features/deliverables-email/lib/constants";
 import { DeliverablesRevisionSection } from "#studio/features/deliverables-email/DeliverablesRevisionSection";
 import { EmailFooter } from "#studio/components/email/EmailFooter";
 
@@ -22,6 +25,7 @@ export interface FirstTimeDeliverablesEmailProps {
 	driveLink: string;
 	editLabel?: string;
 	editorNotes?: string;
+	isRevision?: boolean;
 	name: string;
 	revisionInfo?: DeliverablesRevisionInfo;
 	signoffName: string;
@@ -32,10 +36,13 @@ export function FirstTimeDeliverablesEmail({
 	driveLink,
 	editLabel,
 	editorNotes,
+	isRevision,
 	name,
 	revisionInfo,
 	signoffName
 }: FirstTimeDeliverablesEmailProps) {
+	const previewText = getDeliverablesPreviewText(editLabel, isRevision);
+
 	return (
 		<Html>
 			<Head>
@@ -44,9 +51,7 @@ export function FirstTimeDeliverablesEmail({
 					name="format-detection"
 				/>
 			</Head>
-			<Preview>
-				{editLabel ? `Your ${editLabel} is ready.` : "Your final deliverables are ready."}
-			</Preview>
+			<Preview>{previewText}</Preview>
 			<Body style={body}>
 				<Container style={container}>
 					<Img
@@ -57,21 +62,30 @@ export function FirstTimeDeliverablesEmail({
 						style={logo}
 					/>
 					<Heading style={heading}>Hi {name},</Heading>
-					<Text style={paragraph}>
-						Congrats on your first booking with us! It was great working with you on the{" "}
-						{bookingDate}.{" "}
-						{editLabel
-							? `Your ${editLabel} is ready.`
-							: "Your final deliverables files are polished and ready to go."}
-					</Text>
-
-					<Section style={section}>
-						<Text style={sectionTitle}>{editLabel ?? "Your deliverables"}</Text>
+					{isRevision && editLabel ? (
 						<Text style={paragraph}>
-							Moving forward, all of your deliverables will be uploaded to your dedicated Google
-							Drive folder below:
+							Your revised {editLabel} from your {bookingDate} session is ready in your Google Drive
+							folder.
 						</Text>
-					</Section>
+					) : (
+						<>
+							<Text style={paragraph}>
+								Congrats on your first booking with us! It was great working with you on the{" "}
+								{bookingDate}.{" "}
+								{editLabel
+									? `Your ${editLabel} is ready.`
+									: "Your final deliverables files are polished and ready to go."}
+							</Text>
+
+							<Section style={section}>
+								<Text style={sectionTitle}>{editLabel ?? "Your deliverables"}</Text>
+								<Text style={paragraph}>
+									Moving forward, all of your deliverables will be uploaded to your dedicated Google
+									Drive folder below:
+								</Text>
+							</Section>
+						</>
+					)}
 
 					<Section style={buttonWrapper}>
 						<Button
@@ -88,7 +102,7 @@ export function FirstTimeDeliverablesEmail({
 					<DeliverablesRevisionSection revisionInfo={revisionInfo} />
 					{editorNotes ? (
 						<Section style={section}>
-							<Text style={sectionTitle}>Editor notes</Text>
+							<Text style={sectionTitle}>Notes from VV Studios</Text>
 							<Text style={editorNotesText}>{editorNotes}</Text>
 						</Section>
 					) : null}
