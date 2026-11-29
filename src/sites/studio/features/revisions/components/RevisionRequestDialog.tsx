@@ -32,10 +32,10 @@ function FeedbackField({
 	children: ReactNode;
 }) {
 	return (
-		<div className={className ? `space-y-1 ${className}` : "space-y-1"}>
+		<div className={className ? `flex flex-col gap-1 ${className}` : "flex flex-col gap-1"}>
 			<label
 				htmlFor={id}
-				className="block text-xs font-medium text-muted-foreground">
+				className="block text-xs font-medium text-muted-foreground sm:sr-only">
 				{label}
 			</label>
 			{children}
@@ -86,134 +86,150 @@ export function RevisionRequestDialog({
 					className="flex min-h-0 flex-1 flex-col gap-4"
 					noValidate>
 					<div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 py-0.5">
-						{formState.rows.map((row, index) => {
-							const errors = formState.rowErrors[index] ?? {};
-							const clipId = `clip-${edit._id}-${row.id}`;
-							const timestampId = `timestamp-${edit._id}-${row.id}`;
-							const noteId = `note-${edit._id}-${row.id}`;
+						<div className="space-y-1.5">
+							<div
+								aria-hidden="true"
+								className="hidden gap-3 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-12">
+								{edit.requiresClipNumber ? <span className="sm:col-span-2">Clip #</span> : null}
+								<span className={edit.requiresClipNumber ? "sm:col-span-3" : "sm:col-span-4"}>
+									Timestamp
+								</span>
+								<span className={edit.requiresClipNumber ? "sm:col-span-7" : "sm:col-span-8"}>
+									Change needed
+								</span>
+							</div>
 
-							return (
-								<div
-									key={row.id}
-									className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-start">
-									{edit.requiresClipNumber ? (
-										<FeedbackField
-											id={clipId}
-											label="Clip #"
-											error={errors.clipNumber}
-											className="sm:col-span-2">
-											<Input
-												id={clipId}
-												disabled={isSubmitting}
-												value={row.clipNumber}
-												onChange={(event) =>
-													dispatch({
-														type: "update_field",
-														id: row.id,
-														field: "clipNumber",
-														value: event.target.value
-													})
-												}
-												onBlur={() =>
-													dispatch({
-														type: "blur_field",
-														id: row.id,
-														field: "clipNumber",
-														requiresClipNumber: edit.requiresClipNumber
-													})
-												}
-												placeholder="1"
-												aria-invalid={errors.clipNumber !== undefined}
-											/>
-										</FeedbackField>
-									) : null}
+							<div className="space-y-3">
+								{formState.rows.map((row, index) => {
+									const errors = formState.rowErrors[index] ?? {};
+									const clipId = `clip-${edit._id}-${row.id}`;
+									const timestampId = `timestamp-${edit._id}-${row.id}`;
+									const noteId = `note-${edit._id}-${row.id}`;
 
-									<FeedbackField
-										id={timestampId}
-										label="Timestamp"
-										error={errors.timestamp}
-										className={edit.requiresClipNumber ? "sm:col-span-3" : "sm:col-span-4"}>
-										<Input
-											id={timestampId}
-											disabled={isSubmitting}
-											value={row.timestamp}
-											onChange={(event) =>
-												dispatch({
-													type: "update_field",
-													id: row.id,
-													field: "timestamp",
-													value: event.target.value
-												})
-											}
-											onBlur={() =>
-												dispatch({
-													type: "blur_field",
-													id: row.id,
-													field: "timestamp",
-													requiresClipNumber: edit.requiresClipNumber
-												})
-											}
-											placeholder="01:23 or 01:23-01:45"
-											aria-invalid={errors.timestamp !== undefined}
-										/>
-									</FeedbackField>
+									return (
+										<div
+											key={row.id}
+											className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-start">
+											{edit.requiresClipNumber ? (
+												<FeedbackField
+													id={clipId}
+													label="Clip #"
+													error={errors.clipNumber}
+													className="sm:col-span-2">
+													<Input
+														id={clipId}
+														disabled={isSubmitting}
+														value={row.clipNumber}
+														onChange={(event) =>
+															dispatch({
+																type: "update_field",
+																id: row.id,
+																field: "clipNumber",
+																value: event.target.value
+															})
+														}
+														onBlur={() =>
+															dispatch({
+																type: "blur_field",
+																id: row.id,
+																field: "clipNumber",
+																requiresClipNumber: edit.requiresClipNumber
+															})
+														}
+														placeholder="1"
+														aria-invalid={errors.clipNumber !== undefined}
+													/>
+												</FeedbackField>
+											) : null}
 
-									<div
-										className={
-											edit.requiresClipNumber
-												? "flex items-start gap-2 sm:col-span-7"
-												: "flex items-start gap-2 sm:col-span-8"
-										}>
-										<FeedbackField
-											id={noteId}
-											label="Change needed"
-											error={errors.note}
-											className="flex-1">
-											<Textarea
-												id={noteId}
-												rows={1}
-												disabled={isSubmitting}
-												className="min-h-9 resize-none py-1.5"
-												value={row.note}
-												onChange={(event) =>
-													dispatch({
-														type: "update_field",
-														id: row.id,
-														field: "note",
-														value: event.target.value
-													})
-												}
-												onBlur={() =>
-													dispatch({
-														type: "blur_field",
-														id: row.id,
-														field: "note",
-														requiresClipNumber: edit.requiresClipNumber
-													})
-												}
-												placeholder="Describe the change at this timestamp"
-												aria-invalid={errors.note !== undefined}
-											/>
-										</FeedbackField>
-										{formState.rows.length > 1 ? (
-											<Button
-												type="button"
-												variant="ghost"
-												size="icon-sm"
-												disabled={isSubmitting}
-												className="mt-5 shrink-0 text-muted-foreground hover:text-destructive"
-												aria-label={`Remove change row ${index + 1}`}
-												onClick={() => dispatch({ type: "remove_row", id: row.id })}>
-												<Trash2
-													className="size-4"
-													aria-hidden="true"
+											<FeedbackField
+												id={timestampId}
+												label="Timestamp"
+												error={errors.timestamp}
+												className={edit.requiresClipNumber ? "sm:col-span-3" : "sm:col-span-4"}>
+												<Input
+													id={timestampId}
+													disabled={isSubmitting}
+													value={row.timestamp}
+													onChange={(event) =>
+														dispatch({
+															type: "update_field",
+															id: row.id,
+															field: "timestamp",
+															value: event.target.value
+														})
+													}
+													onBlur={() =>
+														dispatch({
+															type: "blur_field",
+															id: row.id,
+															field: "timestamp",
+															requiresClipNumber: edit.requiresClipNumber
+														})
+													}
+													placeholder="01:23 or 01:23-01:45"
+													aria-invalid={errors.timestamp !== undefined}
 												/>
-											</Button>
-										) : null}
-									</div>
-								</div>
-							);
-						})}
+											</FeedbackField>
+
+											<div
+												className={
+													edit.requiresClipNumber
+														? "flex items-start gap-2 sm:col-span-7"
+														: "flex items-start gap-2 sm:col-span-8"
+												}>
+												<FeedbackField
+													id={noteId}
+													label="Change needed"
+													error={errors.note}
+													className="flex-1">
+													<Textarea
+														id={noteId}
+														rows={1}
+														disabled={isSubmitting}
+														className="min-h-9 resize-none py-1.5"
+														value={row.note}
+														onChange={(event) =>
+															dispatch({
+																type: "update_field",
+																id: row.id,
+																field: "note",
+																value: event.target.value
+															})
+														}
+														onBlur={() =>
+															dispatch({
+																type: "blur_field",
+																id: row.id,
+																field: "note",
+																requiresClipNumber: edit.requiresClipNumber
+															})
+														}
+														placeholder="Describe the change at this timestamp"
+														aria-invalid={errors.note !== undefined}
+													/>
+												</FeedbackField>
+												{formState.rows.length > 1 ? (
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon-sm"
+														disabled={isSubmitting}
+														className="mt-5 shrink-0 text-muted-foreground hover:text-destructive sm:mt-0.5"
+														aria-label={`Remove change row ${index + 1}`}
+														onClick={() => dispatch({ type: "remove_row", id: row.id })}>
+														<Trash2
+															className="size-4"
+															aria-hidden="true"
+														/>
+													</Button>
+												) : null}
+											</div>
+										</div>
+									);
+								})}
+							</div>
+						</div>
 
 						{formState.formError ? (
 							<p className="text-sm text-destructive">{formState.formError}</p>
