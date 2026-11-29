@@ -3,6 +3,8 @@ import { CircleAlert } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { TableCell, TableRow } from "#/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
+import { formatRevisionDeadline, formatRevisionShortDate } from "#/domain/revisions/rules";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -34,8 +36,8 @@ import {
 	deliverableStatusBadgeVariantMap,
 	deliverableStatusLabelMap,
 	getDeliverableStatus,
-	getEditDeliverySummary,
-	isDeliverableSession
+	isDeliverableSession,
+	summarizeAdminSessionEdits
 } from "#studio/features/admin/lib/session-edit-status";
 import { SessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
 import { useDeliverablesEmailAction } from "#studio/features/admin/hooks/useDeliverablesEmailAction";
@@ -385,29 +387,44 @@ function PackageSessionProgress({
 
 function SessionEditsToggle({
 	sessionName,
-	edits,
+	badge,
 	expanded,
 	rowId,
 	onToggle
 }: {
 	sessionName: string;
-	edits: NonNullable<SessionRecord["edits"]>;
+	badge: ReturnType<typeof summarizeAdminSessionEdits>["badge"];
 	expanded: boolean;
 	rowId: string;
 	onToggle: () => void;
 }) {
-	const summary = getEditDeliverySummary(edits);
-
 	return (
-		<button
-			type="button"
-			className="inline-flex cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-			aria-expanded={expanded}
-			aria-controls={rowId}
-			onClick={onToggle}>
-			<Badge className={summary.className}>{summary.label}</Badge>
-			<span className="sr-only"> · Edits for {sessionName}</span>
-		</button>
+		<div className="flex flex-col items-center gap-0.5">
+			<button
+				type="button"
+				className="inline-flex cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+				aria-expanded={expanded}
+				aria-controls={rowId}
+				onClick={onToggle}>
+				<Badge className={badge.className}>{badge.label}</Badge>
+				<span className="sr-only"> · Edits for {sessionName}</span>
+			</button>
+			{badge.revisionWindowEndsAt !== null ? (
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<button
+							type="button"
+							aria-expanded={expanded}
+							aria-controls={rowId}
+							className="cursor-pointer rounded-sm text-center text-xs whitespace-normal text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+							onClick={onToggle}>
+							Revisions until {formatRevisionShortDate(badge.revisionWindowEndsAt)}
+						</button>
+					</TooltipTrigger>
+					<TooltipContent>{formatRevisionDeadline(badge.revisionWindowEndsAt)}</TooltipContent>
+				</Tooltip>
+			) : null}
+		</div>
 	);
 }
 
@@ -451,6 +468,7 @@ function SessionDeliverableBadge({
 export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowProps) {
 	const [editsExpanded, setEditsExpanded] = useState(false);
 	const edits = session.edits?.length ? session.edits : undefined;
+	const editsSummary = edits ? { edits, ...summarizeAdminSessionEdits(session, edits) } : undefined;
 	const editsRowId = `admin-edits-${session._id}`;
 	const isDeliverable = isDeliverableSession(session);
 	const isPastSession = !isUpcomingBooking(session.date, session.time);
@@ -558,10 +576,10 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 				<TableCell>
 					<div className="flex flex-col gap-1">
 						<div className="flex justify-center">
-							{edits ? (
+							{editsSummary ? (
 								<SessionEditsToggle
 									sessionName={session.name}
-									edits={edits}
+									badge={editsSummary.badge}
 									expanded={editsExpanded}
 									rowId={editsRowId}
 									onToggle={() => setEditsExpanded((expanded) => !expanded)}
@@ -595,14 +613,15 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 					/>
 				</TableCell>
 			</TableRow>
-			{edits ? (
+			{editsSummary ? (
 				<SessionEditsInsetRow
 					colSpan={11}
 					id={editsRowId}
 					isExpanded={editsExpanded}>
 					<AdminSessionEditsTable
 						session={session}
-						edits={edits}
+						edits={editsSummary.edits}
+						editSummaries={editsSummary.editSummaries}
 						canSend={isDeliverable}
 					/>
 				</SessionEditsInsetRow>

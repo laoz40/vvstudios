@@ -1,4 +1,4 @@
-import { loadSessionEditSummaries } from "#convex/editor/lib/edits";
+import { loadSessionEditsWithRevisions } from "#convex/editor/lib/edits";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { QueryCtx } from "#convex/_generated/server";
 import { exhaustiveCheck } from "#/lib/result";
@@ -459,7 +459,7 @@ async function loadAdminSessionListRows(ctx: QueryCtx, sessionsPage: Doc<"bookin
 			const [hasDriveWorkflowFailure, stripeInvoicesResult, editsResult] = await Promise.all([
 				getDriveWorkflowFailureForBooking(ctx, session),
 				listStripeInvoicesForBooking(ctx, session._id),
-				loadSessionEditSummaries(ctx, session)
+				loadSessionEditsWithRevisions(ctx, session)
 			]);
 
 			const invoices = stripeInvoicesResult.unwrapOr([]);

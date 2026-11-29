@@ -13,7 +13,17 @@ import {
 } from "lucide-react";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { Badge } from "#/components/ui/badge";
-import { isUpcomingBooking } from "#studio/lib/bookingdatetime";
+import {
+	buildEditRevisionSummary,
+	type EditRevisionSummary,
+	type SessionEditWithRevisions,
+	type SessionRevisionContext
+} from "#studio/features/sessions/lib/edit-revisions";
+import {
+	getBookingStartTimestamp,
+	getEditorEditDueAt,
+	isUpcomingBooking
+} from "#studio/lib/bookingdatetime";
 
 export const EDIT_STATUS_OPTIONS = ["to_edit", "editing", "completed"] as const;
 
@@ -78,7 +88,7 @@ export const deliverableStatusBadgeClassNameMap: Record<DeliverableDisplayStatus
 	downloading: "bg-primary text-primary-foreground",
 	editing: "bg-primary text-primary-foreground",
 	uploading: "bg-primary text-primary-foreground",
-	review: "bg-blue-400 text-primary-foreground",
+	review: "bg-admin-review text-primary-foreground",
 	completed: "bg-green text-primary-foreground"
 };
 
@@ -122,21 +132,85 @@ export function isDeliverableSession(session: SessionRecord) {
 	return !isUpcomingBooking(session.date, session.time);
 }
 
-export function getEditDeliverySummary(edits: ReadonlyArray<Pick<Doc<"edits">, "status">>) {
-	const inReview = edits.filter((edit) => edit.status === "review").length;
+export function summarizeAdminSessionEdits(
+	session: SessionRevisionContext & Pick<Doc<"bookings">, "date" | "time" | "editorDueDate">,
+	edits: ReadonlyArray<SessionEditWithRevisions>,
+	nowMs = Date.now()
+) {
+	const originalDueAt = getEditorEditDueAt(
+		getBookingStartTimestamp(session.date, session.time),
+		session.editorDueDate
+	);
 
-	if (inReview > 0) {
-		return { label: `${inReview} to review`, className: deliverableStatusBadgeClassNameMap.review };
+	const editSummaries = new Map<SessionEditWithRevisions["_id"], EditRevisionSummary>();
+	let toReviewCount = 0;
+	let revisionsDue = 0;
+	let sentCount = 0;
+	let latestRevisionWindowEndsAt: number | null = null;
+
+	for (const edit of edits) {
+		const summary = buildEditRevisionSummary(session, edit, originalDueAt, nowMs, true);
+		editSummaries.set(edit._id, summary);
+
+		if (summary.handedOffRoundsCount > 0) {
+			toReviewCount += summary.handedOffRoundsCount;
+		} else if (edit.status === "review") {
+			toReviewCount += 1;
+		}
+
+		revisionsDue += summary.openRoundsCount;
+
+		if (edit.status === "sent") {
+			sentCount += 1;
+		}
+
+		if (summary.openRevisionWindowEndsAt !== null) {
+			latestRevisionWindowEndsAt =
+				latestRevisionWindowEndsAt === null
+					? summary.openRevisionWindowEndsAt
+					: Math.max(latestRevisionWindowEndsAt, summary.openRevisionWindowEndsAt);
+		}
 	}
 
-	const sent = edits.filter((edit) => edit.status === "sent").length;
+	if (toReviewCount > 0) {
+		return {
+			badge: {
+				label: `${toReviewCount} to review`,
+				className: deliverableStatusBadgeClassNameMap.review,
+				revisionWindowEndsAt: null
+			},
+			editSummaries
+		};
+	}
 
-	if (sent === edits.length) {
-		return { label: "All sent", className: deliverableStatusBadgeClassNameMap.completed };
+	if (revisionsDue > 0) {
+		return {
+			badge: {
+				label: `${revisionsDue} ${revisionsDue === 1 ? "Revision" : "Revisions"} due`,
+				className: "bg-revision text-primary-foreground",
+				revisionWindowEndsAt: null
+			},
+			editSummaries
+		};
+	}
+
+	if (sentCount === edits.length) {
+		return {
+			badge: {
+				label: "All sent",
+				className: deliverableStatusBadgeClassNameMap.completed,
+				revisionWindowEndsAt: latestRevisionWindowEndsAt
+			},
+			editSummaries
+		};
 	}
 
 	return {
-		label: `${sent} of ${edits.length} sent`,
-		className: "bg-primary text-primary-foreground"
+		badge: {
+			label: `${sentCount} of ${edits.length} sent`,
+			className: "bg-primary text-primary-foreground",
+			revisionWindowEndsAt: null
+		},
+		editSummaries
 	};
 }

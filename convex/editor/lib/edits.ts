@@ -30,36 +30,23 @@ export function listEdits(ctx: QueryCtx, bookingId: Id<"bookings">) {
 	);
 }
 
-export function loadSessionEditSummaries(ctx: QueryCtx, session: Doc<"bookings">) {
+export function loadSessionEditsWithRevisions(ctx: QueryCtx, session: Doc<"bookings">) {
 	if (session.editStatusScope !== "edit") return okAsync(undefined);
 
-	return listEdits(ctx, session._id).map((edits) =>
-		edits.map(({ _id, label, status }) => ({ _id, label, status }))
-	);
+	return ResultAsync.combine([
+		listEdits(ctx, session._id),
+		listSessionRevisionRounds(ctx, session._id)
+	]).map(([edits, rounds]) => buildSessionEditsWithRevisions(edits, rounds));
 }
 
-export function listEditsForScope(ctx: QueryCtx, session: Doc<"bookings">) {
-	if (session.editStatusScope !== "edit") return okAsync(undefined);
-
-	return listEdits(ctx, session._id);
-}
-
-export function listRevisionRoundsForScope(ctx: QueryCtx, session: Doc<"bookings">) {
-	if (session.editStatusScope !== "edit") return okAsync(undefined);
-
-	return listSessionRevisionRounds(ctx, session._id);
-}
-
-export function buildEditorSessionEdits(
-	edits: ReadonlyArray<Doc<"edits">> | undefined,
-	rounds: ReadonlyArray<Doc<"revisionRounds">> | undefined
+function buildSessionEditsWithRevisions(
+	edits: ReadonlyArray<Doc<"edits">>,
+	rounds: ReadonlyArray<Doc<"revisionRounds">>
 ) {
-	if (edits === undefined) return undefined;
-
-	const { counts, byEdit } = groupSubmittedRoundsByEdit(rounds ?? []);
+	const { counts, byEdit } = groupSubmittedRoundsByEdit(rounds);
 
 	const studioReviewByRoundId = new Map(
-		(rounds ?? []).map((round) => [round._id, round.studioReviewRequestedAt ?? null] as const)
+		rounds.map((round) => [round._id, round.studioReviewRequestedAt ?? null] as const)
 	);
 
 	return edits.map(

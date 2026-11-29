@@ -61,6 +61,8 @@
 	--color-not-started: var(--not-started);
 	--color-green: var(--green);
 	--color-orange: var(--orange);
+	--color-revision: var(--revision);
+	--color-admin-review: var(--admin-review);
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
