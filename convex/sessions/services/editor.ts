@@ -11,11 +11,7 @@ import {
 	visibleEditorSessions
 } from "#convex/editor/lib/editorSessions";
 import { loadEditorSessionDriveFolders } from "#convex/drive/services/editorDriveFolders";
-import {
-	buildEditorSessionEdits,
-	listEditsForScope,
-	listRevisionRoundsForScope
-} from "#convex/editor/lib/edits";
+import { loadSessionEditsWithRevisions } from "#convex/editor/lib/edits";
 import { requirePermission } from "#convex/shared/services/auth";
 
 export function listActiveEditorsForAdmin(ctx: QueryCtx) {
@@ -34,9 +30,8 @@ export function listActiveEditorsForAdmin(ctx: QueryCtx) {
 function loadEditorDashboardRow(ctx: QueryCtx, session: Doc<"bookings">) {
 	return ResultAsync.combine([
 		loadEditorSessionDriveFolders(ctx, session),
-		listEditsForScope(ctx, session),
-		listRevisionRoundsForScope(ctx, session)
-	]).map(([driveFolders, edits, rounds]) => ({
+		loadSessionEditsWithRevisions(ctx, session)
+	]).map(([driveFolders, edits]) => ({
 		_id: session._id,
 		name: session.name,
 		accountName: session.accountName,
@@ -58,7 +53,7 @@ function loadEditorDashboardRow(ctx: QueryCtx, session: Doc<"bookings">) {
 		editStatus: session.editStatus,
 		editDeliveryMode: session.editDeliveryMode,
 		driveFolders,
-		edits: buildEditorSessionEdits(edits, rounds)
+		edits
 	}));
 }
 

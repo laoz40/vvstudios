@@ -1,4 +1,5 @@
 import { ExternalLink, FolderOpen, LoaderCircle, X } from "lucide-react";
+import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "#/components/ui/radio-group";
 import { Input } from "#/components/ui/input";
@@ -20,7 +21,14 @@ import {
 	FieldLegend
 } from "#/components/ui/field";
 import { Textarea } from "#/components/ui/textarea";
+import { exhaustiveCheck } from "#/lib/result";
 import { SessionCustomerSummary } from "#studio/features/admin/components/SessionCustomerSummary";
+import { RevisionRoundSelectionFieldset } from "#studio/features/sessions/components/RevisionRoundSelectionFieldset";
+import {
+	getActiveSelectedRoundIds,
+	shouldShowRevisionRoundSelection,
+	type DeliverableRevisionRound
+} from "#studio/features/sessions/lib/edit-revisions";
 import { EDITOR_EDIT_DUE_DAYS_AFTER_SESSION } from "#studio/lib/bookingdatetime";
 import type { Doc } from "#convex/_generated/dataModel";
 
@@ -36,6 +44,19 @@ type SessionDeliveryOutcome = {
 	onMarkAsSentAfterSendingChange: (markAsSentAfterSending: boolean) => void;
 };
 
+type EditRevisionDeliveryOutcome = {
+	kind: "edit_revision";
+	label: string;
+	deliverableRounds: ReadonlyArray<DeliverableRevisionRound>;
+	selectedRoundIds: ReadonlyArray<DeliverableRevisionRound["_id"]>;
+	onToggleRound: (roundId: DeliverableRevisionRound["_id"], checked: boolean) => void;
+};
+
+type DeliverablesOutcome =
+	| SessionDeliveryOutcome
+	| { kind: "edit"; label: string }
+	| EditRevisionDeliveryOutcome;
+
 type DeliverablesEmailDialogProps = {
 	bookingId: Doc<"bookings">["_id"];
 	bookingName: string;
@@ -44,13 +65,94 @@ type DeliverablesEmailDialogProps = {
 	editorNotes: string;
 	isFolderStatusLoading: boolean;
 	isSending: boolean;
-	outcome: SessionDeliveryOutcome | { kind: "edit"; label: string };
+	outcome: DeliverablesOutcome;
 	onEditorNotesChange: (editorNotes: string) => void;
 	onOpenChange: (open: boolean) => void;
 	onSend: () => void;
 	open: boolean;
 	recipient: DeliverablesRecipient;
 };
+
+function getDialogTitle(outcome: DeliverablesOutcome) {
+	switch (outcome.kind) {
+		case "session":
+			return "Deliver deliverables";
+		case "edit":
+			return "Send deliverables?";
+		case "edit_revision":
+			return "Send revision?";
+		default:
+			return exhaustiveCheck(outcome);
+	}
+}
+
+function DeliveryDialogDescription({ outcome }: { outcome: DeliverablesOutcome }) {
+	switch (outcome.kind) {
+		case "session":
+			return null;
+		case "edit":
+			return (
+				<DialogDescription>
+					Check that the finished files for <strong>{outcome.label}</strong> are in the Deliverables
+					folder.
+				</DialogDescription>
+			);
+		case "edit_revision": {
+			const singleRound =
+				outcome.deliverableRounds.length === 1 ? outcome.deliverableRounds[0] : undefined;
+
+			if (singleRound !== undefined) {
+				return (
+					<DialogDescription>
+						Check that the revised files for <strong>{outcome.label}</strong> (
+						<strong>Revision {singleRound.roundNumber}</strong>) are in the Deliverables folder.
+						{singleRound.inStudioReview ? (
+							<Badge className="ml-1.5 bg-studio-review align-middle text-primary-foreground">
+								Studio review
+							</Badge>
+						) : null}
+					</DialogDescription>
+				);
+			}
+
+			if (outcome.deliverableRounds.length > 1) {
+				return (
+					<DialogDescription>
+						Check that the revised files for <strong>{outcome.label}</strong> are in the
+						Deliverables folder, then select the revisions included in this delivery.
+					</DialogDescription>
+				);
+			}
+
+			return (
+				<DialogDescription>
+					No open revisions remain to deliver for <strong>{outcome.label}</strong>.
+				</DialogDescription>
+			);
+		}
+
+		default:
+			return exhaustiveCheck(outcome);
+	}
+}
+
+function canSendOutcome(outcome: DeliverablesOutcome) {
+	switch (outcome.kind) {
+		case "edit":
+			return true;
+		case "edit_revision":
+			return (
+				getActiveSelectedRoundIds(outcome.deliverableRounds, outcome.selectedRoundIds).length > 0
+			);
+		case "session":
+			return (
+				outcome.markAsSentAfterSending ||
+				(outcome.editorDueDate !== "" && outcome.hasAssignedEditor)
+			);
+		default:
+			return exhaustiveCheck(outcome);
+	}
+}
 
 export function DeliverablesEmailDialog({
 	bookingId,
@@ -69,13 +171,19 @@ export function DeliverablesEmailDialog({
 }: DeliverablesEmailDialogProps) {
 	const isStatusRepair = outcome.kind === "session" && outcome.isStatusRepair;
 	const sendButtonLabel = getSendButtonLabel(isSending, outcome);
+	const canSend = deliverablesFolderUrl !== undefined && !isSending && canSendOutcome(outcome);
 
-	const canSend =
-		deliverablesFolderUrl !== undefined &&
-		!isSending &&
-		(outcome.kind === "edit" ||
-			outcome.markAsSentAfterSending ||
-			(outcome.editorDueDate !== "" && outcome.hasAssignedEditor));
+	const activeSelectedRoundIds =
+		outcome.kind === "edit_revision"
+			? getActiveSelectedRoundIds(outcome.deliverableRounds, outcome.selectedRoundIds)
+			: [];
+
+	const hasNoSelectedRounds =
+		outcome.kind === "edit_revision" && activeSelectedRoundIds.length === 0;
+
+	const showRoundSelection =
+		outcome.kind === "edit_revision" &&
+		shouldShowRevisionRoundSelection(outcome.deliverableRounds, activeSelectedRoundIds);
 
 	return (
 		<Dialog
@@ -112,15 +220,8 @@ export function DeliverablesEmailDialog({
 				</DialogClose>
 
 				<DialogHeader className="text-left">
-					<DialogTitle>
-						{outcome.kind === "edit" ? "Send deliverables?" : "Deliver deliverables"}
-					</DialogTitle>
-					{outcome.kind === "edit" ? (
-						<DialogDescription>
-							Check that the finished files for <strong>{outcome.label}</strong> are in the
-							Deliverables folder.
-						</DialogDescription>
-					) : null}
+					<DialogTitle>{getDialogTitle(outcome)}</DialogTitle>
+					<DeliveryDialogDescription outcome={outcome} />
 				</DialogHeader>
 
 				{recipient.visibility === "shown" ? (
@@ -131,6 +232,16 @@ export function DeliverablesEmailDialog({
 				) : null}
 
 				<FieldGroup>
+					{showRoundSelection ? (
+						<RevisionRoundSelectionFieldset
+							deliverableRounds={outcome.deliverableRounds}
+							selectedRoundIds={outcome.selectedRoundIds}
+							hasNoSelectedRounds={hasNoSelectedRounds}
+							isSending={isSending}
+							onToggleRound={outcome.onToggleRound}
+						/>
+					) : null}
+
 					<Field>
 						<FieldLabel>Deliverables folder</FieldLabel>
 						{deliverablesFolderUrl ? (
@@ -287,12 +398,19 @@ function DeliveryOutcomeFields({
 	);
 }
 
-function getSendButtonLabel(isSending: boolean, outcome: DeliverablesEmailDialogProps["outcome"]) {
+function getSendButtonLabel(isSending: boolean, outcome: DeliverablesOutcome) {
 	if (isSending) return "Sending";
 
-	if (outcome.kind === "edit") return "Send deliverables";
+	switch (outcome.kind) {
+		case "edit":
+			return "Send deliverables";
+		case "edit_revision":
+			return "Send revision";
+		case "session":
+			if (outcome.isStatusRepair) return "Retry assignment update";
 
-	if (outcome.isStatusRepair) return "Retry assignment update";
-
-	return outcome.markAsSentAfterSending ? "Send and mark as sent" : "Send and restart editing";
+			return outcome.markAsSentAfterSending ? "Send and mark as sent" : "Send and restart editing";
+		default:
+			return exhaustiveCheck(outcome);
+	}
 }

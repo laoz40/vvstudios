@@ -38,14 +38,14 @@ export const editStatuses = {
 	},
 	review: {
 		label: "Studio review",
-		className: "text-blue-400",
-		segmentClassName: "bg-blue-400",
+		className: "text-studio-review",
+		segmentClassName: "bg-studio-review",
 		icon: CircleCheck
 	},
 	revision_requested: {
 		label: "Revision requested",
-		className: "text-blue-400",
-		segmentClassName: "bg-blue-400",
+		className: "text-revision",
+		segmentClassName: "bg-revision",
 		icon: MessageSquare
 	},
 	sent: { label: "Sent", className: "text-green", segmentClassName: "bg-green", icon: Send }
