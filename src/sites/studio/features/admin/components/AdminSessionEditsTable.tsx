@@ -95,24 +95,27 @@ function SendEditDialog({
 		onClose();
 	}
 
+	function handleToggleRound(roundId: DeliverableRevisionRound["_id"], checked: boolean) {
+		setSelectedRoundIds((current) => toggleSelectedRoundId(current, roundId, checked));
+	}
+
+	const outcome = isRevisionDelivery
+		? {
+				kind: "edit_revision" as const,
+				label: edit.label,
+				deliverableRounds,
+				selectedRoundIds,
+				onToggleRound: handleToggleRound
+			}
+		: { kind: "edit" as const, label: edit.label };
+
 	return (
 		<DeliverablesEmailDialog
 			open
 			bookingId={session._id}
 			bookingName={session.name}
 			recipient={{ visibility: "shown", email: session.email }}
-			outcome={
-				isRevisionDelivery
-					? {
-							kind: "edit_revision",
-							label: edit.label,
-							deliverableRounds,
-							selectedRoundIds,
-							onToggleRound: (roundId, checked) =>
-								setSelectedRoundIds((current) => toggleSelectedRoundId(current, roundId, checked))
-						}
-					: { kind: "edit", label: edit.label }
-			}
+			outcome={outcome}
 			deliverablesFolderName={formatDriveSessionMediaFolderName(
 				"Deliverables",
 				getBookingStartTimestamp(session.date, session.time)
