@@ -278,7 +278,7 @@ function EditStatusControl({
 	}
 
 	return (
-		<div className="flex items-center gap-2">
+		<div className="flex items-center gap-3">
 			<EditStatusBadge
 				status={edit.status}
 				isUpdating={action.kind === "updating"}

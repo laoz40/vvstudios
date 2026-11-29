@@ -167,7 +167,7 @@ export function SubmittedRevisionsDialog({
 					})}
 				</Accordion>
 
-				<DialogFooter className="border-t border-border pt-4">
+				<DialogFooter>
 					<Button
 						type="button"
 						variant="outline"

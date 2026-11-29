@@ -17,7 +17,7 @@ export function EditStatusBadge({
 	const workStep = getEditWorkStep(status);
 
 	return (
-		<div className="flex w-32 shrink-0 flex-col gap-1">
+		<div className="flex w-40 shrink-0 flex-col gap-1">
 			<span
 				className={cn(
 					"inline-flex items-center gap-1.5 text-sm leading-tight font-medium whitespace-nowrap",
