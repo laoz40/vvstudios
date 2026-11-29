@@ -156,9 +156,9 @@ export function AdminSessionEditsTable({
 				afterDue={
 					<>
 						<TableHead className="w-44">Client revisions</TableHead>
-						<TableHead className="w-36">Feedback</TableHead>
+						<TableHead>Feedback</TableHead>
 						{canSend ? (
-							<TableHead className="w-44">
+							<TableHead className="w-40">
 								<span className="sr-only">Actions</span>
 							</TableHead>
 						) : null}
