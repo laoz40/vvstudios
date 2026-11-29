@@ -101,11 +101,11 @@ The post-production work for one purchased item of an editing add-on. For exampl
 **Legacy edit**:
 An edit for a session that already had an editor and unfinished editing work when per-edit delivery rolled out. An admin delivers it to the client, and the client receives no revision allowance.
 
-**Studio review**:
-When an editor without direct client-send permission (for example, while on probation) submits edited deliverables to a studio admin to review before passing them on to the client.
+**Admin review**:
+When an editor without direct client-send permission (for example, while on probation) submits edited deliverables to a studio admin to review before passing them on to the client. Shown as **Admin review** in the admin dashboard and as **Sent** in the editor dashboard.
 
 **Client review**:
-Submitting deliverables directly to the client (rather than for studio review) and the post-delivery period while a client's revision window is open. Delivered edits stay in **Sent** status with a small indicator while revisions are still available.
+Submitting deliverables directly to the client (rather than for admin review) and the post-delivery period while a client's revision window is open. Delivered edits stay in **Sent** status with a small indicator while revisions are still available.
 
 **Revisions**:
 Changes requested by a client on a delivered edit through their private revision link. Use **Free revisions** and **Extra revisions** in customer-facing copy.

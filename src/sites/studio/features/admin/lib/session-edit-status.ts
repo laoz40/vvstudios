@@ -88,7 +88,7 @@ export const deliverableStatusBadgeClassNameMap: Record<DeliverableDisplayStatus
 	downloading: "bg-primary text-primary-foreground",
 	editing: "bg-primary text-primary-foreground",
 	uploading: "bg-primary text-primary-foreground",
-	review: "bg-studio-review text-primary-foreground",
+	review: "bg-admin-review text-primary-foreground",
 	completed: "bg-green text-primary-foreground"
 };
 
@@ -149,7 +149,7 @@ export function summarizeAdminSessionEdits(
 	let latestRevisionWindowEndsAt: number | null = null;
 
 	for (const edit of edits) {
-		const summary = buildEditRevisionSummary(session, edit, originalDueAt, nowMs);
+		const summary = buildEditRevisionSummary(session, edit, originalDueAt, nowMs, true);
 		editSummaries.set(edit._id, summary);
 
 		if (summary.handedOffRoundsCount > 0) {

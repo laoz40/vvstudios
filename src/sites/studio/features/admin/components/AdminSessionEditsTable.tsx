@@ -200,6 +200,7 @@ export function AdminSessionEditsTable({
 								<EditFeedbackViewer
 									edit={edit}
 									requiresClipNumber={summary?.requiresClipNumber ?? false}
+									roundStatusVariant="admin"
 								/>
 							</TableCell>
 							{canSend ? (

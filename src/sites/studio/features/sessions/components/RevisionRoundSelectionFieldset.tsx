@@ -10,12 +10,14 @@ export function RevisionRoundSelectionFieldset({
 	selectedRoundIds,
 	hasNoSelectedRounds,
 	isSending,
+	showAdminReviewBadge = false,
 	onToggleRound
 }: {
 	deliverableRounds: ReadonlyArray<DeliverableRevisionRound>;
 	selectedRoundIds: ReadonlyArray<DeliverableRevisionRound["_id"]>;
 	hasNoSelectedRounds: boolean;
 	isSending: boolean;
+	showAdminReviewBadge?: boolean;
 	onToggleRound: (roundId: DeliverableRevisionRound["_id"], checked: boolean) => void;
 }) {
 	return (
@@ -43,8 +45,8 @@ export function RevisionRoundSelectionFieldset({
 								<span className="text-sm font-medium text-foreground">
 									Revision {round.roundNumber}
 								</span>
-								{round.inStudioReview ? (
-									<Badge className="bg-studio-review text-primary-foreground">Studio review</Badge>
+								{showAdminReviewBadge && round.inAdminReview ? (
+									<Badge className="bg-admin-review text-primary-foreground">Admin review</Badge>
 								) : null}
 							</div>
 							<span className="text-xs text-muted-foreground">

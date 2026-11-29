@@ -25,7 +25,7 @@ export type SessionRevisionContext = Pick<
 
 export type RevisionRoundDot =
 	| { kind: "not_requested"; roundNumber: number }
-	| { kind: "requested"; roundNumber: number; dueAt: number; inStudioReview: boolean }
+	| { kind: "requested"; roundNumber: number; dueAt: number; inAdminReview: boolean }
 	| { kind: "delivered"; roundNumber: number; deliveredAt: number | null };
 
 export type DeliverableRevisionRound = {
@@ -33,7 +33,7 @@ export type DeliverableRevisionRound = {
 	roundNumber: number;
 	feedbackCount: number;
 	dueAt: number;
-	inStudioReview: boolean;
+	inAdminReview: boolean;
 };
 
 export type EditRevisionSummary = {
@@ -66,14 +66,14 @@ export function getDeliverableRevisionRounds(
 			roundNumber: round.roundNumber,
 			feedbackCount: round.feedbackRows.length,
 			dueAt: getRoundDueAt(round),
-			inStudioReview: round.studioReviewRequestedAt !== null
+			inAdminReview: round.studioReviewRequestedAt !== null
 		}));
 }
 
 export function getInitialSelectedRevisionRoundIds(
 	rounds: ReadonlyArray<DeliverableRevisionRound>
 ): DeliverableRevisionRound["_id"][] {
-	const handedOff = rounds.filter((round) => round.inStudioReview);
+	const handedOff = rounds.filter((round) => round.inAdminReview);
 
 	return (handedOff.length > 0 ? handedOff : rounds).map((round) => round._id);
 }
@@ -125,24 +125,31 @@ export function formatRevisionDeliveryTarget(
 	return `${selectedRoundIds.length} revisions for ${editLabel}`;
 }
 
-function summarizeOpenEditRounds(rounds: SessionEditWithRevisions["revisionRounds"]) {
+function summarizeOpenEditRounds(
+	rounds: SessionEditWithRevisions["revisionRounds"],
+	showAdminReview: boolean
+) {
 	let openRoundsCount = 0;
 	let handedOffRoundsCount = 0;
 	let earliestOpenRoundDueAt: number | null = null;
 
 	for (const round of rounds) {
-		if (round.status === "requested") {
-			openRoundsCount += 1;
+		if (round.status !== "requested") continue;
 
-			if (round.studioReviewRequestedAt !== null) {
-				handedOffRoundsCount += 1;
-			}
+		const isHandedOff = round.studioReviewRequestedAt !== null;
 
-			const roundDueAt = getRoundDueAt(round);
+		if (isHandedOff && !showAdminReview) continue;
 
-			if (earliestOpenRoundDueAt === null || roundDueAt < earliestOpenRoundDueAt) {
-				earliestOpenRoundDueAt = roundDueAt;
-			}
+		openRoundsCount += 1;
+
+		if (isHandedOff) {
+			handedOffRoundsCount += 1;
+		}
+
+		const roundDueAt = getRoundDueAt(round);
+
+		if (earliestOpenRoundDueAt === null || roundDueAt < earliestOpenRoundDueAt) {
+			earliestOpenRoundDueAt = roundDueAt;
 		}
 	}
 
@@ -151,7 +158,8 @@ function summarizeOpenEditRounds(rounds: SessionEditWithRevisions["revisionRound
 
 function buildRoundDots(
 	rounds: SessionEditWithRevisions["revisionRounds"],
-	freeRounds: number
+	freeRounds: number,
+	showAdminReview: boolean
 ): RevisionRoundDot[] {
 	const totalSlots = Math.max(freeRounds, rounds.length);
 
@@ -164,11 +172,19 @@ function buildRoundDots(
 
 		switch (round.status) {
 			case "requested":
+				if (!showAdminReview && round.studioReviewRequestedAt !== null) {
+					return {
+						kind: "delivered",
+						roundNumber: round.roundNumber,
+						deliveredAt: round.studioReviewRequestedAt
+					};
+				}
+
 				return {
 					kind: "requested",
 					roundNumber: round.roundNumber,
 					dueAt: getRoundDueAt(round),
-					inStudioReview: round.studioReviewRequestedAt !== null
+					inAdminReview: round.studioReviewRequestedAt !== null
 				};
 			case "delivered":
 				return {
@@ -185,9 +201,10 @@ function buildRoundDots(
 function resolveEditDueAt(
 	status: SessionEditWithRevisions["status"],
 	earliestOpenRoundDueAt: number | null,
-	originalDueAt: number
+	originalDueAt: number,
+	showAdminReview: boolean
 ) {
-	if (status === "sent") {
+	if (status === "sent" || (!showAdminReview && status === "review")) {
 		return null;
 	}
 
@@ -202,14 +219,16 @@ export function buildEditRevisionSummary(
 	session: SessionRevisionContext,
 	edit: SessionEditWithRevisions,
 	originalDueAt: number,
-	nowMs: number
+	nowMs: number,
+	showAdminReview: boolean
 ): EditRevisionSummary {
 	const rule = getRevisionAddonRule(edit.addOn);
 	// `session.edits` is only populated when `editStatusScope === "edit"`.
 	const isEligible = isEditRevisionEligible({ ...session, editStatusScope: "edit" }, edit);
 
 	const { openRoundsCount, handedOffRoundsCount, earliestOpenRoundDueAt } = summarizeOpenEditRounds(
-		edit.revisionRounds
+		edit.revisionRounds,
+		showAdminReview
 	);
 
 	const revisionState = getEditRevisionState({
@@ -231,12 +250,14 @@ export function buildEditRevisionSummary(
 		edit.status === "sent" && openRoundsCount === 0 ? openRevisionWindowEndsAt : null;
 
 	return {
-		dueAt: resolveEditDueAt(edit.status, earliestOpenRoundDueAt, originalDueAt),
+		dueAt: resolveEditDueAt(edit.status, earliestOpenRoundDueAt, originalDueAt, showAdminReview),
 		openRoundsCount,
 		handedOffRoundsCount,
 		openRevisionWindowEndsAt,
 		sentOpenRevisionWindowEndsAt,
-		roundDots: isEligible ? buildRoundDots(edit.revisionRounds, rule.freeRounds) : null,
+		roundDots: isEligible
+			? buildRoundDots(edit.revisionRounds, rule.freeRounds, showAdminReview)
+			: null,
 		requiresClipNumber: rule.requiresClipNumber
 	};
 }

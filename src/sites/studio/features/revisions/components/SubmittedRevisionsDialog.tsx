@@ -39,7 +39,18 @@ export type SubmittedRevisionRound = {
 	studioReviewRequestedAt?: number | null;
 };
 
-function getRoundStatusDisplay(round: SubmittedRevisionRound, variant: "client" | "staff") {
+type RoundStatusVariant = "client" | "editor" | "admin";
+
+function formatDeliveredRoundStatus(deliveredAt: number | null) {
+	return {
+		copy:
+			deliveredAt !== null ? `Delivered · ${formatShortMonthFullDate(deliveredAt)}` : "Delivered",
+		textClassName: editStatuses.sent.className,
+		dotClassName: editStatuses.sent.segmentClassName
+	};
+}
+
+function getRoundStatusDisplay(round: SubmittedRevisionRound, variant: RoundStatusVariant) {
 	if (variant === "client") {
 		return {
 			copy: formatSubmittedRoundStatus(round),
@@ -51,8 +62,12 @@ function getRoundStatusDisplay(round: SubmittedRevisionRound, variant: "client" 
 	switch (round.status) {
 		case "requested":
 			if (round.studioReviewRequestedAt !== undefined && round.studioReviewRequestedAt !== null) {
+				if (variant === "editor") {
+					return formatDeliveredRoundStatus(round.studioReviewRequestedAt);
+				}
+
 				return {
-					copy: "Studio review",
+					copy: "Admin review",
 					textClassName: editStatuses.review.className,
 					dotClassName: editStatuses.review.segmentClassName
 				};
@@ -67,14 +82,7 @@ function getRoundStatusDisplay(round: SubmittedRevisionRound, variant: "client" 
 				dotClassName: editStatuses.revision_requested.segmentClassName
 			};
 		case "delivered":
-			return {
-				copy:
-					round.deliveredAt !== null
-						? `Delivered · ${formatShortMonthFullDate(round.deliveredAt)}`
-						: "Delivered",
-				textClassName: editStatuses.sent.className,
-				dotClassName: editStatuses.sent.segmentClassName
-			};
+			return formatDeliveredRoundStatus(round.deliveredAt);
 		default:
 			return exhaustiveCheck(round.status);
 	}
@@ -95,7 +103,7 @@ export function SubmittedRevisionsDialog({
 	rounds: ReadonlyArray<SubmittedRevisionRound>;
 	requiresClipNumber: boolean;
 	defaultExpandedRoundIds?: string[];
-	roundStatusVariant?: "client" | "staff";
+	roundStatusVariant?: RoundStatusVariant;
 	trigger?: ReactNode;
 	onOpenChange: (open: boolean) => void;
 }) {

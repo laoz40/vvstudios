@@ -65,10 +65,12 @@ function EditStatusControl({
 		deliverableRoundsCount: deliverableRounds.length
 	});
 
-	const sendLabel = sendToClient ? "Send to client" : "Send for review";
+	const sendLabel = deliverableRounds.length > 0 ? "Send revision" : "Send deliverables";
 
 	const nextLabel =
 		nextStatus === undefined ? sendLabel : `Set to ${editStatuses[nextStatus].label}`;
+
+	const displayStatus = edit.status === "review" ? "sent" : edit.status;
 
 	const confirmation = "toClient" in action ? action : null;
 
@@ -121,24 +123,18 @@ function EditStatusControl({
 				selectedRoundIds
 			);
 
-			toast.success(
-				toClient
-					? `${revisionTarget} sent to ${session.name}.`
-					: `${revisionTarget} sent for review.`
-			);
+			toast.success(`${revisionTarget} sent.`);
 
 			return;
 		}
 
-		toast.success(
-			toClient ? `${edit.label} sent to ${session.name}.` : `${edit.label} sent for review.`
-		);
+		toast.success(`${edit.label} sent.`);
 	}
 
 	return (
 		<div className="flex items-center gap-3">
 			<EditStatusBadge
-				status={edit.status}
+				status={displayStatus}
 				isUpdating={action.kind === "updating"}
 			/>
 			{openWindowEndsAt !== null ? (
@@ -273,6 +269,7 @@ export function SessionEditsTable({
 							<EditFeedbackViewer
 								edit={edit}
 								requiresClipNumber={summary?.requiresClipNumber ?? false}
+								roundStatusVariant="editor"
 							/>
 						</TableCell>
 					</TableRow>

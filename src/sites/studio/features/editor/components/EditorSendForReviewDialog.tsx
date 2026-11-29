@@ -20,31 +20,23 @@ import {
 	type DeliverableRevisionRound
 } from "#studio/features/sessions/lib/edit-revisions";
 
-function getDeliveryDialogTitle(isRevisionDelivery: boolean, canSendToClient: boolean) {
-	if (isRevisionDelivery) {
-		return canSendToClient ? "Send revision to client?" : "Send revision for review?";
-	}
-
-	return canSendToClient ? "Send deliverables to client?" : "Send deliverables for review?";
+function getDeliveryDialogTitle(isRevisionDelivery: boolean) {
+	return isRevisionDelivery ? "Send revision?" : "Send deliverables?";
 }
 
 function DeliveryDialogDescription({
 	sessionName,
 	editLabel,
 	isRevisionDelivery,
-	deliverableRounds,
-	canSendToClient
+	deliverableRounds
 }: {
 	sessionName: string;
 	editLabel?: string;
 	isRevisionDelivery: boolean;
 	deliverableRounds?: ReadonlyArray<DeliverableRevisionRound>;
-	canSendToClient: boolean;
 }) {
-	const reviewSuffix = canSendToClient ? null : <> This notifies the admin to review your work.</>;
-
 	if (editLabel === undefined) {
-		return <>Check every finished file is in the Deliverables folder.{reviewSuffix}</>;
+		return <>Check every finished file is in the Deliverables folder.</>;
 	}
 
 	if (isRevisionDelivery) {
@@ -53,7 +45,7 @@ function DeliveryDialogDescription({
 				<>
 					Check that the revised files for <strong>{editLabel}</strong> (
 					<strong>Revision {deliverableRounds[0].roundNumber}</strong>) are in the Deliverables
-					folder for {sessionName}.{reviewSuffix}
+					folder for {sessionName}.
 				</>
 			);
 		}
@@ -63,7 +55,6 @@ function DeliveryDialogDescription({
 				<>
 					Check that the revised files for <strong>{editLabel}</strong> are in the Deliverables
 					folder for {sessionName}, then select the revisions included in this delivery.
-					{reviewSuffix}
 				</>
 			);
 		}
@@ -78,7 +69,7 @@ function DeliveryDialogDescription({
 	return (
 		<>
 			Check that the finished files for <strong>{editLabel}</strong> are in the Deliverables folder
-			for {sessionName}.{reviewSuffix}
+			for {sessionName}.
 		</>
 	);
 }
@@ -123,7 +114,7 @@ export function EditorSendForReviewDialog({
 		activeSelectedRoundIds !== undefined && activeSelectedRoundIds.length === 0;
 
 	const notesId = `send-for-review-notes-${session._id}`;
-	const sendLabel = canSendToClient ? "Send to client" : "Send for review";
+	const sendLabel = isRevisionDelivery ? "Send revision" : "Send deliverables";
 
 	return (
 		<Dialog
@@ -133,14 +124,13 @@ export function EditorSendForReviewDialog({
 			}}>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader className="text-left">
-					<DialogTitle>{getDeliveryDialogTitle(isRevisionDelivery, canSendToClient)}</DialogTitle>
+					<DialogTitle>{getDeliveryDialogTitle(isRevisionDelivery)}</DialogTitle>
 					<DialogDescription>
 						<DeliveryDialogDescription
 							sessionName={session.name}
 							editLabel={editLabel}
 							isRevisionDelivery={isRevisionDelivery}
 							deliverableRounds={deliverableRounds}
-							canSendToClient={canSendToClient}
 						/>
 					</DialogDescription>
 				</DialogHeader>

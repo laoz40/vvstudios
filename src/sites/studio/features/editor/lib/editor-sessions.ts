@@ -35,9 +35,7 @@ export function getEditStatusActions({
 
 	const canSend =
 		canManageEdits &&
-		(status === "uploading" ||
-			(status === "review" && canSendToClient === true) ||
-			(status === "revision_requested" && deliverableRoundsCount > 0));
+		(status === "uploading" || (status === "revision_requested" && deliverableRoundsCount > 0));
 
 	return {
 		nextStatus: canChangeStatus ? EDIT_WORK_STATUSES.at(stepIndex + 1) : undefined,
@@ -59,11 +57,12 @@ function summarizePerEditSessionDue(
 	const editSummaries = new Map<Edit["_id"], EditRevisionSummary>();
 
 	for (const edit of edits) {
-		const summary = buildEditRevisionSummary(session, edit, originalDueAt, nowMs);
+		const summary = buildEditRevisionSummary(session, edit, originalDueAt, nowMs, false);
 		editSummaries.set(edit._id, summary);
 
 		if (
 			edit.status !== "sent" &&
+			edit.status !== "review" &&
 			edit.status !== "revision_requested" &&
 			summary.openRoundsCount === 0
 		) {

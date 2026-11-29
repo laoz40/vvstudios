@@ -24,8 +24,8 @@ function formatRoundDotTooltip(dot: RevisionRoundDot) {
 		case "not_requested":
 			return `Revision ${dot.roundNumber}: Not requested`;
 		case "requested":
-			return dot.inStudioReview
-				? `Revision ${dot.roundNumber}: Studio review · Due ${formatEditorEditDueDateTimeSydney(dot.dueAt)}`
+			return dot.inAdminReview
+				? `Revision ${dot.roundNumber}: Admin review · Due ${formatEditorEditDueDateTimeSydney(dot.dueAt)}`
 				: `Revision ${dot.roundNumber}: Requested · Due ${formatEditorEditDueDateTimeSydney(dot.dueAt)}`;
 		case "delivered":
 			return dot.deliveredAt !== null
@@ -41,7 +41,7 @@ function getRoundDotClassName(dot: RevisionRoundDot) {
 		case "not_requested":
 			return "border border-muted-foreground/60 bg-transparent";
 		case "requested":
-			return dot.inStudioReview
+			return dot.inAdminReview
 				? editStatuses.review.segmentClassName
 				: editStatuses.revision_requested.segmentClassName;
 		case "delivered":
@@ -115,10 +115,12 @@ export function EditRevisionDots({
 
 export function EditFeedbackViewer({
 	edit,
-	requiresClipNumber
+	requiresClipNumber,
+	roundStatusVariant
 }: {
 	edit: SessionEditWithRevisions;
 	requiresClipNumber: boolean;
+	roundStatusVariant: "admin" | "editor";
 }) {
 	const [open, setOpen] = useState(false);
 
@@ -127,7 +129,11 @@ export function EditFeedbackViewer({
 	}
 
 	const defaultExpandedRoundIds = edit.revisionRounds
-		.filter((round) => round.status === "requested")
+		.filter(
+			(round) =>
+				round.status === "requested" &&
+				(roundStatusVariant === "admin" || round.studioReviewRequestedAt === null)
+		)
 		.map((round) => round._id);
 
 	return (
@@ -137,7 +143,7 @@ export function EditFeedbackViewer({
 			rounds={edit.revisionRounds}
 			requiresClipNumber={requiresClipNumber}
 			defaultExpandedRoundIds={defaultExpandedRoundIds}
-			roundStatusVariant="staff"
+			roundStatusVariant={roundStatusVariant}
 			trigger={
 				<Button
 					type="button"

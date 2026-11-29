@@ -106,9 +106,9 @@ function DeliveryDialogDescription({ outcome }: { outcome: DeliverablesOutcome }
 					<DialogDescription>
 						Check that the revised files for <strong>{outcome.label}</strong> (
 						<strong>Revision {singleRound.roundNumber}</strong>) are in the Deliverables folder.
-						{singleRound.inStudioReview ? (
-							<Badge className="ml-1.5 bg-studio-review align-middle text-primary-foreground">
-								Studio review
+						{singleRound.inAdminReview ? (
+							<Badge className="ml-1.5 bg-admin-review align-middle text-primary-foreground">
+								Admin review
 							</Badge>
 						) : null}
 					</DialogDescription>
@@ -238,6 +238,7 @@ export function DeliverablesEmailDialog({
 							selectedRoundIds={outcome.selectedRoundIds}
 							hasNoSelectedRounds={hasNoSelectedRounds}
 							isSending={isSending}
+							showAdminReviewBadge
 							onToggleRound={outcome.onToggleRound}
 						/>
 					) : null}

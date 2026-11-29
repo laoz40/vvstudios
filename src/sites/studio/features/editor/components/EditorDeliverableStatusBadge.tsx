@@ -4,7 +4,6 @@ import { ArrowRight, CircleX, Download, LoaderCircle, Send, Upload } from "lucid
 import { toast } from "sonner";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import CheckedIcon from "#/components/ui/checked-icon";
 import KeyframesIcon from "#/components/ui/keyframes-icon";
 import { EDIT_IN_PROGRESS_STATUSES } from "#/domain/booking/edit-status";
 import { hasPermission } from "#/lib/permissions";
@@ -27,7 +26,7 @@ const deliverableBadgeClassName = "px-1.5 text-sm leading-tight [&>svg]:size-4";
 
 function getDeliverableStatusLabel(status: DeliverableStatus) {
 	if (status === "review") {
-		return "Sent for review";
+		return "Sent";
 	}
 
 	if (status === "to_edit") {
@@ -45,9 +44,11 @@ function getEditorDeliverableBadgeStyles(status: DeliverableStatus) {
 		} satisfies Pick<ComponentProps<typeof Badge>, "variant" | "className">;
 	}
 
+	const displayStatus = status === "review" ? "completed" : status;
+
 	return {
-		variant: deliverableStatusBadgeVariantMap[status],
-		className: deliverableStatusBadgeClassNameMap[status]
+		variant: deliverableStatusBadgeVariantMap[displayStatus],
+		className: deliverableStatusBadgeClassNameMap[displayStatus]
 	};
 }
 
@@ -57,7 +58,7 @@ function DeliverableStatusIcon({ status }: { status: DeliverableStatus }) {
 		downloading: Download,
 		editing: KeyframesIcon,
 		uploading: Upload,
-		review: CheckedIcon,
+		review: Send,
 		completed: Send
 	}[status];
 
@@ -99,7 +100,7 @@ export function EditorDeliverableStatusBadge({
 	const nextStatus = canManageDeliverables ? editorSteps[stepIndex + 1] : undefined;
 
 	const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
-	const reviewActionLabel = canSendToClient ? "Send to client" : "Send for review";
+	const reviewActionLabel = "Send deliverables";
 
 	async function sendForReview(notes: string) {
 		if (!canSendToClient) {
@@ -155,8 +156,8 @@ export function EditorDeliverableStatusBadge({
 		setIsReviewDialogOpen(false);
 
 		toast.success(
-			editStatus === "review" && canSendToClient
-				? `Deliverables email sent to ${session.name}.`
+			editStatus === "review"
+				? `${session.name} sent.`
 				: `${session.name} set to ${getDeliverableStatusLabel(editStatus)}`,
 			{
 				action:
@@ -173,7 +174,7 @@ export function EditorDeliverableStatusBadge({
 				variant={badgeStyles.variant}
 				className={cn(badgeStyles.className, deliverableBadgeClassName)}>
 				<DeliverableStatusIcon status={deliverableStatus} />
-				{stepIndex === -1 ? null : (
+				{stepIndex === -1 || deliverableStatus === "review" ? null : (
 					<span className="tabular-nums opacity-70">
 						{stepIndex + 1}/{editorSteps.length}
 					</span>
