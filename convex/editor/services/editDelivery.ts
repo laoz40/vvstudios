@@ -20,7 +20,6 @@ import {
 import {
 	getSessionStatusFromEdits,
 	listEdits,
-	loadSessionForCompletionRecheck,
 	scheduleSessionCompletionRecheck
 } from "#convex/editor/lib/edits";
 import {
@@ -115,10 +114,6 @@ export function updateSessionStatusFromEdits(
 
 		return ok(null);
 	});
-}
-
-export function getSessionForCompletionRecheck(ctx: MutationCtx, bookingId: Id<"bookings">) {
-	return loadSessionForCompletionRecheck(ctx, bookingId);
 }
 
 export function saveEditingStatus(

@@ -5,7 +5,6 @@ import { internalMutation, mutation } from "#convex/_generated/server";
 import {
 	loadEditAccess,
 	authorizeAndLockDeliverablesEmail,
-	getSessionForCompletionRecheck,
 	saveEditingStatus,
 	saveEditDeliverablesEmailResult,
 	updateSessionStatusFromEdits
@@ -97,9 +96,9 @@ export const recheckSessionCompletion = internalMutation({
 	args: { bookingId: v.id("bookings") },
 	handler: (ctx, args) =>
 		safeTry(async function* () {
-			const session = yield* getSessionForCompletionRecheck(ctx, args.bookingId);
+			const session = yield* getSessionFromDb(ctx, args.bookingId);
 
-			if (session === null) {
+			if (session.editStatusScope !== "edit" || session.editStatus !== "review") {
 				return ok(null);
 			}
 

@@ -224,14 +224,6 @@ export function getSessionStatusFromEdits(
 	return { status: "completed" as const, nextRecheckAt: null };
 }
 
-export function loadSessionForCompletionRecheck(ctx: QueryCtx, bookingId: Id<"bookings">) {
-	return okOrThrow(ctx.db.get("bookings", bookingId)).map((session) =>
-		session !== null && session.editStatusScope === "edit" && session.editStatus === "review"
-			? session
-			: null
-	);
-}
-
 export function scheduleSessionCompletionRecheck(
 	ctx: MutationCtx,
 	bookingId: Id<"bookings">,
