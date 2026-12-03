@@ -1,22 +1,11 @@
 import type { FeedbackSessionData } from "#studio/features/revisions/lib/revision-errors";
 
-export function RevisionOverviewCard({ pricing }: { pricing: FeedbackSessionData["pricing"] }) {
-	const items = [
-		{
-			title: "Free revisions",
-			lines: [
-				"1 free for Rough Cut & Clip Volume Pack",
-				"2 free for Complete Edit & Handcrafted Clips"
-			]
-		},
-		{
-			title: "Extra revisions",
-			lines: [
-				`$${pricing.paidRoundPriceAud} AUD (incl. GST) each, up to ${pricing.maxPaidRounds} extra revisions per edit`
-			]
-		}
-	];
+const FREE_REVISION_TIERS = [
+	{ label: "Rough Cut & Clip Volume Pack", allowance: "1 round" },
+	{ label: "Complete Edit & Handcrafted Clips", allowance: "2 rounds" }
+] as const;
 
+export function RevisionOverviewCard({ pricing }: { pricing: FeedbackSessionData["pricing"] }) {
 	return (
 		<section
 			aria-labelledby="revision-rules-heading"
@@ -26,19 +15,34 @@ export function RevisionOverviewCard({ pricing }: { pricing: FeedbackSessionData
 				className="text-sm font-semibold text-primary">
 				Rules
 			</h2>
-			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-				{items.map((item) => (
-					<div
-						key={item.title}
-						className="space-y-1.5 rounded-xl border border-border p-4 sm:p-5">
-						<h3 className="text-sm font-medium text-foreground">{item.title}</h3>
-						<div className="space-y-1 text-sm leading-relaxed text-muted-foreground">
-							{item.lines.map((line) => (
-								<p key={line}>{line}</p>
+			<div className="overflow-hidden rounded-xl border border-border bg-surface-subtle">
+				<div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+					<div className="space-y-2.5 p-4 sm:p-5">
+						<h3 className="text-sm font-medium text-foreground">Free revisions</h3>
+						<dl className="space-y-2 text-sm">
+							{FREE_REVISION_TIERS.map((tier) => (
+								<div
+									key={tier.label}
+									className="flex items-baseline justify-between gap-3">
+									<dt className="text-muted-foreground">{tier.label}</dt>
+									<dd className="shrink-0 font-medium text-foreground">{tier.allowance}</dd>
+								</div>
 							))}
+						</dl>
+					</div>
+					<div className="space-y-2.5 p-4 sm:p-5">
+						<h3 className="text-sm font-medium text-foreground">Extra revisions</h3>
+						<div className="space-y-1 text-sm">
+							<p className="font-medium text-foreground">
+								${pricing.paidRoundPriceAud} AUD{" "}
+								<span className="font-normal text-muted-foreground">per round (incl. GST)</span>
+							</p>
+							<p className="text-muted-foreground">
+								Up to {pricing.maxPaidRounds} extra rounds per edit
+							</p>
 						</div>
 					</div>
-				))}
+				</div>
 			</div>
 		</section>
 	);

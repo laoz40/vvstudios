@@ -9,7 +9,6 @@ import { Button } from "#/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
@@ -22,10 +21,7 @@ import {
 } from "#/domain/revisions/rules";
 import { exhaustiveCheck } from "#/lib/result";
 import { cn } from "#/lib/utils";
-import {
-	formatNotesCount,
-	formatSubmittedRoundStatus
-} from "#studio/features/revisions/lib/revision-errors";
+import { formatSubmittedRoundStatus } from "#studio/features/revisions/lib/revision-errors";
 import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
 import { formatShortMonthFullDate } from "#studio/lib/bookingdatetime";
 
@@ -109,18 +105,16 @@ export function SubmittedRevisionsDialog({
 	trigger?: ReactNode;
 	onOpenChange: (open: boolean) => void;
 }) {
-	const roundsLabel =
-		rounds.length === 1 ? "1 revision requested" : `${rounds.length} revisions requested`;
-
 	return (
 		<Dialog
 			open={open}
 			onOpenChange={onOpenChange}>
 			{trigger !== undefined ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
-			<DialogContent className="flex flex-col sm:max-w-2xl">
+			<DialogContent
+				aria-describedby={undefined}
+				className="flex flex-col sm:max-w-2xl">
 				<DialogHeader>
 					<DialogTitle>Revision requests for {title}</DialogTitle>
-					<DialogDescription>{roundsLabel}</DialogDescription>
 				</DialogHeader>
 
 				<Accordion
@@ -138,10 +132,7 @@ export function SubmittedRevisionsDialog({
 								<AccordionTrigger className="items-center py-3 text-sm font-normal hover:text-foreground md:py-3">
 									<div className="flex flex-col gap-1 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1">
 										<span className="font-medium text-foreground">
-											Revision {round.roundNumber}{" "}
-											<span className="font-normal text-muted-foreground">
-												· {formatNotesCount(round.feedbackRows.length)}
-											</span>
+											Revision {round.roundNumber}
 										</span>
 										<span
 											className={cn(

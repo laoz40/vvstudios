@@ -19,14 +19,14 @@ function RevisionAssetsCard({ url }: { url: string }) {
 				className="text-sm font-semibold text-primary">
 				Your assets
 			</h2>
-			<div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:p-5">
+			<div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-subtle p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:p-5">
 				<div className="space-y-1.5">
 					<h3 className="text-sm leading-snug font-semibold text-foreground sm:text-base">
 						Want to include logos, brand guidelines, or custom files?
 					</h3>
 					<p className="text-sm leading-relaxed text-muted-foreground">
-						You have a dedicated Google Drive folder where you can upload any custom files for our
-						studio to use.
+						You have a dedicated Google Drive folder where you can upload any custom assets for us
+						to use in your videos.
 					</p>
 				</div>
 				<Button

@@ -109,19 +109,19 @@ Submitting deliverables directly to the client (rather than for admin review) an
 
 **Revision**:
 The updated editing work produced and delivered by the studio to address a client's revision request. Use **Free revisions** and **Extra revisions** in customer-facing copy.
-_Avoid_: Using "revision" for the client's submitted notes before the editor has done the work, or "feedback" / "rounds" in customer-facing copy
+_Avoid_: Using "revision" for the client's submitted notes before the editor has done the work, or "feedback" in customer-facing copy
 
 **Revision request**:
 A batch of timestamped notes submitted by a client on a delivered edit through their private revision link asking for changes, before the revision is completed and delivered.
 
 **Free revisions**:
-The customer-facing term for the revisions included with an edit based on its add-on (1 free for Rough Cut and Clip Volume Pack; 2 free for Complete Edit and Handcrafted Clips).
+The customer-facing term for the revision rounds included with an edit based on its add-on (1 round for Rough Cut and Clip Volume Pack; 2 rounds for Complete Edit and Handcrafted Clips).
 
 **Extra revisions**:
-The customer-facing term for additional paid revisions available after free revisions are used ($50 AUD incl. GST each, up to 5 extra revisions per edit).
+The customer-facing term for additional paid revision rounds available after free rounds are used ($50 AUD incl. GST per round, up to 5 extra rounds per edit).
 
-**Revision round**:
-The internal term for one cycle of a client's revision request and the studio's delivered revision for a single edit. Each edit includes free revision rounds based on its add-on, with additional paid revision rounds available up to the per-edit cap.
+**Revision Round**:
+One cycle of a client's revision request (which can include as many timestamped notes as needed) and the studio's delivered revision for a single edit. Capitalise as **Revision Round** when used as a named term in customer-facing copy so it is clearly distinguished from individual timestamps, and use "round" / "rounds" in allowances and pricing.
 
 **Raw media**:
 The original recordings from a session that editors use as source material.
