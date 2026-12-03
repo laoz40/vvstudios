@@ -243,22 +243,27 @@ type StripeCheckoutCloseArgs = {
 	stripeSessionId: string;
 	bookingId?: Id<"bookings">;
 	packageId?: Id<"packages">;
+	revisionRoundId?: Id<"revisionRounds">;
 };
+
+async function expireCheckoutSessionOrReadTerminal(stripe: Stripe, stripeSessionId: string) {
+	return stripe.checkout.sessions.expire(stripeSessionId).catch(async (expireError) => {
+		const current = await stripe.checkout.sessions.retrieve(stripeSessionId);
+
+		if (current.status !== "open") {
+			return current;
+		}
+
+		throw expireError;
+	});
+}
 
 export function closeOpenStripeCheckoutSession(
 	stripe: Stripe,
 	args: StripeCheckoutCloseArgs
 ): ResultAsync<Stripe.Checkout.Session, StripeCheckoutCloseFailed> {
 	return tryPromise({
-		try: async () => {
-			const session = await stripe.checkout.sessions.retrieve(args.stripeSessionId);
-
-			if (session.status === "open") {
-				await stripe.checkout.sessions.expire(args.stripeSessionId);
-			}
-
-			return session;
-		},
+		try: () => expireCheckoutSessionOrReadTerminal(stripe, args.stripeSessionId),
 		catch: (cause) => {
 			const failure = { reason: "STRIPE_CHECKOUT_CLOSE_FAILED" } as const;
 
@@ -268,6 +273,7 @@ export function closeOpenStripeCheckoutSession(
 					stripeSessionId: args.stripeSessionId,
 					bookingId: args.bookingId,
 					packageId: args.packageId,
+					revisionRoundId: args.revisionRoundId,
 					...failure
 				},
 				cause

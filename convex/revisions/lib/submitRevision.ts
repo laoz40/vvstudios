@@ -198,6 +198,15 @@ export function loadOptionalEditorByToken(ctx: QueryCtx, tokenIdentifier: string
 	);
 }
 
+export function formatRevisionEditLabel(session: Doc<"bookings">, edit: Doc<"edits">): string {
+	const addOnDisplayName = getCustomerAddonDisplayLabel(edit.addOn);
+	const addOnQuantity = getEditingAddonQuantity(edit.addOn, session, 1);
+
+	return addOnQuantity > 1
+		? `${addOnDisplayName} (${formatEditingAddonItemLabel(edit.addOn, edit.addOnItemNumber)})`
+		: addOnDisplayName;
+}
+
 export function buildRevisionRequestedEmailData(input: {
 	round: Doc<"revisionRounds">;
 	session: Doc<"bookings"> | null;
@@ -215,13 +224,7 @@ export function buildRevisionRequestedEmailData(input: {
 			? trimmedEmail
 			: null;
 
-	const addOnDisplayName = getCustomerAddonDisplayLabel(input.edit.addOn);
-	const addOnQuantity = getEditingAddonQuantity(input.edit.addOn, input.session, 1);
-
-	const editLabel =
-		addOnQuantity > 1
-			? `${addOnDisplayName} (${formatEditingAddonItemLabel(input.edit.addOn, input.edit.addOnItemNumber)})`
-			: addOnDisplayName;
+	const editLabel = formatRevisionEditLabel(input.session, input.edit);
 
 	return ok({
 		roundId: input.round._id,
