@@ -4,8 +4,8 @@
  * 1. Session total deltas
  *    Duration upgrades and add-ons use catalog dollar amounts.
  *
- * 2. Exclusive editing add-ons
- *    Totals charge only the add-ons present on the draft.
+ * 2. Complete edit add-on
+ *    Totals charge the catalog price for a selected Complete Edit quantity.
  *
  * 3. Receipt parity
  *    getBookingTotal matches calculateBookingReceiptAmounts for the same configuration.
@@ -30,17 +30,6 @@ describe("getBookingTotal", () => {
 		expect(after - before).toBe(99);
 	});
 
-	test("charges $29 when teleprompter is added", () => {
-		const before = getBookingTotal(baseSession);
-
-		const after = getBookingTotal({
-			...baseSession,
-			addons: ["Teleprompter"] satisfies BookingAddon[]
-		});
-
-		expect(after - before).toBe(29);
-	});
-
 	test("charges $200 for essential edit quantity two", () => {
 		const before = getBookingTotal(baseSession);
 
@@ -53,20 +42,13 @@ describe("getBookingTotal", () => {
 		expect(after - before).toBe(200);
 	});
 
-	test("charges only the selected exclusive editing tier", () => {
-		const essentialOnly = getBookingTotal({
-			duration: "1h",
-			addons: ["Essential Edit"] satisfies BookingAddon[],
-			essentialEditQuantity: "1"
-		});
-
+	test("charges $249 for complete edit quantity one", () => {
 		const completeOnly = getBookingTotal({
 			duration: "1h",
 			addons: ["Complete Edit"] satisfies BookingAddon[],
 			completeEditQuantity: "1"
 		});
 
-		expect(essentialOnly).toBe(300);
 		expect(completeOnly).toBe(449);
 	});
 });

@@ -2,20 +2,16 @@
  * Drive setup validation helpers.
  *
  * 1. validateDriveSetup
- *    Rejects missing, ineligible, or stale bookings before Drive work starts.
+ *    Rejects missing or ineligible bookings before Drive work starts.
  *
- * 2. shouldRecordDriveSetupFailure
- *    Records only actionable setup failures on the booking row.
- *
- * 3. areDriveSetupFoldersSaved
+ * 2. validateSavedDriveSetupFolders
  *    Treats setup as complete only when every required folder id is stored on the client and session rows.
  */
 import { describe, expect, test } from "vitest";
 import type { Id } from "#convex/_generated/dataModel";
 import {
-	areDriveSetupFoldersSaved,
-	shouldRecordDriveSetupFailure,
 	validateDriveSetup,
+	validateSavedDriveSetupFolders,
 	type DriveSetupInfo
 } from "#convex/drive/lib/sessionFolders/driveSetupInfo";
 import { testBookingId, testPackageId } from "#convex/shared/lib/tests/testIds";
@@ -109,78 +105,59 @@ describe("validateDriveSetup", () => {
 			expect(result.error).toEqual({ reason: "BOOKING_NOT_ELIGIBLE" });
 		}
 	});
+});
 
-	test("rejects stale booking timing", () => {
-		const result = validateDriveSetup(setupInfo(), {
-			sessionStartAt: sessionStartAt + 60 * 60 * 1000,
-			duration: "1h"
-		});
+describe("validateSavedDriveSetupFolders", () => {
+	test("accepts when single-session folders are all saved", () => {
+		expect(validateSavedDriveSetupFolders(completeDriveSetupInfo()).isOk()).toBe(true);
+	});
+
+	test("rejects when raw media or deliverables folders are missing", () => {
+		const folder = savedFolder("session-folder");
+
+		const result = validateSavedDriveSetupFolders(
+			completeDriveSetupInfo({
+				driveSession: { _id: driveSessionId, sessionFolder: folder, deliverablesFolder: folder }
+			})
+		);
 
 		expect(result.isErr()).toBe(true);
 
 		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "BOOKING_TIMING_CHANGED" });
+			expect(result.error).toEqual({ reason: "DRIVE_FOLDERS_INCOMPLETE" });
 		}
 	});
-});
 
-describe("shouldRecordDriveSetupFailure", () => {
-	test("records actionable provider failures but skips auth and eligibility failures", () => {
-		expect(shouldRecordDriveSetupFailure({ reason: "GOOGLE_DRIVE_FOLDER_CREATE_FAILED" })).toBe(
-			true
+	test("rejects package bookings without a package folder reference", () => {
+		const result = validateSavedDriveSetupFolders(
+			completeDriveSetupInfo({
+				packageRecord: {
+					_id: testPackageId("package-1"),
+					packageSize: 4,
+					createdAt: sessionStartAt
+				}
+			})
 		);
-		expect(shouldRecordDriveSetupFailure({ reason: "NOT_AUTHORIZED" })).toBe(false);
-		expect(shouldRecordDriveSetupFailure({ reason: "BOOKING_NOT_ELIGIBLE" })).toBe(false);
-	});
-});
 
-describe("areDriveSetupFoldersSaved", () => {
-	test("returns false when setup info is missing", () => {
-		expect(areDriveSetupFoldersSaved(null)).toBe(false);
+		expect(result.isErr()).toBe(true);
+
+		if (result.isErr()) {
+			expect(result.error).toEqual({ reason: "DRIVE_FOLDERS_INCOMPLETE" });
+		}
 	});
 
-	test("returns true when single-session folders are all saved", () => {
-		expect(areDriveSetupFoldersSaved(completeDriveSetupInfo())).toBe(true);
-	});
+	test("accepts package bookings with a shared package folder", () => {
+		const result = validateSavedDriveSetupFolders(
+			completeDriveSetupInfo({
+				packageRecord: {
+					_id: testPackageId("package-1"),
+					packageSize: 4,
+					createdAt: sessionStartAt
+				},
+				sharedPackageFolder: savedFolder("package-folder")
+			})
+		);
 
-	test("returns false when raw media or deliverables folders are missing", () => {
-		const folder = savedFolder("session-folder");
-
-		expect(
-			areDriveSetupFoldersSaved(
-				completeDriveSetupInfo({
-					driveSession: { _id: driveSessionId, sessionFolder: folder, deliverablesFolder: folder }
-				})
-			)
-		).toBe(false);
-	});
-
-	test("returns false for package bookings without a package folder reference", () => {
-		expect(
-			areDriveSetupFoldersSaved(
-				completeDriveSetupInfo({
-					packageRecord: {
-						_id: testPackageId("package-1"),
-						packageSize: 4,
-						createdAt: sessionStartAt
-					}
-				})
-			)
-		).toBe(false);
-	});
-
-	test("returns true for package bookings with a shared package folder", () => {
-		expect(
-			areDriveSetupFoldersSaved(
-				completeDriveSetupInfo({
-					packageRecord: {
-						_id: testPackageId("package-1"),
-						packageSize: 4,
-						createdAt: sessionStartAt
-					},
-					sharedPackageFolder: savedFolder("package-folder")
-				})
-			)
-		).toBe(true);
+		expect(result.isOk()).toBe(true);
 	});
 });

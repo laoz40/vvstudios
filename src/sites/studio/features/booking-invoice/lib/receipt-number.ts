@@ -2,7 +2,7 @@ import type { Doc } from "#convex/_generated/dataModel";
 import { formatBookingInvoiceNumber } from "#studio/features/booking-invoice/lib/build-booking-invoice-data";
 
 /** Paid receipt / invoice numbers: `VV-20250327-ABCD` (paid date + last 4 id chars). */
-export function formatBookingReceiptNumber(documentId: string, paidAt: number) {
+function formatBookingReceiptNumber(documentId: string, paidAt: number) {
 	return formatBookingInvoiceNumber(documentId, paidAt);
 }
 

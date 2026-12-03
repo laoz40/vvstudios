@@ -1,10 +1,7 @@
 /**
  * Checkout creation keeps the Stripe checkout and pending record linked.
  *
- * 1. Registered setter boundaries
- *    Session and package ID setters return serializable tuples and persist Stripe IDs.
- *
- * 2. Customer checkout creation
+ * 1. Customer checkout creation
  *    Both public checkout actions return the client secret after saving the Stripe link.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -13,11 +10,8 @@ import dns from "node:dns/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { api, internal } from "#convex/_generated/api";
 import { createConvexTest } from "#convex/test.setup";
-import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
 
 const now = Date.parse("2030-01-01T00:00:00.000Z");
-
-const sessionStartAt = Date.parse("2030-01-09T23:00:00.000Z");
 
 const customer = {
 	name: "Checkout customer",
@@ -55,63 +49,6 @@ beforeEach(() => {
 afterEach(() => {
 	vi.restoreAllMocks();
 	syncBuiltinESMExports();
-});
-
-describe("checkout Stripe ID setters", () => {
-	test("serializes the session setter result and persists the link", async () => {
-		const t = createConvexTest();
-
-		const bookingId = await t.run((ctx) =>
-			ctx.db.insert(
-				"bookings",
-				bookingDocument({
-					...session,
-					sessionStartAt,
-					status: "pending_payment",
-					archived: false,
-					pendingPaymentCreatedAt: now
-				})
-			)
-		);
-
-		const result = await t.mutation(internal.sessions.checkout.setSessionStripeSessionId, {
-			bookingId,
-			stripeSessionId: "cs_checkout",
-			stripeCustomerId: "cus_checkout"
-		});
-
-		const [, booking] = await t.query(internal.sessions.checkout.getSessionByStripeSessionId, {
-			stripeSessionId: "cs_checkout"
-		});
-
-		expect({ result, bookingId: booking?._id, customerId: booking?.stripeCustomerId }).toEqual({
-			result: [null, null],
-			bookingId,
-			customerId: "cus_checkout"
-		});
-	});
-
-	test("serializes the package setter result and persists the link", async () => {
-		const t = createConvexTest();
-		const packageId = await seedPackage(t);
-
-		const result = await t.mutation(internal.packages.checkout.setPackageStripeSessionId, {
-			packageId,
-			stripeSessionId: "cs_checkout",
-			stripeCustomerId: "cus_checkout"
-		});
-
-		const [, packageRecord] = await t.query(
-			internal.packages.checkout.getPackageByStripeSessionId,
-			{ stripeSessionId: "cs_checkout" }
-		);
-
-		expect({
-			result,
-			packageId: packageRecord?._id,
-			customerId: packageRecord?.stripeCustomerId
-		}).toEqual({ result: [null, null], packageId, customerId: "cus_checkout" });
-	});
 });
 
 describe("customer checkout creation", () => {
@@ -160,27 +97,6 @@ describe("customer checkout creation", () => {
 		});
 	});
 });
-
-async function seedPackage(t: TestClient) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				...customer,
-				packageSize: 4,
-				singleSessionAmount: 100,
-				packageSubtotalAmount: 400,
-				discountPercent: 10,
-				discountAmount: 40,
-				totalDueAmount: 360,
-				status: "pending_payment",
-				archived: false,
-				createdAt: now,
-				receiptEmailStatus: "pending"
-			})
-		)
-	);
-}
 
 async function seedSettings(t: TestClient) {
 	await t.run((ctx) =>

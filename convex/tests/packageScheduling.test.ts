@@ -84,46 +84,29 @@ describe("package scheduling link access", () => {
 });
 
 describe("package session creation validation", () => {
-	test("rejects an invalid token without creating records", async () => {
+	test.each([
+		{ name: "invalid", seed: false, overrides: {}, expectedReason: "PACKAGE_LINK_INVALID" },
+		{
+			name: "expired",
+			seed: true,
+			overrides: { expiresAt: now },
+			expectedReason: "PACKAGE_LINK_EXPIRED"
+		}
+	])("rejects an $name package token without creating records", async (testCase) => {
 		const t = createConvexTest();
+		const seededPackage = testCase.seed ? await seedPackage(t, testCase.overrides) : null;
 
 		const result = await t.action(api.packages.scheduling.createPackageSession, {
-			token: "unknown-token",
+			token: seededPackage?.token ?? "unknown-token",
 			...target
 		});
 
-		expect(result).toEqual([{ reason: "PACKAGE_LINK_INVALID" }, null]);
+		expect(result).toEqual([{ reason: testCase.expectedReason }, null]);
 		expect(await readBookings(t)).toEqual([]);
-		const validPackage = await seedPackage(t, {}, "valid-schedule-token");
-		await seedSettings(t);
-
-		const validResult = await t.action(api.packages.scheduling.createPackageSession, {
-			token: validPackage.token,
-			...target
-		});
-
-		expect(validResult[0]).toBeNull();
-		expect(
-			await t.query(api.packages.scheduling.getPackageByToken, { token: validPackage.token })
-		).toMatchObject([
-			null,
-			expect.objectContaining({
-				sessions: [expect.objectContaining({ date: "2030-01-11", time: "10:00" })]
-			})
-		]);
 	});
 
-	test("rejects an expired package without creating records", async () => {
+	test("creates a session for a valid paid scheduling token", async () => {
 		const t = createConvexTest();
-		const { token } = await seedPackage(t, { expiresAt: now });
-
-		const result = await t.action(api.packages.scheduling.createPackageSession, {
-			token,
-			...target
-		});
-
-		expect(result).toEqual([{ reason: "PACKAGE_LINK_EXPIRED" }, null]);
-		expect(await readBookings(t)).toEqual([]);
 		const validPackage = await seedPackage(t, {}, "valid-schedule-token");
 		await seedSettings(t);
 

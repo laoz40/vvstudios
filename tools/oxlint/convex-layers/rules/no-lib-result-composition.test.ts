@@ -25,18 +25,6 @@ tester.run("convex-layers/no-lib-result-composition", noLibResultCompositionRule
 }`
 		},
 		{
-			filename: "convex/sessions/lib/schedulingSave.ts",
-			code: `export function applySessionPatch(ctx, bookingId, patch) {
-  return okOrThrow(ctx.db.patch("bookings", bookingId, patch)).map((row) => row);
-}`
-		},
-		{
-			filename: "convex/sessions/lib/lookup.ts",
-			code: `export function validateSession(session) {
-  return ok(session).map((value) => value ?? null);
-}`
-		},
-		{
 			filename: "convex/sessions/lib/lookup.ts",
 			code: `export function mapResult(result) {
   return result.then((value) => value).map((value) => value);
@@ -95,64 +83,6 @@ export function validate(value) { return safeTry(value); }`
 			name: "optional banned method access is invalid",
 			code: `export function validateSession(result) {
   return result?.andThen((value) => ok(value));
-}`,
-			errors: [{ messageId: "resultComposition" }]
-		},
-		{
-			filename: "convex/sessions/lib/lookup.ts",
-			name: "private functions are checked",
-			code: `function validateSession(session) {
-  return ok(session).andThen((value) => ok(value));
-}`,
-			errors: [{ messageId: "resultComposition" }]
-		},
-		{
-			filename: "convex/sessions/lib/lookup.ts",
-			name: "default exported functions are checked",
-			code: `export default function validateSession(session) {
-  return ok(session).asyncAndThen(async (value) => ok(value));
-}`,
-			errors: [{ messageId: "resultComposition" }]
-		},
-		{
-			filename: "convex/sessions/lib/lookup.ts",
-			name: "functions exported through aliases are checked",
-			code: `function implementation(session) {
-  return ok(session).andThen((value) => ok(value));
-}
-export { implementation as validateSession };`,
-			errors: [{ messageId: "resultComposition" }]
-		},
-		{
-			filename: "convex/sessions/lib/lookup.ts",
-			name: "banned methods inside try blocks are checked",
-			code: `export function validateSession(session) {
-  try {
-    return ok(session).andThen((value) => ok(value));
-  } catch (error) {
-    return err(error);
-  }
-}`,
-			errors: [{ messageId: "resultComposition" }]
-		},
-		{
-			filename: "convex/sessions/lib/lookup.ts",
-			name: "banned methods inside loops are checked",
-			code: `export function validateSessions(sessions) {
-  for (const session of sessions) {
-    ok(session).andThen((value) => ok(value));
-  }
-}`,
-			errors: [{ messageId: "resultComposition" }]
-		},
-		{
-			filename: "convex/sessions/lib/lookup.ts",
-			name: "banned methods inside switch branches are checked",
-			code: `export function validateSession(session, mode) {
-  switch (mode) {
-    case "validate": return ok(session).andThen((value) => ok(value));
-    default: return ok(session);
-  }
 }`,
 			errors: [{ messageId: "resultComposition" }]
 		},

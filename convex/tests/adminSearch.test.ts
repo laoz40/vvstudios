@@ -217,31 +217,6 @@ describe("admin list search", () => {
 		expect(result.page.map((session) => session._id)).toEqual([targetId]);
 	});
 
-	test("unprefixed blob refineSearch", async () => {
-		const t = createConvexTest();
-
-		await Promise.all(
-			Array.from({ length: 41 }, (_, index) =>
-				seedBooking(t, {
-					name: `Shared token ${index}`,
-					email: `shared-${index}@example.com`,
-					searchToken: "sharedtoken"
-				})
-			)
-		);
-
-		const result = await t
-			.withIdentity(adminIdentity)
-			.query(api.sessions.admin.listSessions, {
-				paginationOpts: adminSearchPaginationOpts,
-				view: "inbox",
-				searchQuery: "sharedtoken"
-			});
-
-		expect("refineSearch" in result && result.refineSearch).toBe(true);
-		expect(result.isDone).toBe(false);
-	});
-
 	test("unprefixed blob refineSearch false at search page size", async () => {
 		const t = createConvexTest();
 

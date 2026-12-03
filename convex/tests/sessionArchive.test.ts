@@ -64,8 +64,11 @@ describe("session auto-archive", () => {
 			failureCode: "BOOKING_TIME_UNAVAILABLE"
 		});
 
-		expect(await readBooking(t, bookingId)).toMatchObject({ status: "failed" });
-		expect((await readBooking(t, bookingId))?.archived).toBe(false);
+		expect(await readBooking(t, bookingId)).toMatchObject({
+			status: "failed",
+			bookingFailureCode: "BOOKING_TIME_UNAVAILABLE",
+			archived: false
+		});
 	});
 
 	test("unarchives archived confirmed session when a new unpaid invoice is recorded", async () => {

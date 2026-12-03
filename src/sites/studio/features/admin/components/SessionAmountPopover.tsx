@@ -140,7 +140,7 @@ function SessionInvoiceAmounts({ invoiceState }: { invoiceState: InvoiceState })
 	);
 }
 
-export function SessionAmountDetails({
+function SessionAmountDetails({
 	checkoutAmount,
 	checkoutPaymentId,
 	estimatedPrice,

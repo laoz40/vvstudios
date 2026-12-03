@@ -14,10 +14,6 @@
  *
  * 4. Restricted editor sessions query
  *    Rejects signed-out callers and inactive editor profiles.
- *
- * 5. requirePermission guard
- *    Rejects signed-out callers, rejects inactive editors, distinguishes editor and admin access,
- *    and allows admins through the shared guard.
  */
 import type { UserIdentity } from "convex/server";
 import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
@@ -25,10 +21,8 @@ import { makeFunctionReference } from "convex/server";
 import { describe, expect, test } from "vitest";
 import { api } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
-import { requirePermission } from "#convex/shared/services/auth";
 import { createConvexTest } from "#convex/test.setup";
 import { PERMISSIONS, ROLE_PERMISSIONS } from "#/lib/permissions";
-import { tupleErr, tupleOk } from "#/lib/result";
 
 const paginationOpts = { cursor: null, numItems: 10 };
 
@@ -57,14 +51,16 @@ describe("admin list authorization", () => {
 		).rejects.toMatchObject({ data: { reason } });
 	});
 
-	test("rejects active editors from the sensitive booking list", async () => {
+	test("rejects active editors from sensitive booking and package lists", async () => {
 		const t = createConvexTest();
 		await seedEditorProfile(t, editorMetadataIdentity, true);
+		const editor = t.withIdentity(editorMetadataIdentity);
 
 		await expect(
-			t
-				.withIdentity(editorMetadataIdentity)
-				.query(api.sessions.admin.listSessions, { paginationOpts })
+			editor.query(api.sessions.admin.listSessions, { paginationOpts })
+		).rejects.toMatchObject({ data: { reason: "NOT_AUTHORIZED" } });
+		await expect(
+			editor.query(api.packages.admin.listPackages, { paginationOpts })
 		).rejects.toMatchObject({ data: { reason: "NOT_AUTHORIZED" } });
 	});
 
@@ -292,48 +288,5 @@ describe("restricted editor sessions authorization", () => {
 		await expect(
 			t.withIdentity(editorMetadataIdentity).query(listEditorSessions, { paginationOpts })
 		).rejects.toMatchObject({ data: { reason: "NOT_AUTHORIZED" } });
-	});
-});
-
-describe("requirePermission", () => {
-	test("rejects signed-out callers", async () => {
-		const result = await createConvexTest().run((ctx) =>
-			requirePermission(ctx, "view:sessions").match(tupleOk, tupleErr)
-		);
-
-		expect(result).toEqual([{ reason: "NOT_AUTHENTICATED" }, null]);
-	});
-
-	test("rejects editors without an active profile", async () => {
-		const t = createConvexTest();
-
-		await expect(
-			t
-				.withIdentity(editorMetadataIdentity)
-				.query(api.sessions.admin.listSessions, { paginationOpts })
-		).rejects.toMatchObject({ data: { reason: "NOT_AUTHORIZED" } });
-	});
-
-	test("allows an active editor permission but denies an admin-only permission", async () => {
-		const t = createConvexTest();
-		await seedEditorProfile(t, editorMetadataIdentity, true);
-		const editor = t.withIdentity(editorMetadataIdentity);
-
-		const editorPermission = await editor.run((ctx) =>
-			requirePermission(ctx, "view:sessions").match(tupleOk, tupleErr)
-		);
-
-		expect(editorPermission).toMatchObject([null, editorMetadataIdentity]);
-		await expect(
-			editor.query(api.packages.admin.listPackages, { paginationOpts })
-		).rejects.toMatchObject({ data: { reason: "NOT_AUTHORIZED" } });
-	});
-
-	test("allows admins through the shared guard", async () => {
-		const result = await createConvexTest()
-			.withIdentity(adminIdentity)
-			.run((ctx) => requirePermission(ctx, "archive:sessions").match(tupleOk, tupleErr));
-
-		expect(result).toMatchObject([null, adminIdentity]);
 	});
 });

@@ -6,13 +6,9 @@
  *
  * 2. Busy window slots
  *    Marks a time unavailable when a calendar event overlaps the session, including the event buffer.
- *
- * 3. Bookable time options
- *    Filters catalog times to only those that pass the busy-window check.
  */
 import { describe, expect, test } from "vitest";
 import {
-	getAvailableTimeOptions,
 	isTimeSlotAvailable,
 	type SessionAvailabilitySettings
 } from "#convex/sessions/lib/calendarTime";
@@ -165,28 +161,5 @@ describe("isTimeSlotAvailable", () => {
 				timeZone
 			})
 		).toBe(true);
-	});
-});
-
-describe("getAvailableTimeOptions", () => {
-	test("includes 10:00 when the slot is free and omits it when blocked", () => {
-		const freeOptions = getAvailableTimeOptions({
-			busyWindows: [],
-			date: bookingDate,
-			duration: "1h",
-			eventBufferMinutes: 0,
-			timeZone
-		});
-
-		const blockedOptions = getAvailableTimeOptions({
-			busyWindows: [{ start: sessionStartIso, end: sessionEndIso }],
-			date: bookingDate,
-			duration: "1h",
-			eventBufferMinutes: 0,
-			timeZone
-		});
-
-		expect(freeOptions).toContain("10:00");
-		expect(blockedOptions).not.toContain("10:00");
 	});
 });

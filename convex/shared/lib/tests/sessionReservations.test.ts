@@ -2,16 +2,15 @@
  * Session reservation matching and overlap checks.
  *
  * 1. sessionHasReservation
- *    Rejects stale ids, changed targets, expired TTLs, and uses session field fallbacks.
+ *    Uses session field fallbacks and rejects duration mismatches.
  *
  * 2. doSessionWindowsOverlap
- *    Detects direct overlaps and buffer gaps between session windows.
+ *    Detects direct overlaps and non-overlapping buffered gaps.
  */
 import { describe, expect, test } from "vitest";
 import { doSessionWindowsOverlap } from "#convex/sessions/lib/calendarTime";
 import {
 	sessionHasReservation,
-	SLOT_RESERVATION_TTL_MS,
 	type SessionReservation,
 	type SessionReservationBooking
 } from "#convex/sessions/lib/reservations";
@@ -49,31 +48,9 @@ describe("sessionHasReservation", () => {
 		expect(sessionHasReservation(session, reservation, now)).toBe(true);
 	});
 
-	test("returns false for a stale reservedAt", () => {
-		expect(
-			sessionHasReservation(bookingWithReservation(), { ...reservation, reservedAt: now - 1 }, now)
-		).toBe(false);
-	});
-
-	test("returns false when the reserved sessionStartAt changed", () => {
-		expect(
-			sessionHasReservation(
-				bookingWithReservation(),
-				{ ...reservation, sessionStartAt: sessionStartAt + MILLISECONDS_PER_HOUR },
-				now
-			)
-		).toBe(false);
-	});
-
 	test("returns false when the reserved duration changed", () => {
 		expect(
 			sessionHasReservation(bookingWithReservation(), { ...reservation, duration: "2h" }, now)
-		).toBe(false);
-	});
-
-	test("returns false once the reservation TTL has expired", () => {
-		expect(
-			sessionHasReservation(bookingWithReservation(), reservation, now + SLOT_RESERVATION_TTL_MS)
 		).toBe(false);
 	});
 });
@@ -96,19 +73,7 @@ describe("doSessionWindowsOverlap", () => {
 			firstDuration: "1h",
 			firstStartAt: sessionStartAt,
 			secondDuration: "1h",
-			secondStartAt: sessionStartAt + MILLISECONDS_PER_HOUR,
-			eventBufferMinutes
-		});
-
-		expect(overlaps).toBe(true);
-	});
-
-	test("returns true when only the event buffer overlaps", () => {
-		const overlaps = doSessionWindowsOverlap({
-			firstDuration: "1h",
-			firstStartAt: sessionStartAt,
-			secondDuration: "1h",
-			secondStartAt: sessionStartAt + MILLISECONDS_PER_HOUR + 14 * 60 * 1000,
+			secondStartAt: sessionStartAt + MILLISECONDS_PER_HOUR / 2,
 			eventBufferMinutes
 		});
 

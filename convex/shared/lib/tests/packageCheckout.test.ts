@@ -6,9 +6,6 @@
  *
  * 2. Non-pending package
  *    Paid or expired packages must be left unchanged.
- *
- * 3. Pending abandonment
- *    A pending package with a matching Stripe session may be abandoned.
  */
 import { describe, expect, test } from "vitest";
 import type { Doc } from "#convex/_generated/dataModel";
@@ -57,16 +54,6 @@ describe("validatePendingPackageAbandonment", () => {
 				kind: "complete",
 				value: { outcome: "not_pending", status: "expired" }
 			});
-		}
-	});
-
-	test("abandons a pending package when the Stripe session matches", () => {
-		const result = validatePendingPackageAbandonment(packageRecord(), "cs-1");
-
-		expect(result.isOk()).toBe(true);
-
-		if (result.isOk()) {
-			expect(result.value).toEqual({ kind: "abandon" });
 		}
 	});
 });

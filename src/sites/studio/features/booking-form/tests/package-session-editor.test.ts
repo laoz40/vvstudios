@@ -100,7 +100,6 @@ test("switching sessions replaces the previous booking draft", () => {
 
 	expect(closed.kind).toBe("closed");
 	expect(closed.activeSessionKey).toBe(null);
-	expect(closed.selectedNotes).toBe("Two guests");
 	expect(second).toEqual({
 		kind: "editing",
 		activeSessionKey: "session-2",

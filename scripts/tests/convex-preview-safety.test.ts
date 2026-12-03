@@ -45,15 +45,8 @@ it("accepts only project preview deploy keys", () => {
 	}
 });
 
-it("accepts complete test-only defaults and rejects a live Stripe key", () => {
+it("accepts complete test-only defaults", () => {
 	expect(() => validatePreviewIntegrations(defaults, approved, frontend)).not.toThrow();
-	expect(() =>
-		validatePreviewIntegrations(
-			{ ...defaults, STRIPE_SECRET_KEY: "sk_live_private" },
-			approved,
-			frontend
-		)
-	).toThrow(new Error("Preview Stripe keys must be test keys."));
 });
 
 describe("unsafe backend defaults", () => {

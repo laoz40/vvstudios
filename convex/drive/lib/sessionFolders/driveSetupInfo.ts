@@ -63,8 +63,7 @@ export type SetupError =
 				| "GOOGLE_DRIVE_SAVE_FAILED";
 	  };
 
-export function areDriveSetupFoldersSaved(setupInfo: DriveSetupInfo | null) {
-	if (setupInfo === null) return false;
+function areDriveSetupFoldersSaved(setupInfo: DriveSetupInfo) {
 	const { driveClient, driveSession, packageRecord, sharedPackageFolder } = setupInfo;
 
 	if (driveClient?.folderId === undefined || driveClient.assetsFolder === undefined) return false;

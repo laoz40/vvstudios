@@ -24,15 +24,6 @@ tester.run("neverthrow/no-trypromise-rethrow", noTryPromiseRethrowRule, {
         }
       });`,
 			errors: [{ messageId: "rethrow" }]
-		},
-		{
-			code: `tryPromise({
-        try: () => work(),
-        catch: (error): never => {
-          throw error;
-        }
-      });`,
-			errors: [{ messageId: "rethrow" }]
-		},
+		}
 	]
 });

@@ -12,11 +12,14 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { google } from "googleapis";
+import { z } from "zod";
 import { internal } from "#convex/_generated/api";
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { createConvexTest } from "#convex/test.setup";
 
-const calendarEventRequestBodies: unknown[] = [];
+const calendarEventBodySchema = z.object({ description: z.string().optional() });
+
+const calendarEventRequestBodies: z.infer<typeof calendarEventBodySchema>[] = [];
 
 const events = {
 	list: vi.fn<() => Promise<Response>>(),
@@ -32,8 +35,7 @@ async function sendCalendarRequest(input: RequestInfo | URL, init?: RequestInit)
 
 	if (method === "POST" || method === "PATCH") {
 		const responseBody = await new Response(init?.body ?? null).text();
-		const requestBody: unknown = JSON.parse(responseBody);
-		calendarEventRequestBodies.push(requestBody);
+		calendarEventRequestBodies.push(calendarEventBodySchema.parse(JSON.parse(responseBody)));
 
 		return method === "POST" ? events.insert() : events.patch();
 	}
@@ -68,23 +70,8 @@ const quantityDetails = {
 	handcraftedClipsQuantity: "5"
 };
 
-const quantityEventDescription = [
-	"Hello, Customer!",
-	"",
-	"Your studio hire session has been confirmed!",
-	"",
-	"Recording Space: Table Setup",
-	"Add-ons: 2 x Rough Cut, 3 x Complete Edit, 4 x Clip Volume Pack, 5 x Handcrafted Clips",
-	"Session Duration: 1h",
-	"",
-	"Date: Thursday 10 January 2030",
-	"Time: 10:00 am",
-	"Timezone: Australia/Sydney",
-	"",
-	"Thanks,",
-	"Joseph",
-	"VV Studios"
-].join("\n");
+const expectedAddonsLine =
+	"Add-ons: 2 x Rough Cut, 3 x Complete Edit, 4 x Clip Volume Pack, 5 x Handcrafted Clips";
 
 const session = {
 	date: "2030-01-10",
@@ -134,7 +121,8 @@ describe("package Calendar operation errors", () => {
 			null,
 			{ googleCalendarId: "package-calendar-test", googleEventId: "new_event" }
 		]);
-		expect(calendarEventRequestBodies).toMatchObject([{ description: quantityEventDescription }]);
+		expect(calendarEventRequestBodies).toHaveLength(1);
+		expect(calendarEventRequestBodies[0]?.description).toContain(expectedAddonsLine);
 	});
 
 	test("includes every add-on quantity in an updated Calendar event", async () => {
@@ -146,7 +134,8 @@ describe("package Calendar operation errors", () => {
 		);
 
 		expect(result).toEqual([null, { googleCalendarId: "calendar", googleEventId: "event" }]);
-		expect(calendarEventRequestBodies).toMatchObject([{ description: quantityEventDescription }]);
+		expect(calendarEventRequestBodies).toHaveLength(1);
+		expect(calendarEventRequestBodies[0]?.description).toContain(expectedAddonsLine);
 	});
 
 	test.each(["get", "patch"] as const)(

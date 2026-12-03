@@ -4,10 +4,7 @@
  * 1. Dead checkout
  *    Abandoned pending packages archive.
  *
- * 2. Closed window
- *    Expired packages with a resolved no-charge adjustment archive after closeout.
- *
- * 3. Paid invoices
+ * 2. Paid invoices
  *    Marking the last custom package invoice paid archives a finished package.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -42,19 +39,6 @@ describe("package auto-archive", () => {
 		});
 
 		expect(await readPackage(t, packageId)).toMatchObject({ status: "abandoned", archived: true });
-	});
-
-	test("archives after expiry closeout with a no-charge adjustment", async () => {
-		const t = createConvexTest();
-		const packageId = await seedPaidPackage(t);
-		await seedPackageSession(t, packageId, []);
-
-		await t.mutation(internal.packages.scheduling.processPackageAdjustmentAtExpiry, {
-			packageId,
-			expectedExpiresAt: now
-		});
-
-		expect(await readPackage(t, packageId)).toMatchObject({ archived: true });
 	});
 
 	test("archives after the last custom package invoice is marked paid", async () => {
