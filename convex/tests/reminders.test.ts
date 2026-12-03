@@ -15,7 +15,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
-import { mswServer } from "#convex/tests/mswServer";
+import { mswServer } from "#/tests/mswServer";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { hashRescheduleToken } from "#convex/sessions/lib/rescheduleLinks";

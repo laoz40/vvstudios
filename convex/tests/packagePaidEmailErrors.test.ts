@@ -12,7 +12,7 @@ import { describe, expect, test } from "vitest";
 import { api } from "#convex/_generated/api";
 import { createConvexTest } from "#convex/test.setup";
 import { packageDocument } from "#convex/tests/insertDocumentDefaults";
-import { mswServer } from "#convex/tests/mswServer";
+import { mswServer } from "#/tests/mswServer";
 
 describe("package receipt email errors", () => {
 	test.each([

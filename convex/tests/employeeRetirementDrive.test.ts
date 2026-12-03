@@ -23,7 +23,7 @@ import { z } from "zod";
 import { api } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
-import { mswServer } from "#convex/tests/mswServer";
+import { mswServer } from "#/tests/mswServer";
 import { createConvexTest } from "#convex/test.setup";
 
 const adminIdentity = { publicMetadata: { role: "admin" } };

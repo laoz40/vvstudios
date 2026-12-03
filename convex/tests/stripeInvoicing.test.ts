@@ -10,7 +10,7 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
-import { mswServer } from "#convex/tests/mswServer";
+import { mswServer } from "#/tests/mswServer";
 import { api } from "#convex/_generated/api";
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { createConvexTest } from "#convex/test.setup";

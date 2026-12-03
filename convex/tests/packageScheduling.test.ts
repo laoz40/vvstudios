@@ -10,7 +10,7 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { packageDocument } from "#convex/tests/insertDocumentDefaults";
-import { mswServer } from "#convex/tests/mswServer";
+import { mswServer } from "#/tests/mswServer";
 import { api } from "#convex/_generated/api";
 import { hashRescheduleToken } from "#convex/sessions/lib/rescheduleLinks";
 import { createConvexTest } from "#convex/test.setup";

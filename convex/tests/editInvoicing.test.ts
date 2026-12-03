@@ -21,7 +21,7 @@ import { api, internal } from "#convex/_generated/api";
 import { env } from "#convex/env";
 import { createConvexTest } from "#convex/test.setup";
 import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
-import { mswServer } from "#convex/tests/mswServer";
+import { mswServer } from "#/tests/mswServer";
 import type { EditInvoiceDraft } from "#convex/stripe/editInvoiceValidators";
 import type { EditInvoiceQuote } from "#convex/stripe/lib/editInvoiceBilling";
 import { mapPackageToAdminRow } from "#studio/features/admin/lib/admin-packages";
@@ -314,14 +314,17 @@ async function setup(kind: "booking" | "package") {
 	return { t, staff, draft, target, read, quote, confirm };
 }
 
-test.each(["booking", "package"] as const)(
-	"%s invoice previews leave all saved details unchanged",
-	async (kind) => {
+test.each([
+	{ kind: "booking" as const, amount: 99, paidAmount: 200 },
+	{ kind: "package" as const, amount: 376.2, paidAmount: 760 }
+])(
+	"$kind invoice previews leave all saved details unchanged",
+	async ({ kind, amount, paidAmount }) => {
 		const flow = await setup(kind);
 		const before = await flow.read();
 		expect(await flow.quote()).toMatchObject({
-			amount: kind === "booking" ? 99 : 376.2,
-			paidAmount: kind === "booking" ? 200 : 760,
+			amount,
+			paidAmount,
 			customerEmail: "stripe-recipient@example.com"
 		});
 		expect(await flow.read()).toEqual(before);

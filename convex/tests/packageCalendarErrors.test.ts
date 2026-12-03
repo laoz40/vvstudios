@@ -13,7 +13,7 @@ import { z } from "zod";
 import { internal } from "#convex/_generated/api";
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { createConvexTest } from "#convex/test.setup";
-import { mswServer } from "#convex/tests/mswServer";
+import { mswServer } from "#/tests/mswServer";
 
 const calendarEventBodySchema = z.object({ description: z.string().optional() });
 
