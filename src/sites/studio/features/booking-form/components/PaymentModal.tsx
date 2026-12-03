@@ -9,10 +9,17 @@ const closeButtonLabel = "Close payment modal";
 
 export interface BookingPaymentModalProps {
 	clientSecret: string;
+	description?: string;
 	onClose: () => void;
+	onComplete?: () => void;
 }
 
-export function BookingPaymentModal({ clientSecret, onClose }: BookingPaymentModalProps) {
+export function BookingPaymentModal({
+	clientSecret,
+	description = "Pay the full total to secure your booking.",
+	onClose,
+	onComplete
+}: BookingPaymentModalProps) {
 	return (
 		<Modal
 			open
@@ -22,7 +29,7 @@ export function BookingPaymentModal({ clientSecret, onClose }: BookingPaymentMod
 				}
 			}}
 			title="Complete payment"
-			description="Pay the full total to secure your booking."
+			description={description}
 			closeLabel={closeButtonLabel}
 			hideHeader
 			initialFocus="content"
@@ -31,7 +38,7 @@ export function BookingPaymentModal({ clientSecret, onClose }: BookingPaymentMod
 			bodyClassName="overflow-y-auto overflow-x-hidden rounded-xl [-webkit-overflow-scrolling:touch] [&>*]:w-full">
 			<EmbeddedCheckoutProvider
 				stripe={stripePromise}
-				options={{ clientSecret }}>
+				options={{ clientSecret, onComplete }}>
 				<EmbeddedCheckout />
 			</EmbeddedCheckoutProvider>
 		</Modal>

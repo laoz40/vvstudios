@@ -62,6 +62,9 @@ export function RevisionRequestDialog({
 	onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
 	const isSubmitting = formState.submissionStatus === "submitting";
+	const isPaid = edit.state.kind === "open_paid";
+	const submitIdleLabel = isPaid ? "Continue to payment" : "Submit revision request";
+	const submitBusyLabel = isPaid ? "Opening payment" : "Submitting";
 
 	return (
 		<Dialog
@@ -281,10 +284,10 @@ export function RevisionRequestDialog({
 											className="size-4 animate-spin"
 											aria-hidden="true"
 										/>
-										Submitting
+										{submitBusyLabel}
 									</>
 								) : (
-									"Submit revision request"
+									submitIdleLabel
 								)}
 							</Button>
 						</div>

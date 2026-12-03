@@ -13,7 +13,13 @@ export type FeedbackSessionError = NonNullable<FeedbackSessionResult[0]>;
 
 type SubmitRevisionResult = FunctionReturnType<typeof api.revisions.public.submitFreeRevisionRound>;
 
-export type SubmitRevisionError = NonNullable<SubmitRevisionResult[0]>;
+type CreatePaidRevisionCheckoutResult = FunctionReturnType<
+	typeof api.revisions.payment.createRevisionCheckoutSession
+>;
+
+export type SubmitRevisionError =
+	| NonNullable<SubmitRevisionResult[0]>
+	| NonNullable<CreatePaidRevisionCheckoutResult[0]>;
 
 export type RevisionEditCardItem = FeedbackSessionData["groups"][number]["edits"][number] & {
 	displayName: string;
@@ -109,6 +115,17 @@ export function getSubmitRevisionErrorMessage(
 			return "The revision window for this edit has closed. Refresh the page to see the latest status.";
 		case "NO_FREE_REVISIONS_LEFT":
 			return "You have used all free revisions for this edit.";
+		case "FREE_REVISIONS_AVAILABLE":
+			return "You still have a free revision available for this edit. Please refresh the page and submit as a free revision.";
+		case "NO_PAID_REVISIONS_LEFT":
+			return "You have used all available extra revisions for this edit.";
+		case "CHECKOUT_IN_PROGRESS":
+			return "A payment is already being prepared for this edit. Please wait a moment and try again.";
+		case "PAYMENT_ALREADY_COMPLETED":
+			return "Your previous payment has already been completed. Your revision request will appear shortly.";
+		case "STRIPE_CHECKOUT_CREATE_FAILED":
+		case "STRIPE_CHECKOUT_CLOSE_FAILED":
+			return "We could not start payment right now. Please try again.";
 		case "INVALID_FEEDBACK_ROWS":
 			return "Please check your timestamps, clip numbers, and notes before submitting.";
 		case "UNEXPECTED_ERROR":
