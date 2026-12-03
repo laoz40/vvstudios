@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronRight, Pencil } from "lucide-react";
+import { OpenRevisionWindowIndicator } from "#studio/features/sessions/components/SessionEditCells";
 import {
 	isEditsRowClick,
 	SessionEditsInsetRow
@@ -9,7 +10,6 @@ import { editStatuses } from "#studio/features/sessions/lib/edit-status-display"
 import { Button } from "#/components/ui/button";
 import { TableCell, TableRow } from "#/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
-import { formatRevisionDeadline, formatRevisionShortDate } from "#/domain/revisions/rules";
 import { cn } from "#/lib/utils";
 import { EditorDeliverableStatusBadge } from "#studio/features/editor/components/EditorDeliverableStatusBadge";
 import { SessionEditsTable } from "#studio/features/editor/components/SessionEditsTable";
@@ -52,57 +52,76 @@ function DeliverablesSummaryToggle({
 	const editsDue = due.editsDue ?? 0;
 	const hasWorkDue = editsDue > 0 || due.revisionsDue > 0;
 
-	const showRevisionWindow =
-		view === "edits" && !hasWorkDue && due.latestRevisionWindowEndsAt !== null;
-
 	return (
-		<div className="flex flex-col items-start gap-0.5">
-			<button
-				type="button"
-				className="-ml-2 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-				aria-expanded={isExpanded}
-				aria-controls={jobsRowId}
-				onClick={onToggle}>
-				<ChevronRight
-					data-expanded={isExpanded}
-					className="size-4 shrink-0 transition-transform duration-200 ease-in data-[expanded=true]:rotate-90 motion-reduce:transition-none"
-					aria-hidden
-				/>
-				{hasWorkDue ? (
-					<span className="flex flex-col leading-snug tabular-nums">
-						{editsDue > 0 ? (
-							<span className="text-primary">
-								{editsDue} {editsDue === 1 ? "Deliverable" : "Deliverables"} due
-							</span>
-						) : null}
-						{due.revisionsDue > 0 ? (
-							<span className={editStatuses.revision_requested.className}>
-								{due.revisionsDue} {due.revisionsDue === 1 ? "Revision" : "Revisions"} due
-							</span>
-						) : null}
-					</span>
-				) : (
-					<span className="text-muted-foreground">All sent</span>
-				)}
-				<span className="sr-only">for {sessionName}</span>
-			</button>
-			{showRevisionWindow && due.latestRevisionWindowEndsAt !== null ? (
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<button
-							type="button"
-							aria-expanded={isExpanded}
-							aria-controls={jobsRowId}
-							className="cursor-pointer rounded-sm pl-5.5 text-left text-xs whitespace-normal text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-							onClick={onToggle}>
-							Revisions available until {formatRevisionShortDate(due.latestRevisionWindowEndsAt)}
-						</button>
-					</TooltipTrigger>
-					<TooltipContent>{formatRevisionDeadline(due.latestRevisionWindowEndsAt)}</TooltipContent>
-				</Tooltip>
-			) : null}
-		</div>
+		<button
+			type="button"
+			className="-ml-2 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+			aria-expanded={isExpanded}
+			aria-controls={jobsRowId}
+			onClick={onToggle}>
+			<ChevronRight
+				data-expanded={isExpanded}
+				className="size-4 shrink-0 transition-transform duration-200 ease-in data-[expanded=true]:rotate-90 motion-reduce:transition-none"
+				aria-hidden
+			/>
+			{hasWorkDue ? (
+				<span className="flex flex-col leading-snug tabular-nums">
+					{editsDue > 0 ? (
+						<span className="text-primary">
+							{editsDue} {editsDue === 1 ? "Deliverable" : "Deliverables"} due
+						</span>
+					) : null}
+					{due.revisionsDue > 0 ? (
+						<span className={editStatuses.revision_requested.className}>
+							{due.revisionsDue} {due.revisionsDue === 1 ? "Revision" : "Revisions"} due
+						</span>
+					) : null}
+				</span>
+			) : (
+				<span className="text-muted-foreground">
+					{view === "edits" ? "Awaiting feedback" : "All sent"}
+				</span>
+			)}
+			<span className="sr-only">for {sessionName}</span>
+		</button>
 	);
+}
+
+function SessionDueCell({
+	sessionName,
+	due,
+	view
+}: {
+	sessionName: string;
+	due: EditorSessionDue;
+	view: EditorSessionsView;
+}) {
+	if (due.showDue) {
+		return (
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<div className="flex w-fit cursor-pointer flex-col gap-1">
+						<p className="font-medium">{formatEditorEditDueDateTime(due.dueAt)}</p>
+						<p className={cn("text-sm", getEditorEditDueSubtitleClassName(due.dueAt, view))}>
+							{formatEditorEditDueLabel(due.dueAt)}
+						</p>
+					</div>
+				</TooltipTrigger>
+				<TooltipContent>{formatEditorEditDueDateTimeSydney(due.dueAt)}</TooltipContent>
+			</Tooltip>
+		);
+	}
+
+	if (view === "edits" && due.latestRevisionWindowEndsAt !== null) {
+		return (
+			<OpenRevisionWindowIndicator
+				label={sessionName}
+				windowEndsAt={due.latestRevisionWindowEndsAt}
+			/>
+		);
+	}
+
+	return <span className="text-muted-foreground">-</span>;
 }
 
 export function EditorSessionTableRow({
@@ -155,21 +174,11 @@ export function EditorSessionTableRow({
 					)}
 				</TableCell>
 				<TableCell>
-					{due.showDue ? (
-						<Tooltip>
-							<TooltipTrigger asChild>
-								<div className="flex w-fit cursor-pointer flex-col gap-1">
-									<p className="font-medium">{formatEditorEditDueDateTime(due.dueAt)}</p>
-									<p className={cn("text-sm", getEditorEditDueSubtitleClassName(due.dueAt, view))}>
-										{formatEditorEditDueLabel(due.dueAt)}
-									</p>
-								</div>
-							</TooltipTrigger>
-							<TooltipContent>{formatEditorEditDueDateTimeSydney(due.dueAt)}</TooltipContent>
-						</Tooltip>
-					) : (
-						<span className="text-muted-foreground">-</span>
-					)}
+					<SessionDueCell
+						sessionName={session.name}
+						due={due}
+						view={view}
+					/>
 				</TableCell>
 				<TableCell>
 					<div className="flex flex-col gap-1 whitespace-normal">
