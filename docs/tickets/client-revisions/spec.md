@@ -51,7 +51,7 @@ Track each purchased edit separately within the session. Send the client a Drive
 39. As a client, I want a fresh window after a revision is delivered if I have rounds left, so that I can review the new version.
 40. As a studio admin, I want paid revisions to become actionable only after Stripe confirms payment, so that staff actions cannot unlock paid work.
 41. As an admin, I want a session to complete automatically once the review windows have closed and the work is done, so that the queue reflects what still needs attention.
-42. As a client, I want to reopen an unpaid Checkout from my feedback page, so that I can finish paying if I close the original tab.
+42. As a client, I want to pay for an extra revision directly on my feedback page without leaving it, so that the payment flow feels seamless and matches booking checkout.
 
 ## Implementation decisions
 
@@ -94,7 +94,7 @@ The session-level workflow lets an approved editor choose **Send to client** to 
 ### Client feedback and allowances
 
 - The private link opens the session's revision page without an account. Use customer-facing **Free revisions** and **Extra revisions** terminology (avoiding "rounds" in customer copy). Show each purchased edit as its own card ordered by add-on and item number (identifying repeated units as Video or Pack). Include the Drive assets folder link.
-- Show **Editing in progress** for unsent edits alongside their free revision allowance and the ~6-day initial editing turnaround expectation. For an open edit, show **Request changes by [date]** and the applicable **Free** or **$50** availability (plus prior submitted revisions collapsed by default with their 2-business-day estimated ready date). Show **Closed** for new requests after expiry or when the allowance is exhausted. Keep **Resume payment** available for any eligible Checkout still open.
+- Show **Editing in progress** for unsent edits alongside their free revision allowance and the ~6-day initial editing turnaround expectation. For an open edit, show **Request changes by [date]** and the applicable **Free** or **$50** availability (plus prior submitted revisions collapsed by default with their 2-business-day estimated ready date). Show **Closed** for new requests after expiry or when the allowance is exhausted.
 - The client can start a request through 11:59 pm Sydney time on the second business day after the most recent successful delivery of that edit, including a revision delivery. Count Monday to Friday and ignore public holidays. A revision already requested on time can still be fulfilled and starts a new window if the edit has revisions left.
 
 | Purchased edit | Free revisions | Included changes |
@@ -111,10 +111,10 @@ The session-level workflow lets an approved editor choose **Send to client** to 
 
 ### Paid rounds
 
-- When no free rounds remain, use Stripe Checkout for the next eligible request. Set the price and match the Checkout session to the edit and its submitted feedback server-side. Allow one unpaid Checkout per edit at a time so a retry or second tab cannot collect payment twice for the same request or sell the last available paid round twice.
-- Use a 30-minute Stripe Checkout expiry. Show **Resume payment** on the feedback page while Stripe reports the existing Checkout open. Redirect to the same hosted Checkout URL even from another tab.
-- A Checkout started before the client deadline can finish after the deadline, within its own short payment window. The request deadline still gates starting a new Checkout. Keep the session eligible for work until a valid pending Checkout pays or expires.
-- Only confirmed payment processed by the webhook makes the round actionable, advances the count, sets the edit to **Revision requested**, and triggers the editor email and turnaround. An expired unpaid Checkout frees the slot. The client can start again if they still have time and allowance. Repeated webhook delivery must apply the payment and request once.
+- When no free rounds remain, use Stripe Embedded Checkout (`ui_mode: "embedded_page"`, `payment_method_types: ["card"]`, `redirect_on_completion: "never"`) in a modal on `/revisions/$token` for the next eligible request, matching booking checkout. Set the price ($50 AUD incl. GST) and match the Checkout session to the edit and its submitted feedback server-side. On completion, `onComplete` closes the modal in place with no page reload and the reactive UI updates (showing a brief confirming state/toast if the webhook is still in flight).
+- Enforce at most one open unpaid Checkout per edit at a time so a retry or second tab cannot collect payment twice for the same request or sell the last available paid round twice. Dismissing the payment modal immediately expires the Stripe Checkout session and cleans up the `awaiting_payment` round (leaving allowance untouched). Set Stripe's `expires_at` to 30 minutes as a silent background safety net if the client hard-closes the tab without closing the modal. If a client submits again while a stale `awaiting_payment` round exists for that edit, expire the old Stripe Checkout session first and clean up the stale round before creating the new one so the client is never locked out.
+- A Checkout started before the client deadline can finish after the deadline, within its own 30-minute payment window. The request deadline still gates starting a new Checkout. Keep the session eligible for work until a valid pending Checkout pays or expires.
+- Only confirmed payment processed by the `checkout.session.completed` webhook (routed via `session.metadata.revisionRoundId`) activates the `awaiting_payment` round into `requested`, advances the paid count, sets the edit to **Revision requested**, and triggers the editor email and 2-business-day turnaround. An expired or closed unpaid Checkout frees the slot and rechecks session auto-completion. The client can start again if they still have time and allowance. Repeated webhook delivery must apply the payment and request once.
 - Employee status changes and delivery actions cannot create or unlock a paid round.
 
 ### Feedback and fulfilment
@@ -143,7 +143,7 @@ The customer and staff workflow and Stripe confirmation are the agreed places to
 | --- | --- | --- | --- |
 | Deliver, request and fulfil one edit | Use a real client feedback link after staff delivery, submit timestamped changes, see the revision in the assigned dashboard, then deliver one round and see the renewed window. Keep another round open and a second edit independent. Catches incorrect deadlines, merged rounds, allowance sharing or misrouted feedback. | 8/10. A client can lose the chance to make changes or the wrong person can receive feedback. Current delivery tests stop at session-level delivery. | E2E through the customer and staff workflows. |
 | Preserve staff delivery permission and studio review | Check that an editor without client-send permission can hand off for studio review while an approved actor delivers to the client. Studio review does not start the client window. Catches unauthorized delivery or a blocked handoff. | 7/10. Staff can expose unfinished work or fail to deliver it. Existing endpoint coverage and the studio notification proposal are the starting point. | Cover the role paths in the delivery workflow. If external notification checks need deeper coverage, seek approval to extend the existing Convex endpoint tests. |
-| Confirm one paid round after Checkout | Reopen a pending Checkout from the feedback page and pay. A real confirmed payment creates one actionable round, while abandonment creates none. A duplicate webhook leaves one request and one allowance use. Catches a paid request being lost, created twice or released without payment. | 9/10. The client may pay without getting work, or staff may do unpaid work. Booking payment E2E does not cover revision rounds. | E2E through Stripe test mode and the dashboard. Seek approval for a targeted confirmation-boundary test if duplicate events cannot be checked reliably in the end-to-end flow. |
+| Confirm one paid round after Checkout | Submit a paid revision from the feedback page and complete embedded Checkout. A real confirmed payment creates one actionable round, while closing the modal or letting Checkout expire creates none. A duplicate webhook leaves one request and one allowance use. Catches a paid request being lost, created twice or released without payment. | 9/10. The client may pay without getting work, or staff may do unpaid work. Booking payment E2E does not cover revision rounds. | E2E through Stripe test mode and the dashboard. Seek approval for a targeted confirmation-boundary test if duplicate events cannot be checked reliably in the end-to-end flow. |
 
 ## Out of scope
 
@@ -165,7 +165,6 @@ Treat each slice as a complete, reviewable feature. Start each branch from `dev`
 ### Proposed follow-up
 
 - In the session-wide admin flow, clicking **Send deliverables** again should send another copy, even when the session is marked **Sent**. If the email went out and saving the status failed, retrying that attempt should only save the status. The dashboard should confirm what happened.
-- A dedicated **Cancel checkout** action could let a client discard pending feedback and start again before expiry. The initial release supports resuming the existing Checkout.
 
 ### Repository references
 
