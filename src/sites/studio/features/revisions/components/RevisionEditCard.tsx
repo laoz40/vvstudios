@@ -33,6 +33,11 @@ interface ActiveRevisionCheckout {
 	stripeSessionId: string;
 }
 
+type HistoryDialogState =
+	| { kind: "closed" }
+	| { kind: "open" }
+	| { kind: "awaiting_round"; roundId: Id<"revisionRounds">; isPaymentConfirmation: boolean };
+
 function renderEditCardHeaderContent(
 	edit: RevisionEditCardItem,
 	isConfirmingPayment: boolean,
@@ -127,9 +132,8 @@ function renderEditCardHeaderContent(
 
 export function RevisionEditCard({ token, edit }: { token: string; edit: RevisionEditCardItem }) {
 	const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
-	const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
+	const [historyDialog, setHistoryDialog] = useState<HistoryDialogState>({ kind: "closed" });
 	const [activeCheckout, setActiveCheckout] = useState<ActiveRevisionCheckout | null>(null);
-	const [confirmingRoundId, setConfirmingRoundId] = useState<Id<"revisionRounds"> | null>(null);
 
 	const [formState, dispatch] = useReducer(
 		revisionFormReducer,
@@ -142,9 +146,18 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 	const closeRevisionCheckout = useAction(api.revisions.payment.closeRevisionCheckoutSession);
 	const title = formatEditCardTitle(edit);
 
+	const confirmedRound =
+		historyDialog.kind === "awaiting_round"
+			? edit.submittedRounds.find((round) => round._id === historyDialog.roundId)
+			: undefined;
+
 	const isConfirmingPayment =
-		confirmingRoundId !== null &&
-		!edit.submittedRounds.some((round) => round._id === confirmingRoundId);
+		historyDialog.kind === "awaiting_round" &&
+		historyDialog.isPaymentConfirmation &&
+		confirmedRound === undefined;
+
+	const isHistoryDialogOpen = historyDialog.kind === "open" || confirmedRound !== undefined;
+	const defaultExpandedRoundIds = confirmedRound !== undefined ? [confirmedRound._id] : undefined;
 
 	async function startPaidRevisionCheckout(
 		feedbackRows: ReturnType<typeof validateRevisionFeedbackRows> & { ok: true }
@@ -212,11 +225,20 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 
 		dispatch({ type: "reset" });
 		setIsRequestDialogOpen(false);
+		setHistoryDialog({
+			kind: "awaiting_round",
+			roundId: result.revisionRoundId,
+			isPaymentConfirmation: false
+		});
 		toast.success(`Revision ${result.roundNumber} requested for ${title}.`);
 	}
 
 	function markCheckoutPaymentReceived(completedRoundId: Id<"revisionRounds">) {
-		setConfirmingRoundId(completedRoundId);
+		setHistoryDialog({
+			kind: "awaiting_round",
+			roundId: completedRoundId,
+			isPaymentConfirmation: true
+		});
 		dispatch({ type: "reset" });
 		toast.success(`Payment received for ${title}. Your revision request is being confirmed.`);
 	}
@@ -260,7 +282,7 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 		edit,
 		isConfirmingPayment,
 		() => setIsRequestDialogOpen(true),
-		() => setIsHistoryDialogOpen(true)
+		() => setHistoryDialog({ kind: "open" })
 	);
 
 	return (
@@ -288,7 +310,8 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 					title={title}
 					rounds={edit.submittedRounds}
 					requiresClipNumber={edit.requiresClipNumber}
-					onOpenChange={setIsHistoryDialogOpen}
+					defaultExpandedRoundIds={defaultExpandedRoundIds}
+					onOpenChange={(open) => setHistoryDialog(open ? { kind: "open" } : { kind: "closed" })}
 				/>
 			) : null}
 
