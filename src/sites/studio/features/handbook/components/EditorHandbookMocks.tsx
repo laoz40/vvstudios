@@ -52,7 +52,7 @@ const OVERVIEW_SESSIONS = [
 		sessionTime: "10:00 am",
 		duration: "2h",
 		service: "Studio A",
-		addons: ["complete_edit", "handcrafted_clips"] as const,
+		addons: ["Complete Edit", "Handcrafted Clips"] as const,
 		completeEditQuantity: "1",
 		handcraftedClipsQuantity: "3",
 		adminNotes:
@@ -70,7 +70,7 @@ const OVERVIEW_SESSIONS = [
 		sessionTime: "2:00 pm",
 		duration: "1h",
 		service: "Studio B",
-		addons: ["complete_edit"] as const,
+		addons: ["Complete Edit"] as const,
 		completeEditQuantity: "1",
 		handcraftedClipsQuantity: "0",
 		adminNotes: "Standard clean cut and audio polish.",
@@ -80,33 +80,39 @@ const OVERVIEW_SESSIONS = [
 	}
 ] as const;
 
-const SAMPLE_CLIPS_DOTS: RevisionRoundDot[] = [
-	{ kind: "delivered", roundNumber: 1, deliveredAt: SAMPLE_ROUND_1_DELIVERED_AT },
-	{ kind: "requested", roundNumber: 2, dueAt: SAMPLE_ROUND_2_DUE_AT, inAdminReview: false },
-	{ kind: "not_requested", roundNumber: 3 }
-];
+function getOverviewClipsDots(delivered: boolean): RevisionRoundDot[] {
+	return [
+		{ kind: "delivered", roundNumber: 1, deliveredAt: SAMPLE_ROUND_1_DELIVERED_AT },
+		delivered
+			? { kind: "delivered", roundNumber: 2, deliveredAt: SAMPLE_ROUND_2_DUE_AT }
+			: { kind: "requested", roundNumber: 2, dueAt: SAMPLE_ROUND_2_DUE_AT, inAdminReview: false },
+		{ kind: "not_requested", roundNumber: 3 }
+	];
+}
 
-const SAMPLE_CLIPS_ROUNDS: SubmittedRevisionRound[] = [
-	{
-		_id: "ov-round-1",
-		roundNumber: 1,
-		status: "delivered",
-		dueAt: null,
-		deliveredAt: SAMPLE_ROUND_1_DELIVERED_AT,
-		feedbackRows: [{ clipNumber: "1", timestamp: "00:18", note: "Tighten opening hook by 2s." }]
-	},
-	{
-		_id: "ov-round-2",
-		roundNumber: 2,
-		status: "requested",
-		dueAt: SAMPLE_ROUND_2_DUE_AT,
-		deliveredAt: null,
-		studioReviewRequestedAt: null,
-		feedbackRows: [
-			{ clipNumber: "2", timestamp: "04:12", note: "Trim the pause before the guest intro." }
-		]
-	}
-];
+function getOverviewClipsRounds(delivered: boolean): SubmittedRevisionRound[] {
+	return [
+		{
+			_id: "ov-round-1",
+			roundNumber: 1,
+			status: "delivered",
+			dueAt: null,
+			deliveredAt: SAMPLE_ROUND_1_DELIVERED_AT,
+			feedbackRows: [{ clipNumber: "1", timestamp: "00:18", note: "Tighten opening hook by 2s." }]
+		},
+		{
+			_id: "ov-round-2",
+			roundNumber: 2,
+			status: delivered ? "delivered" : "requested",
+			dueAt: SAMPLE_ROUND_2_DUE_AT,
+			deliveredAt: delivered ? SAMPLE_ROUND_2_DUE_AT : null,
+			studioReviewRequestedAt: null,
+			feedbackRows: [
+				{ clipNumber: "2", timestamp: "04:12", note: "Trim the pause before the guest intro." }
+			]
+		}
+	];
+}
 
 const OVERVIEW_EDIT_STEPS = ["not_started", "downloading", "editing", "uploading", "sent"] as const;
 
@@ -192,34 +198,6 @@ function OverviewDeliverablesSummary({
 		</span>
 	);
 }
-
-const SAMPLE_CLIPS_DELIVERED_DOTS: RevisionRoundDot[] = [
-	{ kind: "delivered", roundNumber: 1, deliveredAt: SAMPLE_ROUND_1_DELIVERED_AT },
-	{ kind: "delivered", roundNumber: 2, deliveredAt: SAMPLE_ROUND_2_DUE_AT },
-	{ kind: "not_requested", roundNumber: 3 }
-];
-
-const SAMPLE_CLIPS_DELIVERED_ROUNDS: SubmittedRevisionRound[] = [
-	{
-		_id: "ov-round-1",
-		roundNumber: 1,
-		status: "delivered",
-		dueAt: null,
-		deliveredAt: SAMPLE_ROUND_1_DELIVERED_AT,
-		feedbackRows: [{ clipNumber: "1", timestamp: "00:18", note: "Tighten opening hook by 2s." }]
-	},
-	{
-		_id: "ov-round-2",
-		roundNumber: 2,
-		status: "delivered",
-		dueAt: SAMPLE_ROUND_2_DUE_AT,
-		deliveredAt: SAMPLE_ROUND_2_DUE_AT,
-		studioReviewRequestedAt: null,
-		feedbackRows: [
-			{ clipNumber: "2", timestamp: "04:12", note: "Trim the pause before the guest intro." }
-		]
-	}
-];
 
 export function EditorOverviewMock() {
 	const [tab, setTab] = useState<"edits" | "history">("edits");
@@ -318,11 +296,12 @@ export function EditorOverviewMock() {
 							);
 
 							const remainingRevisionsDue = clipsDelivered ? 0 : session.revisionsDue;
-							const sessionDueAt = remainingEditsDue > 0 || remainingRevisionsDue > 0 ? session.dueAt : null;
-							const clipsDots = clipsDelivered ? SAMPLE_CLIPS_DELIVERED_DOTS : SAMPLE_CLIPS_DOTS;
-							const clipsRounds = clipsDelivered
-								? SAMPLE_CLIPS_DELIVERED_ROUNDS
-								: SAMPLE_CLIPS_ROUNDS;
+
+							const sessionDueAt =
+								remainingEditsDue > 0 || remainingRevisionsDue > 0 ? session.dueAt : null;
+
+							const clipsDots = getOverviewClipsDots(clipsDelivered);
+							const clipsRounds = getOverviewClipsRounds(clipsDelivered);
 
 							return (
 								<>

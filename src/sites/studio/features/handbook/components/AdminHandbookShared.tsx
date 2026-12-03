@@ -87,7 +87,8 @@ function MockAdminSessionRow({
 	isBlurred,
 	onReveal,
 	onSearchQueryChange,
-	onUpdateSession
+	onUpdateSession,
+	archiveOnlyMenu
 }: {
 	session: MockAdminSession;
 	columns: MockAdminTableColumn[];
@@ -95,6 +96,7 @@ function MockAdminSessionRow({
 	onReveal: () => void;
 	onSearchQueryChange: (query: string) => void;
 	onUpdateSession: (id: string, patch: Partial<MockAdminSession>) => void;
+	archiveOnlyMenu: boolean;
 }) {
 	const cellMap: Record<MockAdminTableColumn, ReactNode> = {
 		status: (
@@ -246,6 +248,7 @@ function MockAdminSessionRow({
 					session={session}
 					onSearch={onSearchQueryChange}
 					onUpdateSession={onUpdateSession}
+					archiveOnly={archiveOnlyMenu}
 				/>
 			</TableCell>
 		)
@@ -269,7 +272,8 @@ export function AdminMockSessionsTable({
 	revealedIds = EMPTY_REVEALED_IDS,
 	onRevealRow,
 	onUpdateSession,
-	showToolbar = true
+	showToolbar = true,
+	archiveOnlyMenu = false
 }: {
 	sessions: MockAdminSession[];
 	view: "inbox" | "all";
@@ -282,6 +286,7 @@ export function AdminMockSessionsTable({
 	onRevealRow?: (id: string) => void;
 	onUpdateSession: (id: string, patch: Partial<MockAdminSession>) => void;
 	showToolbar?: boolean;
+	archiveOnlyMenu?: boolean;
 }) {
 	const [showUnconfirmed, setShowUnconfirmed] = useState(false);
 	const [sortDesc, setSortDesc] = useState(false);
@@ -420,6 +425,7 @@ export function AdminMockSessionsTable({
 									onReveal={() => onRevealRow?.(session.id)}
 									onSearchQueryChange={onSearchQueryChange}
 									onUpdateSession={onUpdateSession}
+									archiveOnlyMenu={archiveOnlyMenu}
 								/>
 							))
 						)}

@@ -104,7 +104,7 @@ export function AdminPrivacyModeMock() {
 						<TabsTrigger
 							value="employees"
 							disabled>
-							Employees
+							Contractors
 						</TabsTrigger>
 					</TabsList>
 				</Tabs>
@@ -180,6 +180,7 @@ export function AdminInboxArchiveMock() {
 			columns={MENU_AND_ARCHIVE_COLUMNS}
 			onSearchQueryChange={setQuery}
 			onUpdateSession={handleUpdateSession}
+			archiveOnlyMenu={true}
 		/>
 	);
 }

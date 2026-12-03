@@ -33,7 +33,7 @@ export const SAMPLE_EDITOR_DUE_SOON_AT = Date.UTC(2026, 4, 14, 7, 0);
 
 export const SAMPLE_EDITOR_DUE_LATER_AT = Date.UTC(2026, 4, 16, 7, 0);
 
-export const SAMPLE_EDITOR_WINDOW_ENDS_AT = Date.UTC(2026, 4, 21, 7, 0);
+const SAMPLE_EDITOR_WINDOW_ENDS_AT = Date.UTC(2026, 4, 21, 7, 0);
 
 export const SAMPLE_ROUND_1_DELIVERED_AT = Date.UTC(2026, 4, 10, 4, 0);
 
@@ -225,21 +225,20 @@ export function EditorMockDeliveryDialog({
 				</DialogHeader>
 
 				{showRoundSelection ? (
-					<fieldset className="flex flex-col gap-2">
-						<legend className="mb-1 text-sm font-medium text-foreground">
-							Open revisions to deliver
-						</legend>
+					<div
+						role="group"
+						aria-label="Open revisions to deliver"
+						className="flex flex-col gap-2">
+						<p className="text-sm font-medium text-foreground">Open revisions to deliver</p>
 						{deliverableRounds.map((round) => {
-							const checkboxId = `handbook-deliver-round-${round._id}`;
+							const isSelected = selectedRoundIds.includes(round._id);
 
 							return (
 								<Label
 									key={round._id}
-									htmlFor={checkboxId}
 									className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface-subtle px-3 py-2.5 font-normal">
 									<Checkbox
-										id={checkboxId}
-										checked={selectedRoundIds.includes(round._id)}
+										checked={isSelected}
 										onCheckedChange={(checked) =>
 											setSelectedRoundIds((current) =>
 												checked === true
@@ -248,7 +247,7 @@ export function EditorMockDeliveryDialog({
 											)
 										}
 									/>
-									<div className="flex flex-1 flex-col gap-0.5">
+									<span className="flex flex-1 flex-col gap-0.5">
 										<span className="text-sm font-medium text-foreground">
 											Revision {round.roundNumber}
 										</span>
@@ -256,14 +255,14 @@ export function EditorMockDeliveryDialog({
 											{formatNotesCount(round.feedbackCount)} · Due{" "}
 											{formatRevisionShortDate(round.dueAt)}
 										</span>
-									</div>
+									</span>
 								</Label>
 							);
 						})}
 						{hasNoSelectedRounds ? (
 							<p className="text-sm text-destructive">Select at least one revision to deliver.</p>
 						) : null}
-					</fieldset>
+					</div>
 				) : null}
 
 				{canSendToClient ? (
@@ -315,7 +314,6 @@ const DEMO_WORKFLOW_STEPS: readonly DemoEditStep[] = [
 
 export function EditorWorkflowMock() {
 	const [stepIndex, setStepIndex] = useState(0);
-	const [driveDialogOpen, setDriveDialogOpen] = useState(false);
 	const [deliverDialogOpen, setDeliverDialogOpen] = useState(false);
 
 	const currentStatus = DEMO_WORKFLOW_STEPS[stepIndex] ?? "not_started";
@@ -333,16 +331,12 @@ export function EditorWorkflowMock() {
 			return;
 		}
 
-		if (currentStatus === "not_started" && nextStatus === "downloading") {
-			setDriveDialogOpen(true);
-		}
-
 		setStepIndex(stepIndex + 1);
 	}
 
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="overflow-x-auto rounded-md border border-border bg-muted/25 px-3 pt-1 pb-2">
+			<div className="overflow-x-auto">
 				<SessionEditsTableLayout
 					sessionName="Alex Rivera"
 					afterDue={
@@ -425,11 +419,6 @@ export function EditorWorkflowMock() {
 				</div>
 			) : null}
 
-			<EditorMockDriveDialog
-				open={driveDialogOpen}
-				onOpenChange={setDriveDialogOpen}
-			/>
-
 			<EditorMockDeliveryDialog
 				editLabel="Complete Edit 1"
 				open={deliverDialogOpen}
@@ -477,7 +466,7 @@ export function EditorDriveMock() {
 								duration="2h"
 								session={{
 									service: "Studio A",
-									addons: ["complete_edit", "handcrafted_clips"],
+									addons: ["Complete Edit", "Handcrafted Clips"],
 									completeEditQuantity: "1",
 									handcraftedClipsQuantity: "3"
 								}}
@@ -505,24 +494,62 @@ export function EditorDriveMock() {
 				</FixedDataTable>
 			</section>
 
-			<div className="flex justify-end">
-				<Button
-					type="button"
-					variant="outline"
-					size="xs"
-					onClick={() => setDialogOpen(true)}>
-					<BrandGoogleDriveIcon
-						size={14}
-						aria-hidden
-					/>
-					Open Google Drive folders dialog
-				</Button>
-			</div>
-
 			<EditorMockDriveDialog
 				open={dialogOpen}
 				onOpenChange={setDialogOpen}
 			/>
 		</div>
+	);
+}
+
+export function EditorServicesMock() {
+	return (
+		<section className="overflow-x-auto border-y">
+			<FixedDataTable
+				minWidthClassName="min-w-0"
+				columns={[
+					{ key: "customer", colClassName: "w-44", header: "Customer" },
+					{ key: "service", colClassName: "w-80", header: "Service & add-on badges" }
+				]}>
+				<TableRow className="bg-background hover:bg-background">
+					<TableCell>
+						<div className="flex flex-col gap-1 whitespace-normal">
+							<p className="font-medium">Alex Rivera</p>
+							<p className="text-sm text-muted-foreground">Rivera Media</p>
+						</div>
+					</TableCell>
+					<TableCell>
+						<SessionServiceCell
+							duration="2h"
+							session={{
+								service: "Table Setup",
+								addons: ["4K UHD Recording", "Complete Edit", "Handcrafted Clips"],
+								completeEditQuantity: "1",
+								handcraftedClipsQuantity: "2"
+							}}
+						/>
+					</TableCell>
+				</TableRow>
+				<TableRow className="bg-background hover:bg-background">
+					<TableCell>
+						<div className="flex flex-col gap-1 whitespace-normal">
+							<p className="font-medium">Jordan Lee</p>
+							<p className="text-sm text-muted-foreground">Northside Podcast</p>
+						</div>
+					</TableCell>
+					<TableCell>
+						<SessionServiceCell
+							duration="1h"
+							session={{
+								service: "Armchair Setup",
+								addons: ["Remote Podcast", "Teleprompter", "Essential Edit", "Clip Volume Pack"],
+								essentialEditQuantity: "1",
+								clipsPackageQuantity: "1"
+							}}
+						/>
+					</TableCell>
+				</TableRow>
+			</FixedDataTable>
+		</section>
 	);
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "#/components/ui/button";
+import { parseAdminSearchDateValue } from "#convex/shared/lib/adminSearch/adminSearchDateParse";
 import {
 	ADMIN_SESSION_SEARCH_NARROW_FIELDS,
 	formatAdminSearchNarrowQuery
@@ -23,6 +24,7 @@ const CLICKABLE_COLUMNS: MockAdminTableColumn[] = [
 	"status",
 	"customer",
 	"session",
+	"service",
 	"contact",
 	"amount",
 	"deliverables"
@@ -59,6 +61,21 @@ export function matchesMockAdminSearch(row: MockAdminSession, rawQuery: string):
 
 		if (!value) return true;
 
+		if (prefix === "date") {
+			const parsedRange = parseAdminSearchDateValue(value, {
+				now: new Date(Date.UTC(2026, 4, 12, 2, 0)),
+				timeZone: "Australia/Sydney"
+			});
+
+			if (parsedRange !== null) {
+				const sessionUtcMs = Date.parse(`${row.date}T00:00:00+10:00`);
+
+				return sessionUtcMs >= parsedRange.rangeStart && sessionUtcMs < parsedRange.rangeEnd;
+			}
+
+			return row.date.toLowerCase().includes(value);
+		}
+
 		if (isSamplePrefixKey(prefix)) {
 			return SAMPLE_PREFIX_READERS[prefix](row).toLowerCase().includes(value);
 		}
@@ -82,7 +99,9 @@ export function AdminSearchPrefixesMock() {
 	});
 
 	const trimmedQuery = query.trim();
-	const showRefineBanner = !bannerDismissed && trimmedQuery.length > 0 && !trimmedQuery.includes(":");
+
+	const showRefineBanner =
+		!bannerDismissed && trimmedQuery.length > 0 && !trimmedQuery.includes(":");
 
 	function handleUpdateSession(id: string, patch: Partial<MockAdminSession>) {
 		setSessions((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));

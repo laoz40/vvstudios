@@ -12,14 +12,11 @@ import {
 } from "#/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "#/components/ui/field";
 import { TableCell, TableHead, TableRow } from "#/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { Textarea } from "#/components/ui/textarea";
 import { FixedDataTable } from "#studio/components/FixedDataTable";
 import { EditorSessionNotesPreview } from "#studio/features/editor/components/EditorSessionNotesPreview";
 import {
 	EditorMockDeliveryDialog,
-	SAMPLE_EDITOR_DUE_SOON_AT,
-	SAMPLE_EDITOR_WINDOW_ENDS_AT,
 	SAMPLE_ROUND_1_DELIVERED_AT,
 	SAMPLE_ROUND_2_DUE_AT,
 	SAMPLE_ROUND_3_DUE_AT,
@@ -32,134 +29,14 @@ import {
 import { EditStatusBadge } from "#studio/features/sessions/components/EditStatusBadge";
 import {
 	EditDueCell,
-	EditRevisionDots,
-	OpenRevisionWindowIndicator
+	EditRevisionDots
 } from "#studio/features/sessions/components/SessionEditCells";
 import { SessionEditsTableLayout } from "#studio/features/sessions/components/SessionEditsTableLayout";
 import type { RevisionRoundDot } from "#studio/features/sessions/lib/edit-revisions";
 
-export function EditorDeliveringMock() {
-	const [deliveryMode, setDeliveryMode] = useState<"client" | "studio">("client");
-	const [dialogOpen, setDialogOpen] = useState(false);
-	const [isSent, setIsSent] = useState(false);
-
-	return (
-		<div className="flex flex-col gap-3">
-			<div className="overflow-x-auto rounded-md border border-border bg-muted/25 px-3 pt-1 pb-2">
-				<SessionEditsTableLayout
-					sessionName="Alex Rivera"
-					afterDue={
-						<>
-							<TableHead className="w-44">Client revisions</TableHead>
-							<TableHead>Revision requests</TableHead>
-						</>
-					}>
-					<TableRow>
-						<TableCell className="font-medium whitespace-normal">Complete Edit 1</TableCell>
-						<TableCell>
-							<div className="flex items-center gap-3">
-								<EditStatusBadge status={isSent ? "sent" : "uploading"} />
-								{isSent && deliveryMode === "client" ? (
-									<OpenRevisionWindowIndicator
-										label="Complete Edit 1"
-										windowEndsAt={SAMPLE_EDITOR_WINDOW_ENDS_AT}
-									/>
-								) : null}
-								{!isSent ? (
-									<Button
-										type="button"
-										variant="outline"
-										size="xs"
-										onClick={() => setDialogOpen(true)}>
-										Deliver
-										<ArrowRight aria-hidden />
-									</Button>
-								) : null}
-							</div>
-						</TableCell>
-						<TableCell>
-							<EditDueCell
-								dueAt={isSent ? null : SAMPLE_EDITOR_DUE_SOON_AT}
-								view="edits"
-							/>
-						</TableCell>
-						<TableCell className="text-muted-foreground">-</TableCell>
-						<TableCell className="text-muted-foreground">-</TableCell>
-					</TableRow>
-				</SessionEditsTableLayout>
-			</div>
-
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<Tabs
-					value={deliveryMode}
-					onValueChange={(value) => {
-						if (value === "client" || value === "studio") {
-							setDeliveryMode(value);
-							setIsSent(false);
-						}
-					}}>
-					<TabsList className="h-8">
-						<TabsTrigger
-							value="client"
-							className="text-xs">
-							Direct to client
-						</TabsTrigger>
-						<TabsTrigger
-							value="studio"
-							className="text-xs">
-							Studio review only
-						</TabsTrigger>
-					</TabsList>
-				</Tabs>
-
-				{isSent ? (
-					<Button
-						type="button"
-						variant="outline"
-						size="xs"
-						onClick={() => setIsSent(false)}>
-						<RotateCcw aria-hidden />
-						Reset preview
-					</Button>
-				) : (
-					<Button
-						type="button"
-						variant="outline"
-						size="xs"
-						onClick={() => setDialogOpen(true)}>
-						Open delivery dialog
-					</Button>
-				)}
-			</div>
-
-			<EditorMockDeliveryDialog
-				key={deliveryMode}
-				editLabel="Complete Edit 1"
-				canSendToClient={deliveryMode === "client"}
-				open={dialogOpen}
-				onOpenChange={setDialogOpen}
-				onSend={() => {
-					setIsSent(true);
-					toast.success("Complete Edit 1 sent.");
-				}}
-			/>
-		</div>
-	);
-}
-
 const DEMO_DELIVERABLE_ROUNDS: MockDeliverableRevisionRound[] = [
-	{
-		_id: "handbook-rev-2",
-		roundNumber: 2,
-		dueAt: SAMPLE_ROUND_2_DUE_AT,
-		feedbackCount: 2
-	},
-	{
-		_id: "handbook-rev-3",
-		roundNumber: 3,
-		dueAt: SAMPLE_ROUND_3_DUE_AT,
-		feedbackCount: 1
-	}
+	{ _id: "handbook-rev-2", roundNumber: 2, dueAt: SAMPLE_ROUND_2_DUE_AT, feedbackCount: 2 },
+	{ _id: "handbook-rev-3", roundNumber: 3, dueAt: SAMPLE_ROUND_3_DUE_AT, feedbackCount: 1 }
 ];
 
 export function EditorRevisionsMock() {
@@ -217,7 +94,7 @@ export function EditorRevisionsMock() {
 
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="overflow-x-auto rounded-md border border-border bg-muted/25 px-3 pt-1 pb-2">
+			<div className="overflow-x-auto">
 				<SessionEditsTableLayout
 					sessionName="Alex Rivera"
 					afterDue={
