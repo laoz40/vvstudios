@@ -63,8 +63,9 @@ export function RevisionRequestDialog({
 }) {
 	const isSubmitting = formState.submissionStatus === "submitting";
 	const isPaid = edit.state.kind === "open_paid";
-	const submitIdleLabel = isPaid ? "Continue to payment" : "Submit revision request";
+	const submitIdleLabel = isPaid ? "Continue to payment" : "Request Revision Round";
 	const submitBusyLabel = isPaid ? "Opening payment" : "Submitting";
+	const freeRoundUnit = edit.freeRoundsAllowed === 1 ? "round" : "rounds";
 
 	return (
 		<Dialog
@@ -76,11 +77,11 @@ export function RevisionRequestDialog({
 			}}>
 			<DialogContent className="flex flex-col sm:max-w-2xl">
 				<DialogHeader>
-					<DialogTitle>Request revisions for {title}</DialogTitle>
+					<DialogTitle>Request Revision Round for {title}</DialogTitle>
 					<DialogDescription>
 						{edit.scope === "corrections_only"
-							? "Limited to corrections to cuts, timing, and text errors."
-							: "List each timestamp and the change you need."}
+							? "Add as many timestamps as you need for this Revision Round. Limited to corrections to cuts, timing, and text errors."
+							: "Add as many timestamps as you need for this Revision Round."}
 					</DialogDescription>
 				</DialogHeader>
 
@@ -250,7 +251,7 @@ export function RevisionRequestDialog({
 									className="size-4"
 									aria-hidden="true"
 								/>
-								Add another
+								Add another timestamp
 							</Button>
 						</div>
 					</div>
@@ -267,7 +268,7 @@ export function RevisionRequestDialog({
 						<div className="flex flex-wrap items-center justify-end gap-3">
 							{edit.state.kind === "open_free" ? (
 								<span className="text-sm font-medium text-green">
-									Free · {edit.freeRoundsRemaining} of {edit.freeRoundsAllowed} left
+									Free · {edit.freeRoundsRemaining} of {edit.freeRoundsAllowed} {freeRoundUnit} left
 								</span>
 							) : (
 								<span className="text-sm font-medium text-foreground">

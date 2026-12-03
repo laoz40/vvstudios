@@ -117,7 +117,7 @@ function renderEditCardHeaderContent(
 							type="button"
 							size="sm"
 							disabled={isConfirmingPayment}
-							className="flex-1 sm:flex-initial"
+							className="flex-1 shadow-lg shadow-primary/45 sm:flex-initial"
 							onClick={onOpenRequestDialog}>
 							Request revisions
 						</Button>
@@ -286,7 +286,7 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 	);
 
 	return (
-		<div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+		<div className="rounded-xl border border-border bg-card p-4 shadow-xl sm:p-5">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 				<div className="space-y-1">
 					<h3 className="text-sm font-semibold text-foreground sm:text-base">{title}</h3>
