@@ -52,10 +52,12 @@ function formatDeliveredRoundStatus(deliveredAt: number | null) {
 
 function getRoundStatusDisplay(round: SubmittedRevisionRound, variant: RoundStatusVariant) {
 	if (variant === "client") {
+		const isDelivered = round.status === "delivered";
+
 		return {
 			copy: formatSubmittedRoundStatus(round),
-			textClassName: "text-primary",
-			dotClassName: "bg-primary"
+			textClassName: isDelivered ? "text-green" : "text-primary",
+			dotClassName: isDelivered ? "bg-green" : "bg-primary"
 		};
 	}
 
