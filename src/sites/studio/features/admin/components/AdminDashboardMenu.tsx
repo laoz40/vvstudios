@@ -11,6 +11,7 @@ import {
 } from "#/components/ui/sheet";
 import { AdminAvailabilitySettings } from "#studio/features/admin/components/AdminAvailabilitySettings";
 import { AdminPrivacyToggle } from "#studio/features/admin/components/AdminPrivacyToggle";
+import { DashboardHandbookButton } from "#studio/features/handbook/components/DashboardHandbookButton";
 
 type AdminDashboardMenuProps = { email: string | null };
 
@@ -33,6 +34,10 @@ export function AdminDashboardMenu({ email }: AdminDashboardMenuProps) {
 					<SheetDescription>Signed in as {email ?? "Unknown user"}.</SheetDescription>
 				</SheetHeader>
 				<div className="flex flex-col items-start gap-2 px-4">
+					<DashboardHandbookButton
+						handbookRole="admin"
+						allowRoleSwitch
+					/>
 					<AdminPrivacyToggle />
 					<AdminAvailabilitySettings />
 					<DashboardSignOutButton />

@@ -4,6 +4,7 @@
 
 Booking website for a podcast studio, plus an internal dashboard for admins to manage bookings.
 Operational priorities: accessibility, fast first paint on marketing pages, SEO, mobile responsiveness
+Users of this website are lazy, and will skim over large chunks of text. Minimise text to only necessary text, and use easy to read formatting when possible.
 
 Read the [glossary](./GLOSSARY.md) for project terminology.
 

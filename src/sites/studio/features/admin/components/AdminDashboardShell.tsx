@@ -2,6 +2,7 @@ import { DashboardSignOutButton } from "#studio/components/DashboardSignOutButto
 import { AdminAvailabilitySettings } from "#studio/features/admin/components/AdminAvailabilitySettings";
 import { AdminPrivacyToggle } from "#studio/features/admin/components/AdminPrivacyToggle";
 import { AdminDashboardMenu } from "#studio/features/admin/components/AdminDashboardMenu";
+import { DashboardHandbookButton } from "#studio/features/handbook/components/DashboardHandbookButton";
 import {
 	AdminDashboardTabs,
 	type AdminDashboardView
@@ -32,6 +33,10 @@ export function AdminDashboardShell({
 
 					<div className="hidden md:block">
 						<div className="flex flex-wrap items-center gap-2">
+							<DashboardHandbookButton
+								handbookRole="admin"
+								allowRoleSwitch
+							/>
 							<AdminPrivacyToggle />
 							<AdminAvailabilitySettings />
 							<span title={`Signed in as ${email ?? "Unknown user"}`}>
