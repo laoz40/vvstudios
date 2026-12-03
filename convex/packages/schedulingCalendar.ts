@@ -3,12 +3,12 @@
 import { v } from "convex/values";
 import { ok, safeTry } from "neverthrow";
 import { tupleErr, tupleOk, type Result } from "#/lib/result";
+import type { BusyDayWindow } from "#/domain/booking/availability";
 import { action, internalAction } from "#convex/_generated/server";
 import {
 	groupPackageBusyWindowsByMonth,
 	loadPackageBookableRangeBusyWindows,
 	loadValidPackageForCalendarAvailability,
-	type BusyDayWindow,
 	type PackageAvailabilityError
 } from "#convex/googleCalendar/services/packageAvailability";
 import {

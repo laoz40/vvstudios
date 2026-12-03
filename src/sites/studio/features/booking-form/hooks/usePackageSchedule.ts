@@ -29,7 +29,7 @@ import {
 import { formatNoticeWindowLabel } from "#studio/features/booking-form/lib/package-scheduling-rules";
 import type { PackageSession } from "#studio/features/booking-form/lib/package-scheduling-session";
 import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
-import type { BusyPeriod } from "#studio/lib/bookingdatetime";
+import type { BusyPeriod } from "#/domain/booking/availability";
 import {
 	DEFAULT_BOOKING_AVAILABILITY_SETTINGS,
 	formatDateValue,

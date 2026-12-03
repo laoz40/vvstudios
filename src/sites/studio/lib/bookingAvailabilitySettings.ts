@@ -10,9 +10,9 @@ export interface BookingAvailabilitySettings {
 	weekSchedule: BookingDaySchedule[];
 }
 
-export const DEFAULT_BOOKING_START_TIME = "08:00";
+const DEFAULT_BOOKING_START_TIME = "08:00";
 
-export const DEFAULT_BOOKING_END_TIME = "22:00";
+const DEFAULT_BOOKING_END_TIME = "22:00";
 
 const BOOKING_LEAD_TIME_MINUTES = 12 * 60;
 

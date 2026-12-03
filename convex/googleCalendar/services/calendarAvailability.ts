@@ -8,7 +8,6 @@ import {
 	loadValidRescheduleLinkAndSession,
 	type ValidRescheduleDetails
 } from "#convex/sessions/lib/calendarActionBoundaries";
-import type { BusyDayWindow as LibBusyDayWindow } from "#convex/sessions/lib/calendarTime";
 import {
 	loadBookableRangeBusyWindowsFromGoogle,
 	loadDayAvailableBookingTimes,
@@ -20,8 +19,6 @@ import type { RescheduleLinkLookupError } from "#convex/sessions/lib/rescheduleL
 import type { SessionAvailabilityValidationError } from "#convex/sessions/lib/calendarTime";
 import { checkSessionMeetsAvailabilitySettings } from "#convex/sessions/services/calendarTime";
 import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
-
-export type BusyDayWindow = LibBusyDayWindow;
 
 export type GetAvailableRescheduleTimesError =
 	| RescheduleLinkLookupError

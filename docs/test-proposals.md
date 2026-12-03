@@ -20,6 +20,14 @@ Check for an equivalent proposal before adding an entry. Keep unapproved entries
 
 ## Pending proposals
 
+### Keep exact calendar times when offering package sessions
+
+- Behavior: the package scheduling picker hides a slot when a calendar event's buffer extends a few seconds past the slot's start. It offers the slot when the buffer ends exactly at the start.
+- Regression: dropping seconds from a busy period lets the picker offer a slot that Convex rejects, even when calendar availability hasn't changed.
+- Risk: 4/10. The customer has to choose a new time after a failed scheduling attempt.
+- Gap: `e2e/package-payment.spec.ts` schedules a package session but does not set up an event that ends partway through a minute.
+- Level: extend the package scheduling journey with a controlled calendar event and check which slots the picker offers.
+
 ### Invalidate stale booking and reschedule selections
 
 - Behavior: after a customer selects a slot, advancing the clock past its lead-time cutoff or refreshing availability to mark it busy clears the selected time. Rescheduling cannot proceed with that stale slot, including from an already-open confirmation dialog. Browsing another calendar month does not clear a valid selection, and pending availability does not erase it.

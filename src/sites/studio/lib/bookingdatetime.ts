@@ -4,13 +4,11 @@ export {
 	type BookingAvailabilitySettings
 } from "#studio/lib/bookingAvailabilitySettings";
 
+import { overlapsBufferedBusyPeriod, type BusyDayWindow } from "#/domain/booking/availability";
 import {
-	BOOKING_EVENT_BUFFER_MINUTES,
 	BOOKING_MAX_DAYS_AHEAD,
 	BOOKING_TIME_OPTIONS,
 	DEFAULT_BOOKING_AVAILABILITY_SETTINGS,
-	DEFAULT_BOOKING_END_TIME,
-	DEFAULT_BOOKING_START_TIME,
 	type BookingAvailabilitySettings
 } from "#studio/lib/bookingAvailabilitySettings";
 import { parseCalendarDate, parseTimeOfDay, parseYearMonth } from "#studio/lib/calendarDate";
@@ -27,49 +25,6 @@ const EDITOR_EDIT_DUE_HOUR = 17;
 const EDITOR_EDIT_DUE_TIME = "17:00";
 
 export const EDITOR_EDIT_DUE_DAYS_AFTER_SESSION = 6;
-
-export interface BusyPeriod {
-	calendarId?: string;
-	end: string;
-	eventId?: string;
-	start: string;
-}
-
-function getAvailableTimesForBusyPeriods({
-	busyPeriods,
-	duration,
-	eventBufferMinutes = BOOKING_EVENT_BUFFER_MINUTES,
-	endTime = DEFAULT_BOOKING_END_TIME,
-	startTime = DEFAULT_BOOKING_START_TIME
-}: {
-	busyPeriods: BusyPeriod[];
-	duration: string;
-	eventBufferMinutes?: number;
-	endTime?: string;
-	startTime?: string;
-}) {
-	const durationMinutes = getDurationMinutes(duration);
-	const dayStartMinutes = parseTimeToMinutes(startTime);
-	const dayEndMinutes = parseTimeToMinutes(endTime);
-
-	const busyRanges = busyPeriods.map((period) => ({
-		endMinutes: Math.min(24 * 60, parseReadableTimeToMinutes(period.end) + eventBufferMinutes),
-		startMinutes: Math.max(0, parseReadableTimeToMinutes(period.start) - eventBufferMinutes)
-	}));
-
-	return BOOKING_TIME_OPTIONS.filter((time) => {
-		const startMinutes = parseTimeToMinutes(time);
-		const endMinutes = startMinutes + durationMinutes;
-
-		if (startMinutes < dayStartMinutes || endMinutes > dayEndMinutes) {
-			return false;
-		}
-
-		return !busyRanges.some((busyRange) => {
-			return startMinutes < busyRange.endMinutes && endMinutes > busyRange.startMinutes;
-		});
-	});
-}
 
 export function formatMonthKey(date: Date) {
 	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -361,13 +316,13 @@ export function getCurrentTimestamp() {
 }
 
 export function getAvailableTimesForDate({
-	busyPeriods,
+	busyDay,
 	currentTimestamp,
 	dateValue,
 	duration,
 	settings = DEFAULT_BOOKING_AVAILABILITY_SETTINGS
 }: {
-	busyPeriods: BusyPeriod[];
+	busyDay: BusyDayWindow | null;
 	currentTimestamp: number;
 	dateValue: string;
 	duration: string;
@@ -385,20 +340,41 @@ export function getAvailableTimesForDate({
 		return [];
 	}
 
-	const availableTimes = getAvailableTimesForBusyPeriods({
-		busyPeriods,
-		duration,
-		eventBufferMinutes: settings.eventBufferMinutes,
-		endTime: daySchedule.endTime,
-		startTime: daySchedule.startTime
-	});
-
+	const durationMinutes = getDurationMinutes(duration);
+	const dayStartMinutes = parseTimeToMinutes(daySchedule.startTime);
+	const dayEndMinutes = parseTimeToMinutes(daySchedule.endTime);
+	const bufferMs = settings.eventBufferMinutes * 60 * 1000;
 	const earliestStartTimestamp = currentTimestamp + settings.leadTimeMinutes * 60 * 1000;
 
-	return availableTimes.filter((time) => {
+	return BOOKING_TIME_OPTIONS.filter((time) => {
+		const startMinutes = parseTimeToMinutes(time);
+
+		if (startMinutes < dayStartMinutes || startMinutes + durationMinutes > dayEndMinutes) {
+			return false;
+		}
+
 		const bookingStart = parseDateTimeValue(dateValue, time);
 
-		return bookingStart !== null && bookingStart.getTime() >= earliestStartTimestamp;
+		if (!bookingStart || bookingStart.getTime() < earliestStartTimestamp) {
+			return false;
+		}
+
+		if (!busyDay || busyDay.busyPeriods.length === 0) {
+			return true;
+		}
+
+		const zonedStart = getUtcDateForZonedDateTime(dateValue, time, busyDay.timeZone);
+
+		if (!zonedStart) {
+			return false;
+		}
+
+		const startAt = zonedStart.getTime();
+		const endAt = startAt + durationMinutes * 60 * 1000;
+
+		return !busyDay.busyPeriods.some((busyPeriod) =>
+			overlapsBufferedBusyPeriod({ startAt, endAt, busyPeriod, bufferMs })
+		);
 	});
 }
 
