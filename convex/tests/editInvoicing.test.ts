@@ -14,14 +14,14 @@
  * 12. Cached checkout payments remain fixed while dashboard paid and unpaid totals follow invoices.
  * 13. Failed Calendar event cleanup keeps the original booking save error after invoicing.
  */
-import StripeSdk from "stripe";
-import { google } from "googleapis";
+import { http, HttpResponse } from "msw";
 import { z } from "zod";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "#convex/_generated/api";
 import { env } from "#convex/env";
 import { createConvexTest } from "#convex/test.setup";
 import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { mswServer } from "#convex/tests/mswServer";
 import type { EditInvoiceDraft } from "#convex/stripe/editInvoiceValidators";
 import type { EditInvoiceQuote } from "#convex/stripe/lib/editInvoiceBilling";
 import { mapPackageToAdminRow } from "#studio/features/admin/lib/admin-packages";
@@ -66,50 +66,56 @@ let failOrphanCalendarDelete: boolean;
 
 let calendarBoundaryRequests: Array<{ method: string; path: string }>;
 
-async function fetchCalendar(input: RequestInfo | URL, init?: RequestInit) {
-	const url = new URL(input instanceof Request ? input.url : input.toString());
-	const method = input instanceof Request ? input.method : (init?.method ?? "GET");
+async function handleCalendarRequest(request: Request) {
+	const url = new URL(request.url);
+	const method = request.method;
 	calendarBoundaryRequests.push({ method, path: url.pathname });
 
-	if (failCalendar) return Promise.reject(new Error("Calendar unavailable"));
+	if (failCalendar) {
+		return HttpResponse.json({ error: { message: "Calendar unavailable" } }, { status: 400 });
+	}
 
-	if (failCalendarUpdate && url.pathname.endsWith("/event_confirmed"))
-		return Promise.reject(new Error("Calendar update unavailable"));
+	if (failCalendarUpdate && url.pathname.endsWith("/event_confirmed")) {
+		return HttpResponse.json(
+			{ error: { message: "Calendar update unavailable" } },
+			{ status: 400 }
+		);
+	}
 
-	if (method === "DELETE" && failOrphanCalendarDelete)
-		return Response.json({ error: { message: "Calendar delete unavailable" } }, { status: 500 });
+	if (method === "DELETE" && failOrphanCalendarDelete) {
+		return HttpResponse.json(
+			{ error: { message: "Calendar delete unavailable" } },
+			{ status: 400 }
+		);
+	}
 
 	if (method === "POST" && url.pathname.endsWith("/events")) {
 		await afterCalendarEventCreate?.();
 
-		return Response.json({ id: "event_orphaned", status: "confirmed" });
+		return HttpResponse.json({ id: "event_orphaned", status: "confirmed" });
 	}
 
-	return Response.json(
+	return HttpResponse.json(
 		url.pathname.endsWith("/events") && method === "GET"
 			? { items: calendarEvents }
 			: { id: "event_confirmed", status: "confirmed" }
 	);
 }
 
-function createStripeResponse(
-	method: string,
-	path: string,
-	params: Parameters<typeof StripeSdk.StripeResource.prototype._makeRequest>[2]
-) {
+function createStripeResponse(method: string, path: string, params: URLSearchParams) {
 	if (path === "/v1/invoices" && method === "POST") return { id: "in_" + responses.size };
 
 	if (path === "/v1/invoiceitems") {
 		const item = z
 			.object({
-				amount: z
+				amount: z.coerce
 					.number()
 					.int()
 					.refine((amount) => amount !== 0),
 				invoice: z.string(),
 				description: z.string()
 			})
-			.parse(params);
+			.parse(Object.fromEntries(params.entries()));
 
 		stripeLineItems.push({ description: item.description, amount: item.amount / 100 });
 
@@ -130,7 +136,7 @@ function createStripeResponse(
 }
 
 beforeEach(() => {
-	vi.useFakeTimers();
+	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(now);
 	failSend = false;
 	failCalendar = false;
@@ -145,54 +151,57 @@ beforeEach(() => {
 	failOrphanCalendarDelete = false;
 	calendarBoundaryRequests = [];
 
-	const calendar = google.calendar({
-		version: "v3",
-		auth: "test-api-key",
-		retry: false,
-		fetchImplementation: fetchCalendar
-	});
+	mswServer.use(
+		http.all("https://www.googleapis.com/calendar/v3/*", ({ request }) =>
+			handleCalendarRequest(request)
+		),
+		http.post("https://api.resend.com/emails", () => HttpResponse.json({ id: "email_sent" })),
+		http.all("https://api.stripe.com/*", async ({ request }) => {
+			const url = new URL(request.url);
+			const path = url.pathname;
 
-	vi.spyOn(google, "calendar").mockReturnValue(calendar);
-	vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
-		const url = new URL(input instanceof Request ? input.url : input.toString());
+			if (path.startsWith("/v1/customers/")) {
+				return HttpResponse.json({ id: "cus_original", email: "stripe-recipient@example.com" });
+			}
 
-		if (url.hostname.includes("googleapis.com")) return fetchCalendar(input, init);
-
-		return Promise.resolve(Response.json({ id: "email_sent" }));
-	});
-	vi.spyOn(StripeSdk.StripeResource.prototype, "_makeRequest").mockImplementation(
-		(method, path, params, options) => {
-			if (path.startsWith("/v1/customers/"))
-				return Promise.resolve({ id: "cus_original", email: "stripe-recipient@example.com" });
-
-			if (path.startsWith("/v1/checkout/sessions/"))
-				return Promise.resolve({
+			if (path.startsWith("/v1/checkout/sessions/")) {
+				return HttpResponse.json({
 					amount_total: checkoutPaid ?? (path.endsWith("cs_package") ? 76000 : 20000),
 					currency: "aud",
 					payment_status: "paid"
 				});
-			const key = options?.idempotencyKey;
+			}
 
+			const key = request.headers.get("idempotency-key");
 			const cached = key ? responses.get(key) : undefined;
 
-			if (cached) return Promise.resolve(cached);
+			if (cached) return HttpResponse.json(cached);
 
-			if (path.endsWith("/send") && failSend)
-				return Promise.reject(new Error("Stripe unavailable"));
-			const result = createStripeResponse(method, path, params);
+			if (path.endsWith("/send") && failSend) {
+				return HttpResponse.json(
+					{ error: { type: "api_error", message: "Stripe unavailable" } },
+					{ status: 500, headers: { "stripe-should-retry": "false" } }
+				);
+			}
+
+			const params = new URLSearchParams(await request.text());
+			const result = createStripeResponse(request.method, path, params);
 
 			if (key) responses.set(key, result);
 
-			if (path.endsWith("/send") && lostSendResponse)
-				return Promise.reject(new Error("Response lost after sending"));
+			if (path.endsWith("/send") && lostSendResponse) {
+				return HttpResponse.json(
+					{ error: { type: "api_error", message: "Response lost after sending" } },
+					{ status: 500, headers: { "stripe-should-retry": "false" } }
+				);
+			}
 
-			return Promise.resolve(result);
-		}
+			return HttpResponse.json(result);
+		})
 	);
 });
 
 afterEach(() => {
-	vi.restoreAllMocks();
 	vi.useRealTimers();
 });
 
@@ -490,7 +499,6 @@ test("keeps the booking save error when orphan Calendar cleanup fails after invo
 	const q = await flow.quote();
 	afterCalendarEventCreate = () => flow.t.run((ctx) => ctx.db.delete("bookings", bookingId));
 	failOrphanCalendarDelete = true;
-	vi.spyOn(console, "error").mockImplementation(() => {});
 
 	expect(await flow.confirm(q)).toEqual([{ reason: "BOOKING_NOT_FOUND", invoiceSent: true }, null]);
 	expect(calendarBoundaryRequests).toContainEqual({

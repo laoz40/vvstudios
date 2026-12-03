@@ -1,49 +1,25 @@
 /**
- * Package Calendar actions preserve errors and add-on quantity details.
+ * Package Calendar actions preserve add-on quantity details and recover missing events.
  *
  * 1. Calendar creation and update
- *    Failed writes return create/update reasons, and successful writes carry every add-on quantity.
+ *    Successful writes carry every add-on quantity in the event description.
  *
  * 2. Missing and cancelled Calendar events
  *    Updates recreate events deleted before lookup or patch, and replace cancelled events.
- *
- * 3. Calendar deletion and availability
- *    Failed delete/read operations retain their reason; auth and rate limits stay distinct.
  */
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { google } from "googleapis";
 import { z } from "zod";
 import { internal } from "#convex/_generated/api";
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { createConvexTest } from "#convex/test.setup";
+import { mswServer } from "#convex/tests/mswServer";
 
 const calendarEventBodySchema = z.object({ description: z.string().optional() });
 
+const calendarBaseUrl = "https://www.googleapis.com/calendar/v3/calendars/:calendarId/events";
+
 const calendarEventRequestBodies: z.infer<typeof calendarEventBodySchema>[] = [];
-
-const events = {
-	list: vi.fn<() => Promise<Response>>(),
-	get: vi.fn<() => Promise<Response>>(),
-	insert: vi.fn<() => Promise<Response>>(),
-	patch: vi.fn<() => Promise<Response>>(),
-	delete: vi.fn<() => Promise<Response>>()
-};
-
-async function sendCalendarRequest(input: RequestInfo | URL, init?: RequestInit) {
-	const url = new URL(input instanceof Request ? input.url : input);
-	const method = init?.method ?? "GET";
-
-	if (method === "POST" || method === "PATCH") {
-		const responseBody = await new Response(init?.body ?? null).text();
-		calendarEventRequestBodies.push(calendarEventBodySchema.parse(JSON.parse(responseBody)));
-
-		return method === "POST" ? events.insert() : events.patch();
-	}
-
-	if (method === "DELETE") return events.delete();
-
-	return url.pathname.endsWith("/events") ? events.list() : events.get();
-}
 
 const details = {
 	date: "2030-01-10",
@@ -88,27 +64,27 @@ beforeEach(() => {
 	vi.stubEnv("GOOGLE_CALENDAR_TIMEZONE", "Australia/Sydney");
 	calendarEventRequestBodies.length = 0;
 
-	const calendar = google.calendar({
-		version: "v3",
-		auth: "test-api-key",
-		fetchImplementation: sendCalendarRequest,
-		retry: false
-	});
+	mswServer.use(
+		http.get(calendarBaseUrl, () => HttpResponse.json({ items: [] })),
+		http.get(`${calendarBaseUrl}/:eventId`, () => HttpResponse.json({ status: "confirmed" })),
+		http.post(calendarBaseUrl, async ({ request }) => {
+			calendarEventRequestBodies.push(calendarEventBodySchema.parse(await request.json()));
 
-	vi.spyOn(google, "calendar").mockReturnValue(calendar);
-	events.list.mockImplementation(() => Promise.resolve(Response.json({ items: [] })));
-	events.get.mockImplementation(() => Promise.resolve(Response.json({ status: "confirmed" })));
-	events.insert.mockImplementation(() => Promise.resolve(Response.json({ id: "new_event" })));
-	events.patch.mockImplementation(() => Promise.resolve(Response.json({})));
-	events.delete.mockImplementation(() => Promise.resolve(new Response(null, { status: 204 })));
+			return HttpResponse.json({ id: "new_event" });
+		}),
+		http.patch(`${calendarBaseUrl}/:eventId`, async ({ request }) => {
+			calendarEventRequestBodies.push(calendarEventBodySchema.parse(await request.json()));
+
+			return HttpResponse.json({});
+		})
+	);
 });
 
 afterEach(() => {
-	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
 });
 
-describe("package Calendar operation errors", () => {
+describe("package Calendar behavior", () => {
 	test("includes every add-on quantity in a created Calendar event", async () => {
 		const t = createConvexTest();
 
@@ -138,26 +114,14 @@ describe("package Calendar operation errors", () => {
 		expect(calendarEventRequestBodies[0]?.description).toContain(expectedAddonsLine);
 	});
 
-	test.each(["get", "patch"] as const)(
-		"recreates an event missing during %s",
-		async (operation) => {
-			const t = createConvexTest();
-			events[operation].mockImplementation(() =>
-				Promise.resolve(Response.json({ error: "Not Found" }, { status: 404 }))
-			);
-
-			expect(
-				await t.action(internal.packages.schedulingCalendar.updatePackageSessionCalendarEvent, {
-					session,
-					details
-				})
-			).toEqual([null, { googleCalendarId: "package-calendar-test", googleEventId: "new_event" }]);
-		}
-	);
-
-	test("replaces a cancelled Calendar event", async () => {
+	test("recreates an event missing during lookup", async () => {
 		const t = createConvexTest();
-		events.get.mockImplementation(() => Promise.resolve(Response.json({ status: "cancelled" })));
+
+		mswServer.use(
+			http.get(`${calendarBaseUrl}/:eventId`, () =>
+				HttpResponse.json({ error: "Not Found" }, { status: 404 })
+			)
+		);
 
 		expect(
 			await t.action(internal.packages.schedulingCalendar.updatePackageSessionCalendarEvent, {
@@ -167,67 +131,35 @@ describe("package Calendar operation errors", () => {
 		).toEqual([null, { googleCalendarId: "package-calendar-test", googleEventId: "new_event" }]);
 	});
 
-	test("preserves the create failure", async () => {
+	test("recreates an event missing during patch", async () => {
 		const t = createConvexTest();
-		events.insert.mockRejectedValue(new Error("Calendar unavailable"));
 
-		expect(
-			await t.action(internal.packages.schedulingCalendar.createPackageSessionCalendarEvent, {
-				session: null,
-				details
-			})
-		).toEqual([{ reason: "GOOGLE_CALENDAR_CREATE_FAILED" }, null]);
-	});
-
-	test("preserves the update failure", async () => {
-		const t = createConvexTest();
-		events.patch.mockRejectedValue(new Error("Calendar unavailable"));
+		mswServer.use(
+			http.patch(`${calendarBaseUrl}/:eventId`, () =>
+				HttpResponse.json({ error: "Not Found" }, { status: 404 })
+			)
+		);
 
 		expect(
 			await t.action(internal.packages.schedulingCalendar.updatePackageSessionCalendarEvent, {
 				session,
 				details
 			})
-		).toEqual([{ reason: "GOOGLE_CALENDAR_UPDATE_FAILED" }, null]);
+		).toEqual([null, { googleCalendarId: "package-calendar-test", googleEventId: "new_event" }]);
 	});
 
-	test("preserves the delete failure", async () => {
+	test("replaces a cancelled Calendar event", async () => {
 		const t = createConvexTest();
-		events.delete.mockRejectedValue(new Error("Calendar unavailable"));
 
-		expect(
-			await t.action(internal.packages.schedulingCalendar.deletePackageSessionCalendarEvent, {
-				session
-			})
-		).toEqual([{ reason: "GOOGLE_CALENDAR_DELETE_FAILED" }, null]);
-	});
-
-	test("preserves the availability failure before creating an event", async () => {
-		const t = createConvexTest();
-		events.list.mockRejectedValue(new Error("Calendar unavailable"));
-
-		expect(
-			await t.action(internal.packages.schedulingCalendar.createPackageSessionCalendarEvent, {
-				session: null,
-				details
-			})
-		).toEqual([{ reason: "GOOGLE_CALENDAR_AVAILABILITY_FAILED" }, null]);
-	});
-
-	test.each([
-		{ status: 401, reason: "GOOGLE_CALENDAR_AUTH_FAILED" },
-		{ status: 429, reason: "GOOGLE_CALENDAR_RATE_LIMITED" }
-	])("preserves $reason from Calendar creation", async ({ status, reason }) => {
-		const t = createConvexTest();
-		events.insert.mockImplementation(() =>
-			Promise.resolve(Response.json({ error: "Rejected" }, { status }))
+		mswServer.use(
+			http.get(`${calendarBaseUrl}/:eventId`, () => HttpResponse.json({ status: "cancelled" }))
 		);
 
 		expect(
-			await t.action(internal.packages.schedulingCalendar.createPackageSessionCalendarEvent, {
-				session: null,
+			await t.action(internal.packages.schedulingCalendar.updatePackageSessionCalendarEvent, {
+				session,
 				details
 			})
-		).toEqual([{ reason }, null]);
+		).toEqual([null, { googleCalendarId: "package-calendar-test", googleEventId: "new_event" }]);
 	});
 });

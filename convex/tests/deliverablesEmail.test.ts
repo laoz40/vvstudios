@@ -14,12 +14,13 @@
  *    editors cannot email clients or mark delivery complete without permission.
  *    Other editing status updates and requesting admin review remain available.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { google } from "googleapis";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { api } from "#convex/_generated/api";
 import { createConvexTest } from "#convex/test.setup";
 import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
+import { mswServer } from "#convex/tests/mswServer";
 
 const editorIdentity = {
 	tokenIdentifier: "https://clerk.example|delivery-editor",
@@ -27,27 +28,15 @@ const editorIdentity = {
 };
 
 beforeEach(() => {
-	const drive = google.drive({
-		version: "v3",
-		auth: "test-api-key",
-		retry: false,
-		fetchImplementation: (input) => {
-			const url = new URL(input instanceof Request ? input.url : input);
-
-			return Promise.resolve(
-				Response.json(
-					url.pathname.endsWith("/permissions")
-						? { permissions: [{ id: "public-reader", type: "anyone", role: "reader" }] }
-						: { files: [{ id: "finished-edit", mimeType: "video/mp4" }] }
-				)
-			);
-		}
-	});
-
-	vi.spyOn(google, "drive").mockReturnValue(drive);
+	mswServer.use(
+		http.get("https://www.googleapis.com/drive/v3/files", () =>
+			HttpResponse.json({ files: [{ id: "finished-edit", mimeType: "video/mp4" }] })
+		),
+		http.get("https://www.googleapis.com/drive/v3/files/:fileId/permissions", () =>
+			HttpResponse.json({ permissions: [{ id: "public-reader", type: "anyone", role: "reader" }] })
+		)
+	);
 });
-
-afterEach(() => vi.restoreAllMocks());
 
 async function seedDeliverySession(
 	t: ReturnType<typeof createConvexTest>,
@@ -114,10 +103,15 @@ describe("editor client delivery", () => {
 		const t = createConvexTest();
 		const bookingId = await seedDeliverySession(t, true);
 		const editor = t.withIdentity(editorIdentity);
+		const sentEmails: z.infer<typeof emailSchema>[] = [];
 
-		const fetchMock = vi
-			.spyOn(globalThis, "fetch")
-			.mockResolvedValue(Response.json({ id: "sent" }));
+		mswServer.use(
+			http.post("https://api.resend.com/emails", async ({ request }) => {
+				sentEmails.push(emailSchema.parse(await request.json()));
+
+				return HttpResponse.json({ id: "sent" });
+			})
+		);
 
 		const sent = await editor.action(api.editor.deliverablesEmail.sendSessionDeliverablesEmail, {
 			bookingId,
@@ -125,14 +119,10 @@ describe("editor client delivery", () => {
 		});
 
 		expect(sent).toEqual([null, null]);
-
-		const email = emailSchema.parse(
-			JSON.parse(z.string().parse(fetchMock.mock.calls[0]?.[1]?.body))
-		);
-
-		expect(email.to).toEqual(["delivery@example.com"]);
-		expect(email.html).toContain("https://drive.google.com/drive/folders/delivery-folder");
-		expect(email.html).toContain("Please check the opening title.");
+		expect(sentEmails).toHaveLength(1);
+		expect(sentEmails[0]?.to).toEqual(["delivery@example.com"]);
+		expect(sentEmails[0]?.html).toContain("https://drive.google.com/drive/folders/delivery-folder");
+		expect(sentEmails[0]?.html).toContain("Please check the opening title.");
 
 		const updated = await editor.mutation(api.sessions.admin.updateSessionEditStatus, {
 			bookingId,
@@ -150,18 +140,18 @@ describe("editor client delivery", () => {
 		expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toEqual([]);
 	});
 
-	test.each(["EMAIL_REQUEST_FAILED", "EMAIL_RESPONSE_FAILED"] as const)(
-		"preserves the session status and saved notes on %s",
-		async (reason) => {
+	test.each([
+		{ reason: "EMAIL_REQUEST_FAILED", respond: () => HttpResponse.error() },
+		{
+			reason: "EMAIL_RESPONSE_FAILED",
+			respond: () => new HttpResponse("Email rejected", { status: 503 })
+		}
+	] as const)(
+		"preserves the session status and saved notes on $reason",
+		async ({ reason, respond }) => {
 			const t = createConvexTest();
 			const bookingId = await seedDeliverySession(t, true);
-			const fetchMock = vi.spyOn(globalThis, "fetch");
-
-			if (reason === "EMAIL_REQUEST_FAILED") {
-				fetchMock.mockRejectedValue(new Error("Email service unavailable"));
-			} else {
-				fetchMock.mockResolvedValue(new Response("Email rejected", { status: 503 }));
-			}
+			mswServer.use(http.post("https://api.resend.com/emails", respond));
 
 			const result = await t
 				.withIdentity(editorIdentity)
@@ -185,7 +175,9 @@ describe("editor client delivery", () => {
 		const bookingId = await seedDeliverySession(t);
 		const editor = t.withIdentity(editorIdentity);
 
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ id: "sent" }));
+		mswServer.use(
+			http.post("https://api.resend.com/emails", () => HttpResponse.json({ id: "sent" }))
+		);
 
 		const initialAccess = await editor.query(api.shared.auth.getCurrentUserAccess, {});
 		expect(initialAccess[1]?.permissions).toEqual(["view:sessions", "update:deliverables"]);
@@ -230,7 +222,9 @@ describe("editor client delivery", () => {
 		const editor = t.withIdentity(editorIdentity);
 		const admin = t.withIdentity({ publicMetadata: { role: "admin" } });
 
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ id: "sent" }));
+		mswServer.use(
+			http.post("https://api.resend.com/emails", () => HttpResponse.json({ id: "sent" }))
+		);
 
 		const permissionArgs = {
 			tokenIdentifier: editorIdentity.tokenIdentifier,

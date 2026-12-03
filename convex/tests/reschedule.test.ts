@@ -8,7 +8,7 @@
  * 2. Missing locked link cleanup
  *    Unlocking a deleted link must report that it is missing rather than already used.
  */
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
@@ -21,7 +21,12 @@ const originalSessionStartAt = Date.parse("2030-01-09T23:00:00.000Z");
 type TestClient = ReturnType<typeof createConvexTest>;
 
 beforeEach(() => {
-	vi.spyOn(Date, "now").mockReturnValue(now);
+	vi.useFakeTimers();
+	vi.setSystemTime(now);
+});
+
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 describe("customer booking rescheduling", () => {

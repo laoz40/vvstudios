@@ -25,7 +25,7 @@
  * 8. Invoice email failure status guard
  *    Email failures may only move confirmed bookings into the recoverable email-failed state.
  */
-import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
@@ -47,7 +47,12 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-	vi.spyOn(Date, "now").mockReturnValue(now);
+	vi.useFakeTimers();
+	vi.setSystemTime(now);
+});
+
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 describe("booking payment completion", () => {

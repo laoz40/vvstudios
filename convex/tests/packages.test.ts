@@ -14,7 +14,7 @@
  *    Replays keep every package session searchable without changing another package's sessions.
  *    A failed editor lookup rolls back the package receipt and all session receipt updates.
  */
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
 import { api, internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
@@ -41,7 +41,12 @@ const editedPackage = {
 type TestClient = ReturnType<typeof createConvexTest>;
 
 beforeEach(() => {
-	vi.spyOn(Date, "now").mockReturnValue(now);
+	vi.useFakeTimers();
+	vi.setSystemTime(now);
+});
+
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 const packageScheduleToken = "package-payment-token";

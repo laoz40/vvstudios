@@ -7,9 +7,10 @@
  * 2. Scheduling token validation
  *    Unknown and expired tokens cannot create records, while a valid paid token creates a session.
  */
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { google } from "googleapis";
 import { packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { mswServer } from "#convex/tests/mswServer";
 import { api } from "#convex/_generated/api";
 import { hashRescheduleToken } from "#convex/sessions/lib/rescheduleLinks";
 import { createConvexTest } from "#convex/test.setup";
@@ -23,32 +24,24 @@ const target = {
 	remotePodcast: false
 };
 
-function sendCalendarRequest(input: RequestInfo | URL, init?: RequestInit) {
-	const url = new URL(input instanceof Request ? input.url : input);
-
-	if (init?.method === "POST") return Promise.resolve(Response.json({ id: "created_event" }));
-
-	if (url.pathname.endsWith("/events")) return Promise.resolve(Response.json({ items: [] }));
-
-	return Promise.resolve(Response.json({ status: "confirmed" }));
-}
+const calendarEventsUrl = "https://www.googleapis.com/calendar/v3/calendars/:calendarId/events";
 
 type TestClient = ReturnType<typeof createConvexTest>;
 
 beforeEach(() => {
-	vi.spyOn(Date, "now").mockReturnValue(now);
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(now);
 
-	const calendar = google.calendar({
-		version: "v3",
-		auth: "test-api-key",
-		fetchImplementation: sendCalendarRequest,
-		retry: false
-	});
-
-	vi.spyOn(google, "calendar").mockReturnValue(calendar);
+	mswServer.use(
+		http.get(calendarEventsUrl, () => HttpResponse.json({ items: [] })),
+		http.post(calendarEventsUrl, () => HttpResponse.json({ id: "created_event" })),
+		http.get(`${calendarEventsUrl}/:eventId`, () => HttpResponse.json({ status: "confirmed" }))
+	);
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+	vi.useRealTimers();
+});
 
 describe("package scheduling link access", () => {
 	test.each([
