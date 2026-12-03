@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Image } from "@unpic/react";
 import { MousePointerClick, X } from "lucide-react";
+import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -11,6 +13,7 @@ import {
 } from "#/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { cn } from "#/lib/utils";
+import logoYellow from "#studio/assets/vv-logo-yellow.svg";
 import { ADMIN_HANDBOOK_SECTIONS } from "#studio/features/handbook/components/AdminHandbookSections";
 import {
 	EDITOR_HANDBOOK_SECTIONS,
@@ -56,11 +59,26 @@ export function DashboardHandbookDialog({
 			onOpenChange={onOpenChange}>
 			<DialogContent
 				data-lenis-prevent
-				className="flex h-5/6 w-11/12 max-w-7xl flex-col gap-0 p-0 sm:max-w-7xl sm:p-0">
+				className="flex h-5/6 w-11/12 max-w-none flex-col gap-0 p-0 sm:max-w-none sm:p-0">
 				<div className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-5 py-3">
 					<DialogHeader className="gap-0 text-left">
-						<DialogTitle className="text-lg">
-							{activeRole === "admin" ? "Admin handbook" : "Editor handbook"}
+						<DialogTitle className="flex items-center gap-2.5 text-lg">
+							<Image
+								src={logoYellow}
+								alt=""
+								aria-hidden
+								width={24}
+								height={24}
+								layout="fixed"
+								loading="eager"
+								className="size-6 shrink-0"
+							/>
+							<span>{activeRole === "admin" ? "Admin Handbook" : "Editor Handbook"}</span>
+							<Badge
+								variant="outline"
+								className="border-primary/40 bg-primary/10 text-xs font-medium text-primary">
+								Beta
+							</Badge>
 						</DialogTitle>
 						<DialogDescription className="sr-only">
 							Interactive guide for dashboard features.
@@ -127,7 +145,7 @@ export function DashboardHandbookDialog({
 					<section
 						aria-live="polite"
 						data-lenis-prevent
-						className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-5">
+						className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-6 md:p-10 lg:px-14 lg:py-10">
 						<div className="flex w-full flex-col gap-5">
 							<div className="flex max-w-4xl flex-col gap-3">
 								<h3 className="text-xl font-semibold text-foreground">{activeSection.title}</h3>
@@ -146,7 +164,7 @@ export function DashboardHandbookDialog({
 									</p>
 								</div>
 
-								<div className="rounded-lg border border-border bg-muted/25 p-4">
+								<div className="rounded-lg border border-border bg-muted/25 p-5">
 									{activeSection.renderMock()}
 								</div>
 							</div>

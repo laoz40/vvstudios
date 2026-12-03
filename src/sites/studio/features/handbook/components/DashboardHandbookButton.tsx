@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BookOpen } from "lucide-react";
+import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import {
 	DashboardHandbookDialog,
@@ -22,7 +23,12 @@ export function DashboardHandbookButton({
 				size="sm"
 				onClick={() => setOpen(true)}>
 				<BookOpen aria-hidden />
-				Handbook
+				<span>Handbook</span>
+				<Badge
+					variant="outline"
+					className="border-primary/40 bg-primary/10 px-1.5 py-0 text-xs font-medium text-primary">
+					New
+				</Badge>
 			</Button>
 			{open ? (
 				<DashboardHandbookDialog
