@@ -139,7 +139,7 @@ function EditStatusControl({
 			/>
 			{openWindowEndsAt !== null ? (
 				<OpenRevisionWindowIndicator
-					editLabel={edit.label}
+					label={edit.label}
 					windowEndsAt={openWindowEndsAt}
 				/>
 			) : null}
@@ -233,7 +233,7 @@ export function SessionEditsTable({
 			afterDue={
 				<>
 					<TableHead className="w-44">Client revisions</TableHead>
-					<TableHead>Client feedback</TableHead>
+					<TableHead>Revision requests</TableHead>
 				</>
 			}>
 			{edits.map((edit) => {

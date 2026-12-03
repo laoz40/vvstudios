@@ -136,6 +136,9 @@ export function EditFeedbackViewer({
 		)
 		.map((round) => round._id);
 
+	const buttonLabel =
+		edit.revisionRounds.length === 1 ? "View revision request" : "View revision requests";
+
 	return (
 		<SubmittedRevisionsDialog
 			open={open}
@@ -149,8 +152,8 @@ export function EditFeedbackViewer({
 					type="button"
 					variant="outline"
 					size="xs"
-					aria-label={`View revisions for ${edit.label}`}>
-					View revisions
+					aria-label={`${buttonLabel} for ${edit.label}`}>
+					{buttonLabel}
 				</Button>
 			}
 			onOpenChange={setOpen}
@@ -159,10 +162,10 @@ export function EditFeedbackViewer({
 }
 
 export function OpenRevisionWindowIndicator({
-	editLabel,
+	label,
 	windowEndsAt
 }: {
-	editLabel: string;
+	label: string;
 	windowEndsAt: number;
 }) {
 	const deadline = formatRevisionDeadline(windowEndsAt);
@@ -172,7 +175,7 @@ export function OpenRevisionWindowIndicator({
 			<TooltipTrigger asChild>
 				<button
 					type="button"
-					aria-label={`Client can submit revisions for ${editLabel} until ${deadline}`}
+					aria-label={`Client may request revisions for ${label} until ${deadline}`}
 					className="inline-flex shrink-0 items-center rounded-sm text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
 					<Clock
 						className="size-3.5"
@@ -180,7 +183,7 @@ export function OpenRevisionWindowIndicator({
 					/>
 				</button>
 			</TooltipTrigger>
-			<TooltipContent>Client can submit revisions until {deadline}</TooltipContent>
+			<TooltipContent>Client may request revisions until {deadline}</TooltipContent>
 		</Tooltip>
 	);
 }

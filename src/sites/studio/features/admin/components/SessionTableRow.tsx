@@ -3,8 +3,6 @@ import { CircleAlert } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { TableCell, TableRow } from "#/components/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
-import { formatRevisionDeadline, formatRevisionShortDate } from "#/domain/revisions/rules";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -399,32 +397,15 @@ function SessionEditsToggle({
 	onToggle: () => void;
 }) {
 	return (
-		<div className="flex flex-col items-center gap-0.5">
-			<button
-				type="button"
-				className="inline-flex cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-				aria-expanded={expanded}
-				aria-controls={rowId}
-				onClick={onToggle}>
-				<Badge className={badge.className}>{badge.label}</Badge>
-				<span className="sr-only"> · Edits for {sessionName}</span>
-			</button>
-			{badge.revisionWindowEndsAt !== null ? (
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<button
-							type="button"
-							aria-expanded={expanded}
-							aria-controls={rowId}
-							className="cursor-pointer rounded-sm text-center text-xs whitespace-normal text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-							onClick={onToggle}>
-							Revisions until {formatRevisionShortDate(badge.revisionWindowEndsAt)}
-						</button>
-					</TooltipTrigger>
-					<TooltipContent>{formatRevisionDeadline(badge.revisionWindowEndsAt)}</TooltipContent>
-				</Tooltip>
-			) : null}
-		</div>
+		<button
+			type="button"
+			className="inline-flex cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+			aria-expanded={expanded}
+			aria-controls={rowId}
+			onClick={onToggle}>
+			<Badge className={badge.className}>{badge.label}</Badge>
+			<span className="sr-only"> · Edits for {sessionName}</span>
+		</button>
 	);
 }
 

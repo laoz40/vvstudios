@@ -146,7 +146,7 @@ export function summarizeAdminSessionEdits(
 	let toReviewCount = 0;
 	let revisionsDue = 0;
 	let sentCount = 0;
-	let latestRevisionWindowEndsAt: number | null = null;
+	let hasOpenRevisionWindow = false;
 
 	for (const edit of edits) {
 		const summary = buildEditRevisionSummary(session, edit, originalDueAt, nowMs, true);
@@ -165,10 +165,7 @@ export function summarizeAdminSessionEdits(
 		}
 
 		if (summary.openRevisionWindowEndsAt !== null) {
-			latestRevisionWindowEndsAt =
-				latestRevisionWindowEndsAt === null
-					? summary.openRevisionWindowEndsAt
-					: Math.max(latestRevisionWindowEndsAt, summary.openRevisionWindowEndsAt);
+			hasOpenRevisionWindow = true;
 		}
 	}
 
@@ -176,8 +173,7 @@ export function summarizeAdminSessionEdits(
 		return {
 			badge: {
 				label: `${toReviewCount} to review`,
-				className: deliverableStatusBadgeClassNameMap.review,
-				revisionWindowEndsAt: null
+				className: deliverableStatusBadgeClassNameMap.review
 			},
 			editSummaries
 		};
@@ -187,8 +183,7 @@ export function summarizeAdminSessionEdits(
 		return {
 			badge: {
 				label: `${revisionsDue} ${revisionsDue === 1 ? "Revision" : "Revisions"} due`,
-				className: "bg-revision text-primary-foreground",
-				revisionWindowEndsAt: null
+				className: "bg-revision text-primary-foreground"
 			},
 			editSummaries
 		};
@@ -197,9 +192,8 @@ export function summarizeAdminSessionEdits(
 	if (sentCount === edits.length) {
 		return {
 			badge: {
-				label: "All sent",
-				className: deliverableStatusBadgeClassNameMap.completed,
-				revisionWindowEndsAt: latestRevisionWindowEndsAt
+				label: hasOpenRevisionWindow ? "Awaiting feedback" : "All sent",
+				className: deliverableStatusBadgeClassNameMap.completed
 			},
 			editSummaries
 		};
@@ -208,8 +202,7 @@ export function summarizeAdminSessionEdits(
 	return {
 		badge: {
 			label: `${sentCount} of ${edits.length} sent`,
-			className: "bg-primary text-primary-foreground",
-			revisionWindowEndsAt: null
+			className: "bg-primary text-primary-foreground"
 		},
 		editSummaries
 	};

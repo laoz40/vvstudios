@@ -105,11 +105,14 @@ An edit for a session that already had an editor and unfinished editing work whe
 When an editor without direct client-send permission (for example, while on probation) submits edited deliverables to a studio admin to review before passing them on to the client. Shown as **Admin review** in the admin dashboard and as **Sent** in the editor dashboard.
 
 **Client review**:
-Submitting deliverables directly to the client (rather than for admin review) and the post-delivery period while a client's revision window is open. Delivered edits stay in **Sent** status with a small indicator while revisions are still available.
+Submitting deliverables directly to the client (rather than for admin review) and the post-delivery period while a client's revision window is open. Delivered edits stay in **Sent** status with a small indicator while revision requests are still open, and active sessions with all edits delivered show **Awaiting feedback**.
 
-**Revisions**:
-Changes requested by a client on a delivered edit through their private revision link. Use **Free revisions** and **Extra revisions** in customer-facing copy.
-_Avoid_: Feedback or rounds in customer-facing copy
+**Revision**:
+The updated editing work produced and delivered by the studio to address a client's revision request. Use **Free revisions** and **Extra revisions** in customer-facing copy.
+_Avoid_: Using "revision" for the client's submitted notes before the editor has done the work, or "feedback" / "rounds" in customer-facing copy
+
+**Revision request**:
+A batch of timestamped notes submitted by a client on a delivered edit through their private revision link asking for changes, before the revision is completed and delivered.
 
 **Free revisions**:
 The customer-facing term for the revisions included with an edit based on its add-on (1 free for Rough Cut and Clip Volume Pack; 2 free for Complete Edit and Handcrafted Clips).
@@ -118,7 +121,7 @@ The customer-facing term for the revisions included with an edit based on its ad
 The customer-facing term for additional paid revisions available after free revisions are used ($50 AUD incl. GST each, up to 5 extra revisions per edit).
 
 **Revision round**:
-The internal term for one batch of timestamped revision requests submitted for a single edit. Each edit includes free revision rounds based on its add-on, with additional paid revision rounds available up to the per-edit cap.
+The internal term for one cycle of a client's revision request and the studio's delivered revision for a single edit. Each edit includes free revision rounds based on its add-on, with additional paid revision rounds available up to the per-edit cap.
 
 **Raw media**:
 The original recordings from a session that editors use as source material.

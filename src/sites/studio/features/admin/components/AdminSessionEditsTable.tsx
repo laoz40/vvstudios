@@ -159,7 +159,7 @@ export function AdminSessionEditsTable({
 				afterDue={
 					<>
 						<TableHead className="w-44">Client revisions</TableHead>
-						<TableHead>Feedback</TableHead>
+						<TableHead>Revision requests</TableHead>
 						{canSend ? (
 							<TableHead className="w-40">
 								<span className="sr-only">Actions</span>
@@ -181,7 +181,7 @@ export function AdminSessionEditsTable({
 									{summary?.sentOpenRevisionWindowEndsAt !== null &&
 									summary?.sentOpenRevisionWindowEndsAt !== undefined ? (
 										<OpenRevisionWindowIndicator
-											editLabel={edit.label}
+											label={edit.label}
 											windowEndsAt={summary.sentOpenRevisionWindowEndsAt}
 										/>
 									) : null}
