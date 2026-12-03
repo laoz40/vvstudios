@@ -2,7 +2,8 @@ import { internal } from "#convex/_generated/api";
 import type { ActionCtx } from "#convex/_generated/server";
 import { fromConvexTuple } from "#convex/shared/lib/result";
 import { getBusyWindowsInRange } from "#convex/googleCalendar/lib/googleCalendarAvailability";
-import { groupBusyDaysByMonth, type BusyDayWindow } from "#convex/sessions/lib/calendarTime";
+import { groupBusyDaysByMonth } from "#convex/sessions/lib/calendarTime";
+import type { BusyDayWindow } from "#/domain/booking/availability";
 import { formatDateValue, startOfToday } from "#studio/lib/bookingdatetime";
 
 export type PackageAvailabilityContext = {

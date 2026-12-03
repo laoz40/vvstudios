@@ -1,5 +1,10 @@
 import { err, ok, type Result } from "neverthrow";
 import {
+	overlapsBufferedBusyPeriod,
+	type BusyDayWindow,
+	type BusyPeriod
+} from "#/domain/booking/availability";
+import {
 	BOOKING_EVENT_BUFFER_MINUTES,
 	BOOKING_TIME_OPTIONS
 } from "#studio/lib/bookingAvailabilitySettings";
@@ -16,12 +21,6 @@ export interface BusyWindow {
 	end: string;
 	eventId?: string;
 	start: string;
-}
-
-export interface BusyDayWindow {
-	date: string;
-	label: string;
-	busyPeriods: Array<{ calendarId?: string; end: string; eventId?: string; start: string }>;
 }
 
 export type SessionAvailabilitySettings = {
@@ -265,15 +264,18 @@ export function isTimeSlotAvailable({
 		return false;
 	}
 
-	const startMs = Date.parse(eventWindowResult.value.startDateTime);
-	const endMs = Date.parse(eventWindowResult.value.endDateTime);
+	const startAt = Date.parse(eventWindowResult.value.startDateTime);
+	const endAt = Date.parse(eventWindowResult.value.endDateTime);
+	const bufferMs = eventBufferMinutes * 60 * 1000;
 
-	return !busyWindows.some((window) => {
-		const busyStartMs = Date.parse(window.start) - eventBufferMinutes * 60 * 1000;
-		const busyEndMs = Date.parse(window.end) + eventBufferMinutes * 60 * 1000;
-
-		return startMs < busyEndMs && endMs > busyStartMs;
-	});
+	return !busyWindows.some((window) =>
+		overlapsBufferedBusyPeriod({
+			startAt,
+			endAt,
+			busyPeriod: { startAt: Date.parse(window.start), endAt: Date.parse(window.end) },
+			bufferMs
+		})
+	);
 }
 
 // wider search range for google calendar
@@ -403,12 +405,14 @@ export function groupBusyWindowsByDay(
 			const segmentEndMs = Math.min(windowEndMs, dayEndMs);
 			const bucket = getOrCreateDayBucket(dayBuckets, localDateKey, timeZone);
 
-			const busyPeriod: BusyWindow = {
+			const busyPeriod: BusyPeriod = {
 				end: formatTimeInTimeZone(
 					new Date(segmentEndMs === dayEndMs ? segmentEndMs - 60 * 1000 : segmentEndMs),
 					timeZone
 				),
-				start: formatTimeInTimeZone(segmentStartDate, timeZone)
+				endAt: segmentEndMs,
+				start: formatTimeInTimeZone(segmentStartDate, timeZone),
+				startAt: segmentStartMs
 			};
 
 			if (window.calendarId) {
@@ -517,7 +521,13 @@ function getOrCreateDayBucket(
 		return existingBucket;
 	}
 
-	const bucket: BusyDayWindow = { busyPeriods: [], date, label: formatDayLabel(date, timeZone) };
+	const bucket: BusyDayWindow = {
+		busyPeriods: [],
+		date,
+		label: formatDayLabel(date, timeZone),
+		timeZone
+	};
+
 	dayBuckets.set(date, bucket);
 
 	return bucket;

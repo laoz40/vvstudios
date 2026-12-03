@@ -1,4 +1,5 @@
 import { LoaderCircle } from "lucide-react";
+import type { BusyPeriod } from "#/domain/booking/availability";
 import { exhaustiveCheck } from "#/lib/result";
 import { Calendar } from "#/components/ui/calendar";
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "#/components/ui/field";
@@ -19,8 +20,7 @@ import {
 	formatTimeValue,
 	getTimeValueMinutes,
 	startOfMonth,
-	toOptionId,
-	type BusyPeriod
+	toOptionId
 } from "#studio/lib/bookingdatetime";
 import { cn } from "#/lib/utils";
 

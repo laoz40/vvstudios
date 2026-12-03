@@ -13,11 +13,8 @@ import { loadGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalen
 import { tryGoogleCalendarAvailability } from "#convex/googleCalendar/lib/googleCalendarErrors";
 import { checkGoogleCalendarAvailabilityRateLimit } from "#convex/shared/services/rateLimits";
 import type { ValidPackageByTokenError } from "#convex/packages/lib/scheduling";
-import type { BusyDayWindow as LibBusyDayWindow } from "#convex/sessions/lib/calendarTime";
 import { getDateAvailabilityRange } from "#convex/googleCalendar/services/calendarTime";
 import { groupBusyWindowsByDay } from "#convex/sessions/lib/calendarTime";
-
-export type BusyDayWindow = LibBusyDayWindow;
 
 export type PackageAvailabilityError =
 	| ValidPackageByTokenError

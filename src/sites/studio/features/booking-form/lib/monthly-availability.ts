@@ -1,16 +1,10 @@
+import type { BusyDayWindow } from "#/domain/booking/availability";
 import {
 	formatDateValue,
 	formatMonthKey,
 	getAvailableTimesForDate,
-	type BookingAvailabilitySettings,
-	type BusyPeriod
+	type BookingAvailabilitySettings
 } from "#studio/lib/bookingdatetime";
-
-export interface BusyDayWindow {
-	busyPeriods: BusyPeriod[];
-	date: string;
-	label: string;
-}
 
 export type BusyWindowsByMonth = Partial<Record<string, BusyDayWindow[]>>;
 
@@ -138,7 +132,7 @@ export function getBookableAvailableTimes({
 	}
 
 	return getAvailableTimesForDate({
-		busyPeriods: selectedBusyDay?.busyPeriods ?? [],
+		busyDay: selectedBusyDay,
 		currentTimestamp,
 		dateValue: selectedDateValue,
 		duration,
@@ -198,7 +192,7 @@ export function isBookingDateUnavailable({
 
 	return (
 		getAvailableTimesForDate({
-			busyPeriods: busyDay?.busyPeriods ?? [],
+			busyDay: busyDay ?? null,
 			currentTimestamp,
 			dateValue,
 			duration,
@@ -245,7 +239,7 @@ export function getNextAvailableBookingDate({
 		const busyDay = busyDays.find((day) => day.date === dateValue);
 
 		const availableTimes = getAvailableTimesForDate({
-			busyPeriods: busyDay?.busyPeriods ?? [],
+			busyDay: busyDay ?? null,
 			currentTimestamp,
 			dateValue,
 			duration,

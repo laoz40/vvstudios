@@ -3,9 +3,9 @@
 import { v } from "convex/values";
 import { ok, okAsync, safeTry } from "neverthrow";
 import { tupleErr, tupleOk, type Result } from "#/lib/result";
+import type { BusyDayWindow } from "#/domain/booking/availability";
 import { action, internalAction } from "#convex/_generated/server";
 import {
-	type BusyDayWindow,
 	type GetAvailableRescheduleTimesError,
 	loadAvailableBookingTimesForDay,
 	loadAvailableRescheduleTimesForDay,
