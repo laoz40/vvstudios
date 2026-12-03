@@ -117,7 +117,7 @@ export function SubmittedRevisionsDialog({
 			{trigger !== undefined ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
 			<DialogContent className="flex flex-col sm:max-w-2xl">
 				<DialogHeader>
-					<DialogTitle>Revisions for {title}</DialogTitle>
+					<DialogTitle>Revision requests for {title}</DialogTitle>
 					<DialogDescription>{roundsLabel}</DialogDescription>
 				</DialogHeader>
 
