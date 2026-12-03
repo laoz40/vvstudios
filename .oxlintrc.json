@@ -102,6 +102,7 @@
 		"anti-slop/no-reduce-accumulator-copy": "error",
 		"anti-slop/require-readable-spacing": "error",
 		"landmines/no-silent-catch": "error",
+		"landmines/no-conditional-expect": "error",
 		"landmines/no-test-doubles": "error",
 		"landmines/strict-msw": "error",
 		"landmines/no-stale-render-assertion": "error",

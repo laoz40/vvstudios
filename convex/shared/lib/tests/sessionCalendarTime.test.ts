@@ -7,6 +7,7 @@
  * 2. Busy window slots
  *    Marks a time unavailable when a calendar event overlaps the session, including the event buffer.
  */
+import { err } from "neverthrow";
 import { describe, expect, test } from "vitest";
 import {
 	isTimeSlotAvailable,
@@ -60,11 +61,7 @@ describe("checkSessionMeetsAvailabilitySettings", () => {
 			now: nowBeforeBooking
 		});
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "BOOKING_OUTSIDE_OPENING_HOURS" });
-		}
+		expect(result).toEqual(err({ reason: "BOOKING_OUTSIDE_OPENING_HOURS" }));
 	});
 
 	test("rejects a booking date beyond maxDaysAhead", () => {
@@ -77,11 +74,7 @@ describe("checkSessionMeetsAvailabilitySettings", () => {
 			now: nowBeforeBooking
 		});
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "BOOKING_TOO_FAR_AHEAD" });
-		}
+		expect(result).toEqual(err({ reason: "BOOKING_TOO_FAR_AHEAD" }));
 	});
 
 	test("rejects a session inside the lead-time window", () => {
@@ -94,11 +87,7 @@ describe("checkSessionMeetsAvailabilitySettings", () => {
 			now: Date.parse("2030-01-09T23:30:00.000Z")
 		});
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "BOOKING_TOO_SOON" });
-		}
+		expect(result).toEqual(err({ reason: "BOOKING_TOO_SOON" }));
 	});
 });
 

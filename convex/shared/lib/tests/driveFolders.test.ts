@@ -7,6 +7,7 @@
  * 2. validateSavedDriveSetupFolders
  *    Treats setup as complete only when every required folder id is stored on the client and session rows.
  */
+import { err } from "neverthrow";
 import { describe, expect, test } from "vitest";
 import type { Id } from "#convex/_generated/dataModel";
 import {
@@ -89,21 +90,13 @@ describe("validateDriveSetup", () => {
 	test("rejects a missing booking", () => {
 		const result = validateDriveSetup(null);
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "BOOKING_NOT_FOUND" });
-		}
+		expect(result).toEqual(err({ reason: "BOOKING_NOT_FOUND" }));
 	});
 
 	test("rejects ineligible booking statuses", () => {
 		const result = validateDriveSetup(setupInfo({ status: "cancelled" }));
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "BOOKING_NOT_ELIGIBLE" });
-		}
+		expect(result).toEqual(err({ reason: "BOOKING_NOT_ELIGIBLE" }));
 	});
 });
 
@@ -121,11 +114,7 @@ describe("validateSavedDriveSetupFolders", () => {
 			})
 		);
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "DRIVE_FOLDERS_INCOMPLETE" });
-		}
+		expect(result).toEqual(err({ reason: "DRIVE_FOLDERS_INCOMPLETE" }));
 	});
 
 	test("rejects package bookings without a package folder reference", () => {
@@ -139,11 +128,7 @@ describe("validateSavedDriveSetupFolders", () => {
 			})
 		);
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "DRIVE_FOLDERS_INCOMPLETE" });
-		}
+		expect(result).toEqual(err({ reason: "DRIVE_FOLDERS_INCOMPLETE" }));
 	});
 
 	test("accepts package bookings with a shared package folder", () => {

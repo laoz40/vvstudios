@@ -7,6 +7,7 @@
  * 2. validatePackageAdjustmentEmailClaim
  *    Rejects wrong status for automatic vs retry attempts and allows stalled failed retries after timeout.
  */
+import { err, ok } from "neverthrow";
 import { describe, expect, test } from "vitest";
 import type { Doc } from "#convex/_generated/dataModel";
 import {
@@ -79,11 +80,7 @@ describe("validatePackageAdjustmentEmailClaim", () => {
 			{ attempt: "automatic", now }
 		);
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "PACKAGE_ADJUSTMENT_EMAIL_NOT_SENDABLE" });
-		}
+		expect(result).toEqual(err({ reason: "PACKAGE_ADJUSTMENT_EMAIL_NOT_SENDABLE" }));
 	});
 
 	test("rejects retry claims unless the invoice email failed", () => {
@@ -92,11 +89,7 @@ describe("validatePackageAdjustmentEmailClaim", () => {
 			{ attempt: "retry", now }
 		);
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "PACKAGE_ADJUSTMENT_EMAIL_NOT_SENDABLE" });
-		}
+		expect(result).toEqual(err({ reason: "PACKAGE_ADJUSTMENT_EMAIL_NOT_SENDABLE" }));
 	});
 
 	test("allows retry claims on failed invoices after the claim timeout", () => {
@@ -107,10 +100,6 @@ describe("validatePackageAdjustmentEmailClaim", () => {
 
 		const result = validatePackageAdjustmentEmailClaim(adjustment, { attempt: "retry", now });
 
-		expect(result.isOk()).toBe(true);
-
-		if (result.isOk()) {
-			expect(result.value).toEqual(adjustment);
-		}
+		expect(result).toEqual(ok(adjustment));
 	});
 });

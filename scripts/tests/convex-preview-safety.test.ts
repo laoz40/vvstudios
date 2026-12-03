@@ -72,8 +72,7 @@ describe("unsafe backend defaults", () => {
 			"STRIPE_CHECKOUT_RETURN_URL",
 			"https://production.example/booking-complete",
 			"Preview Stripe return URL must target the local smoke-test app."
-		],
-		["GOOGLE_REFRESH_TOKEN", "", "Missing or invalid preview defaults: GOOGLE_REFRESH_TOKEN."]
+		]
 	])("rejects unsafe %s without printing its value", (name, value, message) => {
 		let diagnostic: unknown;
 
@@ -84,8 +83,13 @@ describe("unsafe backend defaults", () => {
 		}
 
 		expect(diagnostic).toEqual(new Error(message));
+		expect(String(diagnostic)).not.toContain(value);
+	});
 
-		if (value) expect(String(diagnostic)).not.toContain(value);
+	it("rejects missing required preview defaults", () => {
+		expect(() =>
+			validatePreviewIntegrations({ ...defaults, GOOGLE_REFRESH_TOKEN: "" }, approved, frontend)
+		).toThrow("Missing or invalid preview defaults: GOOGLE_REFRESH_TOKEN.");
 	});
 });
 

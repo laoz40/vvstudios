@@ -4,6 +4,7 @@
  * 1. requireDeliverablesEligibility
  *    Rejects unconfirmed and future sessions before deliverables work starts.
  */
+import { err } from "neverthrow";
 import { describe, expect, test } from "vitest";
 import type { DeliverablesEligibilitySession } from "#convex/editor/lib/editorSessions";
 import { requireDeliverablesEligibility } from "#convex/editor/lib/editorSessions";
@@ -27,20 +28,12 @@ describe("requireDeliverablesEligibility", () => {
 	test("rejects sessions that are not confirmed or email_failed", () => {
 		const result = requireDeliverablesEligibility(access({ status: "pending_payment" }));
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "SESSION_NOT_CONFIRMED" });
-		}
+		expect(result).toEqual(err({ reason: "SESSION_NOT_CONFIRMED" }));
 	});
 
 	test("rejects sessions that have not started yet", () => {
 		const result = requireDeliverablesEligibility(access({ sessionStartAt: futureStartAt }));
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "SESSION_NOT_IN_PAST" });
-		}
+		expect(result).toEqual(err({ reason: "SESSION_NOT_IN_PAST" }));
 	});
 });
