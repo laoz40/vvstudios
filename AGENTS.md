@@ -24,6 +24,12 @@ Read the [glossary](./GLOSSARY.md) for project terminology.
 - Do not start the dev server if one is already running.
 - Do not start a long-running `convex dev`.
 
+## Dashboard handbooks
+
+- Update the relevant handbook in the same change whenever the admin or editor dashboard's visible UI or behavior changes. Check both handbooks for shared changes.
+- Review the instructions and interactive previews together. Match the dashboard's labels, controls, and behavior, and show teaching cues as overlays separate from the mock controls.
+- Use the [Editor Handbook sections](./src/sites/studio/features/handbook/components/HandbookSections.tsx) for core editor workflows and the [Admin Handbook sections](./src/sites/studio/features/handbook/components/AdminHandbookSections.tsx) for less obvious admin actions.
+
 ## Verify changes
 
 - Match verification to risk:
