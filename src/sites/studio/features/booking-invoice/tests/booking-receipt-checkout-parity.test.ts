@@ -10,6 +10,7 @@
  * 3. Package checkout parity
  *    Package checkout totals must match stored package pricing for the same configuration.
  */
+import { ok } from "neverthrow";
 import { describe, expect, test } from "vitest";
 import { calculatePackageAmounts } from "#/domain/booking/pricing";
 import type { BookingAddon } from "#/domain/booking/catalog";
@@ -46,11 +47,7 @@ describe("session receipt and checkout totals", () => {
 		const checkout = buildSessionCheckoutLineItems({ duration: "1h", addons: [] });
 		const receipt = calculateBookingReceiptAmounts({ duration: "1h", addons: [] });
 
-		expect(checkout.isOk()).toBe(true);
-
-		if (checkout.isOk()) {
-			expect(sessionCheckoutTotalDollars(checkout.value)).toBe(SESSION_1H_TOTAL_DOLLARS);
-		}
+		expect(checkout.map(sessionCheckoutTotalDollars)).toEqual(ok(SESSION_1H_TOTAL_DOLLARS));
 
 		expect(receipt.totalPaidAmount).toBe(SESSION_1H_TOTAL_DOLLARS);
 	});
@@ -68,13 +65,9 @@ describe("session receipt and checkout totals", () => {
 			essentialEditQuantity: "1"
 		});
 
-		expect(checkout.isOk()).toBe(true);
-
-		if (checkout.isOk()) {
-			expect(sessionCheckoutTotalDollars(checkout.value)).toBe(
-				SESSION_1H_WITH_ESSENTIAL_EDIT_TOTAL_DOLLARS
-			);
-		}
+		expect(checkout.map(sessionCheckoutTotalDollars)).toEqual(
+			ok(SESSION_1H_WITH_ESSENTIAL_EDIT_TOTAL_DOLLARS)
+		);
 
 		expect(receipt.totalPaidAmount).toBe(SESSION_1H_WITH_ESSENTIAL_EDIT_TOTAL_DOLLARS);
 	});
@@ -91,11 +84,7 @@ describe("package checkout and stored pricing totals", () => {
 		const checkout = buildPackageCheckoutLineItems(packageInput);
 		const packageAmounts = calculatePackageAmounts(packageInput);
 
-		expect(checkout.isOk()).toBe(true);
-
-		if (checkout.isOk()) {
-			expect(packageCheckoutTotalDollars(checkout.value)).toBe(PACKAGE_8_SESSION_TOTAL_DOLLARS);
-		}
+		expect(checkout.map(packageCheckoutTotalDollars)).toEqual(ok(PACKAGE_8_SESSION_TOTAL_DOLLARS));
 
 		expect(packageAmounts.totalDueAmount).toBe(PACKAGE_8_SESSION_TOTAL_DOLLARS);
 	});

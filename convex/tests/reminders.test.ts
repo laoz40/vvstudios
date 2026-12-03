@@ -11,9 +11,11 @@
  *    A booking records one reminder send, clears stale reminder state on reschedule, and drops
  *    reminder fields when cancelled.
  */
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { mswServer } from "#/tests/mswServer";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { hashRescheduleToken } from "#convex/sessions/lib/rescheduleLinks";
@@ -42,7 +44,6 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.useRealTimers();
-	vi.restoreAllMocks();
 });
 
 describe("daily reminder dispatch", () => {
@@ -67,10 +68,17 @@ describe("daily reminder dispatch", () => {
 
 	test("skips ineligible, out-of-range, already-sent, and fully-used records", async () => {
 		const t = createConvexTest();
+		const emailPayloads: { to: string[]; subject: string }[] = [];
 
-		const emailRequest = vi
-			.spyOn(globalThis, "fetch")
-			.mockResolvedValue(Response.json({ id: "email_reminder_1" }));
+		mswServer.use(
+			http.post("https://api.resend.com/emails", async ({ request }) => {
+				emailPayloads.push(
+					z.object({ to: z.array(z.string()), subject: z.string() }).parse(await request.json())
+				);
+
+				return HttpResponse.json({ id: "email_reminder_1" });
+			})
+		);
 
 		const cancelledBookingId = await seedBooking(t, { status: "cancelled" });
 
@@ -114,14 +122,6 @@ describe("daily reminder dispatch", () => {
 			packageReminderState: { type: "expiry", status: "sent", sentAt: now - 1 }
 		});
 		expect(await readPackage(t, fullPackageId)).not.toHaveProperty("packageReminderState");
-
-		const emailPayloads = await Promise.all(
-			emailRequest.mock.calls.map(async ([input, init]) =>
-				z
-					.object({ to: z.array(z.string()), subject: z.string() })
-					.parse(await new Request(input, init).json())
-			)
-		);
 
 		expect(emailPayloads.map((payload) => payload.subject)).toEqual([
 			"Reminder: Your Studio Session Tomorrow - 03/01/30"

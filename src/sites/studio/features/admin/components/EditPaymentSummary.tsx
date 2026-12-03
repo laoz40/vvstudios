@@ -6,7 +6,7 @@ import {
 
 export type EditPaymentSummaryData = Pick<EditInvoiceQuote, "paidAmount">;
 
-export function EditPaymentSummary({ summary }: { summary?: EditPaymentSummaryData | null }) {
+function EditPaymentSummary({ summary }: { summary?: EditPaymentSummaryData | null }) {
 	if (summary === undefined)
 		return (
 			<p role="status">

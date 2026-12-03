@@ -17,13 +17,11 @@ import {
 	summarizeCustomPackageStripeInvoices
 } from "#convex/stripe/lib/invoices";
 
-export const DEAD_PACKAGE_STATUSES = ["expired", "abandoned"] as const;
+const DEAD_PACKAGE_STATUSES = ["expired", "abandoned"] as const;
 
-export type DeadPackageStatus = (typeof DEAD_PACKAGE_STATUSES)[number];
+type DeadPackageStatus = (typeof DEAD_PACKAGE_STATUSES)[number];
 
-export function isDeadPackageStatus(
-	status: Doc<"packages">["status"]
-): status is DeadPackageStatus {
+function isDeadPackageStatus(status: Doc<"packages">["status"]): status is DeadPackageStatus {
 	return status === "expired" || status === "abandoned";
 }
 

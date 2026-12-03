@@ -6,6 +6,7 @@
 		{ "name": "anti-slop", "specifier": "./tools/oxlint/anti-slop/index.ts" },
 		{ "name": "neverthrow", "specifier": "./tools/oxlint/neverthrow/index.ts" },
 		{ "name": "convex-layers", "specifier": "./tools/oxlint/convex-layers/index.ts" },
+		{ "name": "landmines", "specifier": "@interfere/landmines" },
 		"@convex-dev/eslint-plugin"
 	],
 	"plugins": ["eslint", "oxc", "typescript", "unicorn", "react", "import", "jsx-a11y"],
@@ -99,7 +100,27 @@
 		"anti-slop/no-object-parameters": "error",
 		"anti-slop/no-conditional-empty-object-spread": "error",
 		"anti-slop/no-reduce-accumulator-copy": "error",
-		"anti-slop/require-readable-spacing": "error"
+		"anti-slop/require-readable-spacing": "error",
+		"landmines/no-silent-catch": "error",
+		"landmines/no-conditional-expect": "error",
+		"landmines/no-imported-mutation": "error",
+		"landmines/no-parameter-branch": "error",
+		"landmines/no-cold-import-in-test": "error",
+		"landmines/no-flake-masking": "error",
+		"landmines/no-test-doubles": "error",
+		"landmines/strict-msw": "error",
+		"landmines/no-stale-render-assertion": "error",
+		"landmines/no-project-max-workers": "error",
+		"landmines/no-self-container-query": "error",
+		"landmines/no-fixed-sleep": "error",
+		"landmines/no-unsignaled-poll": "error",
+		"landmines/no-shared-signal": "error",
+		"landmines/no-elapsed-time-bound": "error",
+		"landmines/no-styling-class-assertion": "error",
+		"landmines/no-clipboard-read-text": "error",
+		"landmines/no-inline-hex-encoding": "error",
+		"landmines/no-github-scripts": "error",
+		"landmines/package-exports": "error"
 	},
 	"overrides": [
 		{

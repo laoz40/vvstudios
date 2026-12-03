@@ -20,112 +20,36 @@
  * 6. Cancellation safety
  *    Empty trees are removed, while uploaded media or external failure keeps records.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { google } from "googleapis";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { api, internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
+import { mswServer } from "#/tests/mswServer";
 import { createConvexTest } from "#convex/test.setup";
 
-// Mock only Google's HTTP boundary. Convex handlers, services and DB writes are real.
-const googleDrive = {
-	files: {
-		create:
-			vi.fn<
-				(args: {
-					requestBody: { name: string; appProperties: { vvWorkspaceMarker: string } };
-				}) => Promise<{ data: { id: string; name: string; webViewLink: string } }>
-			>(),
-		get: vi.fn<
-			(args: {
-				fileId: string;
-			}) => Promise<{ data: { id: string; name: string; webViewLink: string } }>
-		>(),
-		list: vi.fn<
-			(args: {
-				q: string;
-			}) => Promise<{
-				data: { files: { id: string; mimeType: string; name?: string; webViewLink?: string }[] };
-			}>
-		>(),
-		update:
-			vi.fn<
-				(args: {
-					fileId: string;
-					requestBody: { name: string };
-				}) => Promise<{ data: { id: string; name: string; webViewLink: string } }>
-			>(),
-		delete: vi.fn<(args: { fileId: string }) => Promise<void>>()
-	},
-	permissions: {
-		list: vi.fn<() => Promise<{ data: { permissions: never[] } }>>(),
-		create:
-			vi.fn<
-				(args: {
-					requestBody: { emailAddress?: string; role: string; type: string };
-				}) => Promise<{ data: { id: string; emailAddress?: string; role: string; type: string } }>
-			>()
-	}
-};
+const driveFilesUrl = "https://www.googleapis.com/drive/v3/files";
+
+const createFolderBodySchema = z.object({
+	name: z.string(),
+	appProperties: z.object({ vvWorkspaceMarker: z.string() })
+});
+
+const updateFolderBodySchema = z.object({ name: z.string() });
+
+const createPermissionBodySchema = z.object({
+	emailAddress: z.string().optional(),
+	role: z.string(),
+	type: z.string()
+});
 
 const missingFolderIds = new Set<string>();
 
-function parseRequestBody<T>(schema: z.ZodType<T>, init: RequestInit | undefined): T {
-	return schema.parse(JSON.parse(z.string().parse(init?.body)));
-}
+let nextFolder = 0;
 
-async function sendGoogleRequest(input: RequestInfo | URL, init?: RequestInit) {
-	const url = new URL(input instanceof Request ? input.url : input);
-	const fileId = url.pathname.split("/")[4] ?? "";
-	const method = init?.method ?? "GET";
-
-	if (url.pathname.endsWith("/permissions")) {
-		const response =
-			method === "GET"
-				? await googleDrive.permissions.list()
-				: await googleDrive.permissions.create({
-						requestBody: parseRequestBody(
-							z.object({ emailAddress: z.string().optional(), role: z.string(), type: z.string() }),
-							init
-						)
-					});
-
-		return Response.json(response.data);
-	}
-
-	if (method === "DELETE") {
-		await googleDrive.files.delete({ fileId });
-
-		return new Response(null, { status: 204 });
-	}
-
-	if (method === "POST") {
-		const requestBody = parseRequestBody(
-			z.object({ name: z.string(), appProperties: z.object({ vvWorkspaceMarker: z.string() }) }),
-			init
-		);
-
-		const response = await googleDrive.files.create({ requestBody });
-
-		return Response.json(response.data);
-	}
-
-	if (method === "PATCH") {
-		const requestBody = parseRequestBody(z.object({ name: z.string() }), init);
-		const response = await googleDrive.files.update({ fileId, requestBody });
-
-		return Response.json(response.data);
-	}
-
-	if (missingFolderIds.has(fileId)) return Response.json({ error: "Not found" }, { status: 404 });
-
-	const response =
-		fileId === ""
-			? await googleDrive.files.list({ q: url.searchParams.get("q") ?? "" })
-			: await googleDrive.files.get({ fileId });
-
-	return Response.json(response.data);
+function nextCreatedFolder(name: string) {
+	return folder(`created-${++nextFolder}`, name);
 }
 
 const adminIdentity = { publicMetadata: { role: "admin" } };
@@ -141,43 +65,43 @@ function folder(id: string, name = id) {
 }
 
 beforeEach(() => {
-	vi.resetAllMocks();
 	missingFolderIds.clear();
+	nextFolder = 0;
 
-	const drive = google.drive({
-		version: "v3",
-		auth: "test-api-key",
-		fetchImplementation: sendGoogleRequest,
-		retry: false
-	});
+	mswServer.use(
+		http.get(driveFilesUrl, () => HttpResponse.json({ files: [] })),
+		http.get(`${driveFilesUrl}/:fileId`, ({ params }) => {
+			const fileId = String(params.fileId);
 
-	vi.spyOn(google, "drive").mockReturnValue(drive);
+			if (missingFolderIds.has(fileId)) {
+				return HttpResponse.json({ error: "Not found" }, { status: 404 });
+			}
 
-	let nextFolder = 0;
+			return HttpResponse.json(folder(fileId));
+		}),
+		http.post(driveFilesUrl, async ({ request }) => {
+			const requestBody = createFolderBodySchema.parse(await request.json());
 
-	googleDrive.files.create.mockImplementation(({ requestBody }) =>
-		Promise.resolve({ data: folder(`created-${++nextFolder}`, requestBody.name) })
+			return HttpResponse.json(nextCreatedFolder(requestBody.name));
+		}),
+		http.patch(`${driveFilesUrl}/:fileId`, async ({ params, request }) => {
+			const fileId = String(params.fileId);
+			const requestBody = updateFolderBodySchema.parse(await request.json());
+
+			return HttpResponse.json(folder(fileId, requestBody.name));
+		}),
+		http.delete(`${driveFilesUrl}/:fileId`, () => new HttpResponse(null, { status: 204 })),
+		http.get(`${driveFilesUrl}/:fileId/permissions`, () => HttpResponse.json({ permissions: [] })),
+		http.post(`${driveFilesUrl}/:fileId/permissions`, async ({ request }) => {
+			const requestBody = createPermissionBodySchema.parse(await request.json());
+
+			return HttpResponse.json({
+				id: `permission-${requestBody.emailAddress ?? "anyone"}`,
+				...requestBody
+			});
+		}),
+		http.post("https://api.resend.com/emails", () => HttpResponse.json({ id: "email_sent" }))
 	);
-	googleDrive.files.get.mockImplementation(({ fileId }) =>
-		Promise.resolve({ data: folder(fileId) })
-	);
-	googleDrive.files.update.mockImplementation(({ fileId, requestBody }) =>
-		Promise.resolve({ data: folder(fileId, requestBody.name) })
-	);
-	googleDrive.files.list.mockResolvedValue({ data: { files: [] } });
-	googleDrive.files.delete.mockResolvedValue(undefined);
-	googleDrive.permissions.list.mockResolvedValue({ data: { permissions: [] } });
-	googleDrive.permissions.create.mockImplementation(({ requestBody }) =>
-		Promise.resolve({
-			data: { id: `permission-${requestBody.emailAddress ?? "anyone"}`, ...requestBody }
-		})
-	);
-	vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(new Response("{}")));
-});
-
-afterEach(() => {
-	vi.restoreAllMocks();
-	vi.unstubAllGlobals();
 });
 
 async function seedBooking(t: TestClient, withEditor = false) {
@@ -268,17 +192,22 @@ describe("Drive action recovery", () => {
 	test("scheduled retry completes partial setup without replacing saved folders", async () => {
 		const t = createConvexTest();
 		const bookingId = await seedBooking(t);
-		const createFolder = googleDrive.files.create.getMockImplementation();
+		let failDeliverables = true;
 
-		if (createFolder === undefined) throw new Error("Expected Google SDK stub");
+		mswServer.use(
+			http.post(driveFilesUrl, async ({ request }) => {
+				const requestBody = createFolderBodySchema.parse(await request.json());
 
-		googleDrive.files.create.mockImplementation((args) => {
-			if (args.requestBody.appProperties.vvWorkspaceMarker.endsWith(":deliverables")) {
-				return Promise.reject(new Error("Drive unavailable"));
-			}
+				if (
+					failDeliverables &&
+					requestBody.appProperties.vvWorkspaceMarker.endsWith(":deliverables")
+				) {
+					return HttpResponse.json({ error: { message: "Drive unavailable" } }, { status: 400 });
+				}
 
-			return createFolder(args);
-		});
+				return HttpResponse.json(nextCreatedFolder(requestBody.name));
+			})
+		);
 
 		expect(await runScheduledSetup(t, bookingId)).toEqual([null, null]);
 		const failed = await readStatus(t, bookingId);
@@ -293,7 +222,7 @@ describe("Drive action recovery", () => {
 			]
 		});
 
-		googleDrive.files.create.mockImplementation(createFolder);
+		failDeliverables = false;
 		expect(await runScheduledSetup(t, bookingId)).toEqual([null, null]);
 		const recovered = await readStatus(t, bookingId);
 		expect(recovered.driveSetupFailureCode).toBeUndefined();
@@ -311,7 +240,6 @@ describe("Drive action recovery", () => {
 	test("scheduled setup recovers a folder after Google loses its create response", async () => {
 		const t = createConvexTest();
 		const bookingId = await seedBooking(t);
-		const createFolder = googleDrive.files.create.getMockImplementation();
 
 		const externallyCreatedFolders = new Map<
 			string,
@@ -319,33 +247,41 @@ describe("Drive action recovery", () => {
 		>();
 
 		let loseFirstResponse = true;
+		let createCount = 0;
 
-		if (createFolder === undefined) throw new Error("Expected Google SDK stub");
+		mswServer.use(
+			http.post(driveFilesUrl, async ({ request }) => {
+				createCount += 1;
+				const requestBody = createFolderBodySchema.parse(await request.json());
+				const created = nextCreatedFolder(requestBody.name);
+				externallyCreatedFolders.set(requestBody.appProperties.vvWorkspaceMarker, created);
 
-		googleDrive.files.create.mockImplementation(async ({ requestBody }) => {
-			const response = await createFolder({ requestBody });
-			externallyCreatedFolders.set(requestBody.appProperties.vvWorkspaceMarker, response.data);
+				if (loseFirstResponse) {
+					loseFirstResponse = false;
 
-			if (loseFirstResponse) {
-				loseFirstResponse = false;
-				throw new Error("Google created the folder but the response was lost");
-			}
+					return HttpResponse.json(
+						{ error: { message: "Google created the folder but the response was lost" } },
+						{ status: 400 }
+					);
+				}
 
-			return response;
-		});
-		googleDrive.files.list.mockImplementation(({ q }) => {
-			const marker = /value='([^']+)'/.exec(q)?.[1];
-			const createdFolder = marker === undefined ? undefined : externallyCreatedFolders.get(marker);
+				return HttpResponse.json(created);
+			}),
+			http.get(driveFilesUrl, ({ request }) => {
+				const q = new URL(request.url).searchParams.get("q") ?? "";
+				const marker = /value='([^']+)'/.exec(q)?.[1];
 
-			return Promise.resolve({
-				data: {
+				const createdFolder =
+					marker === undefined ? undefined : externallyCreatedFolders.get(marker);
+
+				return HttpResponse.json({
 					files:
 						createdFolder === undefined
 							? []
 							: [{ ...createdFolder, mimeType: "application/vnd.google-apps.folder" }]
-				}
-			});
-		});
+				});
+			})
+		);
 
 		expect(await runScheduledSetup(t, bookingId)).toEqual([null, null]);
 		expect(await readStatus(t, bookingId)).toMatchObject({
@@ -357,7 +293,7 @@ describe("Drive action recovery", () => {
 				{ name: "Deliverables", url: "https://drive.example/created-5" }
 			]
 		});
-		expect(googleDrive.files.create).toHaveBeenCalledTimes(5);
+		expect(createCount).toBe(5);
 	});
 
 	test("only admin retry recreates a missing saved folder", async () => {
@@ -425,36 +361,52 @@ describe("Drive action recovery", () => {
 		expect(await readStatus(t, bookingId)).toEqual(before);
 	});
 
-	test.each(["permissions", "email"] as const)(
-		"client %s failure leaves folders ready and still grants editor access",
-		async (failure) => {
-			const t = createConvexTest();
-			const bookingId = await seedBooking(t, true);
+	test.each([
+		{
+			failure: "permissions",
+			expectedClientPermissions: { status: "failed", assetsEmailStatus: "not_sent" },
+			registerHandler: () => {
+				mswServer.use(
+					http.post(`${driveFilesUrl}/:fileId/permissions`, async ({ request }) => {
+						const requestBody = createPermissionBodySchema.parse(await request.json());
 
-			if (failure === "permissions") {
-				googleDrive.permissions.create.mockImplementation(({ requestBody }) => {
-					if (requestBody.emailAddress === "customer@example.com") {
-						return Promise.reject(new Error("Sharing unavailable"));
-					}
+						if (requestBody.emailAddress === "customer@example.com") {
+							return HttpResponse.json(
+								{ error: { message: "Sharing unavailable" } },
+								{ status: 400 }
+							);
+						}
 
-					return Promise.resolve({
-						data: { id: `permission-${requestBody.emailAddress ?? "anyone"}`, ...requestBody }
-					});
-				});
-			} else {
-				vi.stubGlobal(
-					"fetch",
-					vi
-						.fn<typeof fetch>()
-						.mockImplementation((_url, init) =>
-							Promise.resolve(
-								new Response("{}", {
-									status: z.string().parse(init?.body).includes("customer@example.com") ? 500 : 200
-								})
-							)
-						)
+						return HttpResponse.json({
+							id: `permission-${requestBody.emailAddress ?? "anyone"}`,
+							...requestBody
+						});
+					})
 				);
 			}
+		},
+		{
+			failure: "email",
+			expectedClientPermissions: { status: "ready", assetsEmailStatus: "failed" },
+			registerHandler: () => {
+				mswServer.use(
+					http.post("https://api.resend.com/emails", async ({ request }) => {
+						const body = await request.text();
+
+						return HttpResponse.json(
+							{ id: "email_sent" },
+							{ status: body.includes("customer@example.com") ? 500 : 200 }
+						);
+					})
+				);
+			}
+		}
+	] as const)(
+		"client $failure failure leaves folders ready and still grants editor access",
+		async ({ expectedClientPermissions, registerHandler }) => {
+			const t = createConvexTest();
+			const bookingId = await seedBooking(t, true);
+			registerHandler();
 
 			expect(
 				await t
@@ -465,10 +417,7 @@ describe("Drive action recovery", () => {
 			expect(status.driveSetupFailureCode).toBeUndefined();
 			expect(status).toMatchObject({
 				status: "ready",
-				clientDrivePermissions:
-					failure === "permissions"
-						? { status: "failed", assetsEmailStatus: "not_sent" }
-						: { status: "ready", assetsEmailStatus: "failed" },
+				clientDrivePermissions: expectedClientPermissions,
 				editorDrivePermissions: { status: "ready", assignmentEmailStatus: "sent" }
 			});
 		}
@@ -480,13 +429,15 @@ describe("cancelled Drive cleanup", () => {
 		const t = createConvexTest();
 		const bookingId = await seedBooking(t);
 		await seedSavedFolders(t, bookingId);
-		googleDrive.files.list.mockImplementation(({ q }) =>
-			Promise.resolve({
-				data: {
+		mswServer.use(
+			http.get(driveFilesUrl, ({ request }) => {
+				const q = new URL(request.url).searchParams.get("q") ?? "";
+
+				return HttpResponse.json({
 					files: q.startsWith("'session'")
 						? [{ id: "raw", mimeType: "application/vnd.google-apps.folder" }]
 						: []
-				}
+				});
 			})
 		);
 
@@ -501,32 +452,43 @@ describe("cancelled Drive cleanup", () => {
 		]);
 	});
 
-	test.each(["uploaded media", "delete failure"] as const)(
-		"keeps session records after %s",
-		async (condition) => {
-			const t = createConvexTest();
-			const bookingId = await seedBooking(t);
-			await seedSavedFolders(t, bookingId);
-			const before = await readStatus(t, bookingId);
+	test.each([
+		{
+			condition: "uploaded media",
+			registerHandler: () => {
+				mswServer.use(
+					http.get(driveFilesUrl, ({ request }) => {
+						const q = new URL(request.url).searchParams.get("q") ?? "";
 
-			if (condition === "uploaded media") {
-				googleDrive.files.list.mockImplementation(({ q }) =>
-					Promise.resolve({
-						data: {
+						return HttpResponse.json({
 							files: q.startsWith("'session'")
 								? [{ id: "raw", mimeType: "application/vnd.google-apps.folder" }]
 								: [{ id: "recording", mimeType: "video/mp4" }]
-						}
+						});
 					})
 				);
-			} else {
-				googleDrive.files.delete.mockRejectedValue(new Error("Drive unavailable"));
 			}
-
-			expect(
-				await t.action(internal.googleCalendar.calendar.cleanupCancelledSessionDrive, { bookingId })
-			).toEqual([null, null]);
-			expect(await readStatus(t, bookingId)).toEqual(before);
+		},
+		{
+			condition: "delete failure",
+			registerHandler: () => {
+				mswServer.use(
+					http.delete(`${driveFilesUrl}/:fileId`, () =>
+						HttpResponse.json({ error: { message: "Drive unavailable" } }, { status: 400 })
+					)
+				);
+			}
 		}
-	);
+	] as const)("keeps session records after $condition", async ({ registerHandler }) => {
+		const t = createConvexTest();
+		const bookingId = await seedBooking(t);
+		await seedSavedFolders(t, bookingId);
+		const before = await readStatus(t, bookingId);
+		registerHandler();
+
+		expect(
+			await t.action(internal.googleCalendar.calendar.cleanupCancelledSessionDrive, { bookingId })
+		).toEqual([null, null]);
+		expect(await readStatus(t, bookingId)).toEqual(before);
+	});
 });

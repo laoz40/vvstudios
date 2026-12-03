@@ -25,7 +25,7 @@
  * 8. Invoice email failure status guard
  *    Email failures may only move confirmed bookings into the recoverable email-failed state.
  */
-import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
@@ -41,13 +41,13 @@ const bookingTime = "10:00";
 
 type TestClient = ReturnType<typeof createConvexTest>;
 
-// Load the registered action and its SDK dependencies before the test timeout starts.
-beforeAll(async () => {
-	await import("#convex/googleCalendar/calendar");
+beforeEach(() => {
+	vi.useFakeTimers();
+	vi.setSystemTime(now);
 });
 
-beforeEach(() => {
-	vi.spyOn(Date, "now").mockReturnValue(now);
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 describe("booking payment completion", () => {

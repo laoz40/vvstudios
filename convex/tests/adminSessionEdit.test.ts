@@ -19,7 +19,7 @@
  * 6. Failed to confirmed
  *    confirmBooking promotes failed bookings to confirmed and clears failure codes.
  */
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
@@ -36,7 +36,12 @@ const rescheduledSessionStartAt = Date.parse("2030-01-10T23:00:00.000Z");
 type TestClient = ReturnType<typeof createConvexTest>;
 
 beforeEach(() => {
-	vi.spyOn(Date, "now").mockReturnValue(now);
+	vi.useFakeTimers();
+	vi.setSystemTime(now);
+});
+
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 describe("saveAdminSessionUpdate", () => {

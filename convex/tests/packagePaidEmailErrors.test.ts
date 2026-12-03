@@ -7,17 +7,23 @@
  * 2. Failure recording
  *    Resend persists the same reason and marks the paid package's email as failed.
  */
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { describe, expect, test } from "vitest";
 import { api } from "#convex/_generated/api";
 import { createConvexTest } from "#convex/test.setup";
 import { packageDocument } from "#convex/tests/insertDocumentDefaults";
-
-afterEach(() => vi.restoreAllMocks());
+import { mswServer } from "#/tests/mswServer";
 
 describe("package receipt email errors", () => {
-	test.each(["EMAIL_REQUEST_FAILED", "EMAIL_RESPONSE_FAILED"] as const)(
-		"returns and records %s without replacing the reason",
-		async (reason) => {
+	test.each([
+		{ reason: "EMAIL_REQUEST_FAILED", respond: () => HttpResponse.error() },
+		{
+			reason: "EMAIL_RESPONSE_FAILED",
+			respond: () => new HttpResponse("Email rejected", { status: 503 })
+		}
+	] as const)(
+		"returns and records $reason without replacing the reason",
+		async ({ reason, respond }) => {
 			const t = createConvexTest();
 
 			const staff = t.withIdentity({
@@ -51,13 +57,7 @@ describe("package receipt email errors", () => {
 				)
 			);
 
-			const fetchMock = vi.spyOn(globalThis, "fetch");
-
-			if (reason === "EMAIL_REQUEST_FAILED") {
-				fetchMock.mockRejectedValue(new Error("Email service unavailable"));
-			} else {
-				fetchMock.mockResolvedValue(new Response("Email rejected", { status: 503 }));
-			}
+			mswServer.use(http.post("https://api.resend.com/emails", respond));
 
 			const result = await staff.action(api.packages.payment.resendPackageEmail, { packageId });
 

@@ -6,14 +6,10 @@
  *
  * 2. getTimeZoneDayRange
  *    Returns UTC bounds for a calendar day in a time zone, including day offsets.
- *
- * 3. getTomorrowTimeZoneDayRange
- *    Returns the next calendar day's UTC bounds in a time zone.
  */
 import { describe, expect, test } from "vitest";
 import {
 	getTimeZoneDayRange,
-	getTomorrowTimeZoneDayRange,
 	getUtcTimeForTimeZoneDate,
 	REMINDER_TIME_ZONE
 } from "#convex/shared/lib/reminderScheduleTime";
@@ -62,17 +58,5 @@ describe("getTimeZoneDayRange", () => {
 
 		expect(dayStart).toBe(Date.parse("2030-01-03T13:00:00.000Z"));
 		expect(dayEnd).toBe(Date.parse("2030-01-04T13:00:00.000Z"));
-	});
-});
-
-describe("getTomorrowTimeZoneDayRange", () => {
-	test("returns the next Sydney calendar day during summer", () => {
-		const { dayEnd, dayStart } = getTomorrowTimeZoneDayRange(
-			new Date(summerNow),
-			REMINDER_TIME_ZONE
-		);
-
-		expect(dayStart).toBe(Date.parse("2030-01-02T13:00:00.000Z"));
-		expect(dayEnd).toBe(Date.parse("2030-01-03T13:00:00.000Z"));
 	});
 });

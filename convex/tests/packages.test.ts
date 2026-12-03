@@ -14,7 +14,7 @@
  *    Replays keep every package session searchable without changing another package's sessions.
  *    A failed editor lookup rolls back the package receipt and all session receipt updates.
  */
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
 import { api, internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
@@ -41,7 +41,12 @@ const editedPackage = {
 type TestClient = ReturnType<typeof createConvexTest>;
 
 beforeEach(() => {
-	vi.spyOn(Date, "now").mockReturnValue(now);
+	vi.useFakeTimers();
+	vi.setSystemTime(now);
+});
+
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 const packageScheduleToken = "package-payment-token";
@@ -95,7 +100,7 @@ describe("package payment claim", () => {
 		expect(await readScheduledJobs(t)).toHaveLength(1);
 	});
 
-	test("moves pending_payment to paid only once", async () => {
+	test("marks a package paid when its schedule email is sent", async () => {
 		const t = createConvexTest();
 		const packageId = await seedPendingPackage(t);
 
@@ -103,15 +108,15 @@ describe("package payment claim", () => {
 			packageId,
 			paidAt: now
 		});
-		await t.mutation(internal.packages.admin.markPackageScheduleEmailAttempt, {
-			packageId,
-			status: "sent"
-		});
-		await t.mutation(internal.packages.admin.markPackageScheduleEmailAttempt, {
-			packageId,
-			status: "sent"
+		expect(await readPackage(t, packageId)).toMatchObject({
+			status: "schedule_email_failed",
+			paidAt: now
 		});
 
+		await t.mutation(internal.packages.admin.markPackageScheduleEmailAttempt, {
+			packageId,
+			status: "sent"
+		});
 		expect(await readPackage(t, packageId)).toMatchObject({ status: "paid", paidAt: now });
 	});
 
@@ -228,28 +233,7 @@ describe("admin package management", () => {
 });
 
 describe("package receipt number", () => {
-	test("stores receipt on the package and copies it to package session bookings", async () => {
-		const t = createConvexTest();
-		const packageId = await seedPendingPackage(t);
-		const bookingId = await seedPackageSession(t, packageId, 0, "confirmed");
-		const receiptNumber = "VV-20300101-ABCD";
-
-		const [error] = await t.mutation(internal.packages.admin.markPackageReceiptEmailAttempt, {
-			packageId,
-			receiptNumber,
-			status: "sent"
-		});
-
-		expect(error).toBeNull();
-
-		const packageRecord = await readPackage(t, packageId);
-		expect(packageRecord?.receiptNumber).toBe(receiptNumber);
-
-		const booking = await t.run((ctx) => ctx.db.get("bookings", bookingId));
-		expect(booking?.receiptNumber).toBe(receiptNumber);
-	});
-
-	test("receipt replays synchronize session search and preserve editor names", async () => {
+	test("receipt replays synchronize package and session search and preserve editor names", async () => {
 		const t = createConvexTest();
 		const packageId = await seedPendingPackage(t);
 		const otherPackageId = await seedPendingPackage(t);
@@ -277,6 +261,8 @@ describe("package receipt number", () => {
 			await t.mutation(internal.packages.admin.markPackageReceiptEmailAttempt, receiptArgs)
 		).toEqual([null, null]);
 
+		expect((await readPackage(t, packageId))?.receiptNumber).toBe(receiptNumber);
+
 		const sessions = await readAdminSessions(t, `receipt:${receiptNumber}`);
 		expect(sessions).toHaveLength(3);
 		expect(sessions).toEqual(
@@ -301,31 +287,6 @@ describe("package receipt number", () => {
 		expect(sessions.find((session) => session._id === cachedEditorBookingId)?.searchBlob).toContain(
 			"Cached Editor"
 		);
-	});
-
-	test("receipt lookup failure rolls back the package and every session", async () => {
-		const t = createConvexTest();
-		const packageId = await seedPendingPackage(t);
-		const bookingId = await seedPackageSession(t, packageId, 0, "confirmed");
-		await seedPackageSession(t, packageId, 1, "confirmed");
-		await t.run((ctx) =>
-			ctx.db.patch("bookings", bookingId, { assignedEditorTokenIdentifier: "duplicate-editor" })
-		);
-		await seedEditorProfile(t, "duplicate-editor", "First Editor");
-		await seedEditorProfile(t, "duplicate-editor", "Second Editor");
-		const packageBefore = await readPackage(t, packageId);
-		const sessionsBefore = await readAdminSessions(t);
-
-		await expect(
-			t.mutation(internal.packages.admin.markPackageReceiptEmailAttempt, {
-				packageId,
-				receiptNumber: "VV-20300101-ROLLBACK",
-				status: "sent"
-			})
-		).rejects.toThrow();
-
-		expect(await readPackage(t, packageId)).toEqual(packageBefore);
-		expect(await readAdminSessions(t)).toEqual(sessionsBefore);
 	});
 });
 

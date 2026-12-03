@@ -17,12 +17,13 @@
  * 5. Immediate replacement assignment
  *    A replacement editor keeps new Drive grants while retirement clears the prior editor's grants.
  */
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { google } from "googleapis";
 import { z } from "zod";
 import { api } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
+import { mswServer } from "#/tests/mswServer";
 import { createConvexTest } from "#convex/test.setup";
 
 const adminIdentity = { publicMetadata: { role: "admin" } };
@@ -59,21 +60,17 @@ let releasePermissionCreate: (() => void) | undefined;
 
 let lastCreatedPermission: { fileId: string; permissionId: string } | undefined;
 
-function parseRequestBody<T>(schema: z.ZodType<T>, init: RequestInit | undefined): T {
-	return schema.parse(JSON.parse(z.string().parse(init?.body)));
-}
-
 function fileIdFromPath(pathname: string) {
 	return /\/files\/([^/]+)\/permissions/.exec(pathname)?.[1] ?? "";
 }
 
-async function sendGoogleDriveRequest(input: RequestInfo | URL, init?: RequestInit) {
-	const url = new URL(input instanceof Request ? input.url : input);
-	const method = init?.method ?? "GET";
+async function handleGoogleDriveRequest(request: Request) {
+	const url = new URL(request.url);
+	const method = request.method;
 	const fileId = fileIdFromPath(url.pathname);
 
 	if (method === "GET" && url.pathname.endsWith("/permissions")) {
-		return Response.json({ permissions: remotePermissions.get(fileId) ?? [] });
+		return HttpResponse.json({ permissions: remotePermissions.get(fileId) ?? [] });
 	}
 
 	if (method === "DELETE") {
@@ -81,9 +78,9 @@ async function sendGoogleDriveRequest(input: RequestInfo | URL, init?: RequestIn
 		deleteRequests.push({ fileId, permissionId });
 
 		if (failedDeletePermissionIds.delete(permissionId)) {
-			return Response.json(
-				{ error: { code: 500, message: "Drive temporarily rejected permission removal" } },
-				{ status: 500 }
+			return HttpResponse.json(
+				{ error: { code: 400, message: "Drive temporarily rejected permission removal" } },
+				{ status: 400 }
 			);
 		}
 
@@ -92,14 +89,13 @@ async function sendGoogleDriveRequest(input: RequestInfo | URL, init?: RequestIn
 			(remotePermissions.get(fileId) ?? []).filter((permission) => permission.id !== permissionId)
 		);
 
-		return new Response(null, { status: 204 });
+		return new HttpResponse(null, { status: 204 });
 	}
 
 	if (method === "POST" && url.pathname.endsWith("/permissions")) {
-		const requestBody = parseRequestBody(
-			z.object({ emailAddress: z.string(), role: z.string(), type: z.literal("user") }),
-			init
-		);
+		const requestBody = z
+			.object({ emailAddress: z.string(), role: z.string(), type: z.literal("user") })
+			.parse(await request.json());
 
 		const permissionId = `created-${fileId}`;
 		lastCreatedPermission = { fileId, permissionId };
@@ -115,10 +111,10 @@ async function sendGoogleDriveRequest(input: RequestInfo | URL, init?: RequestIn
 		const permission: DriveGrant = { id: permissionId, ...requestBody };
 		remotePermissions.set(fileId, [...(remotePermissions.get(fileId) ?? []), permission]);
 
-		return Response.json(permission);
+		return HttpResponse.json(permission);
 	}
 
-	return Response.json(
+	return HttpResponse.json(
 		{ error: { code: 404, message: "Unexpected Drive request" } },
 		{ status: 404 }
 	);
@@ -140,18 +136,15 @@ beforeEach(() => {
 		signalPermissionCreateStarted = resolve;
 	});
 
-	const drive = google.drive({
-		version: "v3",
-		auth: "test-api-key",
-		fetchImplementation: sendGoogleDriveRequest,
-		retry: false
-	});
-
-	vi.spyOn(google, "drive").mockReturnValue(drive);
+	mswServer.use(
+		http.all("https://www.googleapis.com/drive/v3/*", ({ request }) =>
+			handleGoogleDriveRequest(request)
+		),
+		http.post("https://api.resend.com/emails", () => HttpResponse.json({ id: "email_sent" }))
+	);
 });
 
 afterEach(() => {
-	vi.restoreAllMocks();
 	vi.useRealTimers();
 });
 

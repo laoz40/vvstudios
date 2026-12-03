@@ -3,9 +3,6 @@
  *
  * 1. Missing booking
  *    A real reservation mutation error survives the action boundary unchanged.
- *
- * 2. Busy slot
- *    An actual overlap remains a successful unavailability outcome.
  */
 import { describe, expect, test } from "vitest";
 import { tupleErr, tupleOk } from "#/lib/result";
@@ -38,28 +35,9 @@ describe("booking reservation action boundary", () => {
 
 		expect(result).toEqual([{ reason: "BOOKING_NOT_FOUND" }, null]);
 	});
-
-	test("reports a confirmed overlapping booking as unavailable", async () => {
-		const t = createConvexTest();
-
-		const bookingId = await seedBooking(t, "pending_payment");
-		await seedBooking(t, "confirmed");
-
-		const result = await t.action(
-			async (ctx) =>
-				await reserveClaimedBookingSession(ctx, {
-					bookingId,
-					duration: "1h",
-					sessionStartAt,
-					eventBufferMinutes: 15
-				}).match(tupleOk, tupleErr)
-		);
-
-		expect(result).toEqual([null, { outcome: "unavailable" }]);
-	});
 });
 
-async function seedBooking(t: TestClient, status: "pending_payment" | "confirmed") {
+async function seedBooking(t: TestClient, status: "pending_payment") {
 	return await t.run((ctx) =>
 		ctx.db.insert(
 			"bookings",

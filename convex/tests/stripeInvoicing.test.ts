@@ -7,9 +7,10 @@
  * 2. Package invoice
  *    Missing package customers are rejected; a valid customer produces a persisted invoice.
  */
-import StripeSdk from "stripe";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { mswServer } from "#/tests/mswServer";
 import { api } from "#convex/_generated/api";
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { createConvexTest } from "#convex/test.setup";
@@ -23,28 +24,24 @@ type TestClient = ReturnType<typeof createConvexTest>;
 beforeEach(() => {
 	vi.useFakeTimers();
 	vi.setSystemTime(now);
-	vi.spyOn(StripeSdk.StripeResource.prototype, "_makeRequest").mockImplementation(
-		(method, path) => {
-			if (path === "/v1/invoices") return Promise.resolve({ id: "in_admin_draft" });
-
-			if (path === "/v1/invoiceitems") return Promise.resolve({ id: "ii_admin_1" });
-
-			if (path === "/v1/invoices/in_admin_draft/finalize") {
-				return Promise.resolve({ id: "in_admin_finalized" });
-			}
-
-			if (path === "/v1/invoices/in_admin_finalized/send") {
-				return Promise.resolve({ id: "in_admin_finalized" });
-			}
-
-			throw new Error(`Unexpected Stripe request: ${method} ${path}`);
-		}
+	mswServer.use(
+		http.post("https://api.stripe.com/v1/invoices", () =>
+			HttpResponse.json({ id: "in_admin_draft" })
+		),
+		http.post("https://api.stripe.com/v1/invoiceitems", () =>
+			HttpResponse.json({ id: "ii_admin_1" })
+		),
+		http.post("https://api.stripe.com/v1/invoices/in_admin_draft/finalize", () =>
+			HttpResponse.json({ id: "in_admin_finalized" })
+		),
+		http.post("https://api.stripe.com/v1/invoices/in_admin_finalized/send", () =>
+			HttpResponse.json({ id: "in_admin_finalized" })
+		)
 	);
 });
 
 afterEach(() => {
 	vi.useRealTimers();
-	vi.restoreAllMocks();
 });
 
 describe("sendStripeInvoice without stripeCustomerId", () => {

@@ -11,20 +11,3 @@ export function normalizePhone(phone: string): string {
 export function normalizeAbn(abn: string): string {
 	return abn.replace(/\D/g, "");
 }
-
-export function normalizeInstagramSearchQuery(query: string): string {
-	return query.trim().replace(/^@/, "").toLowerCase();
-}
-
-export function instagramHandleMatchesQuery(
-	storedHandle: string | undefined,
-	query: string
-): boolean {
-	if (storedHandle === undefined || storedHandle.length === 0) {
-		return false;
-	}
-
-	const normalizedQuery = normalizeInstagramSearchQuery(query);
-
-	return storedHandle.toLowerCase().includes(normalizedQuery);
-}

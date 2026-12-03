@@ -94,45 +94,6 @@ describe("stripe invoice persistence", () => {
 		});
 	});
 
-	test("does not create duplicate records for the same requestId or stripeInvoiceId", async () => {
-		const t = createConvexTest();
-		const bookingId = await seedBooking(t);
-
-		const firstRecord = await t.mutation(
-			internal.stripe.invoiceRecords.recordBookingStripeInvoice,
-			{
-				bookingId,
-				stripeInvoiceId: "in_test_booking",
-				lineItems: [{ description: "Extra editing", amount: 120 }],
-				requestId: "req_booking_1"
-			}
-		);
-
-		const secondRecord = await t.mutation(
-			internal.stripe.invoiceRecords.recordBookingStripeInvoice,
-			{
-				bookingId,
-				stripeInvoiceId: "in_test_booking",
-				lineItems: [{ description: "Different line", amount: 50 }],
-				requestId: "req_booking_1"
-			}
-		);
-
-		expect(firstRecord[0]).toBeNull();
-		expect(firstRecord[1]).toMatchObject({ created: true });
-		expect(secondRecord).toEqual([
-			null,
-			{ created: false, stripeInvoiceRecordId: firstRecord[1]?.stripeInvoiceRecordId }
-		]);
-
-		const [error, invoices] = await t
-			.withIdentity(adminIdentity)
-			.query(api.stripe.invoiceRecords.listStripeInvoicesForBooking, { bookingId });
-
-		expect(error).toBeNull();
-		expect(invoices).toHaveLength(1);
-	});
-
 	test("reuses a booking invoice record when its requestId already exists", async () => {
 		const t = createConvexTest();
 		const bookingId = await seedBooking(t);

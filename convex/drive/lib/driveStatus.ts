@@ -168,7 +168,7 @@ function getDriveIdentityStatus(
 	};
 }
 
-export function buildClientDrivePermissionsStatus(
+function buildClientDrivePermissionsStatus(
 	driveClient: Doc<"driveClients"> | null,
 	driveSession: Doc<"driveSessions"> | null,
 	booking: Doc<"bookings"> | null

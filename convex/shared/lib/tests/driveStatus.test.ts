@@ -7,7 +7,7 @@
 import { describe, expect, test } from "vitest";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import { dismissedClientFolderPermission } from "#convex/drive/lib/driveClientAccess";
-import { buildClientDrivePermissionsStatus } from "#convex/drive/lib/driveStatus";
+import { buildDriveStatusFromSetup } from "#convex/drive/lib/driveStatus";
 import { testBookingId } from "#convex/shared/lib/tests/testIds";
 
 // SAFETY: Convex ids are opaque strings at runtime; unit tests never persist these values.
@@ -36,8 +36,9 @@ describe("client drive permissions status", () => {
 			updatedAt: 0
 		} as Doc<"driveSessions">;
 
-		expect(buildClientDrivePermissionsStatus(driveClient, driveSession, null)).toMatchObject({
-			status: "skipped"
-		});
+		expect(
+			buildDriveStatusFromSetup({ booking: null, driveClient, driveSession, packageRecord: null })
+				.clientDrivePermissions
+		).toMatchObject({ status: "skipped" });
 	});
 });

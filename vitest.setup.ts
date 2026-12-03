@@ -6,7 +6,15 @@ if ("window" in globalThis) {
 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { google } from "googleapis";
+import StripeSdk from "stripe";
+import { afterAll, afterEach, beforeAll } from "vitest";
+import { mswServer } from "#/tests/mswServer";
 import { loadLocalEnvFiles } from "./scripts/load-env";
+
+// Preload heavy external SDKs during Vitest setup so the first test in a worker
+// does not spend its 5 s test budget on cold module loading.
+void [google, StripeSdk];
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -35,3 +43,15 @@ for (const [key, value] of Object.entries(convexTestEnvDefaults)) {
 		process.env[key] = value;
 	}
 }
+
+beforeAll(() => {
+	mswServer.listen({ onUnhandledFrame: "error" });
+});
+
+afterEach(() => {
+	mswServer.resetHandlers();
+});
+
+afterAll(() => {
+	mswServer.close();
+});

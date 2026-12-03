@@ -12,22 +12,17 @@ const DEAD_CHECKOUT_STATUSES = ["cancelled", "expired", "abandoned"] as const;
 
 const PAST_DEAD_CHECKOUT_ARCHIVE_BATCH_SIZE = 25;
 
-export type DeadCheckoutStatus = (typeof DEAD_CHECKOUT_STATUSES)[number];
+type DeadCheckoutStatus = (typeof DEAD_CHECKOUT_STATUSES)[number];
 
 export function getDeadCheckoutArchiveBatchSize(numItems: number | undefined) {
 	return numItems ?? PAST_DEAD_CHECKOUT_ARCHIVE_BATCH_SIZE;
 }
 
-export function isDeadCheckoutStatus(
-	status: Doc<"bookings">["status"]
-): status is DeadCheckoutStatus {
+function isDeadCheckoutStatus(status: Doc<"bookings">["status"]): status is DeadCheckoutStatus {
 	return status === "cancelled" || status === "expired" || status === "abandoned";
 }
 
-export function shouldArchiveDeadCheckoutBooking(
-	sessionStartAt: number,
-	now = Date.now()
-): boolean {
+function shouldArchiveDeadCheckoutBooking(sessionStartAt: number, now = Date.now()): boolean {
 	return sessionStartAt < now;
 }
 

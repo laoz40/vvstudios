@@ -7,9 +7,10 @@
  * 2. Scheduling token validation
  *    Unknown and expired tokens cannot create records, while a valid paid token creates a session.
  */
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { google } from "googleapis";
 import { packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { mswServer } from "#/tests/mswServer";
 import { api } from "#convex/_generated/api";
 import { hashRescheduleToken } from "#convex/sessions/lib/rescheduleLinks";
 import { createConvexTest } from "#convex/test.setup";
@@ -23,32 +24,24 @@ const target = {
 	remotePodcast: false
 };
 
-function sendCalendarRequest(input: RequestInfo | URL, init?: RequestInit) {
-	const url = new URL(input instanceof Request ? input.url : input);
-
-	if (init?.method === "POST") return Promise.resolve(Response.json({ id: "created_event" }));
-
-	if (url.pathname.endsWith("/events")) return Promise.resolve(Response.json({ items: [] }));
-
-	return Promise.resolve(Response.json({ status: "confirmed" }));
-}
+const calendarEventsUrl = "https://www.googleapis.com/calendar/v3/calendars/:calendarId/events";
 
 type TestClient = ReturnType<typeof createConvexTest>;
 
 beforeEach(() => {
-	vi.spyOn(Date, "now").mockReturnValue(now);
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(now);
 
-	const calendar = google.calendar({
-		version: "v3",
-		auth: "test-api-key",
-		fetchImplementation: sendCalendarRequest,
-		retry: false
-	});
-
-	vi.spyOn(google, "calendar").mockReturnValue(calendar);
+	mswServer.use(
+		http.get(calendarEventsUrl, () => HttpResponse.json({ items: [] })),
+		http.post(calendarEventsUrl, () => HttpResponse.json({ id: "created_event" })),
+		http.get(`${calendarEventsUrl}/:eventId`, () => HttpResponse.json({ status: "confirmed" }))
+	);
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+	vi.useRealTimers();
+});
 
 describe("package scheduling link access", () => {
 	test.each([
@@ -84,46 +77,29 @@ describe("package scheduling link access", () => {
 });
 
 describe("package session creation validation", () => {
-	test("rejects an invalid token without creating records", async () => {
+	test.each([
+		{ name: "invalid", seed: false, overrides: {}, expectedReason: "PACKAGE_LINK_INVALID" },
+		{
+			name: "expired",
+			seed: true,
+			overrides: { expiresAt: now },
+			expectedReason: "PACKAGE_LINK_EXPIRED"
+		}
+	])("rejects an $name package token without creating records", async (testCase) => {
 		const t = createConvexTest();
+		const seededPackage = testCase.seed ? await seedPackage(t, testCase.overrides) : null;
 
 		const result = await t.action(api.packages.scheduling.createPackageSession, {
-			token: "unknown-token",
+			token: seededPackage?.token ?? "unknown-token",
 			...target
 		});
 
-		expect(result).toEqual([{ reason: "PACKAGE_LINK_INVALID" }, null]);
+		expect(result).toEqual([{ reason: testCase.expectedReason }, null]);
 		expect(await readBookings(t)).toEqual([]);
-		const validPackage = await seedPackage(t, {}, "valid-schedule-token");
-		await seedSettings(t);
-
-		const validResult = await t.action(api.packages.scheduling.createPackageSession, {
-			token: validPackage.token,
-			...target
-		});
-
-		expect(validResult[0]).toBeNull();
-		expect(
-			await t.query(api.packages.scheduling.getPackageByToken, { token: validPackage.token })
-		).toMatchObject([
-			null,
-			expect.objectContaining({
-				sessions: [expect.objectContaining({ date: "2030-01-11", time: "10:00" })]
-			})
-		]);
 	});
 
-	test("rejects an expired package without creating records", async () => {
+	test("creates a session for a valid paid scheduling token", async () => {
 		const t = createConvexTest();
-		const { token } = await seedPackage(t, { expiresAt: now });
-
-		const result = await t.action(api.packages.scheduling.createPackageSession, {
-			token,
-			...target
-		});
-
-		expect(result).toEqual([{ reason: "PACKAGE_LINK_EXPIRED" }, null]);
-		expect(await readBookings(t)).toEqual([]);
 		const validPackage = await seedPackage(t, {}, "valid-schedule-token");
 		await seedSettings(t);
 

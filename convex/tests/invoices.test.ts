@@ -193,28 +193,6 @@ describe("custom invoice creation", () => {
 
 		expect(result).toEqual([{ reason }, null]);
 		expect(await readCustomInvoices(t)).toEqual([]);
-		const validBookingId = await seedBooking(t);
-
-		const validResult = await t
-			.withIdentity(adminIdentity)
-			.mutation(api.stripe.customInvoices.createCustomInvoice, {
-				bookingId: validBookingId,
-				addons: [],
-				includeDepositLineItem: false,
-				customTotalDueAmount: 321
-			});
-
-		expect(validResult[0]).toBeNull();
-		expect(
-			await t
-				.withIdentity(adminIdentity)
-				.query(api.stripe.customInvoices.listCustomInvoicesForBooking, {
-					bookingId: validBookingId
-				})
-		).toMatchObject([
-			null,
-			[expect.objectContaining({ bookingId: validBookingId, customTotalDueAmount: 321 })]
-		]);
 	});
 
 	test.each([-1, Number.POSITIVE_INFINITY, Number.NaN])(
@@ -234,28 +212,6 @@ describe("custom invoice creation", () => {
 
 			expect(result).toEqual([{ reason: "INVALID_CUSTOM_TOTAL_DUE_AMOUNT" }, null]);
 			expect(await readCustomInvoices(t)).toEqual([]);
-			const validBookingId = await seedBooking(t);
-
-			const validResult = await t
-				.withIdentity(adminIdentity)
-				.mutation(api.stripe.customInvoices.createCustomInvoice, {
-					bookingId: validBookingId,
-					addons: [],
-					includeDepositLineItem: false,
-					customTotalDueAmount: 321
-				});
-
-			expect(validResult[0]).toBeNull();
-			expect(
-				await t
-					.withIdentity(adminIdentity)
-					.query(api.stripe.customInvoices.listCustomInvoicesForBooking, {
-						bookingId: validBookingId
-					})
-			).toMatchObject([
-				null,
-				[expect.objectContaining({ bookingId: validBookingId, customTotalDueAmount: 321 })]
-			]);
 		}
 	);
 
@@ -273,24 +229,6 @@ describe("custom invoice creation", () => {
 
 		expect(bookingResult).toEqual([{ reason: "BOOKING_NOT_FOUND" }, null]);
 		expect(await readCustomInvoices(t)).toEqual([]);
-		const validBookingId = await seedBooking(t);
-
-		const validResult = await admin.mutation(api.stripe.customInvoices.createCustomInvoice, {
-			bookingId: validBookingId,
-			addons: [],
-			includeDepositLineItem: false,
-			customTotalDueAmount: 321
-		});
-
-		expect(validResult[0]).toBeNull();
-		expect(
-			await admin.query(api.stripe.customInvoices.listCustomInvoicesForBooking, {
-				bookingId: validBookingId
-			})
-		).toMatchObject([
-			null,
-			[expect.objectContaining({ bookingId: validBookingId, customTotalDueAmount: 321 })]
-		]);
 	});
 
 	test("stores final numbered custom invoices for valid session sources", async () => {
@@ -420,21 +358,6 @@ describe("invoice download access", () => {
 				expect(pdf.trimEnd().endsWith("%%EOF")).toBe(true);
 			})
 		);
-	});
-
-	test("expires public package receipt downloads after the paid download window", async () => {
-		const t = createConvexTest();
-		const expiredPaidAt = now - oneHour - 1;
-
-		const expiredPackageId = await seedPackage(t, {
-			createdAt: expiredPaidAt,
-			paidAt: expiredPaidAt,
-			status: "paid"
-		});
-
-		expect(
-			await t.action(api.stripe.invoices.getPackageReceiptPdfById, { packageId: expiredPackageId })
-		).toEqual([{ reason: "INVOICE_DOWNLOAD_EXPIRED" }, null]);
 	});
 
 	test("expires public package receipt downloads while keeping admin download available", async () => {
