@@ -22,6 +22,7 @@ import {
 	SAMPLE_ROUND_3_DUE_AT,
 	type MockDeliverableRevisionRound
 } from "#studio/features/handbook/components/EditorHandbookDialogs";
+import { HandbookPreviewPointer } from "#studio/features/handbook/components/HandbookPreviewPointer";
 import {
 	SubmittedRevisionsDialog,
 	type SubmittedRevisionRound
@@ -109,14 +110,17 @@ export function EditorRevisionsMock() {
 							<div className="flex items-center gap-3">
 								<EditStatusBadge status={allDelivered ? "sent" : "revision_requested"} />
 								{!allDelivered ? (
-									<Button
-										type="button"
-										variant="outline"
-										size="xs"
-										onClick={() => setDeliverOpen(true)}>
-										Deliver
-										<ArrowRight aria-hidden />
-									</Button>
+									<div className="relative inline-flex">
+										<Button
+											type="button"
+											variant="outline"
+											size="xs"
+											onClick={() => setDeliverOpen(true)}>
+											Deliver
+											<ArrowRight aria-hidden />
+										</Button>
+										<HandbookPreviewPointer />
+									</div>
 								) : null}
 							</div>
 						</TableCell>
@@ -127,29 +131,35 @@ export function EditorRevisionsMock() {
 							/>
 						</TableCell>
 						<TableCell>
-							<EditRevisionDots
-								dots={dots}
-								editLabel="Handcrafted Clips"
-							/>
+							<div className="relative inline-flex">
+								<EditRevisionDots
+									dots={dots}
+									editLabel="Handcrafted Clips"
+								/>
+								<HandbookPreviewPointer />
+							</div>
 						</TableCell>
 						<TableCell>
-							<SubmittedRevisionsDialog
-								open={requestsOpen}
-								title="Handcrafted Clips"
-								rounds={rounds}
-								requiresClipNumber={true}
-								defaultExpandedRoundIds={["round-2", "round-3"]}
-								roundStatusVariant="editor"
-								trigger={
-									<Button
-										type="button"
-										variant="outline"
-										size="xs">
-										View revision requests
-									</Button>
-								}
-								onOpenChange={setRequestsOpen}
-							/>
+							<div className="relative inline-flex">
+								<SubmittedRevisionsDialog
+									open={requestsOpen}
+									title="Handcrafted Clips"
+									rounds={rounds}
+									requiresClipNumber={true}
+									defaultExpandedRoundIds={["round-2", "round-3"]}
+									roundStatusVariant="editor"
+									trigger={
+										<Button
+											type="button"
+											variant="outline"
+											size="xs">
+											View revision requests
+										</Button>
+									}
+									onOpenChange={setRequestsOpen}
+								/>
+								<HandbookPreviewPointer />
+							</div>
 						</TableCell>
 					</TableRow>
 				</SessionEditsTableLayout>
@@ -228,33 +238,39 @@ export function EditorNotesMock() {
 							<p className="text-sm text-muted-foreground">10:00 am</p>
 						</div>
 					</TableCell>
-					<TableCell>
+					<TableCell className="relative">
 						<EditorSessionNotesPreview
 							bookingName="Alex Rivera"
 							label="Admin notes"
-							notes="Client wants upbeat intro music, 16:9 YouTube master plus 3 vertical clips with captions in brand yellow."
+							notes={
+								"Client wants upbeat intro music, a 16:9 YouTube master, and 3 vertical clips with brand yellow captions.\nUse the logo from _Assets for the end card."
+							}
 						/>
+						<HandbookPreviewPointer />
 					</TableCell>
 					<TableCell>
 						<div className="flex min-w-0 items-center gap-1">
 							{editorNote ? (
 								<p className="min-w-0 truncate text-sm text-muted-foreground">{editorNote}</p>
 							) : null}
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								className="size-5 shrink-0 text-muted-foreground"
-								aria-label="Edit notes for admin for Alex Rivera"
-								onClick={() => {
-									setDraftNote(editorNote);
-									setIsEditingNote(true);
-								}}>
-								<Pencil
-									size={14}
-									aria-hidden
-								/>
-							</Button>
+							<div className="relative inline-flex">
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									className="size-5 shrink-0 text-muted-foreground"
+									aria-label="Edit notes for admin for Alex Rivera"
+									onClick={() => {
+										setDraftNote(editorNote);
+										setIsEditingNote(true);
+									}}>
+									<Pencil
+										size={14}
+										aria-hidden
+									/>
+								</Button>
+								<HandbookPreviewPointer />
+							</div>
 						</div>
 					</TableCell>
 				</TableRow>

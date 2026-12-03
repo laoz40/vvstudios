@@ -19,6 +19,7 @@ import { Textarea } from "#/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { formatRevisionShortDate } from "#/domain/revisions/rules";
 import { FixedDataTable } from "#studio/components/FixedDataTable";
+import { HandbookPreviewPointer } from "#studio/features/handbook/components/HandbookPreviewPointer";
 import { formatNotesCount } from "#studio/features/revisions/lib/revision-errors";
 import { EditStatusBadge } from "#studio/features/sessions/components/EditStatusBadge";
 import {
@@ -359,24 +360,27 @@ export function EditorWorkflowMock() {
 								{undoStatus !== undefined || nextStatus !== undefined ? (
 									<div className="flex items-center gap-1">
 										{nextStatus !== undefined ? (
-											<Button
-												type="button"
-												variant="outline"
-												size="xs"
-												aria-label={
-													nextStatus === "sent"
-														? "Send deliverables for Complete Edit 1"
-														: `Set to ${editStatuses[nextStatus].label} for Complete Edit 1`
-												}
-												title={
-													nextStatus === "sent"
-														? "Send deliverables"
-														: `Set to ${editStatuses[nextStatus].label}`
-												}
-												onClick={handleAdvance}>
-												{nextStatus === "sent" ? "Deliver" : "Next"}
-												<ArrowRight aria-hidden />
-											</Button>
+											<div className="relative inline-flex">
+												<Button
+													type="button"
+													variant="outline"
+													size="xs"
+													aria-label={
+														nextStatus === "sent"
+															? "Send deliverables for Complete Edit 1"
+															: `Set to ${editStatuses[nextStatus].label} for Complete Edit 1`
+													}
+													title={
+														nextStatus === "sent"
+															? "Send deliverables"
+															: `Set to ${editStatuses[nextStatus].label}`
+													}
+													onClick={handleAdvance}>
+													{nextStatus === "sent" ? "Deliver" : "Next"}
+													<ArrowRight aria-hidden />
+												</Button>
+												<HandbookPreviewPointer />
+											</div>
 										) : null}
 										{undoStatus !== undefined ? (
 											<Button
@@ -473,22 +477,25 @@ export function EditorDriveMock() {
 							/>
 						</TableCell>
 						<TableCell className="text-right">
-							<Tooltip>
-								<TooltipTrigger asChild>
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon-sm"
-										aria-label="Google Drive folders for Alex Rivera"
-										onClick={() => setDialogOpen(true)}>
-										<BrandGoogleDriveIcon
-											size={16}
-											aria-hidden
-										/>
-									</Button>
-								</TooltipTrigger>
-								<TooltipContent>Open Google Drive folders</TooltipContent>
-							</Tooltip>
+							<div className="relative inline-flex">
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											aria-label="Google Drive folders for Alex Rivera"
+											onClick={() => setDialogOpen(true)}>
+											<BrandGoogleDriveIcon
+												size={16}
+												aria-hidden
+											/>
+										</Button>
+									</TooltipTrigger>
+									<TooltipContent>Open Google Drive folders</TooltipContent>
+								</Tooltip>
+								<HandbookPreviewPointer />
+							</div>
 						</TableCell>
 					</TableRow>
 				</FixedDataTable>
