@@ -1,10 +1,17 @@
-import { useReducer, useState, type FormEvent } from "react";
-import { useMutation } from "convex/react";
+import { Suspense, lazy, useReducer, useState, type FormEvent } from "react";
+import { useAction, useMutation } from "convex/react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "#/components/ui/button";
-import { formatRevisionDeadline, validateRevisionFeedbackRows } from "#/domain/revisions/rules";
+import {
+	formatRevisionDeadline,
+	PAID_REVISION_PRICE_AUD,
+	validateRevisionFeedbackRows
+} from "#/domain/revisions/rules";
 import { exhaustiveCheck, tryCatch } from "#/lib/result";
 import { api } from "#convex/_generated/api";
+import type { Id } from "#convex/_generated/dataModel";
+import { loadBookingPaymentModal } from "#studio/features/booking-form/components/BookingModalHost";
 import { RevisionRequestDialog } from "#studio/features/revisions/components/RevisionRequestDialog";
 import { SubmittedRevisionsDialog } from "#studio/features/revisions/components/SubmittedRevisionsDialog";
 import {
@@ -18,8 +25,22 @@ import {
 	revisionFormReducer
 } from "#studio/features/revisions/lib/revision-form";
 
+const RevisionPaymentModal = lazy(loadBookingPaymentModal);
+
+interface ActiveRevisionCheckout {
+	revisionRoundId: Id<"revisionRounds">;
+	clientSecret: string;
+	stripeSessionId: string;
+}
+
+type HistoryDialogState =
+	| { kind: "closed" }
+	| { kind: "open" }
+	| { kind: "awaiting_round"; roundId: Id<"revisionRounds">; isPaymentConfirmation: boolean };
+
 function renderEditCardHeaderContent(
 	edit: RevisionEditCardItem,
+	isConfirmingPayment: boolean,
 	onOpenRequestDialog: () => void,
 	onOpenHistoryDialog: () => void
 ) {
@@ -95,6 +116,7 @@ function renderEditCardHeaderContent(
 						<Button
 							type="button"
 							size="sm"
+							disabled={isConfirmingPayment}
 							className="flex-1 sm:flex-initial"
 							onClick={onOpenRequestDialog}>
 							Request revisions
@@ -110,7 +132,8 @@ function renderEditCardHeaderContent(
 
 export function RevisionEditCard({ token, edit }: { token: string; edit: RevisionEditCardItem }) {
 	const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
-	const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
+	const [historyDialog, setHistoryDialog] = useState<HistoryDialogState>({ kind: "closed" });
+	const [activeCheckout, setActiveCheckout] = useState<ActiveRevisionCheckout | null>(null);
 
 	const [formState, dispatch] = useReducer(
 		revisionFormReducer,
@@ -119,7 +142,43 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 	);
 
 	const submitFreeRevision = useMutation(api.revisions.public.submitFreeRevisionRound);
+	const createRevisionCheckout = useAction(api.revisions.payment.createRevisionCheckoutSession);
+	const closeRevisionCheckout = useAction(api.revisions.payment.closeRevisionCheckoutSession);
 	const title = formatEditCardTitle(edit);
+
+	const confirmedRound =
+		historyDialog.kind === "awaiting_round"
+			? edit.submittedRounds.find((round) => round._id === historyDialog.roundId)
+			: undefined;
+
+	const isConfirmingPayment =
+		historyDialog.kind === "awaiting_round" &&
+		historyDialog.isPaymentConfirmation &&
+		confirmedRound === undefined;
+
+	const isHistoryDialogOpen = historyDialog.kind === "open" || confirmedRound !== undefined;
+	const defaultExpandedRoundIds = confirmedRound !== undefined ? [confirmedRound._id] : undefined;
+
+	async function startPaidRevisionCheckout(
+		feedbackRows: ReturnType<typeof validateRevisionFeedbackRows> & { ok: true }
+	) {
+		void loadBookingPaymentModal();
+
+		const [error, checkout] = await tryCatch(
+			createRevisionCheckout({ token, editId: edit._id, feedbackRows: feedbackRows.rows })
+		);
+
+		dispatch({ type: "finish_submit" });
+
+		if (error !== null) {
+			toast.error(getSubmitRevisionErrorMessage(error));
+
+			return;
+		}
+
+		setIsRequestDialogOpen(false);
+		setActiveCheckout(checkout);
+	}
 
 	async function handleRequestSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -145,20 +204,20 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 			return;
 		}
 
+		dispatch({ type: "start_submit" });
+
 		if (edit.state.kind === "open_paid") {
-			toast.info("Paid revision checkout is not connected yet.");
+			await startPaidRevisionCheckout(validation);
 
 			return;
 		}
-
-		dispatch({ type: "start_submit" });
 
 		const [error, result] = await tryCatch(
 			submitFreeRevision({ token, editId: edit._id, feedbackRows: validation.rows })
 		);
 
 		if (error !== null) {
-			dispatch({ type: "submit_failed" });
+			dispatch({ type: "finish_submit" });
 			toast.error(getSubmitRevisionErrorMessage(error));
 
 			return;
@@ -166,13 +225,64 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 
 		dispatch({ type: "reset" });
 		setIsRequestDialogOpen(false);
+		setHistoryDialog({
+			kind: "awaiting_round",
+			roundId: result.revisionRoundId,
+			isPaymentConfirmation: false
+		});
 		toast.success(`Revision ${result.roundNumber} requested for ${title}.`);
+	}
+
+	function markCheckoutPaymentReceived(completedRoundId: Id<"revisionRounds">) {
+		setHistoryDialog({
+			kind: "awaiting_round",
+			roundId: completedRoundId,
+			isPaymentConfirmation: true
+		});
+		dispatch({ type: "reset" });
+		toast.success(`Payment received for ${title}. Your revision request is being confirmed.`);
+	}
+
+	async function handlePaymentModalClose() {
+		if (activeCheckout === null) return;
+
+		const closingCheckout = activeCheckout;
+		setActiveCheckout(null);
+
+		const [error, result] = await tryCatch(
+			closeRevisionCheckout({
+				token,
+				revisionRoundId: closingCheckout.revisionRoundId,
+				stripeSessionId: closingCheckout.stripeSessionId
+			})
+		);
+
+		if (error !== null) {
+			toast.error(
+				"Could not cancel payment session. If you were charged, your revision request will appear shortly."
+			);
+
+			return;
+		}
+
+		if (result.outcome === "already_complete") {
+			markCheckoutPaymentReceived(closingCheckout.revisionRoundId);
+		}
+	}
+
+	function handlePaymentModalComplete() {
+		if (activeCheckout === null) return;
+
+		const completedRoundId = activeCheckout.revisionRoundId;
+		setActiveCheckout(null);
+		markCheckoutPaymentReceived(completedRoundId);
 	}
 
 	const header = renderEditCardHeaderContent(
 		edit,
+		isConfirmingPayment,
 		() => setIsRequestDialogOpen(true),
-		() => setIsHistoryDialogOpen(true)
+		() => setHistoryDialog({ kind: "open" })
 	);
 
 	return (
@@ -181,6 +291,15 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 				<div className="space-y-1">
 					<h3 className="text-sm font-semibold text-foreground sm:text-base">{title}</h3>
 					<p className="text-sm leading-relaxed text-muted-foreground">{header.subtitle}</p>
+					{isConfirmingPayment ? (
+						<p className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+							<Loader2
+								className="size-3.5 animate-spin"
+								aria-hidden="true"
+							/>
+							<span>Confirming payment</span>
+						</p>
+					) : null}
 				</div>
 				{header.trailing}
 			</div>
@@ -191,7 +310,8 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 					title={title}
 					rounds={edit.submittedRounds}
 					requiresClipNumber={edit.requiresClipNumber}
-					onOpenChange={setIsHistoryDialogOpen}
+					defaultExpandedRoundIds={defaultExpandedRoundIds}
+					onOpenChange={(open) => setHistoryDialog(open ? { kind: "open" } : { kind: "closed" })}
 				/>
 			) : null}
 
@@ -205,6 +325,17 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 					onOpenChange={setIsRequestDialogOpen}
 					onSubmit={(event) => void handleRequestSubmit(event)}
 				/>
+			) : null}
+
+			{activeCheckout !== null ? (
+				<Suspense fallback={null}>
+					<RevisionPaymentModal
+						clientSecret={activeCheckout.clientSecret}
+						description={`Pay $${PAID_REVISION_PRICE_AUD} AUD (incl. GST) to request an extra revision for ${title}.`}
+						onClose={() => void handlePaymentModalClose()}
+						onComplete={handlePaymentModalComplete}
+					/>
+				</Suspense>
 			) : null}
 		</div>
 	);

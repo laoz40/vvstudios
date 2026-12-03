@@ -1,4 +1,5 @@
 import { httpRouter } from "convex/server";
+import { PAID_REVISION_PRICE_AUD } from "#/domain/revisions/rules";
 import { exhaustiveCheck } from "#/lib/result";
 import { httpAction, type ActionCtx } from "#convex/_generated/server";
 import { internal } from "#convex/_generated/api";
@@ -10,6 +11,7 @@ import type { PackageAdjustmentInvoicePaymentClaimError } from "#convex/packages
 import { completeStripeInvoicePaymentService } from "#convex/stripe/services/invoicePayment";
 import { completePackageCheckoutService } from "#convex/packages/services/checkoutCompletion";
 import { logError } from "#convex/shared/lib/logger";
+import { fromConvexTuple } from "#convex/shared/lib/result";
 
 const http = httpRouter();
 
@@ -172,11 +174,66 @@ async function handleCompletedSessionCheckout(
 	}
 }
 
+async function handleCompletedRevisionCheckout(
+	ctx: ActionCtx,
+	event: StripeSdk.CheckoutSessionCompletedEvent,
+	revisionRoundId: string
+) {
+	const session = event.data.object;
+	const paidAmount = getCheckoutPaidAmount(session);
+
+	if (paidAmount !== PAID_REVISION_PRICE_AUD) {
+		logError({
+			operation: "stripe.checkout.revision.payment.verify",
+			reason: "STRIPE_REVISION_PAYMENT_UNVERIFIED",
+			eventId: event.id,
+			sessionId: session.id,
+			revisionRoundId
+		});
+
+		return new Response("revision payment not verified", { status: 200 });
+	}
+
+	const completion = await fromConvexTuple(
+		ctx.runMutation(internal.revisions.checkout.completePaidRevisionRound, {
+			revisionRoundId,
+			stripeSessionId: session.id
+		})
+	);
+
+	if (completion.isErr()) {
+		logError({
+			operation: "stripe.checkout.revision.complete",
+			reason: completion.error.reason,
+			eventId: event.id,
+			sessionId: session.id,
+			revisionRoundId
+		});
+
+		return new Response("revision activation failed", { status: 200 });
+	}
+
+	const { outcome } = completion.value;
+
+	switch (outcome) {
+		case "already_activated":
+			return new Response("already activated", { status: 200 });
+		case "activated":
+			return new Response("activated", { status: 200 });
+		default:
+			return exhaustiveCheck(outcome);
+	}
+}
+
 async function handleCompletedCheckout(
 	ctx: ActionCtx,
 	event: StripeSdk.CheckoutSessionCompletedEvent
 ) {
 	const session = event.data.object;
+	const revisionRoundId = session.metadata?.revisionRoundId;
+
+	if (revisionRoundId) return handleCompletedRevisionCheckout(ctx, event, revisionRoundId);
+
 	const packageId = session.metadata?.packageId;
 
 	if (packageId) return handleCompletedPackageCheckout(ctx, event, packageId);
@@ -296,6 +353,9 @@ async function handleStripeEvent(ctx: ActionCtx, event: StripeSdk.Event) {
 			stripeSessionId
 		});
 		await ctx.runMutation(internal.packages.checkout.markPackageExpiredByStripeSessionId, {
+			stripeSessionId
+		});
+		await ctx.runMutation(internal.revisions.checkout.expirePendingRevisionByStripeSessionId, {
 			stripeSessionId
 		});
 

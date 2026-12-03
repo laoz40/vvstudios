@@ -35,7 +35,7 @@ export type RevisionFormAction =
 			rowErrors: RevisionFeedbackRowFieldErrors[];
 	  }
 	| { type: "start_submit" }
-	| { type: "submit_failed" }
+	| { type: "finish_submit" }
 	| { type: "reset" };
 
 export function createInitialRevisionFormState(): RevisionFormState {
@@ -148,7 +148,7 @@ export function revisionFormReducer(
 				submissionStatus: "submitting"
 			};
 
-		case "submit_failed":
+		case "finish_submit":
 			return { ...state, submissionStatus: "editing" };
 
 		case "reset":
