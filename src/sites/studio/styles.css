@@ -615,6 +615,11 @@
 	color: var(--muted-foreground);
 }
 
+::highlight(handbook-search) {
+	background-color: var(--primary);
+	color: var(--primary-foreground);
+}
+
 /* mobile hero background */
 
 @media (max-width: 767px) {

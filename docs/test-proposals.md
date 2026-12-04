@@ -20,6 +20,14 @@ Check for an equivalent proposal before adding an entry. Keep unapproved entries
 
 ## Pending proposals
 
+### Search the full handbook
+
+- Behavior: typing guide text opens the first matching section, scrolls to the first occurrence, and highlights the phrase. Choosing another result highlights the phrase in that guide. Clearing the search restores the section list and removes the highlights. Switching handbooks resets the search and uses the other handbook's guides.
+- Regression: search checks only the open guide, opens a section without showing the match, or shows stale highlights after clearing the search or switching handbooks.
+- Risk: 2/10. Staff have to browse the handbook manually to find the instructions.
+- Gap: no existing tests exercise handbook search.
+- Level: E2E in the handbook dialog, where the result list and opened section are visible.
+
 ### Keep exact calendar times when offering package sessions
 
 - Behavior: the package scheduling picker hides a slot when a calendar event's buffer extends a few seconds past the slot's start. It offers the slot when the buffer ends exactly at the start.

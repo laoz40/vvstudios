@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Image } from "@unpic/react";
 import { MousePointerClick, X } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
@@ -11,6 +11,7 @@ import {
 	DialogHeader,
 	DialogTitle
 } from "#/components/ui/dialog";
+import { Input } from "#/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { cn } from "#/lib/utils";
 import logoYellow from "#studio/assets/vv-logo-yellow.svg";
@@ -20,6 +21,12 @@ import {
 	type HandbookRole,
 	type HandbookSection
 } from "#studio/features/handbook/components/HandbookSections";
+import {
+	collectHandbookGuideText,
+	filterHandbookSections,
+	handbookSearchPattern,
+	highlightHandbookMatches
+} from "#studio/features/handbook/lib/handbook-search";
 
 export type { HandbookRole } from "#studio/features/handbook/components/HandbookSections";
 
@@ -43,14 +50,59 @@ export function DashboardHandbookDialog({
 	const [activeRole, setActiveRole] = useState<HandbookRole>(initialRole);
 	const sections = getSectionsForRole(activeRole);
 	const [activeSectionId, setActiveSectionId] = useState<string>(sections[0].id);
+	const [query, setQuery] = useState("");
+	const [guideText, setGuideText] = useState<ReadonlyMap<string, string>>();
+	const contentRef = useRef<HTMLElement>(null);
+	const resultsRef = useRef<HTMLElement>(null);
 
 	const activeSection = sections.find((section) => section.id === activeSectionId) ?? sections[0];
+	const pattern = handbookSearchPattern(query);
+	const matchingSections = filterHandbookSections({ sections, pattern, guideText });
+	const noMatches = matchingSections.length === 0;
+
+	useLayoutEffect(() => {
+		const content = contentRef.current;
+		const results = resultsRef.current;
+
+		if (!open || !pattern || noMatches || !content || !results) return undefined;
+
+		return highlightHandbookMatches({ content, results, sectionId: activeSection.id, pattern });
+	}, [open, pattern, noMatches, activeSection, contentRef, resultsRef]);
+
+	function openSection(sectionId: string) {
+		setActiveSectionId(sectionId);
+
+		if (!pattern || sectionId !== activeSection.id) contentRef.current?.scrollTo({ top: 0 });
+	}
 
 	function handleRoleChange(nextValue: string) {
 		if (nextValue !== "admin" && nextValue !== "editor") return;
 
 		setActiveRole(nextValue);
-		setActiveSectionId(getSectionsForRole(nextValue)[0].id);
+		setQuery("");
+		setGuideText(undefined);
+		openSection(getSectionsForRole(nextValue)[0].id);
+	}
+
+	function handleSearchChange(nextQuery: string) {
+		setQuery(nextQuery);
+
+		const nextPattern = handbookSearchPattern(nextQuery);
+		const content = contentRef.current;
+
+		if (!nextPattern || !content) return;
+
+		const nextGuideText = guideText ?? collectHandbookGuideText(content);
+
+		const firstMatch = filterHandbookSections({
+			sections,
+			pattern: nextPattern,
+			guideText: nextGuideText
+		})[0];
+
+		setGuideText(nextGuideText);
+
+		if (firstMatch) setActiveSectionId(firstMatch.id);
 	}
 
 	return (
@@ -81,7 +133,7 @@ export function DashboardHandbookDialog({
 							</Badge>
 						</DialogTitle>
 						<DialogDescription className="sr-only">
-							Interactive guide for dashboard features.
+							Search or browse the interactive guide to dashboard features.
 						</DialogDescription>
 					</DialogHeader>
 					<DialogClose asChild>
@@ -119,8 +171,26 @@ export function DashboardHandbookDialog({
 							</Tabs>
 						) : null}
 
-						<nav className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-x-visible md:overflow-y-auto md:pb-0">
-							{sections.map((section) => {
+						<Input
+							type="search"
+							aria-label="Search handbook"
+							placeholder="Search handbook"
+							value={query}
+							onChange={(event) => handleSearchChange(event.currentTarget.value)}
+						/>
+
+						<nav
+							ref={resultsRef}
+							className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-x-visible md:overflow-y-auto md:pb-0">
+							<p
+								role="status"
+								className={noMatches ? "px-3 py-2 text-sm text-muted-foreground" : "sr-only"}>
+								{query.trim() &&
+									(noMatches
+										? "No matching sections."
+										: `${matchingSections.length} matching ${matchingSections.length === 1 ? "section" : "sections"}.`)}
+							</p>
+							{matchingSections.map((section) => {
 								const isActive = section.id === activeSection.id;
 
 								return (
@@ -128,7 +198,7 @@ export function DashboardHandbookDialog({
 										key={section.id}
 										type="button"
 										aria-current={isActive ? "page" : undefined}
-										onClick={() => setActiveSectionId(section.id)}
+										onClick={() => openSection(section.id)}
 										className={cn(
 											"shrink-0 cursor-pointer rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:whitespace-normal",
 											isActive
@@ -143,14 +213,21 @@ export function DashboardHandbookDialog({
 					</aside>
 
 					<section
+						ref={contentRef}
 						aria-live="polite"
 						data-lenis-prevent
 						className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-6 md:p-10 lg:px-14 lg:py-10">
 						<div className="flex w-full flex-col gap-5">
-							<div className="flex max-w-4xl flex-col gap-3">
-								<h3 className="text-xl font-semibold text-foreground">{activeSection.title}</h3>
-								{activeSection.renderGuide()}
-							</div>
+							{sections.map((section) => (
+								<div
+									key={section.id}
+									data-handbook-guide={section.id}
+									hidden={section.id !== activeSection.id}
+									className="flex max-w-4xl flex-col gap-3">
+									<h3 className="text-xl font-semibold text-foreground">{section.title}</h3>
+									{section.renderGuide()}
+								</div>
+							))}
 
 							<div className="flex min-w-0 flex-col gap-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3 sm:p-5">
 								<div className="flex flex-col gap-1">
@@ -161,7 +238,11 @@ export function DashboardHandbookDialog({
 										/>
 										Interactive preview
 									</h4>
-									<p className="text-sm text-muted-foreground">{activeSection.tryIt}</p>
+									<p
+										data-handbook-try-it
+										className="text-sm text-muted-foreground">
+										{activeSection.tryIt}
+									</p>
 								</div>
 
 								<div className="min-w-0 rounded-md bg-background p-3 md:p-4">
