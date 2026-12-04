@@ -32,7 +32,10 @@ import {
 	sessionStatusIconClassNameMap,
 	sessionStatusIconMap
 } from "#studio/features/admin/lib/session-edit-status";
-import { sortDashboardAddons } from "#studio/features/booking-form/lib/editing-addon-quantities";
+import {
+	adminDashboardAddonBadgeClassName,
+	sortDashboardAddons
+} from "#studio/features/booking-form/lib/editing-addon-quantities";
 import { DashboardAddonBadge } from "#studio/features/sessions/components/SessionServiceCell";
 
 type MockPackage = {
@@ -163,6 +166,7 @@ export function AdminPackagesMock() {
 										<DashboardAddonBadge
 											key={addon}
 											addon={addon}
+											badgeClassName={adminDashboardAddonBadgeClassName}
 											quantities={pkg}
 										/>
 									))}

@@ -40,7 +40,7 @@ import {
 	MockPrivacyField,
 	type MockAdminSession
 } from "#studio/features/handbook/components/AdminHandbookRowParts";
-import { SessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
+import { AdminSessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
 
 export {
 	INITIAL_MOCK_ADMIN_SESSIONS,
@@ -151,7 +151,7 @@ function MockAdminSessionRow({
 		),
 		service: (
 			<TableCell key="service">
-				<SessionServiceCell session={session} />
+				<AdminSessionServiceCell session={session} />
 			</TableCell>
 		),
 		contact: (

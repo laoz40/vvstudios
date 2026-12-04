@@ -37,7 +37,7 @@ import {
 	isDeliverableSession,
 	summarizeAdminSessionEdits
 } from "#studio/features/admin/lib/session-edit-status";
-import { SessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
+import { AdminSessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
 import { useDeliverablesEmailAction } from "#studio/features/admin/hooks/useDeliverablesEmailAction";
 import {
 	formatAdminDashboardDuration,
@@ -526,7 +526,7 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 					</AdminTableInfoPopover>
 				</TableCell>
 				<TableCell className={pastCellClassName}>
-					<SessionServiceCell session={session} />
+					<AdminSessionServiceCell session={session} />
 				</TableCell>
 				<TableCell className={pastCellClassName}>
 					<SessionContactCell
