@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowRight, ExternalLink, FolderOpen, RotateCcw, Undo2 } from "lucide-react";
+import { ArrowRight, RotateCcw, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import BrandGoogleDriveIcon from "#/components/ui/brand-google-drive-icon";
 import { Button } from "#/components/ui/button";
@@ -25,6 +25,10 @@ import {
 	HandbookPreviewTarget
 } from "#studio/features/handbook/components/HandbookPreviewPointer";
 import { formatNotesCount } from "#studio/features/revisions/lib/revision-errors";
+import {
+	DRIVE_FOLDER_DESCRIPTIONS,
+	DriveFoldersGrid
+} from "#studio/features/sessions/components/DriveFoldersGrid";
 import { EditStatusBadge } from "#studio/features/sessions/components/EditStatusBadge";
 import {
 	EditDueCell,
@@ -53,37 +57,6 @@ export type MockDeliverableRevisionRound = {
 	feedbackCount: number;
 };
 
-function DriveFolderLinkItem({
-	label,
-	description
-}: {
-	label: string;
-	description: string | null;
-}) {
-	return (
-		<div className="flex flex-col gap-1">
-			<Button
-				type="button"
-				variant="outline"
-				className="justify-start"
-				onClick={() => toast.info(`Opens "${label}" in Google Drive.`)}>
-				<FolderOpen
-					data-icon="inline-start"
-					aria-hidden
-				/>
-				{label}
-				<ExternalLink
-					data-icon="inline-end"
-					aria-hidden
-				/>
-			</Button>
-			{description === null ? null : (
-				<p className="px-1 text-xs text-muted-foreground">{description}</p>
-			)}
-		</div>
-	);
-}
-
 export function EditorMockDriveDialog({
 	clientLabel = "Alex Rivera · Rivera Media",
 	open,
@@ -102,26 +75,37 @@ export function EditorMockDriveDialog({
 					<DialogTitle>Google Drive folders</DialogTitle>
 					<DialogDescription>Use these folders for {clientLabel}.</DialogDescription>
 				</DialogHeader>
-				<div className="flex flex-col gap-2">
-					<DriveFolderLinkItem
-						label="_Assets"
-						description="The client may upload logos, brand guidelines, and other files they want in the edit."
-					/>
-					<DriveFolderLinkItem
-						label="2026-05-12 - Alex Rivera"
-						description={null}
-					/>
-					<div className="ml-3 flex flex-col gap-2 border-l pl-3">
-						<DriveFolderLinkItem
-							label="Raw Media (12 May)"
-							description="Download the recorded footage from here."
-						/>
-						<DriveFolderLinkItem
-							label="Deliverables (12 May)"
-							description="Upload the edited files here."
-						/>
-					</div>
-				</div>
+				<DriveFoldersGrid
+					folders={[
+						{
+							id: "raw-media",
+							label: "Raw Media (12.5.26)",
+							description: DRIVE_FOLDER_DESCRIPTIONS.rawMedia,
+							target: {
+								kind: "action",
+								onClick: () => toast.info('Opens "Raw Media (12.5.26)" in Google Drive.')
+							}
+						},
+						{
+							id: "assets",
+							label: "_Assets",
+							description: DRIVE_FOLDER_DESCRIPTIONS.assets,
+							target: {
+								kind: "action",
+								onClick: () => toast.info('Opens "_Assets" in Google Drive.')
+							}
+						},
+						{
+							id: "deliverables",
+							label: "Deliverables (12.5.26)",
+							description: DRIVE_FOLDER_DESCRIPTIONS.deliverables,
+							target: {
+								kind: "action",
+								onClick: () => toast.info('Opens "Deliverables (12.5.26)" in Google Drive.')
+							}
+						}
+					]}
+				/>
 				<DialogFooter>
 					<Button
 						type="button"
