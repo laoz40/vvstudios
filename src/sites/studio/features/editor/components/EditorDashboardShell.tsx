@@ -8,6 +8,7 @@ import { DashboardLoadingState } from "#studio/features/auth/components/Dashboar
 import type { DashboardRole } from "#studio/features/auth/lib/dashboard-loading-labels";
 import { EditorSessionsTable } from "#studio/features/editor/components/EditorSessionsTable";
 import { DASHBOARD_PAGE_SIZE } from "#studio/features/auth/lib/dashboard-loading-labels";
+import { DashboardHandbookButton } from "#studio/features/handbook/components/DashboardHandbookButton";
 
 export function EditorDashboardShell({ dashboardRole }: { dashboardRole: DashboardRole }) {
 	const { user } = useUser();
@@ -45,9 +46,12 @@ export function EditorDashboardShell({ dashboardRole }: { dashboardRole: Dashboa
 						<TabsTrigger value="history">History</TabsTrigger>
 					</TabsList>
 
-					<span title={`Signed in as ${email ?? "Unknown user"}`}>
-						<DashboardSignOutButton />
-					</span>
+					<div className="flex flex-wrap items-center gap-2">
+						<DashboardHandbookButton handbookRole="editor" />
+						<span title={`Signed in as ${email ?? "Unknown user"}`}>
+							<DashboardSignOutButton />
+						</span>
+					</div>
 				</header>
 
 				<TabsContent value="edits">
