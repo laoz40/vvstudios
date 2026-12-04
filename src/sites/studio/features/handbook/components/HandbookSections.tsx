@@ -76,8 +76,8 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 		renderGuide: () => (
 			<div className="flex flex-col gap-3">
 				<p className="text-sm text-muted-foreground">
-					Each row represents a <strong className="text-foreground">session</strong>, a client&apos;s
-					studio recording appointment. A session can include several{" "}
+					Each row represents a <strong className="text-foreground">session</strong>, a
+					client&apos;s studio recording appointment. A session can include several{" "}
 					<strong className="text-foreground">edits</strong>, each with its own status and delivery.
 				</p>
 				<div className="flex items-center gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm text-foreground">
