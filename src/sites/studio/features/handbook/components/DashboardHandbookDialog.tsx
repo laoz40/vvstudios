@@ -152,19 +152,19 @@ export function DashboardHandbookDialog({
 								{activeSection.renderGuide()}
 							</div>
 
-							<div className="flex flex-col gap-2.5">
-								<div className="flex w-fit max-w-4xl items-center gap-2 rounded-md border border-dashed border-primary/40 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
-									<MousePointerClick
-										className="size-3.5 shrink-0 text-primary"
-										aria-hidden
-									/>
-									<p>
-										<span className="font-medium text-foreground">Interactive preview:</span>{" "}
-										{activeSection.tryIt}
-									</p>
+							<div className="flex min-w-0 flex-col gap-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3 sm:p-5">
+								<div className="flex flex-col gap-1">
+									<h4 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+										<MousePointerClick
+											className="size-4 shrink-0 text-primary"
+											aria-hidden
+										/>
+										Interactive preview
+									</h4>
+									<p className="text-sm text-muted-foreground">{activeSection.tryIt}</p>
 								</div>
 
-								<div className="rounded-lg border border-border bg-muted/25 p-5">
+								<div className="min-w-0 rounded-md bg-background p-3 md:p-4">
 									{activeSection.renderMock()}
 								</div>
 							</div>
