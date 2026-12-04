@@ -198,7 +198,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 					[
 						"service",
 						"Service badges",
-						"Hover any short add-on badge (like Full Edit or HC Clips) to see its full name."
+						"Hover an add-on badge to see its full name."
 					],
 					[
 						"amount",

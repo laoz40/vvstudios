@@ -76,11 +76,9 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 		renderGuide: () => (
 			<div className="flex flex-col gap-3">
 				<p className="text-sm text-muted-foreground">
-					This dashboard is where you track and deliver all post-production work assigned to you by
-					VV Studios. Each row represents a <strong className="text-foreground">session</strong> (a
-					client&apos;s studio recording appointment), and each session contains one or more{" "}
-					<strong className="text-foreground">edits</strong> (the individual deliverables the client
-					ordered, such as a Complete Edit or Handcrafted Clips).
+					Each row represents a <strong className="text-foreground">session</strong>, a client&apos;s
+					studio recording appointment. A session can include several{" "}
+					<strong className="text-foreground">edits</strong>, each with its own status and delivery.
 				</p>
 				<div className="flex items-center gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm text-foreground">
 					<ChevronRight
@@ -103,14 +101,14 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 						[
 							"history",
 							"History tab",
-							"Completed sessions once every deliverable and revision has been sent."
+							"Sessions whose deliverables and revisions have all been sent."
 						],
 						[
 							"due",
 							"Next Edit Due",
 							"Earliest deadline across a session's open edits. Click the header to sort."
 						],
-						["drive", "Drive icon", "Opens the client's Google Drive folders for that session."]
+						["drive", "Drive icon", "Opens the folders for that session."]
 					]}
 				/>
 			</div>
@@ -153,7 +151,7 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 							"hc-clips",
 							"Handcrafted Clips",
 							"HC Clips",
-							"5 standout vertical clips edited one at a time with animated subtitles, B-roll, and custom graphics. Check the _Assets folder in Google Drive (see Google Drive) for client logos and brand files."
+							"Edit five vertical clips individually. Add animated subtitles, B-roll, and custom graphics. Check _Assets for client logos and brand files."
 						],
 						[
 							"4k",
@@ -230,7 +228,7 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 						[
 							"downloading",
 							"Downloading",
-							"Switch here when you start pulling raw footage from Google Drive. On the live dashboard, moving here also opens the Drive folders for convenience."
+							"Switch here when you start downloading raw media. Moving from Not started opens the session folders."
 						],
 						[
 							"editing",
@@ -240,7 +238,7 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 						[
 							"uploading",
 							"Uploading",
-							"Switch here when the edit is finished and you are exporting or uploading to the Deliverables folder in Google Drive."
+							"Switch here when you are exporting the finished edit or uploading it to Deliverables."
 						],
 						[
 							"sent",
