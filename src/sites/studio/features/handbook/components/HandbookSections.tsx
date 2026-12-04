@@ -273,18 +273,34 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 		title: "Google Drive folders",
 		tryIt: "Click the Drive icon on the right to see the session's Google Drive folders.",
 		renderGuide: () => (
-			<HandbookReferenceTable
-				headers={["Folder", "What belongs there"]}
-				rows={[
-					["assets", "_Assets", "Client logos, brand guidelines, and reusable files."],
-					["raw", "Raw Media", "Download original camera and audio recordings here."],
-					[
-						"deliverables",
-						"Deliverables",
-						"Upload finished exports and revisions here before clicking Deliver."
-					]
-				]}
-			/>
+			<div className="flex flex-col gap-3">
+				<p className="text-sm text-muted-foreground">
+					Use Google Drive to download the session&apos;s footage and audio, find any client assets,
+					and upload your finished edits. Click the{" "}
+					<strong className="text-foreground">Google Drive</strong> button on the right of the
+					session row to open its folders.
+				</p>
+				<HandbookReferenceTable
+					headers={["Folder", "How to use it"]}
+					rows={[
+						[
+							"raw",
+							"Raw Media",
+							"Download the original video and audio from the recording session."
+						],
+						[
+							"assets",
+							"_Assets",
+							"For Complete Edit or Handcrafted Clips, check here for any files the client shared, such as logos or brand guidelines."
+						],
+						[
+							"deliverables",
+							"Deliverables",
+							"Upload your fully rendered edits and revisions here before clicking Deliver in the dashboard."
+						]
+					]}
+				/>
+			</div>
 		),
 		renderMock: () => <EditorDriveMock />
 	},
@@ -292,14 +308,20 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 		id: "revisions",
 		label: "Revisions",
 		title: "Client revisions",
-		tryIt: "Hover the revision dots, open View revision requests, or click Deliver to send.",
+		tryIt:
+			"Click View revision requests to read the client's notes. Hover over the dots to check each round, or click Deliver to send a revision.",
 		renderGuide: () => (
 			<div className="flex flex-col gap-3">
 				<p className="text-sm text-muted-foreground">
-					Each edit includes free revision rounds based on the service (see{" "}
-					<strong className="text-foreground">Services</strong>). In the{" "}
-					<strong className="text-foreground">Client revisions</strong> column, each dot represents
-					one revision round:
+					After you deliver an edit, the client can request changes through the revision link in
+					their delivery email. When they submit a request, the edit&apos;s status changes to{" "}
+					<strong className="text-foreground">Revision requested</strong> and the requested round
+					shows a blue dot in <strong className="text-foreground">Client revisions</strong>.
+				</p>
+				<p className="text-sm text-muted-foreground">
+					Expand the session in <strong className="text-foreground">Edits</strong> and click{" "}
+					<strong className="text-foreground">View revision requests</strong> next to the edit. Each
+					round contains the client&apos;s timestamped notes on what they want changed.
 				</p>
 				<HandbookReferenceTable
 					headers={["Indicator", "Meaning"]}
@@ -327,7 +349,7 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 								/>
 								Blue dot
 							</span>,
-							"Client requested changes; click View revision requests to read their timestamped notes."
+							"The client has requested changes for this round."
 						],
 						[
 							"unused",
