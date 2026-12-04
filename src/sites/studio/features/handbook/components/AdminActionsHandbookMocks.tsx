@@ -157,10 +157,7 @@ export function AdminPrivacyModeMock() {
 }
 
 export function AdminInboxArchiveMock() {
-	const [sessions, setSessions] = useState(() =>
-		INITIAL_MOCK_ADMIN_SESSIONS.map((session) => ({ ...session, hasDriveAlert: false }))
-	);
-
+	const [sessions, setSessions] = useState<MockAdminSession[]>(INITIAL_MOCK_ADMIN_SESSIONS);
 	const [view, setView] = useState<"inbox" | "all">("inbox");
 	const [query, setQuery] = useState("");
 

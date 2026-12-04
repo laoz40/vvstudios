@@ -17,9 +17,13 @@ import { Label } from "#/components/ui/label";
 import { TableCell, TableHead, TableRow } from "#/components/ui/table";
 import { Textarea } from "#/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
+import { EDIT_WORK_STATUSES } from "#/domain/booking/edit-status";
 import { formatRevisionShortDate } from "#/domain/revisions/rules";
 import { FixedDataTable } from "#studio/components/FixedDataTable";
-import { HandbookPreviewPointer } from "#studio/features/handbook/components/HandbookPreviewPointer";
+import {
+	HandbookPreviewPointer,
+	HandbookPreviewTarget
+} from "#studio/features/handbook/components/HandbookPreviewPointer";
 import { formatNotesCount } from "#studio/features/revisions/lib/revision-errors";
 import { EditStatusBadge } from "#studio/features/sessions/components/EditStatusBadge";
 import {
@@ -303,15 +307,7 @@ export function EditorMockDeliveryDialog({
 	);
 }
 
-type DemoEditStep = "not_started" | "downloading" | "editing" | "uploading" | "sent";
-
-const DEMO_WORKFLOW_STEPS: readonly DemoEditStep[] = [
-	"not_started",
-	"downloading",
-	"editing",
-	"uploading",
-	"sent"
-];
+export const DEMO_WORKFLOW_STEPS = [...EDIT_WORK_STATUSES, "sent"] as const;
 
 export function EditorWorkflowMock() {
 	const [stepIndex, setStepIndex] = useState(0);
@@ -360,7 +356,7 @@ export function EditorWorkflowMock() {
 								{undoStatus !== undefined || nextStatus !== undefined ? (
 									<div className="flex items-center gap-1">
 										{nextStatus !== undefined ? (
-											<div className="relative inline-flex">
+											<HandbookPreviewTarget>
 												<Button
 													type="button"
 													variant="outline"
@@ -379,19 +375,19 @@ export function EditorWorkflowMock() {
 													{nextStatus === "sent" ? "Deliver" : "Next"}
 													<ArrowRight aria-hidden />
 												</Button>
-												<HandbookPreviewPointer />
-											</div>
+											</HandbookPreviewTarget>
 										) : null}
 										{undoStatus !== undefined ? (
 											<Button
 												type="button"
 												variant="ghost"
 												size="icon-xs"
-												className="text-muted-foreground"
+												className="relative text-muted-foreground"
 												aria-label={`Back to ${editStatuses[undoStatus].label} for Complete Edit 1`}
 												title={`Back to ${editStatuses[undoStatus].label}`}
 												onClick={() => setStepIndex(stepIndex - 1)}>
 												<Undo2 aria-hidden />
+												<HandbookPreviewPointer />
 											</Button>
 										) : null}
 									</div>
@@ -477,7 +473,7 @@ export function EditorDriveMock() {
 							/>
 						</TableCell>
 						<TableCell className="text-right">
-							<div className="relative inline-flex">
+							<HandbookPreviewTarget>
 								<Tooltip>
 									<TooltipTrigger asChild>
 										<Button
@@ -494,8 +490,7 @@ export function EditorDriveMock() {
 									</TooltipTrigger>
 									<TooltipContent>Open Google Drive folders</TooltipContent>
 								</Tooltip>
-								<HandbookPreviewPointer />
-							</div>
+							</HandbookPreviewTarget>
 						</TableCell>
 					</TableRow>
 				</FixedDataTable>
@@ -528,6 +523,7 @@ export function EditorServicesMock() {
 					<TableCell>
 						<SessionServiceCell
 							duration="2h"
+							firstAddonDecoration={<HandbookPreviewPointer />}
 							session={{
 								service: "Table Setup",
 								addons: ["4K UHD Recording", "Complete Edit", "Handcrafted Clips"],

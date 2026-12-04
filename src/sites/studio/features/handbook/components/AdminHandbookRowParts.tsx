@@ -42,7 +42,6 @@ export type MockAdminSession = {
 	invoiceAmount: string | null;
 	totalAmount: string;
 	deliverableStatus: DeliverableStatus;
-	hasDriveAlert: boolean;
 	archived: boolean;
 };
 
@@ -75,7 +74,6 @@ export const INITIAL_MOCK_ADMIN_SESSIONS: MockAdminSession[] = [
 		invoiceAmount: "$110.00",
 		totalAmount: "$500.00",
 		deliverableStatus: "editing",
-		hasDriveAlert: true,
 		archived: false
 	},
 	{
@@ -106,7 +104,6 @@ export const INITIAL_MOCK_ADMIN_SESSIONS: MockAdminSession[] = [
 		invoiceAmount: null,
 		totalAmount: "$520.00",
 		deliverableStatus: "to_edit",
-		hasDriveAlert: false,
 		archived: false
 	},
 	{
@@ -137,7 +134,6 @@ export const INITIAL_MOCK_ADMIN_SESSIONS: MockAdminSession[] = [
 		invoiceAmount: null,
 		totalAmount: "$260.00",
 		deliverableStatus: "completed",
-		hasDriveAlert: false,
 		archived: true
 	}
 ];

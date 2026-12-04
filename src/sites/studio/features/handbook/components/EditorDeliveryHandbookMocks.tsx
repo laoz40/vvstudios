@@ -22,7 +22,10 @@ import {
 	SAMPLE_ROUND_3_DUE_AT,
 	type MockDeliverableRevisionRound
 } from "#studio/features/handbook/components/EditorHandbookDialogs";
-import { HandbookPreviewPointer } from "#studio/features/handbook/components/HandbookPreviewPointer";
+import {
+	HandbookPreviewPointer,
+	HandbookPreviewTarget
+} from "#studio/features/handbook/components/HandbookPreviewPointer";
 import {
 	SubmittedRevisionsDialog,
 	type SubmittedRevisionRound
@@ -110,7 +113,7 @@ export function EditorRevisionsMock() {
 							<div className="flex items-center gap-3">
 								<EditStatusBadge status={allDelivered ? "sent" : "revision_requested"} />
 								{!allDelivered ? (
-									<div className="relative inline-flex">
+									<HandbookPreviewTarget>
 										<Button
 											type="button"
 											variant="outline"
@@ -119,8 +122,7 @@ export function EditorRevisionsMock() {
 											Deliver
 											<ArrowRight aria-hidden />
 										</Button>
-										<HandbookPreviewPointer />
-									</div>
+									</HandbookPreviewTarget>
 								) : null}
 							</div>
 						</TableCell>
@@ -131,16 +133,15 @@ export function EditorRevisionsMock() {
 							/>
 						</TableCell>
 						<TableCell>
-							<div className="relative inline-flex">
+							<HandbookPreviewTarget>
 								<EditRevisionDots
 									dots={dots}
 									editLabel="Handcrafted Clips"
 								/>
-								<HandbookPreviewPointer />
-							</div>
+							</HandbookPreviewTarget>
 						</TableCell>
 						<TableCell>
-							<div className="relative inline-flex">
+							<HandbookPreviewTarget>
 								<SubmittedRevisionsDialog
 									open={requestsOpen}
 									title="Handcrafted Clips"
@@ -158,8 +159,7 @@ export function EditorRevisionsMock() {
 									}
 									onOpenChange={setRequestsOpen}
 								/>
-								<HandbookPreviewPointer />
-							</div>
+							</HandbookPreviewTarget>
 						</TableCell>
 					</TableRow>
 				</SessionEditsTableLayout>
@@ -238,22 +238,22 @@ export function EditorNotesMock() {
 							<p className="text-sm text-muted-foreground">10:00 am</p>
 						</div>
 					</TableCell>
-					<TableCell className="relative">
+					<TableCell>
 						<EditorSessionNotesPreview
 							bookingName="Alex Rivera"
 							label="Admin notes"
 							notes={
 								"Client wants upbeat intro music, a 16:9 YouTube master, and 3 vertical clips with brand yellow captions.\nUse the logo from _Assets for the end card."
 							}
+							viewMoreDecoration={<HandbookPreviewPointer />}
 						/>
-						<HandbookPreviewPointer />
 					</TableCell>
 					<TableCell>
 						<div className="flex min-w-0 items-center gap-1">
 							{editorNote ? (
 								<p className="min-w-0 truncate text-sm text-muted-foreground">{editorNote}</p>
 							) : null}
-							<div className="relative inline-flex">
+							<HandbookPreviewTarget>
 								<Button
 									type="button"
 									variant="ghost"
@@ -269,8 +269,7 @@ export function EditorNotesMock() {
 										aria-hidden
 									/>
 								</Button>
-								<HandbookPreviewPointer />
-							</div>
+							</HandbookPreviewTarget>
 						</div>
 					</TableCell>
 				</TableRow>

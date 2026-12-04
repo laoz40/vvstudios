@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
-import { ChevronRight, Clock } from "lucide-react";
+import { ArrowRight, ChevronRight, Clock } from "lucide-react";
 import { cn } from "#/lib/utils";
 import {
 	EditorNotesMock,
 	EditorRevisionsMock
 } from "#studio/features/handbook/components/EditorDeliveryHandbookMocks";
 import {
+	DEMO_WORKFLOW_STEPS,
 	EditorDriveMock,
 	EditorServicesMock,
 	EditorWorkflowMock
 } from "#studio/features/handbook/components/EditorHandbookDialogs";
 import { EditorOverviewMock } from "#studio/features/handbook/components/EditorHandbookMocks";
-import { EditStatusBadge } from "#studio/features/sessions/components/EditStatusBadge";
 import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
 
 export type HandbookRole = "admin" | "editor";
@@ -192,17 +192,37 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 					progress, so keeping every stage up to date avoids check-in messages and keeps everyone
 					aligned.
 				</p>
-				<div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-background px-3 py-2">
-					<EditStatusBadge status="not_started" />
-					<span className="text-xs text-muted-foreground">-&gt;</span>
-					<EditStatusBadge status="downloading" />
-					<span className="text-xs text-muted-foreground">-&gt;</span>
-					<EditStatusBadge status="editing" />
-					<span className="text-xs text-muted-foreground">-&gt;</span>
-					<EditStatusBadge status="uploading" />
-					<span className="text-xs text-muted-foreground">-&gt;</span>
-					<EditStatusBadge status="sent" />
-				</div>
+				<ol
+					aria-label="Edit workflow stages"
+					className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-background px-3 py-2">
+					{DEMO_WORKFLOW_STEPS.map((status, index) => {
+						const { label, className, icon: StatusIcon } = editStatuses[status];
+
+						return (
+							<li
+								key={status}
+								className="flex items-center gap-2">
+								{index > 0 ? (
+									<ArrowRight
+										className="size-3.5 shrink-0 text-muted-foreground"
+										aria-hidden
+									/>
+								) : null}
+								<span
+									className={cn(
+										"inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap",
+										className
+									)}>
+									<StatusIcon
+										className="size-4 shrink-0"
+										aria-hidden
+									/>
+									{label}
+								</span>
+							</li>
+						);
+					})}
+				</ol>
 				<HandbookReferenceTable
 					headers={["Stage / Control", "When to use it"]}
 					rows={[
@@ -223,8 +243,8 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 							"Switch here when the edit is finished and you are exporting or uploading to the Deliverables folder in Google Drive."
 						],
 						[
-							"deliver",
-							"Deliver -> Sent",
+							"sent",
+							"Sent",
 							"Once finished files are uploaded to Deliverables, click Deliver, add an optional note, and send to mark the edit as Sent."
 						],
 						["undo", "Undo icon", "Steps back one stage if you clicked Next too early."]

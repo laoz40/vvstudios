@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import {
 	ArrowDown,
 	ArrowDownUp,
@@ -15,6 +15,7 @@ import { TableCell, TableHead, TableRow } from "#/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { FixedDataTable } from "#studio/components/FixedDataTable";
 import {
+	DEMO_WORKFLOW_STEPS,
 	EditorMockDeliveryDialog,
 	EditorMockDriveDialog,
 	SAMPLE_EDITOR_DUE_LATER_AT,
@@ -22,6 +23,7 @@ import {
 	SAMPLE_ROUND_1_DELIVERED_AT,
 	SAMPLE_ROUND_2_DUE_AT
 } from "#studio/features/handbook/components/EditorHandbookDialogs";
+import { HandbookPreviewPointer } from "#studio/features/handbook/components/HandbookPreviewPointer";
 import {
 	SubmittedRevisionsDialog,
 	type SubmittedRevisionRound
@@ -55,9 +57,6 @@ const OVERVIEW_SESSIONS = [
 		addons: ["Complete Edit", "Handcrafted Clips"] as const,
 		completeEditQuantity: "1",
 		handcraftedClipsQuantity: "3",
-		adminNotes:
-			"Client wants upbeat intro music, 16:9 YouTube master plus 3 vertical clips with captions in brand yellow.",
-		editorNotes: "Mic 2 clipped briefly at 12:10, cleaned up",
 		editsDue: 1,
 		revisionsDue: 1
 	},
@@ -73,8 +72,6 @@ const OVERVIEW_SESSIONS = [
 		addons: ["Complete Edit"] as const,
 		completeEditQuantity: "1",
 		handcraftedClipsQuantity: "0",
-		adminNotes: "Standard clean cut and audio polish.",
-		editorNotes: "",
 		editsDue: 1,
 		revisionsDue: 0
 	}
@@ -114,8 +111,6 @@ function getOverviewClipsRounds(delivered: boolean): SubmittedRevisionRound[] {
 	];
 }
 
-const OVERVIEW_EDIT_STEPS = ["not_started", "downloading", "editing", "uploading", "sent"] as const;
-
 function OverviewEditControls({
 	editStep,
 	onStepChange,
@@ -125,11 +120,11 @@ function OverviewEditControls({
 	onStepChange: (nextStep: number) => void;
 	onDeliver: () => void;
 }) {
-	const editStatus = OVERVIEW_EDIT_STEPS[editStep] ?? "editing";
-	const nextEditStatus = OVERVIEW_EDIT_STEPS[editStep + 1];
+	const editStatus = DEMO_WORKFLOW_STEPS[editStep] ?? "editing";
+	const nextEditStatus = DEMO_WORKFLOW_STEPS[editStep + 1];
 
 	const undoEditStatus =
-		editStep > 0 && editStatus !== "sent" ? OVERVIEW_EDIT_STEPS[editStep - 1] : undefined;
+		editStep > 0 && editStatus !== "sent" ? DEMO_WORKFLOW_STEPS[editStep - 1] : undefined;
 
 	return (
 		<div className="flex items-center gap-3">
@@ -241,8 +236,14 @@ export function EditorOverviewMock() {
 						}
 					}}>
 					<TabsList variant="line">
-						<TabsTrigger value="edits">Edits</TabsTrigger>
-						<TabsTrigger value="history">History</TabsTrigger>
+						<TabsTrigger value="edits">
+							Edits
+							{tab === "history" ? <HandbookPreviewPointer /> : null}
+						</TabsTrigger>
+						<TabsTrigger value="history">
+							History
+							{tab === "edits" ? <HandbookPreviewPointer /> : null}
+						</TabsTrigger>
 					</TabsList>
 				</Tabs>
 
@@ -271,10 +272,11 @@ export function EditorOverviewMock() {
 									type="button"
 									variant="ghost"
 									size="sm"
-									className="-ml-2"
+									className="relative -ml-2"
 									onClick={() => setDueSort(dueSort === "ascending" ? "descending" : "ascending")}>
 									Next Edit Due
 									<DueSortIcon aria-hidden />
+									{tab === "edits" ? <HandbookPreviewPointer /> : null}
 								</Button>
 							)
 						},
@@ -284,11 +286,11 @@ export function EditorOverviewMock() {
 						{ key: "drive", colClassName: "w-12", header: "Drive", headerClassName: "text-right" }
 					]}>
 					{tab === "edits" ? (
-						sortedSessions.map((session) => {
+						sortedSessions.map((session, index) => {
 							const isExpanded = expandedId === session.id;
 							const rowId = `handbook-edits-${session.id}`;
 							const editStep = editStepBySession[session.id] ?? 2;
-							const editStatus = OVERVIEW_EDIT_STEPS[editStep] ?? "editing";
+							const editStatus = DEMO_WORKFLOW_STEPS[editStep] ?? "editing";
 
 							const remainingEditsDue = Math.max(
 								0,
@@ -304,9 +306,8 @@ export function EditorOverviewMock() {
 							const clipsRounds = getOverviewClipsRounds(clipsDelivered);
 
 							return (
-								<>
+								<Fragment key={session.id}>
 									<TableRow
-										key={session.id}
 										data-expanded={isExpanded}
 										className="cursor-pointer bg-background hover:bg-background has-[+tr:last-child[data-session-edits]]:border-b-0 data-[expanded=true]:border-b-0 data-[expanded=true]:bg-muted/15 data-[expanded=true]:hover:bg-muted/15"
 										onClick={(event) => {
@@ -320,7 +321,7 @@ export function EditorOverviewMock() {
 												aria-expanded={isExpanded}
 												aria-controls={rowId}
 												onClick={() => setExpandedId(isExpanded ? null : session.id)}
-												className="-ml-2 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+												className="relative -ml-2 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
 												<ChevronRight
 													data-expanded={isExpanded}
 													className="size-4 shrink-0 transition-transform duration-200 ease-in data-[expanded=true]:rotate-90"
@@ -330,6 +331,7 @@ export function EditorOverviewMock() {
 													editsDue={remainingEditsDue}
 													revisionsDue={remainingRevisionsDue}
 												/>
+												{index === 0 ? <HandbookPreviewPointer /> : null}
 											</button>
 										</TableCell>
 										<TableCell>
@@ -361,17 +363,18 @@ export function EditorOverviewMock() {
 												type="button"
 												variant="ghost"
 												size="icon-sm"
+												className="relative"
 												aria-label={`Google Drive folders for ${session.name}`}
 												onClick={() => setDriveClientLabel(`${session.name} · ${session.account}`)}>
 												<BrandGoogleDriveIcon
 													size={16}
 													aria-hidden
 												/>
+												{index === 0 ? <HandbookPreviewPointer /> : null}
 											</Button>
 										</TableCell>
 									</TableRow>
 									<SessionEditsInsetRow
-										key={`${session.id}-inset`}
 										id={rowId}
 										colSpan={6}
 										isExpanded={isExpanded}>
@@ -479,7 +482,7 @@ export function EditorOverviewMock() {
 											) : null}
 										</SessionEditsTableLayout>
 									</SessionEditsInsetRow>
-								</>
+								</Fragment>
 							);
 						})
 					) : (
@@ -498,13 +501,14 @@ export function EditorOverviewMock() {
 										aria-expanded={expandedId === "history-1"}
 										aria-controls="handbook-edits-history-1"
 										onClick={() => setExpandedId(expandedId === "history-1" ? null : "history-1")}
-										className="-ml-2 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+										className="relative -ml-2 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
 										<ChevronRight
 											data-expanded={expandedId === "history-1"}
 											className="size-4 shrink-0 transition-transform duration-200 ease-in data-[expanded=true]:rotate-90"
 											aria-hidden
 										/>
 										<span className="text-muted-foreground">All sent</span>
+										<HandbookPreviewPointer />
 									</button>
 								</TableCell>
 								<TableCell className="text-muted-foreground">-</TableCell>
@@ -535,12 +539,14 @@ export function EditorOverviewMock() {
 										type="button"
 										variant="ghost"
 										size="icon-sm"
+										className="relative"
 										aria-label="Google Drive folders for Jordan Lee"
 										onClick={() => setDriveClientLabel("Jordan Lee · Northside Podcast")}>
 										<BrandGoogleDriveIcon
 											size={16}
 											aria-hidden
 										/>
+										<HandbookPreviewPointer />
 									</Button>
 								</TableCell>
 							</TableRow>
@@ -607,7 +613,7 @@ export function EditorOverviewMock() {
 						} else {
 							setEditStepBySession((current) => ({
 								...current,
-								[deliverTarget.sessionId]: OVERVIEW_EDIT_STEPS.length - 1
+								[deliverTarget.sessionId]: DEMO_WORKFLOW_STEPS.length - 1
 							}));
 						}
 

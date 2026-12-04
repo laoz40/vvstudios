@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { CircleAlert, ListFilter } from "lucide-react";
+import { ListFilter } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
@@ -213,30 +213,16 @@ function MockAdminSessionRow({
 						</Badge>
 					</div>
 					<p className="flex w-full min-w-0 justify-center text-xs">
-						<span className="flex max-w-full min-w-0 items-center gap-1">
-							{session.hasDriveAlert ? (
-								<span className="shrink-0">
-									<AdminTableInfoPopover
-										content="A Google Drive setup step failed or is incomplete. Open the session menu and select Google Drive folders to see details and retry."
-										triggerClassName="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-										<CircleAlert
-											aria-hidden
-											className="size-3.5 text-destructive"
-										/>
-									</AdminTableInfoPopover>
-								</span>
-							) : null}
-							<span className="min-w-0 truncate">
-								<MockPrivacyField
-									isBlurred={isBlurred}
-									onReveal={onReveal}
-									fieldLabel="editor name"
-									searchPrefix="editor"
-									value={session.editor}
-									className="text-xs underline-offset-2"
-									onSearch={onSearchQueryChange}
-								/>
-							</span>
+						<span className="min-w-0 truncate">
+							<MockPrivacyField
+								isBlurred={isBlurred}
+								onReveal={onReveal}
+								fieldLabel="editor name"
+								searchPrefix="editor"
+								value={session.editor}
+								className="text-xs underline-offset-2"
+								onSearch={onSearchQueryChange}
+							/>
 						</span>
 					</p>
 				</div>
