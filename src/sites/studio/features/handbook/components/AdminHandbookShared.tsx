@@ -102,7 +102,7 @@ function MockAdminSessionRow({
 		status: (
 			<TableCell
 				key="status"
-				className="text-center">
+				className="py-4 text-center">
 				<div className="flex justify-center">
 					<StatusIcon
 						icon={sessionStatusIconMap.confirmed}
@@ -113,7 +113,9 @@ function MockAdminSessionRow({
 			</TableCell>
 		),
 		customer: (
-			<TableCell key="customer">
+			<TableCell
+				key="customer"
+				className="py-4">
 				<div className="flex min-w-0 flex-col gap-1 whitespace-normal">
 					<p className="min-w-0 truncate font-medium">
 						<MockPrivacyField
@@ -140,7 +142,9 @@ function MockAdminSessionRow({
 			</TableCell>
 		),
 		session: (
-			<TableCell key="session">
+			<TableCell
+				key="session"
+				className="py-4">
 				<AdminTableInfoPopover
 					content={session.relativeDate}
 					className="flex w-full flex-col gap-1 whitespace-normal">
@@ -150,12 +154,16 @@ function MockAdminSessionRow({
 			</TableCell>
 		),
 		service: (
-			<TableCell key="service">
+			<TableCell
+				key="service"
+				className="py-4">
 				<AdminSessionServiceCell session={session} />
 			</TableCell>
 		),
 		contact: (
-			<TableCell key="contact">
+			<TableCell
+				key="contact"
+				className="py-4">
 				<div className="flex min-w-0 flex-col gap-1 whitespace-normal">
 					<p className="min-w-0 truncate font-medium">
 						<MockPrivacyField
@@ -196,7 +204,7 @@ function MockAdminSessionRow({
 		amount: (
 			<TableCell
 				key="amount"
-				className="text-right tabular-nums">
+				className="py-4 text-right tabular-nums">
 				<MockAmountPopover
 					session={session}
 					isBlurred={isBlurred}
@@ -205,7 +213,9 @@ function MockAdminSessionRow({
 			</TableCell>
 		),
 		deliverables: (
-			<TableCell key="deliverables">
+			<TableCell
+				key="deliverables"
+				className="py-4">
 				<div className="flex flex-col gap-1">
 					<div className="flex justify-center">
 						<Badge className={deliverableStatusBadgeClassNameMap[session.deliverableStatus]}>
@@ -229,7 +239,9 @@ function MockAdminSessionRow({
 			</TableCell>
 		),
 		actions: (
-			<TableCell key="actions">
+			<TableCell
+				key="actions"
+				className="py-4">
 				<MockSessionActionsMenu
 					session={session}
 					onSearch={onSearchQueryChange}

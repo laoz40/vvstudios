@@ -226,19 +226,19 @@ export function EditorNotesMock() {
 					{ key: "editor-notes", colClassName: "w-72", header: "Editor notes" }
 				]}>
 				<TableRow className="bg-background hover:bg-background">
-					<TableCell>
+					<TableCell className="py-4">
 						<div className="flex flex-col gap-1 whitespace-normal">
 							<p className="font-medium">Alex Rivera</p>
 							<p className="text-sm text-muted-foreground">Rivera Media</p>
 						</div>
 					</TableCell>
-					<TableCell>
+					<TableCell className="py-4">
 						<div className="flex flex-col gap-1 whitespace-normal">
 							<p className="font-medium">12 May 2026</p>
 							<p className="text-sm text-muted-foreground">10:00 am</p>
 						</div>
 					</TableCell>
-					<TableCell>
+					<TableCell className="py-4">
 						<EditorSessionNotesPreview
 							bookingName="Alex Rivera"
 							label="Admin notes"
@@ -248,7 +248,7 @@ export function EditorNotesMock() {
 							viewMoreDecoration={<HandbookPreviewPointer />}
 						/>
 					</TableCell>
-					<TableCell>
+					<TableCell className="py-4">
 						<div className="flex min-w-0 items-center gap-1">
 							{editorNote ? (
 								<p className="min-w-0 truncate text-sm text-muted-foreground">{editorNote}</p>
