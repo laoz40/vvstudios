@@ -1,10 +1,20 @@
-import { getCustomerAddonDisplayLabel, type BookingAddon } from "#/domain/booking/catalog";
+import {
+	getCustomerAddonDisplayLabel,
+	type BookingAddon,
+	type BookingService
+} from "#/domain/booking/catalog";
 import {
 	getEditingAddonQuantity,
 	type BookingAddonQuantities
 } from "#/domain/booking/addon-quantities";
 
 export type EditingAddonQuantities = BookingAddonQuantities;
+
+const adminDashboardServiceLabelMap = {
+	"Table Setup": "Table",
+	"Armchair Setup": "Armchair",
+	"Music Setup": "Music"
+} satisfies Record<BookingService, string>;
 
 const dashboardAddonLabelMap = {
 	"Remote Podcast": "Remote",
@@ -17,6 +27,9 @@ const dashboardAddonLabelMap = {
 } satisfies Record<BookingAddon, string>;
 
 export const dashboardSetupBadgeClassName = "border-foreground/30 bg-foreground/10 text-foreground";
+
+export const adminDashboardAddonBadgeClassName =
+	"border-foreground/20 bg-foreground/10 text-foreground";
 
 const editingAddonBadgeClassName = "border-primary/40 bg-primary/10 text-primary";
 
@@ -39,6 +52,18 @@ const dashboardAddonOrderMap = {
 	"Clip Volume Pack": 5,
 	"Handcrafted Clips": 6
 } satisfies Record<BookingAddon, number>;
+
+function isAdminDashboardServiceLabelKey(service: string): service is BookingService {
+	return service in adminDashboardServiceLabelMap;
+}
+
+export function formatAdminDashboardServiceLabel(service: string) {
+	if (!isAdminDashboardServiceLabelKey(service)) {
+		return service;
+	}
+
+	return adminDashboardServiceLabelMap[service];
+}
 
 function isDashboardAddonLabelKey(addon: string): addon is BookingAddon {
 	return addon in dashboardAddonLabelMap;

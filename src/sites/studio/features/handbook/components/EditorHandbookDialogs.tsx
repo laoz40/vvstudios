@@ -432,20 +432,20 @@ export function EditorDriveMock() {
 						{ key: "drive", colClassName: "w-12", header: "Drive", headerClassName: "text-right" }
 					]}>
 					<TableRow className="bg-background hover:bg-background">
-						<TableCell className="font-medium text-primary">2 Deliverables due</TableCell>
-						<TableCell>
+						<TableCell className="py-4 font-medium text-primary">2 Deliverables due</TableCell>
+						<TableCell className="py-4">
 							<div className="flex flex-col gap-1 whitespace-normal">
 								<p className="font-medium">Alex Rivera</p>
 								<p className="text-sm text-muted-foreground">Rivera Media</p>
 							</div>
 						</TableCell>
-						<TableCell>
+						<TableCell className="py-4">
 							<div className="flex flex-col gap-1 whitespace-normal">
 								<p className="font-medium">12 May 2026</p>
 								<p className="text-sm text-muted-foreground">10:00 am</p>
 							</div>
 						</TableCell>
-						<TableCell>
+						<TableCell className="py-4">
 							<SessionServiceCell
 								duration="2h"
 								session={{
@@ -456,7 +456,7 @@ export function EditorDriveMock() {
 								}}
 							/>
 						</TableCell>
-						<TableCell className="text-right">
+						<TableCell className="py-4 text-right">
 							<HandbookPreviewTarget>
 								<Tooltip>
 									<TooltipTrigger asChild>

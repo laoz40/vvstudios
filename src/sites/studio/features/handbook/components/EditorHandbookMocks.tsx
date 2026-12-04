@@ -315,7 +315,7 @@ export function EditorOverviewMock() {
 												setExpandedId(isExpanded ? null : session.id);
 											}
 										}}>
-										<TableCell className="text-left">
+										<TableCell className="py-4 text-left">
 											<button
 												type="button"
 												aria-expanded={isExpanded}
@@ -334,31 +334,31 @@ export function EditorOverviewMock() {
 												{index === 0 ? <HandbookPreviewPointer /> : null}
 											</button>
 										</TableCell>
-										<TableCell>
+										<TableCell className="py-4">
 											<EditDueCell
 												dueAt={sessionDueAt}
 												view="edits"
 											/>
 										</TableCell>
-										<TableCell>
+										<TableCell className="py-4">
 											<div className="flex flex-col gap-1 whitespace-normal">
 												<p className="font-medium">{session.name}</p>
 												<p className="text-sm text-muted-foreground">{session.account}</p>
 											</div>
 										</TableCell>
-										<TableCell>
+										<TableCell className="py-4">
 											<div className="flex flex-col gap-1 whitespace-normal">
 												<p className="font-medium">{session.sessionDate}</p>
 												<p className="text-sm text-muted-foreground">{session.sessionTime}</p>
 											</div>
 										</TableCell>
-										<TableCell>
+										<TableCell className="py-4">
 											<SessionServiceCell
 												duration={session.duration}
 												session={session}
 											/>
 										</TableCell>
-										<TableCell className="text-right">
+										<TableCell className="py-4 text-right">
 											<Button
 												type="button"
 												variant="ghost"
@@ -495,7 +495,7 @@ export function EditorOverviewMock() {
 										setExpandedId(expandedId === "history-1" ? null : "history-1");
 									}
 								}}>
-								<TableCell className="text-left">
+								<TableCell className="py-4 text-left">
 									<button
 										type="button"
 										aria-expanded={expandedId === "history-1"}
@@ -511,20 +511,20 @@ export function EditorOverviewMock() {
 										<HandbookPreviewPointer />
 									</button>
 								</TableCell>
-								<TableCell className="text-muted-foreground">-</TableCell>
-								<TableCell>
+								<TableCell className="py-4 text-muted-foreground">-</TableCell>
+								<TableCell className="py-4">
 									<div className="flex flex-col gap-1 whitespace-normal">
 										<p className="font-medium">Jordan Lee</p>
 										<p className="text-sm text-muted-foreground">Northside Podcast</p>
 									</div>
 								</TableCell>
-								<TableCell>
+								<TableCell className="py-4">
 									<div className="flex flex-col gap-1 whitespace-normal">
 										<p className="font-medium">4 May 2026</p>
 										<p className="text-sm text-muted-foreground">11:00 am</p>
 									</div>
 								</TableCell>
-								<TableCell>
+								<TableCell className="py-4">
 									<SessionServiceCell
 										duration="1h"
 										session={{
@@ -534,7 +534,7 @@ export function EditorOverviewMock() {
 										}}
 									/>
 								</TableCell>
-								<TableCell className="text-right">
+								<TableCell className="py-4 text-right">
 									<Button
 										type="button"
 										variant="ghost"

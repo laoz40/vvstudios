@@ -37,7 +37,7 @@ import {
 	isDeliverableSession,
 	summarizeAdminSessionEdits
 } from "#studio/features/admin/lib/session-edit-status";
-import { SessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
+import { AdminSessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
 import { useDeliverablesEmailAction } from "#studio/features/admin/hooks/useDeliverablesEmailAction";
 import {
 	formatAdminDashboardDuration,
@@ -497,7 +497,7 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 							}
 						: undefined
 				}>
-				<TableCell className={cn("text-center", pastCellClassName)}>
+				<TableCell className={cn("py-4 text-center", pastCellClassName)}>
 					<div className="flex justify-center">
 						<StatusIcon
 							icon={sessionStatusIconMap[session.status]}
@@ -506,14 +506,14 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 						/>
 					</div>
 				</TableCell>
-				<TableCell className={pastCellClassName}>
+				<TableCell className={cn("py-4", pastCellClassName)}>
 					<SessionCustomerCell
 						onSearch={onReceiptSearch}
 						rowId={session._id}
 						session={session}
 					/>
 				</TableCell>
-				<TableCell className={pastCellClassName}>
+				<TableCell className={cn("py-4", pastCellClassName)}>
 					<AdminTableInfoPopover
 						content={relativeDateLabel}
 						className="flex w-full flex-col gap-1 whitespace-normal">
@@ -525,36 +525,36 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 						</p>
 					</AdminTableInfoPopover>
 				</TableCell>
-				<TableCell className={pastCellClassName}>
-					<SessionServiceCell session={session} />
+				<TableCell className={cn("py-4", pastCellClassName)}>
+					<AdminSessionServiceCell session={session} />
 				</TableCell>
-				<TableCell className={pastCellClassName}>
+				<TableCell className={cn("py-4", pastCellClassName)}>
 					<SessionContactCell
 						onSearch={onReceiptSearch}
 						rowId={session._id}
 						session={session}
 					/>
 				</TableCell>
-				<TableCell className={cn("text-center", pastCellClassName)}>
+				<TableCell className={cn("py-4 text-center", pastCellClassName)}>
 					<PackageSessionProgress
 						label={packageSessionProgressLabel}
 						onReceiptSearch={onReceiptSearch}
 						receiptNumber={packageReceiptNumber}
 					/>
 				</TableCell>
-				<TableCell className={pastCellClassName}>
+				<TableCell className={cn("py-4", pastCellClassName)}>
 					<SessionNotesCell
 						session={session}
 						isPastSession={isPastSession}
 					/>
 				</TableCell>
-				<TableCell className={cn("text-right tabular-nums", pastCellClassName)}>
+				<TableCell className={cn("py-4 text-right tabular-nums", pastCellClassName)}>
 					<SessionAmountCell
 						rowId={session._id}
 						session={session}
 					/>
 				</TableCell>
-				<TableCell>
+				<TableCell className="py-4">
 					<div className="flex flex-col gap-1">
 						<div className="flex justify-center">
 							{editsSummary ? (
@@ -576,7 +576,7 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 						{assignedEditorContent}
 					</div>
 				</TableCell>
-				<TableCell className={pastCellClassName}>
+				<TableCell className={cn("py-4", pastCellClassName)}>
 					<div className="flex flex-col gap-1 whitespace-normal">
 						<p className="font-medium whitespace-nowrap">
 							{formatShortMonthFullDate(session.pendingPaymentCreatedAt)}
@@ -586,7 +586,7 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 						</p>
 					</div>
 				</TableCell>
-				<TableCell>
+				<TableCell className="py-4">
 					<SessionActions
 						deliverablesEmailAction={deliverablesEmailAction}
 						onReceiptSearch={onReceiptSearch}

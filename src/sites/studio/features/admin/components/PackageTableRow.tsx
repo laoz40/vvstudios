@@ -7,7 +7,10 @@ import {
 	formatInstagramHandle
 } from "#studio/features/admin/components/AdminDashboardTableUtils";
 import { PrivacySensitiveText } from "#studio/features/admin/components/PrivacySensitiveText";
-import { sortDashboardAddons } from "#studio/features/booking-form/lib/editing-addon-quantities";
+import {
+	adminDashboardAddonBadgeClassName,
+	sortDashboardAddons
+} from "#studio/features/booking-form/lib/editing-addon-quantities";
 import { DashboardAddonBadge } from "#studio/features/sessions/components/SessionServiceCell";
 import { AdminTableInfoPopover } from "#studio/features/admin/components/AdminTableInfoPopover";
 import { PackageActions } from "#studio/features/admin/components/PackageActions";
@@ -274,6 +277,7 @@ export function PackageTableRow({
 							<DashboardAddonBadge
 								key={addon}
 								addon={addon}
+								badgeClassName={adminDashboardAddonBadgeClassName}
 								quantities={packageRow}
 							/>
 						))}

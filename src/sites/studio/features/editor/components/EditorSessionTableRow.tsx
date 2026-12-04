@@ -155,7 +155,7 @@ export function EditorSessionTableRow({
 							}
 						: undefined
 				}>
-				<TableCell className="text-left">
+				<TableCell className="py-4 text-left">
 					{due.editsDue === undefined ? (
 						<EditorDeliverableStatusBadge
 							session={session}
@@ -173,39 +173,39 @@ export function EditorSessionTableRow({
 						/>
 					)}
 				</TableCell>
-				<TableCell>
+				<TableCell className="py-4">
 					<SessionDueCell
 						sessionName={session.name}
 						due={due}
 						view={view}
 					/>
 				</TableCell>
-				<TableCell>
+				<TableCell className="py-4">
 					<div className="flex flex-col gap-1 whitespace-normal">
 						<p className="font-medium">{session.name}</p>
 						<p className="text-sm text-muted-foreground">{session.accountName}</p>
 					</div>
 				</TableCell>
-				<TableCell>
+				<TableCell className="py-4">
 					<div className="flex flex-col gap-1 whitespace-normal">
 						<p className="font-medium">{formatBookingDateMedium(session.date)}</p>
 						<p className="text-sm text-muted-foreground">{formatBookingTimeLabel(session.time)}</p>
 					</div>
 				</TableCell>
-				<TableCell>
+				<TableCell className="py-4">
 					<SessionServiceCell
 						duration={session.duration}
 						session={session}
 					/>
 				</TableCell>
-				<TableCell>
+				<TableCell className="py-4">
 					<EditorSessionNotesPreview
 						bookingName={session.name}
 						label="Admin notes"
 						notes={session.adminNotes}
 					/>
 				</TableCell>
-				<TableCell>
+				<TableCell className="py-4">
 					<div className="flex min-w-0 items-center gap-1">
 						{session.editorNotes?.trim() ? (
 							<p className="min-w-0 truncate text-sm text-muted-foreground">
@@ -229,7 +229,7 @@ export function EditorSessionTableRow({
 						</Button>
 					</div>
 				</TableCell>
-				<TableCell className="text-right">
+				<TableCell className="py-4 text-right">
 					<EditorSessionDriveCell
 						session={session}
 						isDriveDialogOpen={isDriveDialogOpen}

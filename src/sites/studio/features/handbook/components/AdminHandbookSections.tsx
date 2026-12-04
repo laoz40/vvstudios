@@ -180,7 +180,8 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 		id: "clickable-cells",
 		label: "Clickable cells",
 		title: "Clickable & hoverable cells",
-		tryIt: "Click the status icon, customer name, date, or amount. Hover over the service badges.",
+		tryIt:
+			"Click the status icon, customer name, date, or amount. Hover over the setup or add-on badges.",
 		renderGuide: () => (
 			<HandbookReferenceTable
 				headers={["Cell", "Interaction"]}
@@ -195,7 +196,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 						"Customer, Contact, Editor",
 						"Click to copy the value or filter the table by that exact field."
 					],
-					["service", "Service badges", "Hover an add-on badge to see its full name."],
+					["service", "Service", "Hover a setup or add-on badge to see its full name."],
 					[
 						"amount",
 						"Amount",
