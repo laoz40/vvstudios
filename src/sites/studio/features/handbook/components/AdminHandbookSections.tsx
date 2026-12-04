@@ -237,7 +237,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 						[
 							"drive",
 							"Google Drive folders",
-							"Open the session's Raw Media, Deliverables, and client _Assets folders."
+							"Open the session's Raw Media, _Assets, and Deliverables folders."
 						],
 						["edit-session", "Edit session", "Change session details, date/time, or add-ons."],
 						[

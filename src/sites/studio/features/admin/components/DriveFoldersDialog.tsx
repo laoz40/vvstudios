@@ -20,7 +20,6 @@ import { SavedFolderLinks } from "#studio/features/admin/components/DriveFolders
 import type { DriveDialogStatus } from "#studio/features/admin/lib/drive-folders-dialog";
 import {
 	formatDriveSessionMediaFolderName,
-	formatDriveSessionFolderName,
 	getBookingStartTimestamp
 } from "#studio/lib/bookingdatetime";
 
@@ -52,10 +51,6 @@ function getDriveDescription({
 		default:
 			return exhaustiveCheck(status);
 	}
-}
-
-function getSessionFolderLabel(driveStatus: DriveDialogStatus | null, sessionStartAt: number) {
-	return driveStatus?.sessionFolderName ?? formatDriveSessionFolderName(sessionStartAt);
 }
 
 function hasSavedAssetsFolder(folders: NonNullable<DriveDialogStatus["folders"]>) {
@@ -194,7 +189,6 @@ function DriveFoldersDialogBody({
 	onOpenChange,
 	packageFolderName,
 	savedFolders,
-	sessionFolderName,
 	sessionStartAt
 }: {
 	accountName: string;
@@ -205,7 +199,6 @@ function DriveFoldersDialogBody({
 	onOpenChange: (open: boolean) => void;
 	packageFolderName: string | undefined;
 	savedFolders: NonNullable<DriveDialogStatus["folders"]>;
-	sessionFolderName: string;
 	sessionStartAt: number;
 }) {
 	return (
@@ -227,7 +220,6 @@ function DriveFoldersDialogBody({
 			/>
 			<SavedFolderLinks
 				folders={savedFolders}
-				sessionFolderName={sessionFolderName}
 				packageFolderName={packageFolderName}
 				rawMediaFolderName={formatDriveSessionMediaFolderName("Raw Media", sessionStartAt)}
 				deliverablesFolderName={formatDriveSessionMediaFolderName("Deliverables", sessionStartAt)}
@@ -279,7 +271,6 @@ export function DriveFoldersDialog({
 	// The client assets library exists when its folder was created during setup.
 	const hasClientAssetsLibrary = hasSavedAssetsFolder(savedFolders);
 	const sessionStartAt = getBookingStartTimestamp(sessionDate, sessionTime);
-	const sessionFolderName = getSessionFolderLabel(driveStatus, sessionStartAt);
 
 	return (
 		<Dialog
@@ -295,7 +286,6 @@ export function DriveFoldersDialog({
 					onOpenChange={onOpenChange}
 					packageFolderName={packageFolderName}
 					savedFolders={savedFolders}
-					sessionFolderName={sessionFolderName}
 					sessionStartAt={sessionStartAt}
 				/>
 			</DialogContent>
