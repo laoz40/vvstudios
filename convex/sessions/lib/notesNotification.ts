@@ -2,7 +2,7 @@ import { okAsync, type ResultAsync } from "neverthrow";
 import { internal } from "#convex/_generated/api";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
-import { getEditorByToken } from "#convex/shared/lib/auth";
+import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import { okOrThrow } from "#convex/shared/lib/result";
 
 function hasUpdatedNotes(previousNotes: string | undefined, nextNotes: string) {
@@ -22,7 +22,7 @@ export function loadEditorForAdminNotesNotification(
 		return okAsync(null);
 	}
 
-	return getEditorByToken(ctx, editorTokenIdentifier);
+	return lookupEditorProfileByToken(ctx, editorTokenIdentifier);
 }
 
 export function scheduleAdminNotesEmail(

@@ -6,7 +6,7 @@ import {
 	requestClerkInvitation,
 	readClerkInvitationBody,
 	validateClerkInvitationResponse
-} from "#convex/shared/lib/clerkInvitations";
+} from "#convex/employees/lib/clerkInvitations";
 
 function finishClerkInvitation(response: Response) {
 	return safeTry(async function* () {
@@ -17,7 +17,7 @@ function finishClerkInvitation(response: Response) {
 	});
 }
 
-export function createClerkInvitation(email: string) {
+function createClerkInvitation(email: string) {
 	return safeTry(async function* () {
 		const response = yield* requestClerkInvitation(email);
 		const invitation = yield* finishClerkInvitation(response);

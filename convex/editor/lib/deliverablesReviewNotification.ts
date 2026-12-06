@@ -3,7 +3,8 @@ import { okAsync, type ResultAsync } from "neverthrow";
 import { internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
-import { getEditorByToken, isAdminIdentity } from "#convex/shared/lib/auth";
+import { isAdminIdentity } from "#convex/shared/lib/auth";
+import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import { okOrThrow } from "#convex/shared/lib/result";
 
 type EditStatus = NonNullable<Doc<"bookings">["editStatus"]>;
@@ -34,7 +35,7 @@ export function loadDeliverablesReviewHostEmailArgs(
 		return okAsync(null);
 	}
 
-	return getEditorByToken(ctx, identity.tokenIdentifier).map((editor) =>
+	return lookupEditorProfileByToken(ctx, identity.tokenIdentifier).map((editor) =>
 		editor?.canSendDeliverables
 			? null
 			: buildDeliverablesReviewHostEmailArgs(session, editor, identity)

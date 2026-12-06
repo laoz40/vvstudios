@@ -4,12 +4,14 @@ import { tupleErr, tupleOk } from "#/lib/result";
 import { internalQuery, mutation, query } from "#convex/_generated/server";
 import {
 	getEditorByToken as findEditorByToken,
-	loadUserAccessForIdentity,
-	requireAdminIdentity,
-	requireUser,
 	saveAdminEditorEnrollment,
 	saveSignedInEditorProfile
 } from "#convex/shared/services/auth";
+import {
+	loadUserAccessForIdentity,
+	requireAdminUser,
+	requireUser
+} from "#convex/shared/services/authPermissions";
 
 export const getEditorByToken = internalQuery({
 	args: { token: v.string() },
@@ -42,8 +44,7 @@ export const enrollAdminAsEditor = mutation({
 	args: {},
 	handler: (ctx) =>
 		safeTry(async function* () {
-			const user = yield* requireUser(ctx);
-			const identity = yield* requireAdminIdentity(user);
+			const identity = yield* requireAdminUser(ctx);
 			const enrollment = yield* saveAdminEditorEnrollment(ctx, identity);
 
 			return ok(enrollment);

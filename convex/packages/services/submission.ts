@@ -1,5 +1,5 @@
 import { ok, safeTry } from "neverthrow";
-import { checkPackageSubmitRateLimitForKey } from "#convex/booking/lib/submissionRateLimit";
+import { checkPackageSubmitRateLimitForKey } from "#convex/packages/lib/submissionRateLimit";
 
 import type { ActionCtx } from "#convex/_generated/server";
 import { getBookingSubmitRateLimitKey } from "#convex/booking/lib/submission";

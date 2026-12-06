@@ -18,6 +18,22 @@ type AdminSearchPageFetcher<T> = (
 	numItems: number
 ) => Promise<PaginationResult<T>>;
 
+export function applyAdminArchivedSearchFilter<SearchField extends string, FilterResult>(
+	indexQuery: {
+		search(
+			field: SearchField,
+			query: string
+		): FilterResult & { eq(field: "archived", value: false): FilterResult };
+	},
+	searchField: SearchField,
+	searchText: string,
+	view: AdminArchivedListView
+): FilterResult {
+	const searchQuery = indexQuery.search(searchField, searchText);
+
+	return view === "inbox" ? searchQuery.eq("archived", false) : searchQuery;
+}
+
 export function emptyAdminSearchListPage<T>(): AdminSearchListPage<T> {
 	return { continueCursor: "", isDone: true, page: [], refineSearch: false };
 }

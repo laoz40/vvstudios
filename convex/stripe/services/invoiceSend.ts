@@ -7,7 +7,7 @@ import type { ActionCtx } from "#convex/_generated/server";
 import {
 	requirePermissionActions,
 	type PermissionActionError
-} from "#convex/shared/services/requirePermissionActions";
+} from "#convex/shared/services/authPermissions";
 import type { StripeInvoiceBillingUrls } from "#convex/stripe/lib/invoiceBillingUrls";
 import type { EditInvoiceTarget } from "#convex/stripe/lib/editInvoiceDb";
 import { getPackageForAction } from "#convex/packages/services/lookup";

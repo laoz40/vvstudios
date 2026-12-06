@@ -5,7 +5,7 @@ import type Stripe from "stripe";
 
 import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
-import { checkPackageSubmitRateLimit } from "#convex/booking/services/submission";
+import { checkPackageSubmitRateLimit } from "#convex/packages/services/submission";
 import { createPendingPackage } from "#convex/packages/lib/payment";
 import {
 	parsePackageRequest,
