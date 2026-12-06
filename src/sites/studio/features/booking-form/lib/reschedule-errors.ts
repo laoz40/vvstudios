@@ -4,7 +4,6 @@ import type { FunctionReturnType } from "convex/server";
 import { z } from "zod";
 import { api } from "#convex/_generated/api";
 import type { UnexpectedError } from "#/lib/result";
-import type { DevRescheduleUpdateError } from "#studio/components/booking/RescheduleDevScenarioPanel";
 
 export type RescheduleLinkInvalidContent = { title: string; description: string };
 
@@ -21,7 +20,7 @@ type RescheduleAvailabilityError =
 
 type RescheduleUpdateToastError =
 	| NonNullable<FunctionReturnType<typeof api.googleCalendar.calendar.rescheduleSession>[0]>
-	| DevRescheduleUpdateError;
+	| UnexpectedError;
 
 function getInvalidMessage(error: RescheduleLinkLookupError): RescheduleLinkInvalidContent {
 	const reason = error.reason;
@@ -99,7 +98,7 @@ export function resolveRescheduleBusyWindowsLoadError(
 	return { kind: "availabilityError", message: getAvailabilityErrorMessage(error) };
 }
 
-export function getAvailabilityErrorMessage(error: RescheduleAvailabilityError): string {
+function getAvailabilityErrorMessage(error: RescheduleAvailabilityError): string {
 	const reason = error.reason;
 
 	switch (reason) {

@@ -1,7 +1,6 @@
 import type { FunctionReturnType } from "convex/server";
 import { api } from "#convex/_generated/api";
 import type { UnexpectedError } from "#/lib/result";
-import type { BookDevErrorCode } from "#studio/components/booking/BookDevErrorPanel";
 
 const bookingPageErrorMessages = {
 	BOOKING_EMAIL_DOMAIN_INVALID:
@@ -59,15 +58,6 @@ type AvailabilityToastError =
 type CreatePackageToastError =
 	| NonNullable<FunctionReturnType<typeof api.packages.payment.createPackageCheckoutSession>[0]>
 	| UnexpectedError;
-
-export const devBookingErrorMessages = {
-	BOOKING_INVALID_INPUT: bookingPageErrorMessages.BOOKING_INVALID_INPUT,
-	BOOKING_TIME_UNAVAILABLE: bookingPageErrorMessages.BOOKING_TIME_UNAVAILABLE,
-	GOOGLE_CALENDAR_AUTH_FAILED: bookingPageErrorMessages.GOOGLE_CALENDAR_AUTH_FAILED,
-	GOOGLE_CALENDAR_AVAILABILITY_FAILED: bookingPageErrorMessages.GOOGLE_CALENDAR_AVAILABILITY_FAILED,
-	GOOGLE_CALENDAR_RATE_LIMITED: bookingPageErrorMessages.GOOGLE_CALENDAR_RATE_LIMITED,
-	UNKNOWN: bookingPageErrorMessages.UNKNOWN
-} satisfies Record<BookDevErrorCode, string>;
 
 export const startCheckoutToastMessages = {
 	BOOKING_EMAIL_DOMAIN_INVALID: bookingPageErrorMessages.BOOKING_EMAIL_DOMAIN_INVALID,

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { api } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { tryCatch } from "#/lib/result";
-import { BookingStatusLayout } from "#studio/features/booking-complete/components/BookingStatusLayout";
+import { CenteredStatusPageShell } from "#studio/components/booking/CenteredStatusPageShell";
 import { BookingModalHost } from "#studio/features/booking-form/components/BookingModalHost";
 import { PackageSessionDetailsModal } from "#studio/features/booking-form/components/PackageSessionDetailsModal";
 import { PackageSessionsList } from "#studio/features/booking-form/components/PackageSessionsList";
@@ -214,9 +214,7 @@ export function PackageScheduleContent({
 	}
 
 	return (
-		<BookingStatusLayout
-			showActions={false}
-			className="max-w-4xl justify-start pt-16 sm:pt-20">
+		<CenteredStatusPageShell className="max-w-4xl justify-start pt-16 sm:pt-20">
 			<div>
 				<h1 className="font-brand text-left text-5xl leading-none uppercase md:text-center md:text-6xl">
 					Schedule your package sessions
@@ -279,6 +277,6 @@ export function PackageScheduleContent({
 				onPaymentClose={() => {}}
 				onTermsConfirm={() => {}}
 			/>
-		</BookingStatusLayout>
+		</CenteredStatusPageShell>
 	);
 }

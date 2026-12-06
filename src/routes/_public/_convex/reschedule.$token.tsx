@@ -6,15 +6,10 @@ import { Button } from "#/components/ui/button";
 import { api } from "#convex/_generated/api";
 import { studioSite } from "#/config/sites";
 import { StudioLoadingState } from "#studio/components/StudioLoadingState";
-import { BookingStatusLayout } from "#studio/features/booking-complete/components/BookingStatusLayout";
+import { BookingOutcomeActions } from "#studio/components/booking/BookingOutcomeActions";
+import { CenteredStatusPageShell } from "#studio/components/booking/CenteredStatusPageShell";
 import { BookingDateTimePicker } from "#studio/features/booking-form/components/BookingDateTimePicker";
 import { BookingModalHost } from "#studio/features/booking-form/components/BookingModalHost";
-import {
-	buildDevRescheduleBooking,
-	getDevRescheduleUpdateResult,
-	RescheduleDevScenarioPanel
-} from "#studio/components/booking/RescheduleDevScenarioPanel";
-import { rescheduleSearchSchema } from "#studio/features/reschedule/lib/reschedule-search";
 import { RescheduleBookingSummary } from "#studio/components/booking/RescheduleBookingSummary";
 import {
 	closeBookingModal,
@@ -29,11 +24,6 @@ import { buildNoIndexHead } from "#/lib/seo";
 import { getRescheduleUpdateToastMessage } from "#studio/features/booking-form/lib/reschedule-errors";
 
 export const Route = createFileRoute("/_public/_convex/reschedule/$token")({
-	validateSearch: (search) => {
-		const parsedSearch = rescheduleSearchSchema.safeParse(search);
-
-		return parsedSearch.success ? parsedSearch.data : {};
-	},
 	head: () => buildNoIndexHead("Reschedule Booking | VV Studios"),
 	component: ReschedulePage
 });
@@ -41,22 +31,14 @@ export const Route = createFileRoute("/_public/_convex/reschedule/$token")({
 function ReschedulePage() {
 	// Route and navigation
 	const { token } = Route.useParams();
-	const { dev_scenario: devScenario } = Route.useSearch();
-	const activeDevScenario = import.meta.env.DEV ? devScenario : undefined;
 	const navigate = useNavigate();
 
 	// Convex reads and actions
 	const rescheduleSession = useAction(api.googleCalendar.calendar.rescheduleSession);
 
-	const liveRescheduleBooking = useQuery(
-		api.sessions.reschedule.getRescheduleSessionByToken,
-		activeDevScenario ? "skip" : { token }
-	);
-
-	// Active booking source
-	const getRescheduleBooking = activeDevScenario
-		? buildDevRescheduleBooking(activeDevScenario)
-		: liveRescheduleBooking;
+	const getRescheduleBooking = useQuery(api.sessions.reschedule.getRescheduleSessionByToken, {
+		token
+	});
 
 	const bookingDuration = getRescheduleBooking?.[1]?.session.duration ?? "";
 
@@ -69,18 +51,16 @@ function ReschedulePage() {
 		handleDateChange,
 		handleTimeChange,
 		timeSelectionMessage
-	} = useRescheduleAvailability({ activeDevScenario, duration: bookingDuration, token });
+	} = useRescheduleAvailability({ duration: bookingDuration, token });
 
 	// Page status
 	const [isUpdatingBooking, setIsUpdatingBooking] = useState(false);
 
 	if (getRescheduleBooking === undefined) {
 		return (
-			<BookingStatusLayout
-				showActions={false}
-				devPanel={<RescheduleDevScenarioPanel token={token} />}>
+			<CenteredStatusPageShell>
 				<StudioLoadingState label="Loading your session..." />
-			</BookingStatusLayout>
+			</CenteredStatusPageShell>
 		);
 	}
 
@@ -88,19 +68,15 @@ function ReschedulePage() {
 
 	if (isUpdatingBooking) {
 		return (
-			<BookingStatusLayout
-				showActions={false}
-				devPanel={<RescheduleDevScenarioPanel token={token} />}>
+			<CenteredStatusPageShell>
 				<StudioLoadingState label="Updating your booking..." />
-			</BookingStatusLayout>
+			</CenteredStatusPageShell>
 		);
 	}
 
 	if (error !== null) {
 		return (
-			<BookingStatusLayout
-				bookingStatus="failed"
-				devPanel={<RescheduleDevScenarioPanel token={token} />}>
+			<CenteredStatusPageShell>
 				<div>
 					<h1 className="text-4xl font-semibold tracking-tight">
 						This reschedule link is no longer valid.
@@ -109,7 +85,11 @@ function ReschedulePage() {
 						Please use the reschedule button in your latest booking email.
 					</p>
 				</div>
-			</BookingStatusLayout>
+				<BookingOutcomeActions
+					outcome="failed"
+					className="mt-4"
+				/>
+			</CenteredStatusPageShell>
 		);
 	}
 
@@ -160,21 +140,6 @@ function ReschedulePage() {
 		setIsUpdatingBooking(true);
 
 		try {
-			if (activeDevScenario) {
-				const [devUpdateError, devUpdate] = getDevRescheduleUpdateResult(activeDevScenario);
-
-				if (devUpdateError !== null) {
-					toast.error(getRescheduleUpdateToastMessage(devUpdateError));
-
-					return;
-				}
-
-				closeBookingModal();
-				await navigateToRescheduleComplete(devUpdate.bookingId);
-
-				return;
-			}
-
 			const [rescheduleError, result] = await tryCatch(
 				rescheduleSession({ date: confirmation.date, time: confirmation.time, token })
 			);
@@ -194,22 +159,21 @@ function ReschedulePage() {
 
 	if (invalidLinkMessage !== null) {
 		return (
-			<BookingStatusLayout
-				bookingStatus="failed"
-				devPanel={<RescheduleDevScenarioPanel token={token} />}>
+			<CenteredStatusPageShell>
 				<div>
 					<h1 className="text-4xl font-semibold tracking-tight">{invalidLinkMessage.title}</h1>
 					<p className="mt-4 text-muted-foreground">{invalidLinkMessage.description}</p>
 				</div>
-			</BookingStatusLayout>
+				<BookingOutcomeActions
+					outcome="failed"
+					className="mt-4"
+				/>
+			</CenteredStatusPageShell>
 		);
 	}
 
 	return (
-		<BookingStatusLayout
-			showActions={false}
-			className="max-w-4xl"
-			devPanel={<RescheduleDevScenarioPanel token={token} />}>
+		<CenteredStatusPageShell className="max-w-4xl">
 			<div>
 				<h1 className="font-brand text-left text-5xl leading-none uppercase md:text-center md:text-6xl">
 					Reschedule your booking
@@ -256,6 +220,6 @@ function ReschedulePage() {
 				}}
 				onTermsConfirm={() => {}}
 			/>
-		</BookingStatusLayout>
+		</CenteredStatusPageShell>
 	);
 }
