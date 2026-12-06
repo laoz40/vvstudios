@@ -1,28 +1,25 @@
+import {
+	buildDocumentCustomer,
+	buildSessionDocumentLineItems,
+	formatCalendarDate,
+	formatDocumentAddons
+} from "#studio/features/booking-invoice/lib/booking-document-data";
 import { format } from "date-fns";
-import { ADDON_PRICES } from "#/domain/booking/price-constants";
-import { getCustomerAddonDisplayLabel } from "#/domain/booking/catalog";
+import { BOOKING_INVOICE_CURRENCY } from "#/domain/booking/price-constants";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { formatNoticeWindowLabel } from "#/domain/booking/availability";
 import {
 	BOOKING_INVOICE_BUSINESS,
 	BOOKING_RECEIPT_NOTES,
+	getPackageCancellationPolicy,
 	BOOKING_RECEIPT_TITLE
 } from "#studio/features/booking-invoice/lib/constants";
-import {
-	calculateBookingReceiptAmounts,
-	getAddonAmount,
-	getAddonQuantity
-} from "#studio/features/booking-invoice/lib/calculate-booking-receipt-amounts";
+import { calculateBookingReceiptAmounts } from "#studio/features/booking-invoice/lib/calculate-booking-receipt-amounts";
 import type {
-	BookingInvoiceLineItem,
 	BookingReceiptBuilderInput,
 	BookingReceiptData,
 	PackageReceiptBuilderInput
 } from "#studio/features/booking-invoice/lib/types";
-
-function formatCalendarDate(value: string) {
-	return format(new Date(`${value}T00:00:00`), "d MMMM yyyy");
-}
 
 export function buildBookingReceiptData(input: BookingReceiptBuilderInput): BookingReceiptData {
 	const amounts = calculateBookingReceiptAmounts({
@@ -35,39 +32,6 @@ export function buildBookingReceiptData(input: BookingReceiptBuilderInput): Book
 	const bookingDateLabel = formatCalendarDate(input.date);
 	const receiptDate = input.createdAt ?? Date.now();
 	const receiptDateLabel = format(receiptDate, "d MMMM yyyy");
-	const addonQuantities = pickBookingAddonQuantities(input);
-
-	const addonsSummary =
-		input.addons.length > 0
-			? input.addons
-					.map((addon) => {
-						const quantity = getAddonQuantity(addon, addonQuantities);
-						const quantityLabel = quantity > 1 ? ` x ${quantity}` : "";
-						const displayLabel = getCustomerAddonDisplayLabel(addon);
-
-						return `${displayLabel}${quantityLabel}`;
-					})
-					.join(", ")
-			: "No add-ons selected";
-
-	const lineItems: BookingInvoiceLineItem[] = [
-		...(input.service
-			? [
-					{
-						amount: amounts.baseAmount,
-						description: `${input.service} Podcast Studio Hire (${input.duration})`,
-						quantity: 1,
-						rate: amounts.baseAmount
-					}
-				]
-			: []),
-		...input.addons.map((addon) => ({
-			amount: getAddonAmount(addon, addonQuantities),
-			description: getCustomerAddonDisplayLabel(addon),
-			quantity: getAddonQuantity(addon, addonQuantities),
-			rate: ADDON_PRICES[addon]
-		}))
-	];
 
 	const noticeWindowLabel = formatNoticeWindowLabel(input.leadTimeMinutes);
 
@@ -76,32 +40,16 @@ export function buildBookingReceiptData(input: BookingReceiptBuilderInput): Book
 		amounts,
 		booking: {
 			addons: input.addons,
-			addonsSummary,
+			addonsSummary: formatDocumentAddons(input),
 			bookingDate: input.date,
 			bookingDateLabel,
 			duration: input.duration,
 			service: input.service,
 			time: input.time
 		},
-		branding: {
-			businessName: BOOKING_INVOICE_BUSINESS.businessName,
-			contactEmail: BOOKING_INVOICE_BUSINESS.contactEmail,
-			locationAddress: BOOKING_INVOICE_BUSINESS.locationAddress,
-			locationLabel: BOOKING_INVOICE_BUSINESS.locationLabel,
-			locationUrl: BOOKING_INVOICE_BUSINESS.locationUrl,
-			logoUrl: BOOKING_INVOICE_BUSINESS.logoUrl,
-			ownerName: BOOKING_INVOICE_BUSINESS.ownerName,
-			websiteLabel: BOOKING_INVOICE_BUSINESS.websiteLabel,
-			websiteUrl: BOOKING_INVOICE_BUSINESS.websiteUrl
-		},
-		customer: {
-			abn: input.abn,
-			accountName: input.accountName,
-			email: input.email,
-			name: input.name,
-			phone: input.phone
-		},
-		lineItems,
+		branding: BOOKING_INVOICE_BUSINESS,
+		customer: buildDocumentCustomer(input),
+		lineItems: buildSessionDocumentLineItems(input, amounts.baseAmount),
 		notes: { cancellationPolicy: BOOKING_RECEIPT_NOTES.getCancellationPolicy(noticeWindowLabel) },
 		receipt: {
 			number: input.receiptNumber,
@@ -114,64 +62,32 @@ export function buildBookingReceiptData(input: BookingReceiptBuilderInput): Book
 }
 
 export function buildPackageReceiptData(input: PackageReceiptBuilderInput): BookingReceiptData {
-	const addonQuantities = pickBookingAddonQuantities(input);
 	const receiptDateLabel = format(input.paidAt, "d MMMM yyyy");
 	const noticeWindowLabel = formatNoticeWindowLabel(input.leadTimeMinutes);
-
-	const addonsSummary =
-		input.addons.length > 0
-			? input.addons
-					.map((addon) => {
-						const quantity = getAddonQuantity(addon, addonQuantities);
-						const quantityLabel = quantity > 1 ? ` x ${quantity}` : "";
-						const displayLabel = getCustomerAddonDisplayLabel(addon);
-
-						return `${displayLabel}${quantityLabel}`;
-					})
-					.join(", ")
-			: "No add-ons selected";
 
 	return {
 		kind: "package",
 		amounts: {
 			addonsAmount: 0,
 			baseAmount: input.packageSubtotalAmount,
-			currency: "AUD",
+			currency: BOOKING_INVOICE_CURRENCY,
 			subtotalAmount: input.packageSubtotalAmount,
 			totalPaidAmount: input.totalDueAmount
 		},
 		booking: {
 			addons: input.addons,
-			addonsSummary,
+			addonsSummary: formatDocumentAddons(input),
 			bookingDate: "unscheduled",
 			bookingDateLabel: "To be scheduled after payment",
 			duration: input.duration,
 			time: "To be scheduled"
 		},
-		branding: {
-			businessName: BOOKING_INVOICE_BUSINESS.businessName,
-			contactEmail: BOOKING_INVOICE_BUSINESS.contactEmail,
-			locationAddress: BOOKING_INVOICE_BUSINESS.locationAddress,
-			locationLabel: BOOKING_INVOICE_BUSINESS.locationLabel,
-			locationUrl: BOOKING_INVOICE_BUSINESS.locationUrl,
-			logoUrl: BOOKING_INVOICE_BUSINESS.logoUrl,
-			ownerName: BOOKING_INVOICE_BUSINESS.ownerName,
-			websiteLabel: BOOKING_INVOICE_BUSINESS.websiteLabel,
-			websiteUrl: BOOKING_INVOICE_BUSINESS.websiteUrl
-		},
-		customer: {
-			abn: input.abn,
-			accountName: input.accountName,
-			email: input.email,
-			name: input.name,
-			phone: input.phone
-		},
+		branding: BOOKING_INVOICE_BUSINESS,
+		customer: buildDocumentCustomer(input),
 		lineItems: input.invoiceLineItems,
-		notes: {
-			cancellationPolicy: BOOKING_RECEIPT_NOTES.getPackageCancellationPolicy(noticeWindowLabel)
-		},
+		notes: { cancellationPolicy: getPackageCancellationPolicy(noticeWindowLabel) },
 		leadTimeMinutes: input.leadTimeMinutes,
-		package: { size: input.packageSize },
+		package: { size: input.packageSize, discountAmount: input.discountAmount },
 		receipt: {
 			number: input.receiptNumber,
 			receiptDate: new Date(input.paidAt).toISOString(),

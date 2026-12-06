@@ -91,7 +91,7 @@ export type BookingReceiptData =
 	| (BookingReceiptSharedData & {
 			kind: "package";
 			leadTimeMinutes: number;
-			package: { size: number };
+			package: { size: number; discountAmount: number };
 			scheduleExpiresAtLabel?: string;
 			scheduleUrl?: string;
 	  });
@@ -136,6 +136,6 @@ export interface BookingInvoiceData {
 		payId: string;
 		payIdLabel: string;
 	};
-	package?: { size: number };
+	package?: { size: number; discountAmount: number };
 	rescheduleUrl?: string;
 }

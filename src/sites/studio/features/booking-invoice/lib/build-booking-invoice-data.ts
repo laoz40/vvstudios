@@ -1,3 +1,9 @@
+import {
+	buildDocumentCustomer,
+	buildSessionDocumentLineItems,
+	formatCalendarDate,
+	formatDocumentAddons
+} from "#studio/features/booking-invoice/lib/booking-document-data";
 import { format } from "date-fns";
 import { ADDON_PRICES, DURATION_PRICES } from "#/domain/booking/price-constants";
 import { getCustomerAddonDisplayLabel } from "#/domain/booking/catalog";
@@ -23,10 +29,6 @@ import type {
 	BookingInvoiceData,
 	BookingInvoiceLineItem
 } from "#studio/features/booking-invoice/lib/types";
-
-function formatCalendarDate(value: string) {
-	return format(new Date(`${value}T00:00:00`), "d MMMM yyyy");
-}
 
 export function formatBookingInvoiceNumber(invoiceId: string, invoiceDate: number) {
 	const datePart = format(invoiceDate, "yyyyMMdd");
@@ -155,38 +157,9 @@ export function buildBookingInvoiceData(input: BookingInvoiceBuilderInput): Book
 	const invoiceDate = input.createdAt ?? Date.now();
 	const invoiceDateLabel = format(invoiceDate, "d MMMM yyyy");
 	const dueDateLabel = formatCalendarDate(dueDate);
-	const addonQuantities = pickBookingAddonQuantities(input);
-
-	const addonsSummary =
-		input.addons.length > 0
-			? input.addons
-					.map((addon) => {
-						const quantity = getAddonQuantity(addon, addonQuantities);
-						const quantityLabel = quantity > 1 ? ` x ${quantity}` : "";
-						const displayLabel = getCustomerAddonDisplayLabel(addon);
-
-						return `${displayLabel}${quantityLabel} (${getAddonAmount(addon, addonQuantities).toFixed(2)})`;
-					})
-					.join(", ")
-			: "No add-ons selected";
 
 	const lineItems: BookingInvoiceLineItem[] = [
-		...(input.service
-			? [
-					{
-						amount: amounts.baseAmount,
-						description: `${input.service} Podcast Studio Hire (${input.duration})`,
-						quantity: 1,
-						rate: amounts.baseAmount
-					}
-				]
-			: []),
-		...input.addons.map((addon) => ({
-			amount: getAddonAmount(addon, addonQuantities),
-			description: getCustomerAddonDisplayLabel(addon),
-			quantity: getAddonQuantity(addon, addonQuantities),
-			rate: ADDON_PRICES[addon]
-		})),
+		...buildSessionDocumentLineItems(input, amounts.baseAmount),
 		...(input.includeDepositLineItem === false
 			? []
 			: [
@@ -215,31 +188,15 @@ export function buildBookingInvoiceData(input: BookingInvoiceBuilderInput): Book
 		amounts,
 		booking: {
 			addons: input.addons,
-			addonsSummary,
+			addonsSummary: formatDocumentAddons(input, true),
 			bookingDate: input.date,
 			bookingDateLabel,
 			duration: input.duration,
 			service: input.service,
 			time: input.time
 		},
-		branding: {
-			businessName: BOOKING_INVOICE_BUSINESS.businessName,
-			contactEmail: BOOKING_INVOICE_BUSINESS.contactEmail,
-			locationAddress: BOOKING_INVOICE_BUSINESS.locationAddress,
-			locationLabel: BOOKING_INVOICE_BUSINESS.locationLabel,
-			locationUrl: BOOKING_INVOICE_BUSINESS.locationUrl,
-			logoUrl: BOOKING_INVOICE_BUSINESS.logoUrl,
-			ownerName: BOOKING_INVOICE_BUSINESS.ownerName,
-			websiteLabel: BOOKING_INVOICE_BUSINESS.websiteLabel,
-			websiteUrl: BOOKING_INVOICE_BUSINESS.websiteUrl
-		},
-		customer: {
-			abn: input.abn,
-			accountName: input.accountName,
-			email: input.email,
-			name: input.name,
-			phone: input.phone
-		},
+		branding: BOOKING_INVOICE_BUSINESS,
+		customer: buildDocumentCustomer(input),
 		invoice: {
 			dueDate,
 			dueDateLabel,
