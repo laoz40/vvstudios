@@ -1,12 +1,14 @@
 import type { BookingInvoiceBuilderInput } from "#studio/features/booking-invoice/lib/types";
-import { createBookingInvoicePdfBase } from "#studio/features/booking-invoice/pdf/create-booking-invoice-pdf-base";
+import { pdf } from "@react-pdf/renderer";
+import { buildBookingInvoiceData } from "#studio/features/booking-invoice/lib/build-booking-invoice-data";
+import { BookingInvoicePdf } from "#studio/features/booking-invoice/pdf/BookingInvoicePdf";
 import { downloadBlob } from "#studio/features/booking-invoice/pdf/download-blob";
 
 export async function downloadBookingInvoicePdf(input: BookingInvoiceBuilderInput) {
-	const { data, filename, instance } = createBookingInvoicePdfBase(input);
-	const blob = await instance.toBlob();
+	const data = buildBookingInvoiceData(input);
+	const blob = await pdf(<BookingInvoicePdf data={data} />).toBlob();
 
-	downloadBlob(blob, filename);
+	downloadBlob(blob, `booking-invoice-${data.invoice.number.toLowerCase()}.pdf`);
 
 	return data.invoice.number;
 }

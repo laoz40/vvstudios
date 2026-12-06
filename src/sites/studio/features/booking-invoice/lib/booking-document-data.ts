@@ -1,0 +1,77 @@
+import { format } from "date-fns";
+import {
+	pickBookingAddonQuantities,
+	type BookingAddonQuantities
+} from "#/domain/booking/addon-quantities";
+import { getCustomerAddonDisplayLabel, type BookingAddon } from "#/domain/booking/catalog";
+import { ADDON_PRICES } from "#/domain/booking/price-constants";
+import {
+	getAddonAmount,
+	getAddonQuantity
+} from "#studio/features/booking-invoice/lib/calculate-booking-invoice-amounts";
+import type {
+	BookingInvoiceBuilderInput,
+	BookingInvoiceLineItem
+} from "#studio/features/booking-invoice/lib/types";
+
+export function formatCalendarDate(value: string) {
+	return format(new Date(`${value}T00:00:00`), "d MMMM yyyy");
+}
+
+export function formatDocumentAddons(
+	input: { addons: BookingAddon[] } & BookingAddonQuantities,
+	includeAmounts = false
+) {
+	const addonQuantities = pickBookingAddonQuantities(input);
+
+	return (
+		input.addons
+			.map((addon) => {
+				const quantity = getAddonQuantity(addon, addonQuantities);
+				const quantityLabel = quantity > 1 ? ` x ${quantity}` : "";
+
+				const amountLabel = includeAmounts
+					? ` (${getAddonAmount(addon, addonQuantities).toFixed(2)})`
+					: "";
+
+				return `${getCustomerAddonDisplayLabel(addon)}${quantityLabel}${amountLabel}`;
+			})
+			.join(", ") || "No add-ons selected"
+	);
+}
+
+export function buildSessionDocumentLineItems(
+	input: BookingInvoiceBuilderInput,
+	baseAmount: number
+): BookingInvoiceLineItem[] {
+	const addonQuantities = pickBookingAddonQuantities(input);
+
+	return [
+		...(input.service
+			? [
+					{
+						amount: baseAmount,
+						description: `${input.service} Podcast Studio Hire (${input.duration})`,
+						quantity: 1,
+						rate: baseAmount
+					}
+				]
+			: []),
+		...input.addons.map((addon) => ({
+			amount: getAddonAmount(addon, addonQuantities),
+			description: getCustomerAddonDisplayLabel(addon),
+			quantity: getAddonQuantity(addon, addonQuantities),
+			rate: ADDON_PRICES[addon]
+		}))
+	];
+}
+
+export function buildDocumentCustomer({
+	abn,
+	accountName,
+	email,
+	name,
+	phone
+}: Pick<BookingInvoiceBuilderInput, "abn" | "accountName" | "email" | "name" | "phone">) {
+	return { abn, accountName, email, name, phone };
+}
