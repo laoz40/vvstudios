@@ -1,4 +1,4 @@
-import { EditorAssignmentEmail } from "#studio/features/editor-assignment-email/EditorAssignmentEmail";
+import { EditorAssignmentEmail } from "#studio/emails/EditorAssignmentEmail";
 
 const previewProps = {
 	clientName: "Peter",

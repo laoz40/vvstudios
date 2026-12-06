@@ -1,3 +1,10 @@
+import {
+	button,
+	buttonWrapper as emailButtonWrapper,
+	paragraph,
+	section as emailSection,
+	sectionTitle
+} from "#studio/emails/email-styles";
 import { Button, Section, Text } from "@react-email/components";
 import {
 	MAX_PAID_REVISION_ROUNDS,
@@ -48,28 +55,8 @@ export function DeliverablesRevisionSection({
 	);
 }
 
-const section = { margin: "0 0 20px" };
-
-const sectionTitle = {
-	color: "#f5c400",
-	fontSize: "13px",
-	fontWeight: "600",
-	margin: "0 0 8px",
-	textTransform: "uppercase" as const
-};
-
-const paragraph = { color: "#fafafa", fontSize: "15px", lineHeight: "24px", margin: "0 0 12px" };
+const section = { ...emailSection, margin: "0 0 20px" };
 
 const detailText = { color: "#fafafa", fontSize: "14px", lineHeight: "22px", margin: "0 0 8px" };
 
-const buttonWrapper = { margin: "20px 0", textAlign: "center" as const };
-
-const button = {
-	backgroundColor: "#f5c400",
-	borderRadius: "12px",
-	color: "#1a1a1a",
-	fontSize: "14px",
-	fontWeight: "600",
-	padding: "12px 18px",
-	textDecoration: "none"
-};
+const buttonWrapper = { ...emailButtonWrapper, margin: "20px 0" };
