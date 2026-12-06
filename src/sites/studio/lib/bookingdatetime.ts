@@ -7,7 +7,6 @@ import {
 	getTimeZoneParts,
 	parseDateValue,
 	parseTimeToMinutes,
-	parseYearMonth,
 	STUDIO_TIME_ZONE
 } from "#/domain/time/studio-time";
 
@@ -17,16 +16,6 @@ const DAY_MS = 24 * HOUR_MS;
 
 export function formatMonthKey(date: Date) {
 	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-}
-
-export function parseMonthKey(monthKey: string) {
-	const yearMonth = parseYearMonth(monthKey);
-
-	if (!yearMonth) {
-		throw new Error(`Invalid month key: ${monthKey}`);
-	}
-
-	return new Date(yearMonth.year, yearMonth.month - 1, 1);
 }
 
 export function formatBookingDate(dateValue: string) {

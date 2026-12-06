@@ -34,10 +34,8 @@ export function useBookingCalendar({
 		return () => window.clearInterval(interval);
 	}, []);
 
-	const availability = data.availability;
-
 	const picker = getAvailabilityPicker({
-		availability,
+		availability: data.availability,
 		calendar: { month: state.month, dateRange: data.dateRange },
 		selection
 	});
@@ -57,7 +55,7 @@ export function useBookingCalendar({
 	return {
 		...picker,
 		calendarMonth: state.month,
-		invalidLinkMessage: availability.kind === "invalidLink" ? availability.content : null,
+		invalidLinkMessage: data.availability.kind === "invalidLink" ? data.availability.content : null,
 		setCalendarMonth: (month: Date) => dispatch({ type: "monthChanged", month })
 	};
 }

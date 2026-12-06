@@ -5,16 +5,12 @@ import { toast } from "sonner";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { api } from "#convex/_generated/api";
-import type { Id } from "#convex/_generated/dataModel";
+import type { InstagramPromptTarget } from "#studio/features/booking-complete/lib/booking-status";
 import { exhaustiveCheck, tryCatch } from "#/lib/result";
 import {
 	initialInstagramRepostState,
 	reduceInstagramRepost
 } from "#studio/features/booking-complete/lib/instagram-repost-machine";
-
-type InstagramRepostTarget =
-	| { kind: "booking"; stripeSessionId: string }
-	| { kind: "package"; packageId: Id<"packages"> };
 
 type BookingInstagramSaveErrorReason =
 	| NonNullable<
@@ -29,7 +25,7 @@ type PackageInstagramSaveErrorReason =
 	| "UNEXPECTED_ERROR";
 
 export interface InstagramRepostPromptProps {
-	target: InstagramRepostTarget;
+	target: InstagramPromptTarget;
 }
 
 export function InstagramRepostPrompt({ target }: InstagramRepostPromptProps): ReactNode {

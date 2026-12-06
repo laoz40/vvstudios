@@ -14,7 +14,6 @@ import {
 import {
 	getCardStateClassName,
 	getFooterStateClassName,
-	getPillStateClassName,
 	sectionHeadingClassName,
 	transitionClassName
 } from "#studio/features/booking-form/lib/booking-form-styles";
@@ -40,7 +39,6 @@ interface RecordingSpaceFieldProps {
 	headerAction?: ReactNode;
 	idPrefix: string;
 	label: string;
-	selectionIndicatorVisibility?: "all" | "mobile";
 	value: RecordingSpace;
 	onChange: (value: Exclude<RecordingSpace, "">) => void;
 }
@@ -51,7 +49,6 @@ export function RecordingSpaceField({
 	headerAction,
 	idPrefix,
 	label,
-	selectionIndicatorVisibility = "all",
 	value,
 	onChange
 }: RecordingSpaceFieldProps) {
@@ -129,16 +126,9 @@ export function RecordingSpaceField({
 												) : null}
 											</p>
 											{value === option.value ? (
-												<BookingSelectionCheck
-													className={cn(selectionIndicatorVisibility === "mobile" && "md:hidden")}
-												/>
+												<BookingSelectionCheck />
 											) : (
-												<span
-													className={cn(
-														"inline-flex items-center justify-center rounded-lg border px-3 py-0.5 text-xs font-medium tracking-wider shadow-md transition-all duration-200 ease-in",
-														getPillStateClassName(false),
-														selectionIndicatorVisibility === "mobile" && "md:hidden"
-													)}>
+												<span className="inline-flex min-w-16 items-center justify-center rounded-lg border border-border bg-input/30 px-3 py-0.5 text-xs font-medium tracking-wider text-foreground/85 shadow-md transition-all duration-200 ease-in group-hover:bg-secondary group-hover:text-primary">
 													Select
 												</span>
 											)}

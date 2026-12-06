@@ -1,13 +1,12 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { z } from "zod";
 import { exhaustiveCheck } from "#/lib/result";
-import { type AvailabilityState } from "#studio/features/booking-form/lib/availability-picker-machine";
+import type { AvailabilityState } from "#studio/features/booking-form/lib/availability-picker-machine";
 import { availabilityErrorMessages } from "#studio/features/booking-form/lib/booking-page-errors";
 import type { BusyWindowsByMonth } from "#studio/features/booking-form/lib/monthly-availability";
 import {
 	isRescheduleBusyWindowsLoadError,
-	resolveRescheduleBusyWindowsLoadError,
-	type RescheduleBusyWindowsLoadError
+	resolveRescheduleBusyWindowsLoadError
 } from "#studio/features/booking-form/lib/reschedule-errors";
 
 export type BookingCalendarSource = { kind: "booking" } | { kind: "reschedule"; token: string };
@@ -46,9 +45,9 @@ function resolveCalendarLoadError({
 		}
 
 		case "reschedule": {
-			const loadError: RescheduleBusyWindowsLoadError = isRescheduleBusyWindowsLoadError(error)
+			const loadError = isRescheduleBusyWindowsLoadError(error)
 				? error
-				: { reason: "UNEXPECTED_ERROR" };
+				: { reason: "UNEXPECTED_ERROR" as const };
 
 			const outcome = resolveRescheduleBusyWindowsLoadError(loadError);
 
@@ -95,4 +94,28 @@ export function getCalendarAvailability({
 		default:
 			return exhaustiveCheck(status);
 	}
+}
+
+const availabilityRateLimitKeyStorageKey = "vvstudios.availabilityRateLimitKey";
+
+export function getAvailabilityRateLimitKey() {
+	if (typeof window === "undefined") {
+		return "";
+	}
+
+	const nextKey = window.crypto.randomUUID();
+
+	try {
+		const existingKey = window.localStorage.getItem(availabilityRateLimitKeyStorageKey);
+
+		if (existingKey) {
+			return existingKey;
+		}
+
+		window.localStorage.setItem(availabilityRateLimitKeyStorageKey, nextKey);
+	} catch {
+		// Ignore storage failures so availability can still load without persistence.
+	}
+
+	return nextKey;
 }

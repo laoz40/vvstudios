@@ -19,10 +19,13 @@ const footerHoverClassName = "group-hover:bg-primary/10";
 
 const footerSelectedClassName = "bg-primary/10";
 
-const pillIdleClassName =
-	"min-w-16 border-border bg-input/30 text-foreground/85 group-hover:text-primary group-hover:bg-secondary";
+export const fieldSetClassName = "gap-5 md:gap-6";
 
-const pillSelectedClassName = "min-w-20 border-foreground/15 bg-background/30 text-primary";
+export const fieldStackClassName = "gap-1 md:gap-2";
+
+export const sectionLegendClassName = `${sectionHeadingClassName} mb-2 md:mb-3`;
+
+export const formControlShadowClassName = "shadow-lg shadow-background/25";
 
 export const selectablePillButtonClassName =
 	"rounded-lg border border-border bg-input/30 text-foreground/85 text-sm font-medium tracking-wider shadow-md transition-all duration-200 ease-in hover:bg-secondary hover:text-primary";
@@ -37,10 +40,6 @@ export function getTextStateClassName(isSelected: boolean) {
 
 export function getFooterStateClassName(isSelected: boolean) {
 	return cn(footerBaseClassName, isSelected ? footerSelectedClassName : footerHoverClassName);
-}
-
-export function getPillStateClassName(isSelected: boolean) {
-	return isSelected ? pillSelectedClassName : pillIdleClassName;
 }
 
 export function getRevealMotionProps(shouldReduceMotion: boolean) {

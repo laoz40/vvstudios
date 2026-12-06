@@ -1,8 +1,8 @@
+import { BookingOutcomeActions } from "#studio/components/booking/BookingOutcomeActions";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { api } from "#convex/_generated/api";
 import { StudioLoadingState } from "#studio/components/StudioLoadingState";
-import { BookingOutcomeActions } from "#studio/components/booking/BookingOutcomeActions";
 import { CenteredStatusPageShell } from "#studio/components/booking/CenteredStatusPageShell";
 import { PackageScheduleContent } from "#studio/features/booking-form/components/PackageScheduleContent";
 import { getPackageLinkInvalidMessage } from "#studio/features/booking-form/lib/package-scheduling-errors";

@@ -10,6 +10,12 @@ function withBasePath(basePath: string, path: string) {
 	return `${basePath}${path}`;
 }
 
+const studioPrivateRoutePrefixes = {
+	packageSchedule: withBasePath(studioBasePath, "/package-schedule/"),
+	reschedule: withBasePath(studioBasePath, "/reschedule/"),
+	revisions: withBasePath(studioBasePath, "/revisions/")
+} as const;
+
 const studioRoutes = {
 	home: withBasePath(studioBasePath, "/"),
 	book: withBasePath(studioBasePath, "/book"),
@@ -48,6 +54,7 @@ export const studioSite = {
 	appleMobileWebAppTitle: "VV Studios",
 	themeColor: "#1a1a1a",
 	routes: studioRoutes,
+	privateRoutePrefixes: studioPrivateRoutePrefixes,
 	icons: {
 		icon32: "/icons/studio/favicon-32x32.png",
 		icon16: "/icons/studio/favicon-16x16.png",

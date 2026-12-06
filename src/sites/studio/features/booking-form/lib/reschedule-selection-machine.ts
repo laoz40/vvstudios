@@ -1,3 +1,5 @@
+import { exhaustiveCheck } from "#/lib/result";
+
 interface RescheduleSelectionState {
 	selectedDateValue: string;
 	selectedTime: string;
@@ -21,10 +23,7 @@ export function reduceRescheduleSelection(
 			return { selectedDateValue: event.dateValue, selectedTime: "" };
 		case "timeChanged":
 			return { ...state, selectedTime: event.time };
-		default: {
-			const exhaustive: never = event;
-
-			return exhaustive;
-		}
+		default:
+			return exhaustiveCheck(event);
 	}
 }

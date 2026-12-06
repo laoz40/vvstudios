@@ -2,13 +2,13 @@ import { useState, type ReactNode } from "react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import { BookingOutcomeActions } from "#studio/components/booking/BookingOutcomeActions";
-import { CenteredStatusPageShell } from "#studio/components/booking/CenteredStatusPageShell";
 import { InstagramRepostPrompt } from "#studio/features/booking-complete/components/InstagramRepostPrompt";
+import { exhaustiveCheck, tryCatch } from "#/lib/result";
 import type {
 	BookingStatus,
 	InstagramPromptTarget
 } from "#studio/features/booking-complete/lib/booking-status";
-import { exhaustiveCheck, tryCatch } from "#/lib/result";
+import { CenteredStatusPageShell } from "#studio/components/booking/CenteredStatusPageShell";
 import { api } from "#convex/_generated/api";
 
 interface BookingStatusLayoutProps {

@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
-import { useAction } from "convex/react";
 import { toast } from "sonner";
 import { BookingModeSection } from "#studio/features/booking-form/components/BookingModeSection";
 import { BookingPackageSection } from "#studio/features/booking-form/components/BookingPackageSection";
@@ -17,18 +16,12 @@ import {
 	BookingFormContext,
 	type BookingFormApi
 } from "#studio/features/booking-form/lib/booking-form-context";
-import {
-	INITIAL_FORM,
-	publicBookingSchema,
-	type BookingFormValues
-} from "#studio/features/booking-form/lib/booking-form-model";
-import {
-	termsDialogPendingError,
-	useBookingSubmit
-} from "#studio/features/booking-form/hooks/useBookingSubmit";
+import { INITIAL_FORM, bookingSchema } from "#studio/features/booking-form/lib/booking-form-model";
+import { useBookingSubmit } from "#studio/features/booking-form/hooks/useBookingSubmit";
+import { BookingSavedInfoBanner } from "#studio/features/booking-form/components/BookingSavedInfoBanner";
+import { useSavedBookingInfo } from "#studio/features/booking-form/hooks/useSavedBookingInfo";
 import { Button } from "#/components/ui/button";
 import { FieldGroup } from "#/components/ui/field";
-import { api } from "#convex/_generated/api";
 import { buildSeoHead, seoMetadata } from "#/lib/seo";
 import { useBookingCheckoutClose } from "#studio/features/booking-form/hooks/useBookingCheckoutClose";
 import { scrollToFirstBookingFormError } from "#studio/features/booking-form/lib/form-error-scroll";
@@ -41,42 +34,41 @@ export const Route = createFileRoute("/_public/_convex/book")({
 });
 
 function BookingPage() {
-	const createEmbeddedCheckoutSession = useAction(
-		api.stripe.checkout.createEmbeddedCheckoutSession
-	);
-
-	const createPackageCheckoutSession = useAction(api.packages.payment.createPackageCheckoutSession);
-
-	const { handlePaymentModalClose } = useBookingCheckoutClose();
+	const handlePaymentModalClose = useBookingCheckoutClose();
 
 	const formRef = useRef<HTMLFormElement>(null);
 	const dateTimeSectionRef = useRef<HTMLDivElement>(null);
-	const showScrollToCompleteBookingRef = useRef<(() => void) | null>(null);
 	const completeBookingButtonRef = useRef<HTMLDivElement>(null);
-	const [savedInfoBannerMount, setSavedInfoBannerMount] = useState<HTMLDivElement | null>(null);
-	const persistBookingInfoRef = useRef<(value: BookingFormValues) => void>(() => {});
+	const [scrollShortcutVisible, setScrollShortcutVisible] = useState(false);
 
 	const formApi: BookingFormApi = useForm({
 		defaultValues: INITIAL_FORM,
-		validators: { onSubmit: publicBookingSchema },
-		onSubmit: async ({ value }) => {
-			await bookingSubmit.handleSubmit(value);
+		validators: { onSubmit: bookingSchema },
+		onSubmit: ({ value }) => {
+			bookingSubmit.handleSubmit(value);
 		}
 	});
 
-	const bookingSubmit = useBookingSubmit({
-		createEmbeddedCheckoutSession,
-		createPackageCheckoutSession,
-		formRef,
-		persistBookingInfoFromForm: (value) => persistBookingInfoRef.current(value)
+	const savedInfo = useSavedBookingInfo({
+		formApi,
+		onReuseSavedBookingInfo: () => setScrollShortcutVisible(true)
 	});
+
+	const bookingSubmit = useBookingSubmit(savedInfo.persistBookingInfoFromForm);
 
 	return (
 		<main className="mx-auto flex min-h-dvh max-w-4xl flex-col gap-8 px-4 pt-8 pb-12 sm:pt-10">
 			<div>
 				<h1 className={cn(landingSectionHeadingClassName, "text-center")}>Studio Hire Booking</h1>
 			</div>
-			<div ref={setSavedInfoBannerMount} />
+			<ClientOnly>
+				{savedInfo.savedBookingInfo ? (
+					<BookingSavedInfoBanner
+						onRemove={savedInfo.handleRemoveSavedBookingInfo}
+						onReuse={savedInfo.handleReuseSavedBookingInfo}
+					/>
+				) : null}
+			</ClientOnly>
 
 			<BookingFormContext value={formApi}>
 				<form
@@ -88,19 +80,16 @@ function BookingPage() {
 							.handleSubmit()
 							.then(() => {
 								if (!formApi.state.isValid) {
-									bookingSubmit.resetTermsSubmit();
 									scrollToFirstBookingFormError(formRef);
 								}
 							})
 							.catch((submissionError) => {
-								if (submissionError !== termsDialogPendingError) {
-									const message =
-										submissionError instanceof Error
-											? submissionError.message
-											: "Something went wrong.";
+								const message =
+									submissionError instanceof Error
+										? submissionError.message
+										: "Something went wrong.";
 
-									toast.error(message);
-								}
+								toast.error(message);
 							});
 					}}
 					className="flex flex-col gap-10">
@@ -117,10 +106,8 @@ function BookingPage() {
 
 					<ClientOnly>
 						<BookingSavedInfoControls
-							bannerMount={savedInfoBannerMount}
-							formApi={formApi}
-							persistBookingInfoRef={persistBookingInfoRef}
-							onReuseSavedBookingInfo={() => showScrollToCompleteBookingRef.current?.()}
+							checked={savedInfo.shouldSaveBookingInfo}
+							onCheckedChange={savedInfo.handleSaveBookingInfoChange}
 						/>
 					</ClientOnly>
 
@@ -139,7 +126,7 @@ function BookingPage() {
 				<CompleteBookingScrollShortcut
 					dateTimeSectionRef={dateTimeSectionRef}
 					completeBookingTargetRef={completeBookingButtonRef}
-					showScrollToCompleteBookingRef={showScrollToCompleteBookingRef}
+					visible={scrollShortcutVisible}
 				/>
 			</BookingFormContext>
 			<BookingModalHost

@@ -12,7 +12,7 @@ import {
 import { exhaustiveCheck, tryCatch } from "#/lib/result";
 import { api } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
-import { loadBookingPaymentModal } from "#studio/features/booking-form/components/BookingModalHost";
+import { loadBookingPaymentModal } from "#studio/components/booking/load-booking-payment-modal";
 import { RevisionRequestDialog } from "#studio/features/revisions/components/RevisionRequestDialog";
 import { SubmittedRevisionsDialog } from "#studio/features/revisions/components/SubmittedRevisionsDialog";
 import {

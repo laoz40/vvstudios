@@ -1,3 +1,4 @@
+import { BookingOutcomeActions } from "#studio/components/booking/BookingOutcomeActions";
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useAction, useQuery } from "convex/react";
@@ -6,18 +7,12 @@ import { Button } from "#/components/ui/button";
 import { api } from "#convex/_generated/api";
 import { studioSite } from "#/config/sites";
 import { StudioLoadingState } from "#studio/components/StudioLoadingState";
-import { BookingOutcomeActions } from "#studio/components/booking/BookingOutcomeActions";
 import { CenteredStatusPageShell } from "#studio/components/booking/CenteredStatusPageShell";
 import { BookingDateTimePicker } from "#studio/features/booking-form/components/BookingDateTimePicker";
-import { BookingModalHost } from "#studio/features/booking-form/components/BookingModalHost";
-import { RescheduleBookingSummary } from "#studio/components/booking/RescheduleBookingSummary";
-import {
-	closeBookingModal,
-	openRescheduleConfirmationModal,
-	useBookingModalStore
-} from "#studio/features/booking-form/lib/booking-modal-store";
-import { formatBookingDateSummary, formatBookingTimestampTime } from "#studio/lib/bookingdatetime";
+import { RescheduleConfirmationDialog } from "#studio/features/reschedule/components/RescheduleConfirmationDialog";
+import { RescheduleBookingSummary } from "#studio/features/reschedule/components/RescheduleBookingSummary";
 import { formatBookingTimeRange, formatTimestampDateLong } from "#/domain/time/studio-time";
+import { formatBookingDateSummary, formatBookingTimestampTime } from "#studio/lib/bookingdatetime";
 import { useRescheduleAvailability } from "#studio/features/booking-form/hooks/useRescheduleAvailability";
 import { tryCatch } from "#/lib/result";
 import { buildNoIndexHead } from "#/lib/seo";
@@ -29,11 +24,9 @@ export const Route = createFileRoute("/_public/_convex/reschedule/$token")({
 });
 
 function ReschedulePage() {
-	// Route and navigation
 	const { token } = Route.useParams();
 	const navigate = useNavigate();
 
-	// Convex reads and actions
 	const rescheduleSession = useAction(api.googleCalendar.calendar.rescheduleSession);
 
 	const getRescheduleBooking = useQuery(api.sessions.reschedule.getRescheduleSessionByToken, {
@@ -53,8 +46,8 @@ function ReschedulePage() {
 		timeSelectionMessage
 	} = useRescheduleAvailability({ duration: bookingDuration, token });
 
-	// Page status
 	const [isUpdatingBooking, setIsUpdatingBooking] = useState(false);
+	const [confirmation, setConfirmation] = useState<{ date: string; time: string } | null>(null);
 
 	if (getRescheduleBooking === undefined) {
 		return (
@@ -110,19 +103,11 @@ function ReschedulePage() {
 			return;
 		}
 
-		openRescheduleConfirmationModal({
-			date: selectedDateValue,
-			dateSummary: formatBookingDateSummary(selectedDateValue),
-			modal: "rescheduleConfirmation",
-			time: selectedTime,
-			timeSummary: formatBookingTimeRange(selectedTime, booking.duration)
-		});
+		setConfirmation({ date: selectedDateValue, time: selectedTime });
 	}
 
 	async function handleConfirmUpdateBooking(): Promise<void> {
-		const confirmation = useBookingModalStore.getState();
-
-		if (confirmation.modal !== "rescheduleConfirmation") {
+		if (!confirmation || isUpdatingBooking) {
 			return;
 		}
 
@@ -131,7 +116,7 @@ function ReschedulePage() {
 			confirmation.date !== selectedDateValue ||
 			confirmation.time !== selectedTime
 		) {
-			closeBookingModal();
+			setConfirmation(null);
 			toast.error("Please choose an available date and time again.");
 
 			return;
@@ -150,7 +135,7 @@ function ReschedulePage() {
 				return;
 			}
 
-			closeBookingModal();
+			setConfirmation(null);
 			await navigateToRescheduleComplete(result.bookingId);
 		} finally {
 			setIsUpdatingBooking(false);
@@ -212,14 +197,15 @@ function ReschedulePage() {
 					{formatTimestampDateLong(data.expiresAt)}
 				</p>
 			</div>
-			<BookingModalHost
-				isSubmitting={isUpdatingBooking}
-				onPaymentClose={() => {}}
-				onRescheduleConfirm={() => {
-					void handleConfirmUpdateBooking();
-				}}
-				onTermsConfirm={() => {}}
-			/>
+			{confirmation ? (
+				<RescheduleConfirmationDialog
+					dateSummary={formatBookingDateSummary(confirmation.date)}
+					timeSummary={formatBookingTimeRange(confirmation.time, booking.duration)}
+					isSubmitting={isUpdatingBooking}
+					onClose={() => setConfirmation(null)}
+					onConfirm={() => void handleConfirmUpdateBooking()}
+				/>
+			) : null}
 		</CenteredStatusPageShell>
 	);
 }
