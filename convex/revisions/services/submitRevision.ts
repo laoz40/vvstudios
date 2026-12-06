@@ -2,7 +2,7 @@ import { ok, ResultAsync, safeTry } from "neverthrow";
 import type { RevisionFeedbackRowInput } from "#/domain/revisions/rules";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
-import { loadBookingRow } from "#convex/drive/lib/driveBookingDriveClient";
+import { getBookingRow } from "#convex/sessions/lib/lookup";
 import { loadEdit, requireSessionEdit } from "#convex/editor/lib/editDelivery";
 import {
 	buildRevisionRequestedEmailData,
@@ -88,7 +88,7 @@ export function loadRevisionRequestedEmailData(
 		const round = yield* requireRevisionRound(rawRound);
 
 		const [session, edit] = yield* ResultAsync.combine([
-			loadBookingRow(ctx, round.bookingId),
+			getBookingRow(ctx, round.bookingId),
 			loadEdit(ctx, round.editId)
 		]);
 

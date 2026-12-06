@@ -34,7 +34,7 @@ function withDeliverablesAccess(
 	});
 }
 
-export function loadSessionForDeliverables(
+function loadSessionForDeliverables(
 	ctx: QueryCtx,
 	bookingId: Id<"bookings">
 ): ResultAsync<Doc<"bookings">, LoadSessionForDeliverablesError> {

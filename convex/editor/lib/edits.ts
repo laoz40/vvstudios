@@ -5,7 +5,8 @@ import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import {
 	formatEditingAddonItemLabel,
 	getEditingAddonQuantity,
-	QUANTITY_TRACKED_ADDONS
+	QUANTITY_TRACKED_ADDONS,
+	type QuantityTrackedAddon
 } from "#/domain/booking/addon-quantities";
 import { getCustomerAddonDisplayLabel } from "#/domain/booking/catalog";
 import {
@@ -119,17 +120,26 @@ export function planEditingForAssignment(session: Doc<"bookings">, assigning: bo
 	return { editStatusScope: edits.length > 0 ? "edit" : "session", edits } as const;
 }
 
+export function formatEditingAddonLabel(
+	addOn: QuantityTrackedAddon,
+	addOnItemNumber: number,
+	quantity: number
+) {
+	const name = getCustomerAddonDisplayLabel(addOn);
+
+	return quantity > 1 ? `${name} (${formatEditingAddonItemLabel(addOn, addOnItemNumber)})` : name;
+}
+
 function purchasedEdits(session: Doc<"bookings">) {
 	return QUANTITY_TRACKED_ADDONS.filter((addOn) => session.addons.includes(addOn)).flatMap(
 		(addOn) => {
 			const quantity = getEditingAddonQuantity(addOn, session, 1);
-			const name = getCustomerAddonDisplayLabel(addOn);
 
 			return Array.from({ length: quantity }, (_, index) => ({
 				bookingId: session._id,
 				addOn,
 				addOnItemNumber: index + 1,
-				label: quantity > 1 ? `${name} (${formatEditingAddonItemLabel(addOn, index + 1)})` : name,
+				label: formatEditingAddonLabel(addOn, index + 1, quantity),
 				status: "not_started" as const
 			}));
 		}
