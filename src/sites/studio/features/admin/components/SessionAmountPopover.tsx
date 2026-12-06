@@ -13,7 +13,7 @@ import {
 import { Separator } from "#/components/ui/separator";
 import { cn } from "#/lib/utils";
 import { useAdminPrivacyMode } from "#studio/features/admin/components/AdminPrivacyMode";
-import { copyText } from "#studio/features/admin/components/AdminDashboardTableUtils";
+import { copyText } from "#studio/features/admin/lib/clipboard";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 import { formatAudAmount, getAudAmountRowShowCents } from "#/domain/booking/money";
 import {
@@ -56,7 +56,6 @@ type SessionAmountDetailsProps = {
 	estimatedPrice: number | null;
 	paidRemainingBalanceAmount: number;
 	stripeInvoicesSummary: SessionRecord["stripeInvoicesSummary"];
-	showCents: boolean;
 	invoiceState?: InvoiceState;
 };
 
@@ -137,13 +136,15 @@ function SessionInvoiceAmounts({ invoiceState }: { invoiceState: InvoiceState })
 	);
 }
 
+const formatAmount = (amount: number | null) =>
+	amount === null ? "Unavailable" : formatAudAmount(amount, { showCents: true });
+
 function SessionAmountDetails({
 	checkoutAmount,
 	checkoutPaymentId,
 	estimatedPrice,
 	paidRemainingBalanceAmount,
 	stripeInvoicesSummary,
-	showCents,
 	invoiceState = loadingInvoiceState
 }: SessionAmountDetailsProps) {
 	const bookingAmount = checkoutAmount ?? estimatedPrice;
@@ -155,13 +156,6 @@ function SessionAmountDetails({
 
 	const total =
 		bookingAmount === null ? null : bookingAmount + paidRemainingBalanceAmount + invoiceAmount;
-
-	const formatAmount = (amount: number | null) =>
-		amount === null
-			? "Unavailable"
-			: formatAudAmount(amount, {
-					showCents: showCents || getAudAmountRowShowCents([invoiceAmount])
-				});
 
 	return (
 		<div className="flex flex-col gap-3 text-sm">
@@ -207,7 +201,7 @@ export function SessionAmountPopover({
 	receiptAmount,
 	showBookingAmount,
 	...details
-}: Omit<SessionAmountDetailsProps, "showCents" | "invoiceState"> & {
+}: Omit<SessionAmountDetailsProps, "invoiceState"> & {
 	rowId: string;
 	bookingId: Id<"bookings">;
 	receiptAmount: number | null;
@@ -283,7 +277,6 @@ export function SessionAmountPopover({
 					</PopoverHeader>
 					<SessionAmountDetails
 						{...details}
-						showCents={true}
 						invoiceState={invoiceState}
 					/>
 				</PopoverContent>

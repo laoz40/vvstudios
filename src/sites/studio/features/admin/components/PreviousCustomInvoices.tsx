@@ -2,12 +2,7 @@ import { LoaderCircle } from "lucide-react";
 import type { Id } from "#convex/_generated/dataModel";
 import { Button } from "#/components/ui/button";
 
-export type PreviousCustomInvoiceItem = {
-	id: Id<"customInvoices">;
-	invoiceNumber: string;
-	description: string;
-	total: string;
-};
+import type { PreviousCustomInvoiceItem } from "#studio/features/admin/lib/legacy-custom-invoices";
 
 type PreviousCustomInvoicesProps = {
 	downloadingInvoiceId: Id<"customInvoices"> | null;

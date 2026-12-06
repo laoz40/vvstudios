@@ -1,4 +1,15 @@
-import type { HandbookSection } from "#studio/features/handbook/components/HandbookSections";
+import type { ReactNode } from "react";
+
+export type HandbookRole = "admin" | "editor";
+
+export type HandbookSection = {
+	id: string;
+	label: string;
+	title: string;
+	tryIt: string;
+	renderGuide: () => ReactNode;
+	renderMock: () => ReactNode;
+};
 
 const guideAttribute = "data-handbook-guide";
 

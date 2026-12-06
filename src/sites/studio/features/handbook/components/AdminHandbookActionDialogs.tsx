@@ -14,7 +14,7 @@ import { Field, FieldLabel } from "#/components/ui/field";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Textarea } from "#/components/ui/textarea";
-import { copyText } from "#studio/features/admin/components/AdminDashboardTableUtils";
+import { copyText } from "#studio/features/admin/lib/clipboard";
 import type { MockAdminSession } from "#studio/features/handbook/components/AdminHandbookRowParts";
 
 export function MockActionDialogs({

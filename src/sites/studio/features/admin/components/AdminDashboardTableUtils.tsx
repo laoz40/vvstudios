@@ -1,16 +1,10 @@
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, LoaderCircle } from "lucide-react";
-import { toast } from "sonner";
+import { copyText } from "#studio/features/admin/lib/clipboard";
 import { AnimatedIconButton } from "#/components/AnimatedIconButton";
 import { Button } from "#/components/ui/button";
 import CopyIcon from "#/components/ui/copy-icon";
 import { TableCell, TableRow } from "#/components/ui/table";
-
-export function formatInstagramHandle(instagramHandle: string) {
-	const trimmedHandle = instagramHandle.trim();
-
-	return trimmedHandle.startsWith("@") ? trimmedHandle : `@${trimmedHandle}`;
-}
 
 export function AdminTableInlineFieldSeparator() {
 	return (
@@ -22,21 +16,7 @@ export function AdminTableInlineFieldSeparator() {
 	);
 }
 
-export async function copyText(value: string, label: string, successMessage = `Copied ${label}.`) {
-	try {
-		await navigator.clipboard.writeText(value);
-		toast.success(successMessage);
-	} catch {
-		toast.error(`Unable to copy ${label}.`);
-	}
-}
-
-type CopyableTextProps = {
-	children: ReactNode;
-	label: string;
-	onTextClick?: () => void;
-	value: string;
-};
+type CopyableTextProps = { children: ReactNode; label: string; value: string };
 
 type SortHeaderButtonProps = {
 	isActive: boolean;
@@ -104,20 +84,10 @@ export function AdminTableLoadingRow({ colSpan, label }: { colSpan: number; labe
 	);
 }
 
-export function CopyableText({ value, label, children, onTextClick }: CopyableTextProps) {
+export function CopyableText({ value, label, children }: CopyableTextProps) {
 	return (
 		<span className="inline-flex items-center gap-1 align-baseline">
-			{onTextClick ? (
-				<button
-					type="button"
-					className="cursor-pointer text-left select-text"
-					onClick={onTextClick}
-					aria-label={`Hide ${label}`}>
-					{children}
-				</button>
-			) : (
-				<span className="select-text">{children}</span>
-			)}
+			<span className="select-text">{children}</span>
 			<AnimatedIconButton
 				type="button"
 				size="icon-sm"

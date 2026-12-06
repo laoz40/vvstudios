@@ -2,7 +2,7 @@ import { AnimatedIconButton } from "#/components/AnimatedIconButton";
 import CopyIcon from "#/components/ui/copy-icon";
 import MagnifierIcon from "#/components/ui/magnifier-icon";
 import HashtagIcon from "#/components/ui/hashtag-icon";
-import { copyText } from "#studio/features/admin/components/AdminDashboardTableUtils";
+import { copyText } from "#studio/features/admin/lib/clipboard";
 import { formatAdminSearchNarrowQuery } from "#studio/features/admin/lib/admin-search-narrow";
 
 type AdminDropdownReceiptRowProps = {

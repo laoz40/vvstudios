@@ -1,11 +1,12 @@
+import {
+	AdminCustomerCell,
+	AdminContactCell,
+	AdminCreatedCell
+} from "#studio/features/admin/components/AdminCustomerCells";
 import { exhaustiveCheck } from "#/lib/result";
 import { Button } from "#/components/ui/button";
 import { TableCell, TableRow } from "#/components/ui/table";
 import { cn } from "#/lib/utils";
-import {
-	AdminTableInlineFieldSeparator,
-	formatInstagramHandle
-} from "#studio/features/admin/components/AdminDashboardTableUtils";
 import { PrivacySensitiveText } from "#studio/features/admin/components/PrivacySensitiveText";
 import {
 	adminDashboardAddonBadgeClassName,
@@ -29,7 +30,6 @@ import { getStripeInvoiceAmountClassName } from "#studio/features/admin/lib/stri
 import {
 	formatShortMonthFullDate,
 	formatBookingRelativeDate,
-	formatBookingTimestampTime,
 	getSydneyDateValue
 } from "#studio/lib/bookingdatetime";
 
@@ -205,8 +205,14 @@ export function PackageTableRow({
 
 	const packageStatusDisplay = getAdminPackageStatusDisplay(packageRow);
 
-	const accountDisplayValue =
-		packageRow.accountName.trim().length > 0 ? packageRow.accountName : packageRow.abn;
+	const customer = {
+		name: packageRow.customerName,
+		accountName: packageRow.accountName,
+		abn: packageRow.abn,
+		email: packageRow.customerEmail,
+		phone: packageRow.customerPhone,
+		instagramHandle: packageRow.instagramHandle
+	};
 
 	return (
 		<TableRow
@@ -218,35 +224,11 @@ export function PackageTableRow({
 				</div>
 			</TableCell>
 			<TableCell className={inactiveCellClassName}>
-				<div className="flex min-w-0 flex-col gap-1 whitespace-normal">
-					<p className="min-w-0 font-medium text-foreground">
-						<PrivacySensitiveText
-							rowId={packageRow.id}
-							value={packageRow.customerName}
-							label="customer name"
-							searchPrefix="name"
-							onSearch={onReceiptSearch}>
-							{packageRow.customerName}
-						</PrivacySensitiveText>
-					</p>
-					{accountDisplayValue ? (
-						<p className="min-w-0 truncate text-sm">
-							<PrivacySensitiveText
-								rowId={packageRow.id}
-								value={accountDisplayValue}
-								label={packageRow.accountName.trim().length > 0 ? "account name" : "ABN"}
-								searchPrefix={packageRow.accountName.trim().length > 0 ? "account" : "abn"}
-								additionalPopoverFields={
-									packageRow.accountName.trim().length > 0 && packageRow.abn
-										? [{ fieldLabel: "ABN", value: packageRow.abn, searchPrefix: "abn" }]
-										: undefined
-								}
-								onSearch={onReceiptSearch}>
-								{accountDisplayValue}
-							</PrivacySensitiveText>
-						</p>
-					) : null}
-				</div>
+				<AdminCustomerCell
+					rowId={packageRow.id}
+					session={customer}
+					onSearch={onReceiptSearch}
+				/>
 			</TableCell>
 			<TableCell className={inactiveCellClassName}>
 				<Button
@@ -284,45 +266,11 @@ export function PackageTableRow({
 				)}
 			</TableCell>
 			<TableCell className={inactiveCellClassName}>
-				<div className="flex min-w-0 flex-col gap-1 whitespace-normal">
-					<p className="min-w-0 font-medium">
-						<PrivacySensitiveText
-							rowId={packageRow.id}
-							value={packageRow.customerEmail}
-							label="email"
-							searchPrefix="email"
-							onSearch={onReceiptSearch}>
-							{packageRow.customerEmail}
-						</PrivacySensitiveText>
-					</p>
-					<p className="flex min-w-0 items-baseline text-sm">
-						<span className="shrink-0 whitespace-nowrap">
-							<PrivacySensitiveText
-								rowId={packageRow.id}
-								value={packageRow.customerPhone}
-								label="phone number"
-								searchPrefix="phone"
-								onSearch={onReceiptSearch}>
-								{packageRow.customerPhone}
-							</PrivacySensitiveText>
-						</span>
-						{packageRow.instagramHandle ? (
-							<>
-								<AdminTableInlineFieldSeparator />
-								<span className="min-w-0 flex-1 truncate">
-									<PrivacySensitiveText
-										rowId={packageRow.id}
-										value={formatInstagramHandle(packageRow.instagramHandle)}
-										label="Instagram handle"
-										searchPrefix="ig"
-										onSearch={onReceiptSearch}>
-										{formatInstagramHandle(packageRow.instagramHandle)}
-									</PrivacySensitiveText>
-								</span>
-							</>
-						) : null}
-					</p>
-				</div>
+				<AdminContactCell
+					rowId={packageRow.id}
+					session={customer}
+					onSearch={onReceiptSearch}
+				/>
 			</TableCell>
 			<TableCell className={dateCellClassName}>
 				<PackageTableDateCell
@@ -337,12 +285,7 @@ export function PackageTableRow({
 				/>
 			</TableCell>
 			<TableCell className={inactiveCellClassName}>
-				<div className="flex flex-col gap-1 whitespace-normal">
-					<p className="font-medium">{formatShortMonthFullDate(packageRow.createdAt)}</p>
-					<p className="text-sm text-muted-foreground">
-						{formatBookingTimestampTime(packageRow.createdAt)}
-					</p>
-				</div>
+				<AdminCreatedCell timestamp={packageRow.createdAt} />
 			</TableCell>
 			<TableCell>
 				<PackageActions

@@ -1,3 +1,4 @@
+import type { HandbookSection } from "#studio/features/handbook/lib/handbook-search";
 import { ShieldCheckIcon } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import {
@@ -14,11 +15,8 @@ import {
 	AdminSearchPrefixesMock
 } from "#studio/features/handbook/components/AdminHandbookMocks";
 import { AdminContractorsMock } from "#studio/features/handbook/components/AdminContractorsHandbookMock";
-import { AdminPackagesMock } from "#studio/features/handbook/components/AdminPackagesContractorsMocks";
-import {
-	HandbookReferenceTable,
-	type HandbookSection
-} from "#studio/features/handbook/components/HandbookSections";
+import { AdminPackagesMock } from "#studio/features/handbook/components/AdminPackagesHandbookMock";
+import { HandbookReferenceTable } from "#studio/features/handbook/components/HandbookSections";
 
 function PrefixChip({ children }: { children: string }) {
 	return (
@@ -227,7 +225,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 						[
 							"deliverables",
 							"Deliverables tabs",
-							"Switch between To edit, Editing, and Sent. Selecting Sent lets you email the client their Deliverables folder."
+							"Switch between Not Started and Editing. Choose Deliver to email the client their Deliverables folder. Delivered edits show Sent."
 						],
 						["editor", "Editor selector", "Assign or change the editor for the session."],
 						[
@@ -240,7 +238,11 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 							"Google Drive folders",
 							"Open the session's Raw Media, _Assets, and Deliverables folders."
 						],
-						["edit-session", "Edit session", "Change session details, date/time, or add-ons."],
+						[
+							"edit-session",
+							"Edit session",
+							"Change session details, date, time, or add-ons. If the old Calendar event is missing, the dialog confirms that the replacement is linked to the session."
+						],
 						[
 							"cancel",
 							"Cancel booking",

@@ -102,7 +102,7 @@ export function AdminPrivacyModeMock() {
 							Packages
 						</TabsTrigger>
 						<TabsTrigger
-							value="employees"
+							value="contractors"
 							disabled>
 							Contractors
 						</TabsTrigger>

@@ -1,17 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ListFilter } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
-import { Checkbox } from "#/components/ui/checkbox";
-import {
-	DropdownMenu,
-	DropdownMenuCheckboxItem,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuTrigger
-} from "#/components/ui/dropdown-menu";
-import { Input } from "#/components/ui/input";
-import { Label } from "#/components/ui/label";
 import {
 	Table,
 	TableBody,
@@ -24,7 +12,7 @@ import {
 	AdminTableInlineFieldSeparator,
 	SortHeaderButton
 } from "#studio/features/admin/components/AdminDashboardTableUtils";
-import { AdminInboxAllViewTabs } from "#studio/features/admin/components/AdminInboxAllViewTabs";
+import { AdminTableFilters } from "#studio/features/admin/components/AdminTableFilters";
 import { AdminTableInfoPopover } from "#studio/features/admin/components/AdminTableInfoPopover";
 import { StatusIcon } from "#studio/features/admin/components/StatusIcon";
 import {
@@ -337,58 +325,15 @@ export function AdminMockSessionsTable({
 	return (
 		<section className="flex flex-col gap-4">
 			{showToolbar ? (
-				<div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
-					<div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
-						<AdminInboxAllViewTabs
-							allTabLabel="All sessions"
-							view={view}
-							onViewChange={onViewChange}
-						/>
-						<Input
-							placeholder="Search sessions..."
-							value={searchQuery}
-							onChange={(event) => onSearchQueryChange(event.target.value)}
-							className="w-full md:w-sm"
-						/>
-					</div>
-					<div className="flex w-full items-center justify-end gap-3 md:ml-auto md:w-auto">
-						<DropdownMenu>
-							<DropdownMenuTrigger asChild>
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									className="md:hidden">
-									<ListFilter aria-hidden />
-									Filters
-								</Button>
-							</DropdownMenuTrigger>
-							<DropdownMenuContent align="end">
-								<DropdownMenuGroup>
-									<DropdownMenuCheckboxItem
-										checked={showUnconfirmed}
-										onCheckedChange={setShowUnconfirmed}
-										onSelect={(event) => event.preventDefault()}>
-										Show unconfirmed
-									</DropdownMenuCheckboxItem>
-								</DropdownMenuGroup>
-							</DropdownMenuContent>
-						</DropdownMenu>
-						<div className="hidden items-center gap-1.5 md:flex">
-							<Checkbox
-								id="handbook-show-stale-sessions"
-								checked={showUnconfirmed}
-								onCheckedChange={(checked) => setShowUnconfirmed(checked === true)}
-								className="size-4 rounded-sm"
-							/>
-							<Label
-								htmlFor="handbook-show-stale-sessions"
-								className="text-sm font-normal text-muted-foreground">
-								Show unconfirmed
-							</Label>
-						</div>
-					</div>
-				</div>
+				<AdminTableFilters
+					entity="sessions"
+					searchQuery={searchQuery}
+					view={view}
+					showStale={showUnconfirmed}
+					onSearchChange={onSearchQueryChange}
+					onViewChange={onViewChange}
+					onShowStaleChange={setShowUnconfirmed}
+				/>
 			) : null}
 
 			<div className="overflow-x-auto border-y">

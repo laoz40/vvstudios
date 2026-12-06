@@ -35,24 +35,6 @@ export function PrivacySensitiveText({
 	const canOpenFieldActions =
 		copyable && onSearch !== undefined && searchPrefix !== undefined && searchPrefix.length > 0;
 
-	if (!isPrivacyModeEnabled) {
-		if (!canOpenFieldActions) {
-			return <span className={className}>{children}</span>;
-		}
-
-		return (
-			<AdminSearchFieldPopover
-				additionalFields={additionalPopoverFields}
-				className={className}
-				fieldLabel={label}
-				onSearch={onSearch}
-				searchPrefix={searchPrefix}
-				value={value}>
-				{children}
-			</AdminSearchFieldPopover>
-		);
-	}
-
 	if (isBlurred) {
 		return (
 			<button
@@ -66,6 +48,8 @@ export function PrivacySensitiveText({
 	}
 
 	if (!canOpenFieldActions) {
+		if (!isPrivacyModeEnabled) return <span className={className}>{children}</span>;
+
 		return (
 			<button
 				type="button"

@@ -1,3 +1,8 @@
+import {
+	AdminCustomerCell,
+	AdminContactCell,
+	AdminCreatedCell
+} from "#studio/features/admin/components/AdminCustomerCells";
 import { useState, type ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
@@ -19,12 +24,8 @@ import {
 } from "#studio/features/sessions/components/SessionEditsInsetRow";
 import { AdminTableInfoPopover } from "#studio/features/admin/components/AdminTableInfoPopover";
 import { SessionAmountPopover } from "#studio/features/admin/components/SessionAmountPopover";
-import { SessionActions } from "#studio/features/admin/components/SessionActions";
+import { SessionActionsMenu } from "#studio/features/admin/components/SessionActionsMenu";
 import { StatusIcon } from "#studio/features/admin/components/StatusIcon";
-import {
-	AdminTableInlineFieldSeparator,
-	formatInstagramHandle
-} from "#studio/features/admin/components/AdminDashboardTableUtils";
 import { PrivacySensitiveText } from "#studio/features/admin/components/PrivacySensitiveText";
 import {
 	sessionStatusIconClassNameMap,
@@ -38,7 +39,7 @@ import {
 	summarizeAdminSessionEdits
 } from "#studio/features/sessions/lib/edit-status-display";
 import { AdminSessionServiceCell } from "#studio/features/admin/components/AdminSessionServiceCell";
-import { useDeliverablesEmailAction } from "#studio/features/admin/hooks/useDeliverablesEmailAction";
+import { openSessionDeliverablesModal } from "#studio/features/admin/lib/admin-session-modal-store";
 import {
 	formatAdminDashboardDuration,
 	getPackageSessionProgressLabel,
@@ -48,10 +49,8 @@ import {
 } from "#studio/features/admin/lib/admin-sessions";
 import { formatAdminSearchNarrowQuery } from "#studio/features/admin/lib/admin-search-narrow";
 import {
-	formatShortMonthFullDate,
 	formatBookingDateMedium,
 	formatBookingRelativeDate,
-	formatBookingTimestampTime,
 	formatBookingTimeLabel,
 	isUpcomingBooking
 } from "#studio/lib/bookingdatetime";
@@ -63,7 +62,7 @@ function DriveWorkflowAttentionIcon() {
 	return (
 		<AdminTableInfoPopover
 			content={driveWorkflowAttentionMessage}
-			triggerClassName="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+			className="inline-flex rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
 			<CircleAlert
 				aria-hidden
 				className="size-3.5 text-destructive"
@@ -108,110 +107,10 @@ function SessionEditorNameCell({
 }
 
 type SessionTableRowProps = {
+	columnCount: number;
 	onReceiptSearch: (searchQuery: string) => void;
 	session: SessionRecord;
 };
-
-function SessionCustomerCell({
-	onSearch,
-	rowId,
-	session
-}: {
-	onSearch: (searchQuery: string) => void;
-	rowId: string;
-	session: SessionRecord;
-}) {
-	const accountDisplayValue =
-		session.accountName.trim().length > 0 ? session.accountName : session.abn;
-
-	return (
-		<div className="flex min-w-0 flex-col gap-1 whitespace-normal">
-			<p className="min-w-0 truncate font-medium">
-				<PrivacySensitiveText
-					rowId={rowId}
-					value={session.name}
-					label="customer name"
-					searchPrefix="name"
-					onSearch={onSearch}>
-					{session.name}
-				</PrivacySensitiveText>
-			</p>
-			{accountDisplayValue ? (
-				<p className="min-w-0 truncate text-sm">
-					<PrivacySensitiveText
-						rowId={rowId}
-						value={accountDisplayValue}
-						label={session.accountName.trim().length > 0 ? "account name" : "ABN"}
-						searchPrefix={session.accountName.trim().length > 0 ? "account" : "abn"}
-						additionalPopoverFields={
-							session.accountName.trim().length > 0 && session.abn
-								? [{ fieldLabel: "ABN", value: session.abn, searchPrefix: "abn" }]
-								: undefined
-						}
-						onSearch={onSearch}>
-						{accountDisplayValue}
-					</PrivacySensitiveText>
-				</p>
-			) : null}
-		</div>
-	);
-}
-
-function SessionContactCell({
-	onSearch,
-	rowId,
-	session
-}: {
-	onSearch: (searchQuery: string) => void;
-	rowId: string;
-	session: SessionRecord;
-}) {
-	return (
-		<div className="flex min-w-0 flex-col gap-1 whitespace-normal">
-			<p className="min-w-0 truncate font-medium">
-				<PrivacySensitiveText
-					rowId={rowId}
-					value={session.email}
-					label="email"
-					searchPrefix="email"
-					onSearch={onSearch}>
-					{session.email}
-				</PrivacySensitiveText>
-			</p>
-			<p className="flex min-w-0 items-baseline text-sm">
-				{session.phone ? (
-					<span className="shrink-0 whitespace-nowrap">
-						<PrivacySensitiveText
-							rowId={rowId}
-							value={session.phone}
-							label="phone number"
-							searchPrefix="phone"
-							onSearch={onSearch}>
-							{session.phone}
-						</PrivacySensitiveText>
-					</span>
-				) : (
-					<span>No phone provided</span>
-				)}
-				{session.instagramHandle ? (
-					<>
-						<AdminTableInlineFieldSeparator />
-						<span className="min-w-0 flex-1 truncate">
-							<PrivacySensitiveText
-								rowId={rowId}
-								value={formatInstagramHandle(session.instagramHandle)}
-								label="Instagram handle"
-								searchPrefix="ig"
-								onSearch={onSearch}>
-								{formatInstagramHandle(session.instagramHandle)}
-							</PrivacySensitiveText>
-						</span>
-					</>
-				) : null}
-			</p>
-		</div>
-	);
-}
 
 type SessionNotesView = "client" | "editor" | "admin";
 
@@ -446,7 +345,7 @@ function SessionDeliverableBadge({
 	);
 }
 
-export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowProps) {
+export function SessionTableRow({ columnCount, onReceiptSearch, session }: SessionTableRowProps) {
 	const [editsExpanded, setEditsExpanded] = useState(false);
 	const edits = session.edits?.length ? session.edits : undefined;
 	const editsSummary = edits ? { edits, ...summarizeAdminSessionEdits(session, edits) } : undefined;
@@ -457,7 +356,6 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 	const packageSessionProgressLabel = getPackageSessionProgressLabel(session);
 	const packageReceiptNumber = session.receiptNumber;
 	const assignedEditorDisplayName = session.assignedEditorDisplayName ?? null;
-	const deliverablesEmailAction = useDeliverablesEmailAction(session);
 
 	const pastCellClassName = isPastSession ? "opacity-70" : undefined;
 	let assignedEditorContent: ReactNode = null;
@@ -507,7 +405,7 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 					</div>
 				</TableCell>
 				<TableCell className={cn("py-4", pastCellClassName)}>
-					<SessionCustomerCell
+					<AdminCustomerCell
 						onSearch={onReceiptSearch}
 						rowId={session._id}
 						session={session}
@@ -529,7 +427,7 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 					<AdminSessionServiceCell session={session} />
 				</TableCell>
 				<TableCell className={cn("py-4", pastCellClassName)}>
-					<SessionContactCell
+					<AdminContactCell
 						onSearch={onReceiptSearch}
 						rowId={session._id}
 						session={session}
@@ -569,7 +467,7 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 								<SessionDeliverableBadge
 									session={session}
 									isDeliverable={isDeliverable}
-									onReview={() => deliverablesEmailAction.setIsDeliverablesEmailDialogOpen(true)}
+									onReview={() => openSessionDeliverablesModal(session)}
 								/>
 							)}
 						</div>
@@ -577,18 +475,10 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 					</div>
 				</TableCell>
 				<TableCell className={cn("py-4", pastCellClassName)}>
-					<div className="flex flex-col gap-1 whitespace-normal">
-						<p className="font-medium whitespace-nowrap">
-							{formatShortMonthFullDate(session.pendingPaymentCreatedAt)}
-						</p>
-						<p className="text-sm text-muted-foreground">
-							{formatBookingTimestampTime(session.pendingPaymentCreatedAt)}
-						</p>
-					</div>
+					<AdminCreatedCell timestamp={session.pendingPaymentCreatedAt} />
 				</TableCell>
 				<TableCell className="py-4">
-					<SessionActions
-						deliverablesEmailAction={deliverablesEmailAction}
+					<SessionActionsMenu
 						onReceiptSearch={onReceiptSearch}
 						session={session}
 					/>
@@ -596,7 +486,7 @@ export function SessionTableRow({ onReceiptSearch, session }: SessionTableRowPro
 			</TableRow>
 			{editsSummary ? (
 				<SessionEditsInsetRow
-					colSpan={11}
+					colSpan={columnCount}
 					id={editsRowId}
 					isExpanded={editsExpanded}>
 					<AdminSessionEditsTable

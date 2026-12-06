@@ -1,5 +1,15 @@
+import { BOOKING_ADDON_QUANTITY_FIELD_NAMES } from "#/domain/booking/addon-quantities";
+import {
+	adminEditFieldLabels,
+	adminEditPricingFields,
+	getChangedAdminEditFields,
+	getAdminEditFieldLabels
+} from "#studio/features/admin/lib/admin-edit-draft";
 import type { Doc } from "#convex/_generated/dataModel";
-import type { SessionEditDraft } from "#studio/features/admin/components/SessionEditDialog";
+import {
+	buildSessionEditDraft,
+	type SessionEditDraft
+} from "#studio/features/admin/lib/session-edit-draft";
 
 type SessionRecord = Doc<"bookings">;
 
@@ -13,104 +23,51 @@ const googleEventFields: readonly SessionEditWarningField[] = [
 	"date",
 	"time",
 	"duration",
-	"essentialEditQuantity",
-	"completeEditQuantity",
-	"clipsPackageQuantity",
-	"handcraftedClipsQuantity",
+	...BOOKING_ADDON_QUANTITY_FIELD_NAMES,
 	"notes"
 ];
 
 const driveIdentityFields: readonly SessionEditWarningField[] = ["email", "accountName"];
 
-const pricingFields: readonly SessionEditWarningField[] = [
-	"addons",
-	"duration",
-	"essentialEditQuantity",
-	"completeEditQuantity",
-	"clipsPackageQuantity",
-	"handcraftedClipsQuantity"
-];
+const pricingFields: readonly SessionEditWarningField[] = adminEditPricingFields;
 
 const sessionEditFieldLabels: Record<SessionEditWarningField, string> = {
-	abn: "ABN",
-	accountName: "Account name",
-	addons: "Add-ons",
-	clipsPackageQuantity: "Clip Volume Pack quantity",
-	completeEditQuantity: "Complete Edit quantity",
+	...adminEditFieldLabels,
 	date: "Session date",
-	duration: "Session duration",
 	email: "Customer email",
-	essentialEditQuantity: "Rough Cut quantity",
-	handcraftedClipsQuantity: "Handcrafted Clips quantity",
 	name: "Customer name",
-	notes: "Notes",
 	phone: "Phone number",
 	service: "Service",
 	time: "Session time"
 };
 
-function isSessionEditWarningField(field: string): field is SessionEditWarningField {
-	return Object.hasOwn(sessionEditFieldLabels, field);
-}
-
-function didArrayChange(currentValue: readonly string[], nextValue: readonly string[]) {
-	if (currentValue.length !== nextValue.length) {
-		return true;
-	}
-
-	return currentValue.some((value, index) => value !== nextValue[index]);
-}
-
-function getSessionDraftValue(session: SessionRecord, field: SessionEditWarningField) {
-	if (
-		field === "abn" ||
-		field === "notes" ||
-		field === "essentialEditQuantity" ||
-		field === "completeEditQuantity" ||
-		field === "clipsPackageQuantity" ||
-		field === "handcraftedClipsQuantity"
-	) {
-		return session[field] ?? "";
-	}
-
-	return session[field];
-}
-
-function didSessionEditFieldChange(
-	session: SessionRecord,
-	draft: SessionEditDraft,
-	field: SessionEditWarningField
-) {
-	const currentValue = getSessionDraftValue(session, field);
-	const nextValue = draft[field];
-
-	if (Array.isArray(currentValue) && Array.isArray(nextValue)) {
-		return didArrayChange(currentValue, nextValue);
-	}
-
-	return currentValue !== nextValue;
-}
-
-function getChangedFieldLabels(
-	changedFields: SessionEditWarningField[],
-	warningFields: readonly SessionEditWarningField[]
-) {
-	return changedFields.flatMap((field) =>
-		warningFields.includes(field) ? [sessionEditFieldLabels[field]] : []
-	);
-}
-
 export function getSessionEditWarningState(session: SessionRecord, draft: SessionEditDraft) {
-	const changedFields = Object.keys(draft)
-		.filter(isSessionEditWarningField)
-		.filter((field) => didSessionEditFieldChange(session, draft, field));
+	const changedFields = getChangedAdminEditFields(
+		draft,
+		sessionEditFieldLabels,
+		buildSessionEditDraft(session)
+	);
 
-	const googleEventFieldLabels = getChangedFieldLabels(changedFields, googleEventFields);
-	const pricingFieldLabels = getChangedFieldLabels(changedFields, pricingFields);
-	const driveIdentityFieldLabels = getChangedFieldLabels(changedFields, driveIdentityFields);
+	const googleEventFieldLabels = getAdminEditFieldLabels(
+		changedFields,
+		sessionEditFieldLabels,
+		googleEventFields
+	);
+
+	const pricingFieldLabels = getAdminEditFieldLabels(
+		changedFields,
+		sessionEditFieldLabels,
+		pricingFields
+	);
+
+	const driveIdentityFieldLabels = getAdminEditFieldLabels(
+		changedFields,
+		sessionEditFieldLabels,
+		driveIdentityFields
+	);
 
 	return {
-		changedFieldLabels: changedFields.map((field) => sessionEditFieldLabels[field]),
+		changedFieldLabels: getAdminEditFieldLabels(changedFields, sessionEditFieldLabels),
 		driveIdentityFieldLabels,
 		googleEventFieldLabels,
 		pricingFieldLabels,

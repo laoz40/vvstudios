@@ -116,10 +116,12 @@ function SessionDueCell({
 }
 
 export function EditorSessionTableRow({
+	columnCount,
 	session,
 	due,
 	view
 }: {
+	columnCount: number;
 	session: EditorSession;
 	due: EditorSessionDue;
 	view: EditorSessionsView;
@@ -231,7 +233,7 @@ export function EditorSessionTableRow({
 			{session.edits === undefined ? null : (
 				<SessionEditsInsetRow
 					id={jobsRowId}
-					colSpan={8}
+					colSpan={columnCount}
 					isExpanded={isExpanded}>
 					<SessionEditsTable
 						session={session}

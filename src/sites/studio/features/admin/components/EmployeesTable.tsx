@@ -1,5 +1,5 @@
 import { InfiniteScrollSentinel } from "#studio/components/InfiniteScrollSentinel";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
 	CheckIcon,
 	LoaderCircleIcon,
@@ -15,7 +15,7 @@ import { exhaustiveCheck, tryCatch, type UnexpectedError } from "#/lib/result";
 import { cn } from "#/lib/utils";
 import { Badge } from "#/components/ui/badge";
 import UserPlusIcon from "#/components/ui/user-plus-icon";
-import type { AnimatedIconHandle } from "#/components/ui/types";
+import { AnimatedIconButton } from "#/components/AnimatedIconButton";
 import { Button } from "#/components/ui/button";
 import {
 	DropdownMenu,
@@ -25,14 +25,8 @@ import {
 	DropdownMenuTrigger
 } from "#/components/ui/dropdown-menu";
 import { Switch } from "#/components/ui/switch";
-import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow
-} from "#/components/ui/table";
+import { TableCell, TableRow } from "#/components/ui/table";
+import { FixedDataTable } from "#studio/components/FixedDataTable";
 import { api } from "#convex/_generated/api";
 import { AdminTableLoadingRow } from "#studio/features/admin/components/AdminDashboardTableUtils";
 import { ContractorJobsDialog } from "#studio/features/admin/components/ContractorJobsDialog";
@@ -48,6 +42,17 @@ import {
 	type ManagedEditor
 } from "#studio/features/admin/lib/editor-management";
 
+const columns = [
+	{ key: "status", colClassName: "w-20 md:w-12", header: "Work status" },
+	{ key: "name", colClassName: "w-40 md:w-32", header: "Name" },
+	{ key: "email", colClassName: "w-54 md:w-42", header: "Email" },
+	{ key: "active", colClassName: "w-24", header: "Active jobs", headerClassName: "font-bold" },
+	{ key: "total", colClassName: "w-20", header: "Total jobs" },
+	{ key: "assigned", colClassName: "w-24", header: "Last assigned" },
+	{ key: "notes", colClassName: "w-64", header: "Notes" },
+	{ key: "actions", colClassName: "w-6", header: null }
+];
+
 type EmployeesTableProps = {
 	adminEditorProfile: AdminEditorProfile | null;
 	editors: ManagedEditor[];
@@ -59,7 +64,11 @@ type EmployeesTableProps = {
 	onLoadMore: () => void;
 };
 
-type NotesDialogState = { status: "closed" } | { status: "open"; editor: ManagedEditor };
+type ContractorDialog =
+	| { kind: "none" }
+	| { kind: "jobs"; editorToken: string }
+	| { kind: "notes"; editorToken: string }
+	| { kind: "invite" };
 
 type EnrollAdminAsEditorError =
 	| { reason: "EDITOR_PROFILE_INACTIVE" }
@@ -138,11 +147,48 @@ export function EmployeesTable({
 	} | null>(null);
 
 	const [isEnrolling, setIsEnrolling] = useState(false);
-	const [notesDialog, setNotesDialog] = useState<NotesDialogState>({ status: "closed" });
-	const [jobsEditorToken, setJobsEditorToken] = useState<string | null>(null);
-	const jobsEditor = editors.find((editor) => editor.tokenIdentifier === jobsEditorToken);
-	const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
-	const inviteIconRef = useRef<AnimatedIconHandle | null>(null);
+	const [dialog, setDialog] = useState<ContractorDialog>({ kind: "none" });
+
+	const dialogEditor =
+		"editorToken" in dialog
+			? editors.find((editor) => editor.tokenIdentifier === dialog.editorToken)
+			: undefined;
+
+	function onDialogOpenChange(open: boolean) {
+		if (!open) setDialog({ kind: "none" });
+	}
+
+	function renderDialog() {
+		switch (dialog.kind) {
+			case "none":
+				return null;
+			case "jobs":
+				return dialogEditor ? (
+					<ContractorJobsDialog
+						editor={dialogEditor}
+						open
+						onOpenChange={onDialogOpenChange}
+					/>
+				) : null;
+			case "notes":
+				return dialogEditor ? (
+					<EditorNotesDialog
+						editor={dialogEditor}
+						open
+						onOpenChange={onDialogOpenChange}
+					/>
+				) : null;
+			case "invite":
+				return (
+					<InviteUserDialog
+						open
+						onOpenChange={onDialogOpenChange}
+					/>
+				);
+			default:
+				return exhaustiveCheck(dialog);
+		}
+	}
 
 	async function handleEnrollAsEditor() {
 		setIsEnrolling(true);
@@ -199,10 +245,10 @@ export function EmployeesTable({
 		toast.success(checked ? "Client delivery enabled" : "Client delivery disabled");
 	}
 
-	let emptyEmployeeRows = (
+	let emptyContractorRows = (
 		<TableRow>
 			<TableCell
-				colSpan={8}
+				colSpan={columns.length}
 				className="h-24 text-center text-muted-foreground">
 				No contractors to show.
 			</TableCell>
@@ -210,9 +256,9 @@ export function EmployeesTable({
 	);
 
 	if (isLoadingEmployees) {
-		emptyEmployeeRows = (
+		emptyContractorRows = (
 			<AdminTableLoadingRow
-				colSpan={8}
+				colSpan={columns.length}
 				label="Loading contractors"
 			/>
 		);
@@ -223,20 +269,14 @@ export function EmployeesTable({
 			<section className="flex flex-col gap-4">
 				<div className="flex items-center justify-between gap-4">
 					<div className="flex flex-wrap items-center gap-2">
-						<Button
+						<AnimatedIconButton
 							variant="outline"
-							onClick={() => setIsInviteDialogOpen(true)}
-							onPointerEnter={() => inviteIconRef.current?.startAnimation()}
-							onPointerLeave={() => inviteIconRef.current?.stopAnimation()}
-							onFocus={() => inviteIconRef.current?.startAnimation()}
-							onBlur={() => inviteIconRef.current?.stopAnimation()}>
-							<UserPlusIcon
-								ref={inviteIconRef}
-								size={16}
-								aria-hidden
-							/>
-							Invite editor
-						</Button>
+							icon={UserPlusIcon}
+							iconPosition="before"
+							iconProps={{ size: 16, "aria-hidden": true }}
+							onClick={() => setDialog({ kind: "invite" })}>
+							<button type="button">Invite editor</button>
+						</AnimatedIconButton>
 						{adminEditorProfile === null ? (
 							<Button
 								variant="outline"
@@ -258,12 +298,12 @@ export function EmployeesTable({
 					</div>
 					<div className="flex items-center justify-end gap-2">
 						<label
-							htmlFor="show-retired-employees"
+							htmlFor="show-retired-contractors"
 							className="text-sm text-muted-foreground">
 							Show retired
 						</label>
 						<Switch
-							id="show-retired-employees"
+							id="show-retired-contractors"
 							checked={showRetired}
 							onCheckedChange={onShowRetiredChange}
 						/>
@@ -271,160 +311,142 @@ export function EmployeesTable({
 				</div>
 
 				<div className="overflow-x-auto border-y">
-					<Table className="w-full min-w-5xl table-fixed">
-						<colgroup>
-							<col className="w-20 md:w-12" />
-							<col className="w-40 md:w-32" />
-							<col className="w-54 md:w-42" />
-							<col className="w-24" />
-							<col className="w-20" />
-							<col className="w-24" />
-							<col className="w-64" />
-							<col className="w-6" />
-						</colgroup>
-						<TableHeader>
-							<TableRow>
-								<TableHead>Work status</TableHead>
-								<TableHead>Name</TableHead>
-								<TableHead>Email</TableHead>
-								<TableHead className="font-bold">Active jobs</TableHead>
-								<TableHead>Total jobs</TableHead>
-								<TableHead>Last assigned</TableHead>
-								<TableHead>Notes</TableHead>
-								<TableHead />
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{editors.length > 0
-								? editors.map((editor) => {
-										const isUpdatingThisEditor =
-											updatingEditor?.tokenIdentifier === editor.tokenIdentifier;
+					<FixedDataTable
+						minWidthClassName="min-w-5xl"
+						columns={columns}>
+						{editors.length > 0
+							? editors.map((editor) => {
+									const isUpdatingThisEditor =
+										updatingEditor?.tokenIdentifier === editor.tokenIdentifier;
 
-										const isUpdatingDelivery =
-											isUpdatingThisEditor && updatingEditor.action === "delivery";
+									const isUpdatingDelivery =
+										isUpdatingThisEditor && updatingEditor.action === "delivery";
 
-										let deliveryActionLabel = editor.canSendDeliverables
-											? "Disable client sending"
-											: "Enable client sending";
+									let deliveryActionLabel = editor.canSendDeliverables
+										? "Disable client sending"
+										: "Enable client sending";
 
-										let deliveryActionIcon = <ShieldCheckIcon />;
+									let deliveryActionIcon = <ShieldCheckIcon />;
 
-										if (isUpdatingDelivery) {
-											deliveryActionIcon = <LoaderCircleIcon className="animate-spin" />;
-											deliveryActionLabel = "Updating";
-										}
+									if (isUpdatingDelivery) {
+										deliveryActionIcon = <LoaderCircleIcon className="animate-spin" />;
+										deliveryActionLabel = "Updating";
+									}
 
-										let accessActionIcon = editor.isActive ? <UserRoundXIcon /> : <CheckIcon />;
+									let accessActionIcon = editor.isActive ? <UserRoundXIcon /> : <CheckIcon />;
 
-										let accessActionLabel = editor.isActive
-											? "Retire contractor"
-											: "Reactivate contractor";
+									let accessActionLabel = editor.isActive
+										? "Retire contractor"
+										: "Reactivate contractor";
 
-										if (isUpdatingThisEditor && updatingEditor.action === "access") {
-											accessActionIcon = <LoaderCircleIcon className="animate-spin" />;
-											accessActionLabel = editor.isActive ? "Retiring" : "Reactivating";
-										}
+									if (isUpdatingThisEditor && updatingEditor.action === "access") {
+										accessActionIcon = <LoaderCircleIcon className="animate-spin" />;
+										accessActionLabel = editor.isActive ? "Retiring" : "Reactivating";
+									}
 
-										return (
-											<TableRow key={editor.tokenIdentifier}>
-												<TableCell>
-													<Badge className={editorWorkStatusBadgeClassNames[editor.workStatus]}>
-														{editorWorkStatusLabels[editor.workStatus]}
-													</Badge>
-												</TableCell>
-												<TableCell className="font-medium">
-													<ContractorName editor={editor} />
-												</TableCell>
-												<TableCell>
-													<PrivacySensitiveText
-														rowId={editor.tokenIdentifier}
-														className="block max-w-full"
-														value={editor.email}
-														label="email"
-														copyable={false}>
-														<span className="block truncate">{editor.email}</span>
-													</PrivacySensitiveText>
-												</TableCell>
-												<TableCell>
-													<Button
-														variant="ghost"
-														size="sm"
-														className={cn(
-															"font-bold",
-															editor.activeJobs > 0 ? "text-primary" : "text-foreground"
-														)}
-														aria-label="View contractor active jobs"
-														onClick={() => setJobsEditorToken(editor.tokenIdentifier)}>
-														{editor.activeJobs}
-													</Button>
-												</TableCell>
-												<TableCell>{editor.totalEdits}</TableCell>
-												<TableCell>{formatLastAssignedAt(editor.lastAssignedAt)}</TableCell>
-												<TableCell
-													className="truncate text-muted-foreground select-text"
-													title={editor.notes}>
-													{editor.notes || "-"}
-												</TableCell>
-												<TableCell>
-													<DropdownMenu
-														modal={false}
-														open={openActionsEditorToken === editor.tokenIdentifier}
-														onOpenChange={(open) => {
-															if (isUpdatingThisEditor) return;
-															setOpenActionsEditorToken(open ? editor.tokenIdentifier : null);
-														}}>
-														<DropdownMenuTrigger asChild>
-															<Button
-																variant="ghost"
-																size="icon-sm"
-																disabled={updatingEditor !== null}>
-																<span className="sr-only">Open contractor actions</span>
-																<MoreHorizontalIcon aria-hidden />
-															</Button>
-														</DropdownMenuTrigger>
-														<DropdownMenuContent align="end">
-															<DropdownMenuGroup>
-																<DropdownMenuItem
-																	className="cursor-pointer"
-																	disabled={isUpdatingThisEditor}
-																	onSelect={(event) => {
-																		event.preventDefault();
-																		void handleDeliveryPermissionChange(
-																			editor,
-																			!editor.canSendDeliverables
-																		);
-																	}}>
-																	{deliveryActionIcon}
-																	{deliveryActionLabel}
-																</DropdownMenuItem>
-																<DropdownMenuItem
-																	className="cursor-pointer"
-																	disabled={isUpdatingThisEditor}
-																	onSelect={() => setNotesDialog({ status: "open", editor })}>
-																	<NotebookPenIcon />
-																	Edit notes
-																</DropdownMenuItem>
-																<DropdownMenuItem
-																	variant={editor.isActive ? "destructive" : "default"}
-																	className="cursor-pointer"
-																	disabled={isUpdatingThisEditor}
-																	onSelect={(event) => {
-																		event.preventDefault();
-																		void handleAccessChange(editor);
-																	}}>
-																	{accessActionIcon}
-																	{accessActionLabel}
-																</DropdownMenuItem>
-															</DropdownMenuGroup>
-														</DropdownMenuContent>
-													</DropdownMenu>
-												</TableCell>
-											</TableRow>
-										);
-									})
-								: emptyEmployeeRows}
-						</TableBody>
-					</Table>
+									return (
+										<TableRow key={editor.tokenIdentifier}>
+											<TableCell>
+												<Badge className={editorWorkStatusBadgeClassNames[editor.workStatus]}>
+													{editorWorkStatusLabels[editor.workStatus]}
+												</Badge>
+											</TableCell>
+											<TableCell className="font-medium">
+												<ContractorName editor={editor} />
+											</TableCell>
+											<TableCell>
+												<PrivacySensitiveText
+													rowId={editor.tokenIdentifier}
+													className="block max-w-full"
+													value={editor.email}
+													label="email"
+													copyable={false}>
+													<span className="block truncate">{editor.email}</span>
+												</PrivacySensitiveText>
+											</TableCell>
+											<TableCell>
+												<Button
+													variant="ghost"
+													size="sm"
+													className={cn(
+														"font-bold",
+														editor.activeJobs > 0 ? "text-primary" : "text-foreground"
+													)}
+													aria-label="View contractor active jobs"
+													onClick={() =>
+														setDialog({ kind: "jobs", editorToken: editor.tokenIdentifier })
+													}>
+													{editor.activeJobs}
+												</Button>
+											</TableCell>
+											<TableCell>{editor.totalEdits}</TableCell>
+											<TableCell>{formatLastAssignedAt(editor.lastAssignedAt)}</TableCell>
+											<TableCell
+												className="truncate text-muted-foreground select-text"
+												title={editor.notes}>
+												{editor.notes || "-"}
+											</TableCell>
+											<TableCell>
+												<DropdownMenu
+													modal={false}
+													open={openActionsEditorToken === editor.tokenIdentifier}
+													onOpenChange={(open) => {
+														if (isUpdatingThisEditor) return;
+														setOpenActionsEditorToken(open ? editor.tokenIdentifier : null);
+													}}>
+													<DropdownMenuTrigger asChild>
+														<Button
+															variant="ghost"
+															size="icon-sm"
+															disabled={updatingEditor !== null}>
+															<span className="sr-only">Open contractor actions</span>
+															<MoreHorizontalIcon aria-hidden />
+														</Button>
+													</DropdownMenuTrigger>
+													<DropdownMenuContent align="end">
+														<DropdownMenuGroup>
+															<DropdownMenuItem
+																className="cursor-pointer"
+																disabled={isUpdatingThisEditor}
+																onSelect={(event) => {
+																	event.preventDefault();
+																	void handleDeliveryPermissionChange(
+																		editor,
+																		!editor.canSendDeliverables
+																	);
+																}}>
+																{deliveryActionIcon}
+																{deliveryActionLabel}
+															</DropdownMenuItem>
+															<DropdownMenuItem
+																className="cursor-pointer"
+																disabled={isUpdatingThisEditor}
+																onSelect={() =>
+																	setDialog({ kind: "notes", editorToken: editor.tokenIdentifier })
+																}>
+																<NotebookPenIcon />
+																Edit notes
+															</DropdownMenuItem>
+															<DropdownMenuItem
+																variant={editor.isActive ? "destructive" : "default"}
+																className="cursor-pointer"
+																disabled={isUpdatingThisEditor}
+																onSelect={(event) => {
+																	event.preventDefault();
+																	void handleAccessChange(editor);
+																}}>
+																{accessActionIcon}
+																{accessActionLabel}
+															</DropdownMenuItem>
+														</DropdownMenuGroup>
+													</DropdownMenuContent>
+												</DropdownMenu>
+											</TableCell>
+										</TableRow>
+									);
+								})
+							: emptyContractorRows}
+					</FixedDataTable>
 				</div>
 				<InfiniteScrollSentinel
 					canLoadMore={canLoadMore}
@@ -432,28 +454,7 @@ export function EmployeesTable({
 					onLoadMore={onLoadMore}
 				/>
 			</section>
-			{jobsEditor ? (
-				<ContractorJobsDialog
-					editor={jobsEditor}
-					open
-					onOpenChange={(open) => {
-						if (!open) setJobsEditorToken(null);
-					}}
-				/>
-			) : null}
-			{notesDialog.status === "open" ? (
-				<EditorNotesDialog
-					editor={notesDialog.editor}
-					open
-					onOpenChange={(open) => {
-						if (!open) setNotesDialog({ status: "closed" });
-					}}
-				/>
-			) : null}
-			<InviteUserDialog
-				open={isInviteDialogOpen}
-				onOpenChange={setIsInviteDialogOpen}
-			/>
+			{renderDialog()}
 		</>
 	);
 }

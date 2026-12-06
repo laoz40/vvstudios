@@ -1,11 +1,6 @@
-import {
-	BOOKING_TIME_OPTIONS,
-	DEFAULT_BOOKING_AVAILABILITY_SETTINGS
-} from "#/domain/booking/availability";
+import type { DEFAULT_BOOKING_AVAILABILITY_SETTINGS } from "#/domain/booking/availability";
 
 export const bookingDayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-export const bookingTimeOptions = BOOKING_TIME_OPTIONS;
 
 export type BookingSettings = typeof DEFAULT_BOOKING_AVAILABILITY_SETTINGS;
 

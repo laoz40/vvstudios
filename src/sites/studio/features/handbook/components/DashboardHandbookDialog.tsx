@@ -16,16 +16,14 @@ import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { cn } from "#/lib/utils";
 import logoYellow from "#studio/assets/vv-logo-yellow.svg";
 import { ADMIN_HANDBOOK_SECTIONS } from "#studio/features/handbook/components/AdminHandbookSections";
-import {
-	EDITOR_HANDBOOK_SECTIONS,
-	type HandbookRole,
-	type HandbookSection
-} from "#studio/features/handbook/components/HandbookSections";
+import { EDITOR_HANDBOOK_SECTIONS } from "#studio/features/handbook/components/HandbookSections";
 import {
 	collectHandbookGuideText,
 	filterHandbookSections,
 	handbookSearchPattern,
-	highlightHandbookMatches
+	highlightHandbookMatches,
+	type HandbookRole,
+	type HandbookSection
 } from "#studio/features/handbook/lib/handbook-search";
 
 function getSectionsForRole(role: HandbookRole): [HandbookSection, ...HandbookSection[]] {

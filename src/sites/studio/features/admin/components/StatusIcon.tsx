@@ -7,7 +7,7 @@ export function StatusIcon({ className, icon: Icon, label }: StatusIconProps) {
 	return (
 		<AdminTableInfoPopover
 			content={label}
-			triggerClassName="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+			className="inline-flex rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
 			<Icon
 				aria-hidden
 				className={className}

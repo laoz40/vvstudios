@@ -2,14 +2,14 @@ import {
 	EditRevisionColumnHeaders,
 	EditRevisionColumns
 } from "#studio/features/sessions/components/EditRevisionColumns";
-import { useState } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { EditorDeliverablesPermission } from "#studio/features/editor/lib/editor-deliverables-permission";
+import { useContext, useState } from "react";
+import { useAction, useMutation } from "convex/react";
 import { ArrowRight, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "#/components/ui/button";
 import { TableCell, TableRow } from "#/components/ui/table";
 import type { EditWorkStatus } from "#/domain/booking/edit-status";
-import { hasPermission } from "#/lib/permissions";
 import { tryCatch } from "#/lib/result";
 import { api } from "#convex/_generated/api";
 import {
@@ -221,13 +221,8 @@ export function SessionEditsTable({
 	canManageEdits: boolean;
 	onDownloadingStarted: () => void;
 }) {
-	const accessResult = useQuery(api.shared.auth.getCurrentUserAccess, {});
-	const access = accessResult?.[1];
-
-	const canSendToClient = access
-		? session.editDeliveryMode !== "studio_review_only" &&
-			hasPermission(access.permissions, "send:deliverables-email")
-		: undefined;
+	const canSendToClient =
+		useContext(EditorDeliverablesPermission) && session.editDeliveryMode !== "studio_review_only";
 
 	return (
 		<SessionEditsTableLayout

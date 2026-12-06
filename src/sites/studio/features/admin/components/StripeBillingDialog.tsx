@@ -1,22 +1,18 @@
-import { useRef, useState } from "react";
+import { BusyDialog } from "#studio/features/admin/components/BusyDialog";
+import { useStripeBillingInvoices } from "#studio/features/admin/hooks/useStripeBillingInvoices";
+import { useState } from "react";
 import { useAction } from "convex/react";
-import { LoaderCircle, X } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "#/components/ui/button";
 import ExternalLinkIcon from "#/components/ui/external-link-icon";
-import type { AnimatedIconHandle } from "#/components/ui/types";
-import {
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle
-} from "#/components/ui/dialog";
+import { AnimatedIconButton } from "#/components/AnimatedIconButton";
+import { DialogFooter, DialogHeader, DialogTitle } from "#/components/ui/dialog";
 import { exhaustiveCheck, tryCatch } from "#/lib/result";
 import { api } from "#convex/_generated/api";
 import type { Doc } from "#convex/_generated/dataModel";
-import { CopyableText, copyText } from "#studio/features/admin/components/AdminDashboardTableUtils";
+import { copyText } from "#studio/features/admin/lib/clipboard";
+import { CopyableText } from "#studio/features/admin/components/AdminDashboardTableUtils";
 import { SessionCustomerSummary } from "#studio/features/admin/components/SessionCustomerSummary";
 import {
 	formatStripeInvoiceAmount,
@@ -28,11 +24,10 @@ import {
 } from "#studio/features/admin/lib/stripe-invoice-billing";
 
 type StripeBillingDialogProps = {
+	target: NonNullable<Parameters<typeof useStripeBillingInvoices>[0]>;
 	customerEmail: string;
 	customerName: string;
-	invoices?: Doc<"stripeInvoices">[];
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
+	onClose: () => void;
 };
 
 type LoadingBillingLink = { link: StripeInvoiceBillingLink; stripeInvoiceId: string };
@@ -50,31 +45,24 @@ function StripeBillingLinkButton({
 	label,
 	onClick
 }: StripeBillingLinkButtonProps) {
-	const iconRef = useRef<AnimatedIconHandle | null>(null);
-
 	return (
-		<Button
-			type="button"
+		<AnimatedIconButton
 			variant="outline"
 			size="sm"
 			disabled={disabled}
-			onPointerEnter={() => iconRef.current?.startAnimation()}
-			onPointerLeave={() => iconRef.current?.stopAnimation()}
-			onFocus={() => iconRef.current?.startAnimation()}
-			onBlur={() => iconRef.current?.stopAnimation()}
-			onClick={onClick}>
-			{isLoading ? (
-				<LoaderCircle className="size-4 animate-spin" />
-			) : (
-				<ExternalLinkIcon
-					ref={iconRef}
-					size={16}
-					aria-hidden
-					className="shrink-0 text-current"
-				/>
-			)}
-			{label}
-		</Button>
+			onClick={onClick}
+			icon={ExternalLinkIcon}
+			iconPosition="before"
+			iconProps={{
+				size: 16,
+				"aria-hidden": true,
+				className: isLoading ? "hidden" : "shrink-0 text-current"
+			}}>
+			<button type="button">
+				{isLoading ? <LoaderCircle className="size-4 animate-spin" /> : null}
+				{label}
+			</button>
+		</AnimatedIconButton>
 	);
 }
 
@@ -92,10 +80,10 @@ function getBillingUrl(
 export function StripeBillingDialog({
 	customerEmail,
 	customerName,
-	invoices,
-	open,
-	onOpenChange
+	target,
+	onClose
 }: StripeBillingDialogProps) {
+	const invoices = useStripeBillingInvoices(target);
 	const [loadingBillingLink, setLoadingBillingLink] = useState<LoadingBillingLink | null>(null);
 
 	const getStripeInvoiceBillingUrls = useAction(api.stripe.invoicing.getStripeInvoiceBillingUrls);
@@ -173,134 +161,105 @@ export function StripeBillingDialog({
 	}
 
 	return (
-		<Dialog
-			open={open}
-			onOpenChange={(nextOpen) => {
-				if (isOpeningBillingLink && !nextOpen) {
-					return;
-				}
+		<BusyDialog
+			onClose={onClose}
+			closeLabel="Close Stripe billing dialog"
+			className="overflow-y-auto sm:max-w-lg"
+			data-lenis-prevent
+			isBusy={isOpeningBillingLink}>
+			<DialogHeader className="text-left">
+				<DialogTitle>Stripe billing</DialogTitle>
+			</DialogHeader>
 
-				onOpenChange(nextOpen);
-			}}>
-			<DialogContent
-				className="overflow-y-auto sm:max-w-lg"
-				data-lenis-prevent
-				onInteractOutside={(event) => {
-					if (isOpeningBillingLink) {
-						event.preventDefault();
-					}
-				}}
-				onEscapeKeyDown={(event) => {
-					if (isOpeningBillingLink) {
-						event.preventDefault();
-					}
-				}}>
-				<DialogClose asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						className="absolute top-2 right-2"
-						aria-label="Close Stripe billing dialog"
-						disabled={isOpeningBillingLink}>
-						<X />
-					</Button>
-				</DialogClose>
+			<SessionCustomerSummary
+				bookingEmail={customerEmail}
+				bookingName={customerName}
+			/>
 
-				<DialogHeader className="text-left">
-					<DialogTitle>Stripe billing</DialogTitle>
-				</DialogHeader>
+			{isLoading ? (
+				<div className="flex items-center gap-2 text-sm text-muted-foreground">
+					<LoaderCircle className="size-4 animate-spin" />
+					Loading Stripe invoices
+				</div>
+			) : null}
 
-				<SessionCustomerSummary
-					bookingEmail={customerEmail}
-					bookingName={customerName}
-				/>
+			{!isLoading && !hasInvoices ? (
+				<p className="text-sm text-muted-foreground">No Stripe invoices for this record.</p>
+			) : null}
 
-				{isLoading ? (
-					<div className="flex items-center gap-2 text-sm text-muted-foreground">
-						<LoaderCircle className="size-4 animate-spin" />
-						Loading Stripe invoices
-					</div>
-				) : null}
-
-				{!isLoading && !hasInvoices ? (
-					<p className="text-sm text-muted-foreground">No Stripe invoices for this record.</p>
-				) : null}
-
-				{hasInvoices ? (
-					<ul className="grid gap-2">
-						{invoices.map((invoice) => (
-							<li
-								key={invoice._id}
-								className="flex items-center justify-between gap-3 rounded-lg border bg-muted/40 p-3 text-sm">
-								<div className="flex min-w-0 flex-col gap-0.5">
-									<div className="flex min-w-0 items-center gap-1 font-medium">
-										<span className="truncate">{formatStripeInvoiceKindLabel(invoice.kind)}</span>
-										<span className="text-muted-foreground">·</span>
-										<span className={getStripeInvoiceAmountClassName(invoice.paymentStatus)}>
-											{formatStripeInvoiceAmount(invoice)}
-										</span>
-									</div>
-									<CopyableText
-										value={invoice.stripeInvoiceId}
-										label="Stripe invoice ID">
-										<span className="truncate font-mono text-xs text-muted-foreground">
-											{invoice.stripeInvoiceId}
-										</span>
-									</CopyableText>
+			{hasInvoices ? (
+				<ul className="grid gap-2">
+					{invoices.map((invoice) => (
+						<li
+							key={invoice._id}
+							className="flex items-center justify-between gap-3 rounded-lg border bg-muted/40 p-3 text-sm">
+							<div className="flex min-w-0 flex-col gap-0.5">
+								<div className="flex min-w-0 items-center gap-1 font-medium">
+									<span className="truncate">{formatStripeInvoiceKindLabel(invoice.kind)}</span>
+									<span className="text-muted-foreground">·</span>
+									<span className={getStripeInvoiceAmountClassName(invoice.paymentStatus)}>
+										{formatStripeInvoiceAmount(invoice)}
+									</span>
 								</div>
-								<div className="flex shrink-0 gap-2">
-									{getStripeInvoiceBillingLinks(invoice).map((link) => {
-										const isLoadingLink =
-											loadingBillingLink?.stripeInvoiceId === invoice.stripeInvoiceId &&
-											loadingBillingLink.link === link;
+								<CopyableText
+									value={invoice.stripeInvoiceId}
+									label="Stripe invoice ID">
+									<span className="truncate font-mono text-xs text-muted-foreground">
+										{invoice.stripeInvoiceId}
+									</span>
+								</CopyableText>
+							</div>
+							<div className="flex shrink-0 gap-2">
+								{getStripeInvoiceBillingLinks(invoice).map((link) => {
+									const isLoadingLink =
+										loadingBillingLink?.stripeInvoiceId === invoice.stripeInvoiceId &&
+										loadingBillingLink.link === link;
 
-										return (
-											<StripeBillingLinkButton
-												key={link}
-												disabled={isOpeningBillingLink}
-												isLoading={isLoadingLink}
-												label={
-													isLoadingLink
-														? "Opening billing link"
-														: formatStripeInvoiceBillingLinkLabel(link)
-												}
-												onClick={() => {
-													void handleOpenBillingLink(invoice, link);
-												}}
-											/>
-										);
-									})}
-								</div>
-							</li>
-						))}
-					</ul>
-				) : null}
+									return (
+										<StripeBillingLinkButton
+											key={link}
+											disabled={isOpeningBillingLink}
+											isLoading={isLoadingLink}
+											label={
+												isLoadingLink
+													? "Opening billing link"
+													: formatStripeInvoiceBillingLinkLabel(link)
+											}
+											onClick={() => {
+												void handleOpenBillingLink(invoice, link);
+											}}
+										/>
+									);
+								})}
+							</div>
+						</li>
+					))}
+				</ul>
+			) : null}
 
-				{hasInvoices ? (
-					<p className="text-sm text-muted-foreground">
-						If a link fails, copy the invoice ID and search for it in the{" "}
-						<a
-							href="https://dashboard.stripe.com/invoices"
-							target="_blank"
-							rel="noopener noreferrer"
-							className="text-foreground underline underline-offset-4">
-							Stripe dashboard
-						</a>{" "}
-						to open the invoice or receipt manually.
-					</p>
-				) : null}
+			{hasInvoices ? (
+				<p className="text-sm text-muted-foreground">
+					If a link fails, copy the invoice ID and search for it in the{" "}
+					<a
+						href="https://dashboard.stripe.com/invoices"
+						target="_blank"
+						rel="noopener noreferrer"
+						className="text-foreground underline underline-offset-4">
+						Stripe dashboard
+					</a>{" "}
+					to open the invoice or receipt manually.
+				</p>
+			) : null}
 
-				<DialogFooter>
-					<Button
-						type="button"
-						variant="outline"
-						disabled={isOpeningBillingLink}
-						onClick={() => onOpenChange(false)}>
-						Close
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+			<DialogFooter>
+				<Button
+					type="button"
+					variant="outline"
+					disabled={isOpeningBillingLink}
+					onClick={onClose}>
+					Close
+				</Button>
+			</DialogFooter>
+		</BusyDialog>
 	);
 }

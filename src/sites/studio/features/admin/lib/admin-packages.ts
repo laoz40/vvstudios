@@ -2,7 +2,6 @@ import { type PackageSize } from "#/domain/booking/price-constants";
 import { Check, ClockAlert, DollarSign, MailWarning, type LucideIcon } from "lucide-react";
 import { exhaustiveCheck } from "#/lib/result";
 import type { Doc } from "#convex/_generated/dataModel";
-import { isPackageArchived } from "#convex/shared/lib/archiveState";
 import type { BookingAddon } from "#/domain/booking/catalog";
 
 export type AdminPackageStatus = Doc<"packages">["status"];
@@ -75,12 +74,7 @@ export function toPackageListQuerySort(sort: AdminPackageSort): PackageListQuery
 	return { sortDirection: sort.isDescending ? "desc" : "asc" };
 }
 
-export type AdminPackagePendingAction =
-	| "adjustmentEmail"
-	| "archive"
-	| "packageEmail"
-	| "receiptDownload"
-	| null;
+export type AdminPackagePendingAction = "archive" | "receiptDownload" | null;
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -93,7 +87,13 @@ export type AdminPackagesView = "inbox" | "all";
 export type AdminPackageStatusDisplay = { className: string; icon: LucideIcon; label: string };
 
 export function getAdminPackageStatusDisplay(
-	packageRow: Pick<AdminPackageRow, "adjustment" | "expiresAt" | "isPaid" | "status">
+	packageRow: Pick<AdminPackageRow, "expiresAt" | "isPaid" | "status"> & {
+		adjustment: Pick<
+			NonNullable<AdminPackageRow["adjustment"]>,
+			"invoiceDueAt" | "invoiceEmailStatus" | "paymentStatus"
+		> | null;
+	},
+	now = Date.now()
 ): AdminPackageStatusDisplay {
 	if (packageRow.adjustment?.invoiceEmailStatus === "failed") {
 		return {
@@ -103,7 +103,10 @@ export function getAdminPackageStatusDisplay(
 		};
 	}
 
-	if (isAdminPackageOverdue(packageRow)) {
+	if (
+		packageRow.adjustment?.paymentStatus === "unpaid" &&
+		now > packageRow.adjustment.invoiceDueAt
+	) {
 		return { className: "size-5 text-destructive", icon: ClockAlert, label: "Overdue" };
 	}
 
@@ -111,7 +114,7 @@ export function getAdminPackageStatusDisplay(
 		return { className: "size-5 text-primary", icon: DollarSign, label: "Adjustment pending" };
 	}
 
-	if (isAdminPackageExpired(packageRow)) {
+	if (isAdminPackageExpired(packageRow, now)) {
 		return { className: "size-5 text-destructive", icon: ClockAlert, label: "Expired" };
 	}
 
@@ -139,17 +142,11 @@ export function getAdminPackageStatusDisplay(
 	}
 }
 
-function isAdminPackageOverdue(packageRow: Pick<AdminPackageRow, "adjustment">) {
-	return (
-		packageRow.adjustment?.paymentStatus === "unpaid" &&
-		Date.now() > packageRow.adjustment.invoiceDueAt
-	);
-}
-
-function isAdminPackageExpired(packageRow: Pick<AdminPackageRow, "expiresAt" | "isPaid">) {
-	return (
-		packageRow.isPaid && packageRow.expiresAt !== undefined && Date.now() > packageRow.expiresAt
-	);
+function isAdminPackageExpired(
+	packageRow: Pick<AdminPackageRow, "expiresAt" | "isPaid">,
+	now = Date.now()
+) {
+	return packageRow.isPaid && packageRow.expiresAt !== undefined && now > packageRow.expiresAt;
 }
 
 type AdminPackageRowDimmingInput = Pick<
@@ -269,6 +266,6 @@ export function mapPackageToAdminRow(packageRecord: AdminPackageRecord): AdminPa
 		receiptNumber: packageRecord.receiptNumber,
 		stripeCustomerId: packageRecord.stripeCustomerId,
 		stripePaymentIntentId: packageRecord.stripePaymentIntentId,
-		archived: isPackageArchived(packageRecord)
+		archived: packageRecord.archived
 	};
 }

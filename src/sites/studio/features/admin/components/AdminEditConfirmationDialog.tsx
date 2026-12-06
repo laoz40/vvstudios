@@ -140,29 +140,6 @@ function ConfirmationPhaseDetails({
 				</p>
 			) : null;
 		case "invoiceConfirm":
-			return (
-				<>
-					<EditInvoicePreview quote={phase.quote} />
-					<p className="text-sm text-muted-foreground">
-						{phase.invoiceSent ? (
-							"The invoice has been sent. These changes are still unsaved."
-						) : (
-							<>
-								Nothing has been saved. The invoice will be emailed to{" "}
-								<span className="break-all">{phase.quote.customerEmail}</span> before these changes
-								are saved.
-							</>
-						)}
-					</p>
-					{phase.error ? (
-						<p
-							role="alert"
-							className="text-sm text-destructive">
-							{phase.error}
-						</p>
-					) : null}
-				</>
-			);
 		case "sendingInvoice":
 			return (
 				<>
@@ -178,6 +155,13 @@ function ConfirmationPhaseDetails({
 							</>
 						)}
 					</p>
+					{phase.kind === "invoiceConfirm" && phase.error ? (
+						<p
+							role="alert"
+							className="text-sm text-destructive">
+							{phase.error}
+						</p>
+					) : null}
 				</>
 			);
 		default:

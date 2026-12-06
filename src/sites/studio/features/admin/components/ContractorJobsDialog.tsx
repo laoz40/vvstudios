@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "convex/react";
 import { XIcon } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
@@ -11,8 +12,6 @@ import {
 	DialogTitle
 } from "#/components/ui/dialog";
 import { TableCell, TableRow } from "#/components/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
-import { cn } from "#/lib/utils";
 import { api } from "#convex/_generated/api";
 import { FixedDataTable } from "#studio/components/FixedDataTable";
 import { PrivacySensitiveText } from "#studio/features/admin/components/PrivacySensitiveText";
@@ -23,16 +22,10 @@ import {
 	deliverableStatusLabelMap,
 	type DeliverableStatus
 } from "#studio/features/sessions/lib/edit-status-display";
+import { EditDueCell } from "#studio/features/sessions/components/SessionEditCells";
 import { SessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
-import {
-	formatBookingDateMedium,
-	formatBookingTimeLabel,
-	formatEditorEditDueDateTimeSydney,
-	formatEditorEditDueLabel,
-	formatShortMonthFullDate
-} from "#studio/lib/bookingdatetime";
+import { formatBookingDateMedium, formatBookingTimeLabel } from "#studio/lib/bookingdatetime";
 import { getEditorEditDueAt } from "#/domain/booking/editor-due";
-import { getEditorEditDueSubtitleClassName } from "#studio/features/sessions/lib/editor-due-display";
 
 type ContractorJobsDialogProps = {
 	editor: ManagedEditor;
@@ -41,6 +34,8 @@ type ContractorJobsDialogProps = {
 };
 
 function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: boolean }) {
+	const [referenceDate] = useState(() => new Date());
+
 	const result = useQuery(
 		api.employees.admin.listActiveJobs,
 		open ? { tokenIdentifier: editor.tokenIdentifier } : "skip"
@@ -124,7 +119,6 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 				]}>
 				{jobs.map((job) => {
 					const status: DeliverableStatus = job.editStatus ?? "to_edit";
-					const now = new Date();
 					const dueAt = getEditorEditDueAt(job.sessionStartAt, job.editorDueDate);
 
 					return (
@@ -173,23 +167,13 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 								/>
 							</TableCell>
 							<TableCell className="align-top">
-								<Tooltip>
-									<TooltipTrigger asChild>
-										<div className="flex w-fit cursor-pointer flex-col gap-1 whitespace-normal">
-											<p className="font-medium">{formatShortMonthFullDate(dueAt)}</p>
-											{status !== "review" || dueAt > now.getTime() ? (
-												<p
-													className={cn(
-														"text-sm",
-														getEditorEditDueSubtitleClassName(dueAt, "edits", now)
-													)}>
-													{formatEditorEditDueLabel(dueAt, now)}
-												</p>
-											) : null}
-										</div>
-									</TooltipTrigger>
-									<TooltipContent>{formatEditorEditDueDateTimeSydney(dueAt)}</TooltipContent>
-								</Tooltip>
+								<EditDueCell
+									dueAt={dueAt}
+									referenceDate={referenceDate}
+									view="edits"
+									dateOnly
+									hideOverdueLabel={status === "review"}
+								/>
 							</TableCell>
 							<TableCell className="align-top [overflow-wrap:anywhere] whitespace-pre-wrap text-muted-foreground">
 								{job.adminNotes?.trim() || "-"}

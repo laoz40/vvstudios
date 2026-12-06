@@ -1,5 +1,22 @@
+import { AnimatedIconButton } from "#/components/AnimatedIconButton";
+import { AdminQuickContact } from "#studio/features/admin/components/AdminQuickContact";
+import { useDownloadLegacyInvoice } from "#studio/features/admin/hooks/useInvoiceActions";
+import { useStripeBillingInvoices } from "#studio/features/admin/hooks/useStripeBillingInvoices";
+import { useReceiptActions } from "#studio/features/admin/hooks/useReceiptActions";
+import { useSessionArchive } from "#studio/features/admin/hooks/useSessionArchive";
+import { getSessionActionDetails } from "#studio/features/admin/lib/admin-sessions";
+import {
+	openSessionBillingModal,
+	openSessionPackageBillingModal,
+	openSessionLegacyInvoicesModal,
+	openSessionDeliverablesModal,
+	openSessionDriveModal,
+	openSessionNotesModal,
+	openSessionEditModal,
+	openSessionCancelModal,
+	openSessionRescheduleModal
+} from "#studio/features/admin/lib/admin-session-modal-store";
 import { useRef, useState } from "react";
-import { Button } from "#/components/ui/button";
 import ClockIcon from "#/components/ui/clock-icon";
 import DownloadIcon from "#/components/ui/download-icon";
 import DotsHorizontalIcon from "#/components/ui/dots-horizontal-icon";
@@ -7,7 +24,6 @@ import BrandGoogleDriveIcon from "#/components/ui/brand-google-drive-icon";
 import BrandStripeIcon from "#/components/ui/brand-stripe-icon";
 import MailFilledIcon from "#/components/ui/mail-filled-icon";
 import PenIcon from "#/components/ui/pen-icon";
-import PhoneVolume from "#/components/ui/phone-volume";
 import Stack3Icon from "#/components/ui/stack-3-icon";
 import TrashIcon from "#/components/ui/trash-icon";
 import type { AnimatedIconHandle } from "#/components/ui/types";
@@ -16,7 +32,6 @@ import { cn } from "#/lib/utils";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
-	DropdownMenuGroup,
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuSub,
@@ -27,7 +42,7 @@ import {
 import { AnimatedDropdownMenuItem } from "#studio/features/admin/components/AnimatedDropdownMenuItem";
 import { AdminDropdownReceiptRow } from "#studio/features/admin/components/AdminDropdownReceiptRow";
 import { LegacyInvoicesSubmenu } from "#studio/features/admin/components/LegacyInvoicesSubmenu";
-import { StripeIdCopyMenuItems } from "#studio/features/admin/components/StripeIdCopyMenuItems";
+import { CopyRecordIdsMenuItems } from "#studio/features/admin/components/StripeIdCopyMenuItems";
 import { SessionEditorAssignment } from "#studio/features/admin/components/SessionEditorAssignment";
 import {
 	EDIT_STATUS_OPTIONS,
@@ -36,32 +51,13 @@ import {
 	deliverableStatusTabClassNameMap,
 	deliverableStatusTabLabelMap
 } from "#studio/features/sessions/lib/edit-status-display";
-import { isBookingArchived } from "#convex/shared/lib/archiveState";
 import type { SessionActionDetails } from "#studio/features/admin/lib/admin-sessions";
 import { resolveBookingReceiptNumberForDisplay } from "#studio/features/booking-invoice/lib/receipt-number";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
-import type { useSessionArchiveAndCancelActions } from "#studio/features/admin/hooks/useSessionArchiveAndCancelActions";
-import type { useDeliverablesEmailAction } from "#studio/features/admin/hooks/useDeliverablesEmailAction";
-import type { useEditAction } from "#studio/features/admin/hooks/useEditAction";
-import type { useInvoiceActions } from "#studio/features/admin/hooks/useInvoiceActions";
-import type { usePackageInvoiceActions } from "#studio/features/admin/hooks/usePackageInvoiceActions";
-import type { useReceiptActions } from "#studio/features/admin/hooks/useReceiptActions";
-import type { useRescheduleAction } from "#studio/features/admin/hooks/useRescheduleAction";
-import type { useStatusActions } from "#studio/features/admin/hooks/useStatusActions";
+import { useStatusActions } from "#studio/features/admin/hooks/useStatusActions";
 
 type SessionActionsMenuProps = {
 	session: SessionRecord;
-	details: SessionActionDetails;
-	archiveAndCancelAction: ReturnType<typeof useSessionArchiveAndCancelActions>;
-	deliverablesEmailAction: ReturnType<typeof useDeliverablesEmailAction>;
-	editAction: ReturnType<typeof useEditAction>;
-	invoiceActions: ReturnType<typeof useInvoiceActions>;
-	packageInvoiceActions: ReturnType<typeof usePackageInvoiceActions>;
-	receiptActions: ReturnType<typeof useReceiptActions>;
-	rescheduleAction: ReturnType<typeof useRescheduleAction>;
-	statusActions: ReturnType<typeof useStatusActions>;
-	onOpenDrive: () => void;
-	onEditAdminNotes: () => void;
 	onReceiptSearch: (searchQuery: string) => void;
 };
 
@@ -87,15 +83,12 @@ function DeliverablesControls({
 	isMenuOpen,
 	session,
 	details,
-	deliverablesEmailAction,
-	statusActions,
-	onEditAdminNotes
-}: Pick<
-	SessionActionsMenuProps,
-	"session" | "details" | "deliverablesEmailAction" | "statusActions" | "onEditAdminNotes"
-> & { isMenuOpen: boolean }) {
-	const adminNotesIconRef = useRef<AnimatedIconHandle | null>(null);
-
+	statusActions
+}: Pick<SessionActionsMenuProps, "session"> & {
+	isMenuOpen: boolean;
+	details: SessionActionDetails;
+	statusActions: ReturnType<typeof useStatusActions>;
+}) {
 	if (!details.canManageConfirmedSession || !details.isPastSession) return null;
 
 	return (
@@ -119,9 +112,7 @@ function DeliverablesControls({
 
 								const isDisabled =
 									statusActions.isUpdatingEditStatus ||
-									(isDeliverAction
-										? deliverablesEmailAction.isEmailingDeliverables
-										: statusActions.deliverableStatus === option);
+									(!isDeliverAction && statusActions.deliverableStatus === option);
 
 								return (
 									<TabsTrigger
@@ -134,7 +125,7 @@ function DeliverablesControls({
 										disabled={isDisabled}
 										onClick={() => {
 											if (isDeliverAction) {
-												deliverablesEmailAction.setIsDeliverablesEmailDialogOpen(true);
+												openSessionDeliverablesModal(session);
 
 												return;
 											}
@@ -155,22 +146,16 @@ function DeliverablesControls({
 					isMenuOpen={isMenuOpen}
 					session={session}
 				/>
-				<Button
-					type="button"
+				<AnimatedIconButton
 					variant="outline"
 					size="sm"
 					className="w-full bg-background/60"
-					onPointerEnter={() => adminNotesIconRef.current?.startAnimation()}
-					onPointerLeave={() => adminNotesIconRef.current?.stopAnimation()}
-					onFocus={() => adminNotesIconRef.current?.startAnimation()}
-					onBlur={() => adminNotesIconRef.current?.stopAnimation()}
-					onClick={onEditAdminNotes}>
-					<PenIcon
-						ref={adminNotesIconRef}
-						aria-hidden
-					/>
-					Write admin notes
-				</Button>
+					icon={PenIcon}
+					iconPosition="before"
+					iconProps={{ "aria-hidden": true }}
+					onClick={() => openSessionNotesModal(session)}>
+					<button type="button">Write admin notes</button>
+				</AnimatedIconButton>
 			</div>
 			<DropdownMenuSeparator />
 		</>
@@ -182,7 +167,7 @@ function SessionOtherMenuReceiptRow({
 	session
 }: {
 	onReceiptSearch: (searchQuery: string) => void;
-	session: SessionActionsMenuProps["session"];
+	session: SessionRecord;
 }) {
 	const receiptNumber = resolveBookingReceiptNumberForDisplay(session);
 
@@ -199,33 +184,183 @@ function SessionOtherMenuReceiptRow({
 	);
 }
 
-export function SessionActionsMenu({
+type SessionBillingMenuProps = {
+	session: SessionRecord;
+	receiptActions: ReturnType<typeof useReceiptActions>;
+	downloadAction: ReturnType<typeof useDownloadLegacyInvoice>;
+};
+
+function SessionBillingMenu({ session, receiptActions, downloadAction }: SessionBillingMenuProps) {
+	const { packageId } = session;
+	const invoices = useStripeBillingInvoices(packageId ? { packageId } : { bookingId: session._id });
+	const { downloadInvoice, isDownloadingInvoice } = downloadAction;
+
+	function openBilling() {
+		if (packageId) openSessionPackageBillingModal(session, packageId);
+		else openSessionBillingModal(session);
+	}
+
+	const billingItem = invoices?.length ? (
+		<AnimatedDropdownMenuItem
+			onSelect={openBilling}
+			renderIcon={(iconRef) => (
+				<BrandStripeIcon
+					ref={iconRef}
+					size={16}
+					aria-hidden
+					className="shrink-0 text-current"
+				/>
+			)}>
+			{packageId ? "View package Stripe invoices" : "Stripe billing"}
+		</AnimatedDropdownMenuItem>
+	) : null;
+
+	if (packageId) return billingItem;
+
+	return (
+		<>
+			<DropdownMenuSeparator />
+			{session.stripeCustomerId ? (
+				<>
+					<AnimatedDropdownMenuItem
+						onSelect={() => void receiptActions.handleResendReceipt()}
+						renderIcon={(iconRef) => (
+							<MailFilledIcon
+								ref={iconRef}
+								size={16}
+								aria-hidden
+								className="shrink-0 text-current"
+							/>
+						)}>
+						Resend receipt
+					</AnimatedDropdownMenuItem>
+					<AnimatedDropdownMenuItem
+						disabled={receiptActions.isDownloadingReceipt}
+						onSelect={() => void receiptActions.handleDownloadReceipt()}
+						renderIcon={(iconRef) => (
+							<DownloadIcon
+								ref={iconRef}
+								size={16}
+								aria-hidden
+								className="shrink-0 text-current"
+							/>
+						)}>
+						{receiptActions.isDownloadingReceipt ? "Generating receipt" : "Download receipt"}
+					</AnimatedDropdownMenuItem>
+				</>
+			) : null}
+
+			{billingItem}
+			{session.stripeCustomerId === undefined ? (
+				<LegacyInvoicesSubmenu
+					downloadLabel={isDownloadingInvoice ? "Generating invoice" : "Download invoice"}
+					isDownloadingInvoice={isDownloadingInvoice}
+					onDownloadInvoice={() => {
+						void downloadInvoice();
+					}}
+					onOpenCustomInvoices={() => openSessionLegacyInvoicesModal(session)}
+				/>
+			) : null}
+		</>
+	);
+}
+
+function SessionOtherActionsMenu({
 	session,
 	details,
-	archiveAndCancelAction,
-	deliverablesEmailAction,
-	editAction,
-	invoiceActions,
-	packageInvoiceActions,
+	onReceiptSearch,
 	receiptActions,
-	rescheduleAction,
-	statusActions,
-	onOpenDrive,
-	onEditAdminNotes,
-	onReceiptSearch
-}: SessionActionsMenuProps) {
-	const [isMenuOpen, setIsMenuOpen] = useState(false);
-	const showSessionBillingActions = session.packageId === undefined;
-
-	// Menu icon animation refs
-	const menuIconRef = useRef<AnimatedIconHandle | null>(null);
+	downloadAction,
+	statusActions
+}: SessionBillingMenuProps &
+	Pick<SessionActionsMenuProps, "onReceiptSearch"> & {
+		details: SessionActionDetails;
+		statusActions: ReturnType<typeof useStatusActions>;
+	}) {
 	const otherMenuIconRef = useRef<AnimatedIconHandle | null>(null);
-	const emailIconRef = useRef<AnimatedIconHandle | null>(null);
-	const phoneIconRef = useRef<AnimatedIconHandle | null>(null);
-	const isArchived = isBookingArchived(session);
+
+	return (
+		<DropdownMenuSub>
+			<DropdownMenuSubTrigger
+				onPointerEnter={() => otherMenuIconRef.current?.startAnimation()}
+				onPointerLeave={() => otherMenuIconRef.current?.stopAnimation()}
+				onFocus={() => otherMenuIconRef.current?.startAnimation()}
+				onBlur={() => otherMenuIconRef.current?.stopAnimation()}>
+				<DotsHorizontalIcon
+					ref={otherMenuIconRef}
+					aria-hidden
+				/>
+				Other
+			</DropdownMenuSubTrigger>
+			<DropdownMenuSubContent className="w-80 touch-manipulation">
+				{details.canManageConfirmedSession ? (
+					<SessionOtherMenuReceiptRow
+						onReceiptSearch={onReceiptSearch}
+						session={session}
+					/>
+				) : null}
+				<CopyRecordIdsMenuItems
+					databaseId={session._id}
+					stripePaymentIntentId={session.stripePaymentIntentId}
+				/>
+				{details.canManageConfirmedSession ? (
+					<SessionBillingMenu
+						session={session}
+						receiptActions={receiptActions}
+						downloadAction={downloadAction}
+					/>
+				) : null}
+				<DropdownMenuSeparator />
+				{canSetDeliverablesStatusToSent(details, session) ? (
+					<AnimatedDropdownMenuItem
+						className="hover:text-green focus:text-green"
+						disabled={
+							statusActions.isUpdatingEditStatus || statusActions.deliverableStatus === "completed"
+						}
+						onSelect={() => void statusActions.handleUpdateEditStatus("completed")}
+						renderIcon={(iconRef) => (
+							<MailFilledIcon
+								ref={iconRef}
+								size={16}
+								aria-hidden
+								className="shrink-0 text-current"
+							/>
+						)}>
+						Set deliverables status to sent
+					</AnimatedDropdownMenuItem>
+				) : null}
+				<AnimatedDropdownMenuItem
+					disabled={!details.canGenerateRescheduleLink}
+					onSelect={() => openSessionRescheduleModal(session)}
+					renderIcon={(iconRef) => (
+						<ClockIcon
+							ref={iconRef}
+							size={16}
+							aria-hidden
+							className="shrink-0 text-current"
+						/>
+					)}>
+					Generate reschedule link
+				</AnimatedDropdownMenuItem>
+			</DropdownMenuSubContent>
+		</DropdownMenuSub>
+	);
+}
+
+export function SessionActionsMenu({ session, onReceiptSearch }: SessionActionsMenuProps) {
+	const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+	const details = getSessionActionDetails(session);
+
+	const archiveAction = useSessionArchive(session);
+	const receiptActions = useReceiptActions(session);
+	const statusActions = useStatusActions(session);
+	const downloadAction = useDownloadLegacyInvoice(session);
+
+	const isArchived = session.archived;
 
 	const archiveActionLabel = getSessionArchiveActionLabel(
-		archiveAndCancelAction.isUpdatingArchive,
+		archiveAction.isUpdatingArchive,
 		isArchived
 	);
 
@@ -235,246 +370,46 @@ export function SessionActionsMenu({
 			open={isMenuOpen}
 			onOpenChange={setIsMenuOpen}>
 			<DropdownMenuTrigger asChild>
-				<Button
+				<AnimatedIconButton
 					variant="ghost"
 					size="icon-sm"
 					className="touch-manipulation"
-					onPointerEnter={() => menuIconRef.current?.startAnimation()}
-					onPointerLeave={() => menuIconRef.current?.stopAnimation()}
-					onFocus={() => menuIconRef.current?.startAnimation()}
-					onBlur={() => menuIconRef.current?.stopAnimation()}>
-					<span className="sr-only">Open session actions</span>
-					<DotsHorizontalIcon
-						ref={menuIconRef}
-						aria-hidden
+					icon={DotsHorizontalIcon}
+					iconProps={{ "aria-hidden": true }}>
+					<button
+						type="button"
+						aria-label="Open session actions"
 					/>
-				</Button>
+				</AnimatedIconButton>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent
 				align="end"
 				className="w-86 touch-manipulation">
-				<DropdownMenuGroup>
-					<div className="flex items-center gap-2 px-2 py-1">
-						<a
-							href={`mailto:${session.email}`}
-							aria-label="Email customer"
-							title="Email customer"
-							className="flex size-8 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-							onPointerEnter={() => emailIconRef.current?.startAnimation()}
-							onPointerLeave={() => emailIconRef.current?.stopAnimation()}
-							onFocus={() => emailIconRef.current?.startAnimation()}
-							onBlur={() => emailIconRef.current?.stopAnimation()}>
-							<MailFilledIcon
-								ref={emailIconRef}
-								size={20}
-								aria-hidden
-							/>
-						</a>
-						{session.phone ? (
-							<a
-								href={`tel:${session.phone}`}
-								aria-label="Call customer"
-								title="Call customer"
-								className="flex size-8 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-								onPointerEnter={() => phoneIconRef.current?.startAnimation()}
-								onPointerLeave={() => phoneIconRef.current?.stopAnimation()}
-								onFocus={() => phoneIconRef.current?.startAnimation()}
-								onBlur={() => phoneIconRef.current?.stopAnimation()}>
-								<PhoneVolume
-									ref={phoneIconRef}
-									size={20}
-									aria-hidden
-								/>
-							</a>
-						) : null}
-					</div>
-				</DropdownMenuGroup>
+				<AdminQuickContact
+					email={session.email}
+					phone={session.phone}
+				/>
 				<DropdownMenuSeparator />
 				{/* Editors are assigned only after a session ends, alongside the deliverables workflow. */}
 				<DeliverablesControls
 					isMenuOpen={isMenuOpen}
 					session={session}
 					details={details}
-					deliverablesEmailAction={deliverablesEmailAction}
 					statusActions={statusActions}
-					onEditAdminNotes={onEditAdminNotes}
 				/>
-				<DropdownMenuSub>
-					<DropdownMenuSubTrigger
-						onPointerEnter={() => otherMenuIconRef.current?.startAnimation()}
-						onPointerLeave={() => otherMenuIconRef.current?.stopAnimation()}
-						onFocus={() => otherMenuIconRef.current?.startAnimation()}
-						onBlur={() => otherMenuIconRef.current?.stopAnimation()}>
-						<DotsHorizontalIcon
-							ref={otherMenuIconRef}
-							aria-hidden
-						/>
-						Other
-					</DropdownMenuSubTrigger>
-					<DropdownMenuSubContent className="w-80 touch-manipulation">
-						{details.canManageConfirmedSession ? (
-							<>
-								<SessionOtherMenuReceiptRow
-									onReceiptSearch={onReceiptSearch}
-									session={session}
-								/>
-								<AnimatedDropdownMenuItem
-									onSelect={() => void navigator.clipboard.writeText(String(session._id))}
-									renderIcon={(iconRef) => (
-										<Stack3Icon
-											ref={iconRef}
-											size={16}
-											aria-hidden
-											className="shrink-0 text-current"
-										/>
-									)}>
-									Copy database ID
-								</AnimatedDropdownMenuItem>
-								<StripeIdCopyMenuItems stripePaymentIntentId={session.stripePaymentIntentId} />
-								{showSessionBillingActions ? (
-									<>
-										<DropdownMenuSeparator />
+				<SessionOtherActionsMenu
+					session={session}
+					details={details}
+					onReceiptSearch={onReceiptSearch}
+					statusActions={statusActions}
+					receiptActions={receiptActions}
+					downloadAction={downloadAction}
+				/>
 
-										{invoiceActions.hasStripeCustomer ? (
-											<>
-												<AnimatedDropdownMenuItem
-													onSelect={() => void receiptActions.handleResendReceipt()}
-													renderIcon={(iconRef) => (
-														<MailFilledIcon
-															ref={iconRef}
-															size={16}
-															aria-hidden
-															className="shrink-0 text-current"
-														/>
-													)}>
-													Resend receipt
-												</AnimatedDropdownMenuItem>
-												<AnimatedDropdownMenuItem
-													disabled={receiptActions.isDownloadingReceipt}
-													onSelect={() => void receiptActions.handleDownloadReceipt()}
-													renderIcon={(iconRef) => (
-														<DownloadIcon
-															ref={iconRef}
-															size={16}
-															aria-hidden
-															className="shrink-0 text-current"
-														/>
-													)}>
-													{receiptActions.isDownloadingReceipt
-														? "Generating receipt"
-														: "Download receipt"}
-												</AnimatedDropdownMenuItem>
-											</>
-										) : null}
-										{invoiceActions.hasStripeBillingInvoices ? (
-											<AnimatedDropdownMenuItem
-												onSelect={() => invoiceActions.setIsStripeBillingDialogOpen(true)}
-												renderIcon={(iconRef) => (
-													<BrandStripeIcon
-														ref={iconRef}
-														size={16}
-														aria-hidden
-														className="shrink-0 text-current"
-													/>
-												)}>
-												Stripe billing
-											</AnimatedDropdownMenuItem>
-										) : null}
-										{session.stripeCustomerId === undefined ? (
-											<LegacyInvoicesSubmenu
-												downloadingLegacyCustomInvoiceId={
-													invoiceActions.downloadingLegacyCustomInvoiceId
-												}
-												downloadLabel={
-													invoiceActions.isDownloadingInvoice
-														? "Generating invoice"
-														: "Download invoice"
-												}
-												isDownloadingInvoice={invoiceActions.isDownloadingInvoice}
-												onDownloadInvoice={() => {
-													void invoiceActions.handleDownloadInvoice();
-												}}
-												onOpenCustomInvoices={() =>
-													invoiceActions.setIsLegacyCustomInvoicesDialogOpen(true)
-												}
-											/>
-										) : null}
-									</>
-								) : null}
-
-								{!showSessionBillingActions && packageInvoiceActions.hasStripeBillingInvoices ? (
-									<AnimatedDropdownMenuItem
-										onSelect={() => packageInvoiceActions.setIsStripeBillingDialogOpen(true)}
-										renderIcon={(iconRef) => (
-											<BrandStripeIcon
-												ref={iconRef}
-												size={16}
-												aria-hidden
-												className="shrink-0 text-current"
-											/>
-										)}>
-										View package Stripe invoices
-									</AnimatedDropdownMenuItem>
-								) : null}
-							</>
-						) : (
-							<>
-								<AnimatedDropdownMenuItem
-									onSelect={() => void navigator.clipboard.writeText(String(session._id))}
-									renderIcon={(iconRef) => (
-										<Stack3Icon
-											ref={iconRef}
-											size={16}
-											aria-hidden
-											className="shrink-0 text-current"
-										/>
-									)}>
-									Copy database ID
-								</AnimatedDropdownMenuItem>
-								<StripeIdCopyMenuItems stripePaymentIntentId={session.stripePaymentIntentId} />
-							</>
-						)}
-						<DropdownMenuSeparator />
-						{canSetDeliverablesStatusToSent(details, session) ? (
-							<AnimatedDropdownMenuItem
-								className="hover:text-green focus:text-green"
-								disabled={
-									statusActions.isUpdatingEditStatus ||
-									statusActions.deliverableStatus === "completed"
-								}
-								onSelect={() => void statusActions.handleUpdateEditStatus("completed")}
-								renderIcon={(iconRef) => (
-									<MailFilledIcon
-										ref={iconRef}
-										size={16}
-										aria-hidden
-										className="shrink-0 text-current"
-									/>
-								)}>
-								Set deliverables status to sent
-							</AnimatedDropdownMenuItem>
-						) : null}
-						<AnimatedDropdownMenuItem
-							disabled={
-								!details.canGenerateRescheduleLink || rescheduleAction.isGeneratingRescheduleLink
-							}
-							onSelect={rescheduleAction.openRescheduleLinkDialog}
-							renderIcon={(iconRef) => (
-								<ClockIcon
-									ref={iconRef}
-									size={16}
-									aria-hidden
-									className="shrink-0 text-current"
-								/>
-							)}>
-							Generate reschedule link
-						</AnimatedDropdownMenuItem>
-					</DropdownMenuSubContent>
-				</DropdownMenuSub>
 				<DropdownMenuSeparator />
 				{details.canManageConfirmedSession ? (
 					<AnimatedDropdownMenuItem
-						onSelect={onOpenDrive}
+						onSelect={() => openSessionDriveModal(session)}
 						renderIcon={(iconRef) => (
 							<BrandGoogleDriveIcon
 								ref={iconRef}
@@ -488,7 +423,7 @@ export function SessionActionsMenu({
 				) : null}
 				<AnimatedDropdownMenuItem
 					className="hover:text-destructive focus:text-destructive"
-					onSelect={() => editAction.setIsEditDialogOpen(true)}
+					onSelect={() => openSessionEditModal(session)}
 					renderIcon={(iconRef) => (
 						<PenIcon
 							ref={iconRef}
@@ -501,7 +436,7 @@ export function SessionActionsMenu({
 				</AnimatedDropdownMenuItem>
 				<AnimatedDropdownMenuItem
 					className="hover:text-destructive focus:text-destructive"
-					onSelect={() => archiveAndCancelAction.setIsCancelBookingDialogOpen(true)}
+					onSelect={() => openSessionCancelModal(session)}
 					renderIcon={(iconRef) => (
 						<TrashIcon
 							ref={iconRef}
@@ -513,8 +448,8 @@ export function SessionActionsMenu({
 					Cancel booking
 				</AnimatedDropdownMenuItem>
 				<AnimatedDropdownMenuItem
-					disabled={archiveAndCancelAction.isUpdatingArchive}
-					onSelect={() => archiveAndCancelAction.requestArchiveChange(!isArchived)}
+					disabled={archiveAction.isUpdatingArchive}
+					onSelect={() => archiveAction.requestArchiveChange(!isArchived)}
 					renderIcon={(iconRef) => (
 						<Stack3Icon
 							ref={iconRef}

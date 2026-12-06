@@ -44,30 +44,3 @@ export function getStripeInvoiceBillingLinks(
 
 	return ["invoicePdf"];
 }
-
-type StripeInvoicesQueryResult =
-	| undefined
-	| readonly [{ reason: string }, null]
-	| readonly [null, Doc<"stripeInvoices">[]];
-
-export function getStripeBillingInvoicesState(
-	stripeInvoicesResult: StripeInvoicesQueryResult,
-	isDialogOpen: boolean
-) {
-	const stripeInvoices = stripeInvoicesResult?.[1];
-
-	const hasStripeBillingInvoices =
-		stripeInvoicesResult !== undefined &&
-		stripeInvoicesResult[0] === null &&
-		stripeInvoices !== null &&
-		stripeInvoices !== undefined &&
-		stripeInvoices.length > 0;
-
-	return {
-		hasStripeBillingInvoices,
-		stripeBillingInvoices:
-			isDialogOpen && stripeInvoices !== null && stripeInvoices !== undefined
-				? stripeInvoices
-				: undefined
-	};
-}

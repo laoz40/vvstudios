@@ -5,8 +5,8 @@ import { toast } from "sonner";
 import { api } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { Button } from "#/components/ui/button";
-import { exhaustiveCheck, tryCatch, type Result } from "#/lib/result";
-import type { DriveDialogStatus } from "#studio/features/admin/lib/drive-folders-dialog";
+import { tryCatch, type Result } from "#/lib/result";
+import type { DriveDialogStatus } from "#studio/features/admin/lib/admin-sessions";
 
 type ClientDrivePermissions = NonNullable<DriveDialogStatus["clientDrivePermissions"]>;
 
@@ -14,247 +14,48 @@ type EditorDrivePermissions = NonNullable<DriveDialogStatus["editorDrivePermissi
 
 type DriveStatusRowVariant = "complete" | "attention" | "waiting";
 
-function clientDrivePermissionsCompleteLabel(status: ClientDrivePermissions["status"]) {
-	switch (status) {
-		case "skipped":
-			return "Client email is not a Google account (folder sharing skipped)";
-		case "ready":
-		case "failed":
-		case "incomplete":
-		case "not_created":
-			return "Google Drive folders shared with the client";
-		default:
-			return exhaustiveCheck(status);
+type DriveStatus = { variant: DriveStatusRowVariant; label: string };
+
+const clientPermissionStatuses = {
+	ready: { variant: "complete", label: "Google Drive folders shared with the client" },
+	skipped: {
+		variant: "complete",
+		label: "Client email is not a Google account (folder sharing skipped)"
+	},
+	failed: {
+		variant: "attention",
+		label: "Could not share Google Drive folders with the client email"
+	},
+	incomplete: {
+		variant: "attention",
+		label: "Client folder sharing did not finish. Retry to run it again"
 	}
-}
+} satisfies Record<Exclude<ClientDrivePermissions["status"], "not_created">, DriveStatus>;
 
-function clientDrivePermissionsAttentionLabel(status: ClientDrivePermissions["status"]) {
-	switch (status) {
-		case "failed":
-			return "Could not share Google Drive folders with the client email";
-		case "incomplete":
-			return "Client folder sharing did not finish. Retry to run it again";
-		case "not_created":
-			return "Client folder sharing has not been set up yet";
-		case "ready":
-		case "skipped":
-			return "Google Drive folders shared with the client";
-		default:
-			return exhaustiveCheck(status);
+const clientAssetsEmailStatuses = {
+	sent: { variant: "complete", label: "Assets email sent to client" },
+	not_applicable: { variant: "complete", label: "Assets email not required for this booking" },
+	failed: { variant: "attention", label: "Assets email could not be sent to the client" },
+	not_sent: { variant: "attention", label: "Assets email has not been sent to the client yet" },
+	pending: { variant: "waiting", label: "Assets email is being sent" }
+} satisfies Record<ClientDrivePermissions["assetsEmailStatus"], DriveStatus>;
+
+const editorPermissionStatuses = {
+	ready: { variant: "complete", label: "Google Drive folders shared with the editor" },
+	revoked: { variant: "complete", label: "Editor Google Drive access revoked" },
+	failed: { variant: "attention", label: "Could not share session folders with the editor" },
+	pending: {
+		variant: "attention",
+		label: "Editor has not been given access to the session folders yet"
 	}
-}
+} satisfies Record<Exclude<EditorDrivePermissions["status"], "not_assigned">, DriveStatus>;
 
-function areClientFolderPermissionsReadyForAssetsEmail(status: ClientDrivePermissions["status"]) {
-	return status === "ready" || status === "skipped";
-}
-
-function clientAssetsEmailCompleteLabel(status: ClientDrivePermissions["assetsEmailStatus"]) {
-	switch (status) {
-		case "sent":
-			return "Assets email sent to client";
-		case "not_applicable":
-			return "Assets email not required for this booking";
-		case "failed":
-		case "not_sent":
-		case "pending":
-			return "Assets email sent to client";
-		default:
-			return exhaustiveCheck(status);
-	}
-}
-
-function clientAssetsEmailAttentionLabel(status: ClientDrivePermissions["assetsEmailStatus"]) {
-	switch (status) {
-		case "failed":
-			return "Assets email could not be sent to the client";
-		case "not_sent":
-			return "Assets email has not been sent to the client yet";
-		case "pending":
-			return "Assets email is being sent";
-		case "sent":
-		case "not_applicable":
-			return "Assets email sent to client";
-		default:
-			return exhaustiveCheck(status);
-	}
-}
-
-function isClientDrivePermissionsComplete(status: ClientDrivePermissions["status"]) {
-	switch (status) {
-		case "ready":
-		case "skipped":
-			return true;
-		case "failed":
-		case "incomplete":
-		case "not_created":
-			return false;
-		default:
-			return exhaustiveCheck(status);
-	}
-}
-
-function shouldRetryClientDrivePermissions(client: ClientDrivePermissions | undefined) {
-	return client?.status === "failed" || client?.status === "incomplete";
-}
-
-function shouldRetryClientAssetsEmail(client: ClientDrivePermissions | undefined) {
-	if (client === undefined) return false;
-
-	if (client.assetsEmailStatus === "sent" || client.assetsEmailStatus === "not_applicable") {
-		return false;
-	}
-
-	return areClientFolderPermissionsReadyForAssetsEmail(client.status);
-}
-
-function editorDrivePermissionsCompleteLabel() {
-	return "Google Drive folders shared with the editor";
-}
-
-function editorDrivePermissionsAttentionLabel(
-	status: EditorDrivePermissions["status"],
-	driveFoldersReady: boolean
-) {
-	switch (status) {
-		case "failed":
-			return "Could not share session folders with the editor";
-		case "pending":
-			if (driveFoldersReady) {
-				return "Editor has not been given access to the session folders yet";
-			}
-
-			return "Editor access will be set up after the session folders are ready";
-		case "ready":
-			return editorDrivePermissionsCompleteLabel();
-		case "revoked":
-			return "Editor Google Drive access revoked";
-		case "not_assigned":
-			return "No editor assigned";
-		default:
-			return exhaustiveCheck(status);
-	}
-}
-
-function editorAssignmentEmailCompleteLabel() {
-	return "Assignment email sent to editor";
-}
-
-function editorAssignmentEmailAttentionLabel(
-	status: EditorDrivePermissions["assignmentEmailStatus"]
-) {
-	switch (status) {
-		case "failed":
-			return "Assignment email could not be sent to the editor";
-		case "not_sent":
-			return "Assignment email has not been sent to the editor yet";
-		case "pending":
-			return "Assignment email is being sent";
-		case "sent":
-			return editorAssignmentEmailCompleteLabel();
-		default:
-			return exhaustiveCheck(status);
-	}
-}
-
-function shouldRetryEditorAccess(
-	editor: EditorDrivePermissions | undefined,
-	driveFoldersReady: boolean
-) {
-	return editor?.status === "failed" || (driveFoldersReady && editor?.status === "pending");
-}
-
-function buildClientDrivePermissionsRow(client: ClientDrivePermissions) {
-	const isComplete = isClientDrivePermissionsComplete(client.status);
-	const variant: DriveStatusRowVariant = isComplete ? "complete" : "attention";
-
-	return {
-		variant,
-		label: isComplete
-			? clientDrivePermissionsCompleteLabel(client.status)
-			: clientDrivePermissionsAttentionLabel(client.status),
-		showRetry: shouldRetryClientDrivePermissions(client)
-	};
-}
-
-function buildClientAssetsEmailRow(client: ClientDrivePermissions) {
-	if (!areClientFolderPermissionsReadyForAssetsEmail(client.status)) {
-		return {
-			variant: "waiting" as const,
-			label: "Assets email will send after client folder permissions are set up"
-		};
-	}
-
-	const { assetsEmailStatus } = client;
-
-	if (assetsEmailStatus === "sent" || assetsEmailStatus === "not_applicable") {
-		return {
-			variant: "complete" as const,
-			label: clientAssetsEmailCompleteLabel(assetsEmailStatus)
-		};
-	}
-
-	if (assetsEmailStatus === "pending") {
-		return {
-			variant: "waiting" as const,
-			label: clientAssetsEmailAttentionLabel(assetsEmailStatus)
-		};
-	}
-
-	return {
-		variant: "attention" as const,
-		label: clientAssetsEmailAttentionLabel(assetsEmailStatus)
-	};
-}
-
-function buildEditorDrivePermissionsRow(
-	editor: EditorDrivePermissions,
-	driveFoldersReady: boolean
-) {
-	if (editor.status === "ready" || editor.status === "revoked") {
-		return {
-			variant: "complete" as const,
-			label:
-				editor.status === "revoked"
-					? "Editor Google Drive access revoked"
-					: editorDrivePermissionsCompleteLabel(),
-			showRetry: false
-		};
-	}
-
-	const variant: DriveStatusRowVariant =
-		editor.status === "pending" && !driveFoldersReady ? "waiting" : "attention";
-
-	return {
-		variant,
-		label: editorDrivePermissionsAttentionLabel(editor.status, driveFoldersReady),
-		showRetry: shouldRetryEditorAccess(editor, driveFoldersReady)
-	};
-}
-
-function buildEditorAssignmentEmailRow(editor: EditorDrivePermissions) {
-	if (editor.status !== "ready") {
-		return {
-			variant: "waiting" as const,
-			label: "Assignment email will send after editor folder access is set up"
-		};
-	}
-
-	if (editor.assignmentEmailStatus === "sent") {
-		return { variant: "complete" as const, label: editorAssignmentEmailCompleteLabel() };
-	}
-
-	if (editor.assignmentEmailStatus === "pending") {
-		return {
-			variant: "waiting" as const,
-			label: editorAssignmentEmailAttentionLabel(editor.assignmentEmailStatus)
-		};
-	}
-
-	return {
-		variant: "attention" as const,
-		label: editorAssignmentEmailAttentionLabel(editor.assignmentEmailStatus)
-	};
-}
+const editorAssignmentEmailStatuses = {
+	sent: { variant: "complete", label: "Assignment email sent to editor" },
+	failed: { variant: "attention", label: "Assignment email could not be sent to the editor" },
+	not_sent: { variant: "attention", label: "Assignment email has not been sent to the editor yet" },
+	pending: { variant: "waiting", label: "Assignment email is being sent" }
+} satisfies Record<EditorDrivePermissions["assignmentEmailStatus"], DriveStatus>;
 
 function DriveInlineRetryButton({
 	run,
@@ -308,7 +109,7 @@ function DriveStatusRow({
 	label,
 	retry
 }: {
-	variant: "complete" | "attention" | "waiting";
+	variant: DriveStatusRowVariant;
 	label: string;
 	retry?: ReactNode;
 }) {
@@ -347,8 +148,19 @@ function ClientDrivePermissionRows({
 
 	const retryClientAssetsEmail = useAction(api.googleCalendar.calendar.retryClientAssetsEmail);
 
-	const permissionsRow = buildClientDrivePermissionsRow(clientDrivePermissions);
-	const assetsEmailRow = buildClientAssetsEmailRow(clientDrivePermissions);
+	const { status, assetsEmailStatus } = clientDrivePermissions;
+
+	if (status === "not_created") return null;
+
+	const permissionsRow = clientPermissionStatuses[status];
+
+	const assetsEmailRow: DriveStatus =
+		permissionsRow.variant === "complete"
+			? clientAssetsEmailStatuses[assetsEmailStatus]
+			: {
+					variant: "waiting",
+					label: "Assets email will send after client folder permissions are set up"
+				};
 
 	return (
 		<>
@@ -356,7 +168,7 @@ function ClientDrivePermissionRows({
 				variant={permissionsRow.variant}
 				label={permissionsRow.label}
 				retry={
-					permissionsRow.showRetry ? (
+					permissionsRow.variant === "attention" ? (
 						<DriveInlineRetryButton
 							run={() => retryClientDrivePermissions({ bookingId })}
 							label="Retry"
@@ -371,7 +183,7 @@ function ClientDrivePermissionRows({
 				variant={assetsEmailRow.variant}
 				label={assetsEmailRow.label}
 				retry={
-					shouldRetryClientAssetsEmail(clientDrivePermissions) ? (
+					assetsEmailRow.variant === "attention" ? (
 						<DriveInlineRetryButton
 							run={() => retryClientAssetsEmail({ bookingId })}
 							label="Retry"
@@ -397,8 +209,25 @@ function EditorDrivePermissionRows({
 }) {
 	const retryEditorAccess = useAction(api.drive.drive.retryEditorAccess);
 	const retryEditorAssignmentEmail = useAction(api.drive.drive.retryEditorAssignmentEmail);
-	const permissionsRow = buildEditorDrivePermissionsRow(editorDrivePermissions, driveFoldersReady);
-	const assignmentEmailRow = buildEditorAssignmentEmailRow(editorDrivePermissions);
+	const { status, assignmentEmailStatus } = editorDrivePermissions;
+
+	if (status === "not_assigned") return null;
+
+	const permissionsRow: DriveStatus =
+		status === "pending" && !driveFoldersReady
+			? {
+					variant: "waiting",
+					label: "Editor access will be set up after the session folders are ready"
+				}
+			: editorPermissionStatuses[status];
+
+	const assignmentEmailRow: DriveStatus =
+		status === "ready"
+			? editorAssignmentEmailStatuses[assignmentEmailStatus]
+			: {
+					variant: "waiting",
+					label: "Assignment email will send after editor folder access is set up"
+				};
 
 	return (
 		<>
@@ -406,7 +235,7 @@ function EditorDrivePermissionRows({
 				variant={permissionsRow.variant}
 				label={permissionsRow.label}
 				retry={
-					permissionsRow.showRetry ? (
+					permissionsRow.variant === "attention" ? (
 						<DriveInlineRetryButton
 							run={() => retryEditorAccess({ bookingId })}
 							label="Retry"
@@ -482,12 +311,10 @@ export function DrivePermissionsDetails({
 			? editorDrivePermissions
 			: undefined;
 
-	const showRemovalStatus = previousEditorRemovalFailed;
-
 	if (
 		clientDrivePermissionsToShow === undefined &&
 		editorDrivePermissionsToShow === undefined &&
-		!showRemovalStatus
+		!previousEditorRemovalFailed
 	) {
 		return null;
 	}
@@ -507,7 +334,7 @@ export function DrivePermissionsDetails({
 					editorDrivePermissions={editorDrivePermissionsToShow}
 				/>
 			) : null}
-			{showRemovalStatus ? <PreviousEditorRemovalRow bookingId={bookingId} /> : null}
+			{previousEditorRemovalFailed ? <PreviousEditorRemovalRow bookingId={bookingId} /> : null}
 		</div>
 	);
 }

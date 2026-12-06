@@ -1,3 +1,4 @@
+import { isUpcomingBooking } from "#studio/lib/bookingdatetime";
 import { type PackageSize } from "#/domain/booking/price-constants";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "#convex/_generated/api";
@@ -7,6 +8,10 @@ import { DURATION_OPTIONS } from "#/domain/booking/catalog";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { calculateBookingInvoiceAmounts } from "#studio/features/booking-invoice/lib/calculate-booking-invoice-amounts";
 import { type BookingFormValues } from "#studio/features/booking-form/lib/booking-form-model";
+
+export type DriveDialogStatus = NonNullable<
+	FunctionReturnType<typeof api.sessions.admin.getDriveStatus>[1]
+>;
 
 type AdminSessionPage = FunctionReturnType<typeof api.sessions.admin.listSessions>;
 
@@ -96,12 +101,11 @@ function isCapacityConsumingPackageSession(session: SessionRecord) {
 
 export type SessionActionDetails = {
 	canGenerateRescheduleLink: boolean;
-	customerSessionId: string;
 	canManageConfirmedSession: boolean;
 	isPastSession: boolean;
 };
 
-export function isManageableConfirmedSession(session: SessionRecord) {
+function isManageableConfirmedSession(session: SessionRecord) {
 	return session.status === "confirmed" || session.status === "email_failed";
 }
 
@@ -152,4 +156,20 @@ export function shouldConfirmSessionArchive(session: SessionArchiveConfirmInput)
 	}
 
 	return session.editStatus !== "completed";
+}
+
+export function getSessionActionDetails(session: SessionRecord): SessionActionDetails {
+	const isPastSession = !isUpcomingBooking(session.date, session.time);
+
+	return {
+		canManageConfirmedSession: isManageableConfirmedSession(session),
+		isPastSession,
+		canGenerateRescheduleLink:
+			!isPastSession &&
+			(session.status === "confirmed" ||
+				session.status === "email_failed" ||
+				(session.status === "failed" &&
+					(session.bookingFailureCode === "BOOKING_TIME_UNAVAILABLE" ||
+						session.bookingFailureCode === "GOOGLE_CALENDAR_CREATE_FAILED")))
+	};
 }

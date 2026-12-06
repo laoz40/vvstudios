@@ -1,21 +1,8 @@
-import {
-	EditPriceSummary,
-	type EditPaymentSummaryData
-} from "#studio/features/admin/components/EditPaymentSummary";
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { Store, useSelector } from "@tanstack/react-store";
-import { LoaderCircle, X } from "lucide-react";
-import {
-	Accordion,
-	AccordionContent,
-	AccordionItem,
-	AccordionTrigger
-} from "#/components/ui/accordion";
 import { Button } from "#/components/ui/button";
-import { AdminAddonOptions } from "#studio/features/admin/components/AdminAddonOptions";
 import {
 	Dialog,
-	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
@@ -25,188 +12,48 @@ import {
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "#/components/ui/radio-group";
-import { Textarea } from "#/components/ui/textarea";
-import type { Doc } from "#convex/_generated/dataModel";
-import { DURATION_OPTIONS, SERVICES } from "#/domain/booking/catalog";
-import {
-	adminOptionButtonClassName,
-	adminOptionRowClassName
-} from "#studio/features/admin/lib/admin-form-styles";
+import { SERVICES } from "#/domain/booking/catalog";
 import { formatAudAmount } from "#/domain/booking/money";
 import { getBookingTotal } from "#/domain/booking/pricing";
-import { useSessionEditPricingValues } from "#studio/features/admin/hooks/useSessionEditPricingValues";
+import { AdminEditConfirmationDialog } from "#studio/features/admin/components/AdminEditConfirmationDialog";
 import {
-	SessionEditDraftStoreContext,
+	AdminEditDurationField,
+	AdminEditForm,
+	adminOptionButtonClassName,
+	adminOptionRowClassName,
+	useAdminEditFormContext
+} from "#studio/features/admin/components/AdminEditFormSections";
+import { BusyDialog } from "#studio/features/admin/components/BusyDialog";
+import type { EditPaymentSummaryData } from "#studio/features/admin/components/EditPaymentSummary";
+import { useEditAction } from "#studio/features/admin/hooks/useEditAction";
+import { setAdminEditDraftField } from "#studio/features/admin/lib/admin-edit-draft";
+import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
+import {
 	buildSessionEditDraft,
-	setSessionEditDraftField,
-	useSessionEditDraftStore,
 	type SessionEditDraft
-} from "#studio/features/admin/lib/session-edit-draft-store";
+} from "#studio/features/admin/lib/session-edit-draft";
+import { resolveBookingReceiptNumberForDisplay } from "#studio/features/booking-invoice/lib/receipt-number";
 import { toOptionId } from "#studio/lib/bookingdatetime";
 
-export type { SessionEditDraft } from "#studio/features/admin/lib/session-edit-draft-store";
-
-type SessionRecord = Doc<"bookings">;
-
-export type SessionEditDialogProps = {
-	open: boolean;
-	session: SessionRecord;
-	bookingId: string;
-	onOpenChange: (open: boolean) => void;
-	onSave: (values: SessionEditDraft) => Promise<void>;
-	isSaving: boolean;
-	billingSummary?: EditPaymentSummaryData | null;
-};
+type SessionEditDialogProps = { session: SessionRecord; onClose: () => void };
 
 const compactFieldClassName = "grid gap-1.5";
 
-const accordionTriggerClassName = "!py-3 !text-base !font-bold hover:!text-primary";
+const SessionEditStoreContext = createContext<Store<SessionEditDraft> | null>(null);
 
-const accordionContentClassName = "space-y-3 pb-3 pt-1 text-sm md:text-sm md:pb-3";
+function useSessionEditStore() {
+	const store = useContext(SessionEditStoreContext);
 
-type SessionEditFieldProps = { isSaving: boolean };
+	if (store === null) {
+		throw new Error("useSessionEditStore must be used inside SessionEditDialogForm.");
+	}
 
-function SessionEditNameField({ isSaving }: SessionEditFieldProps) {
-	const store = useSessionEditDraftStore();
-	const name = useSelector(store, (draft) => draft.name);
-
-	return (
-		<div className={compactFieldClassName}>
-			<Label htmlFor="edit-session-name">Customer name</Label>
-			<Input
-				id="edit-session-name"
-				name="name"
-				autoComplete="name"
-				value={name}
-				onChange={(event) => {
-					setSessionEditDraftField(store, "name", event.target.value);
-				}}
-				required
-				disabled={isSaving}
-			/>
-		</div>
-	);
+	return store;
 }
 
-function SessionEditAccountNameField({ isSaving }: SessionEditFieldProps) {
-	const store = useSessionEditDraftStore();
-	const accountName = useSelector(store, (draft) => draft.accountName);
-
-	return (
-		<div className={compactFieldClassName}>
-			<Label htmlFor="edit-session-account-name">Account name</Label>
-			<Input
-				id="edit-session-account-name"
-				name="accountName"
-				autoComplete="organization"
-				value={accountName}
-				onChange={(event) => {
-					setSessionEditDraftField(store, "accountName", event.target.value);
-				}}
-				required
-				disabled={isSaving}
-			/>
-		</div>
-	);
-}
-
-function SessionEditAbnField({ isSaving }: SessionEditFieldProps) {
-	const store = useSessionEditDraftStore();
-	const abn = useSelector(store, (draft) => draft.abn);
-
-	return (
-		<div className={compactFieldClassName}>
-			<Label htmlFor="edit-session-abn">ABN</Label>
-			<Input
-				id="edit-session-abn"
-				name="abn"
-				autoComplete="off"
-				spellCheck={false}
-				value={abn}
-				onChange={(event) => {
-					setSessionEditDraftField(store, "abn", event.target.value);
-				}}
-				inputMode="numeric"
-				placeholder="Optional"
-				disabled={isSaving}
-			/>
-		</div>
-	);
-}
-
-function SessionEditEmailField({ isSaving }: SessionEditFieldProps) {
-	const store = useSessionEditDraftStore();
-	const email = useSelector(store, (draft) => draft.email);
-
-	return (
-		<div className={compactFieldClassName}>
-			<Label htmlFor="edit-session-email">Email</Label>
-			<Input
-				id="edit-session-email"
-				name="email"
-				type="email"
-				autoComplete="email"
-				spellCheck={false}
-				value={email}
-				onChange={(event) => {
-					setSessionEditDraftField(store, "email", event.target.value);
-				}}
-				required
-				disabled={isSaving}
-			/>
-		</div>
-	);
-}
-
-function SessionEditPhoneField({ isSaving }: SessionEditFieldProps) {
-	const store = useSessionEditDraftStore();
-	const phone = useSelector(store, (draft) => draft.phone);
-
-	return (
-		<div className={compactFieldClassName}>
-			<Label htmlFor="edit-session-phone">Phone number</Label>
-			<Input
-				id="edit-session-phone"
-				name="phone"
-				type="tel"
-				autoComplete="tel"
-				inputMode="tel"
-				value={phone}
-				onChange={(event) => {
-					setSessionEditDraftField(store, "phone", event.target.value);
-				}}
-				required
-				disabled={isSaving}
-			/>
-		</div>
-	);
-}
-
-function SessionEditNotesField({ isSaving }: SessionEditFieldProps) {
-	const store = useSessionEditDraftStore();
-	const notes = useSelector(store, (draft) => draft.notes);
-
-	return (
-		<div className={compactFieldClassName}>
-			<Label htmlFor="edit-session-notes">Client notes</Label>
-			<Textarea
-				id="edit-session-notes"
-				name="notes"
-				autoComplete="off"
-				rows={2}
-				value={notes}
-				onChange={(event) => {
-					setSessionEditDraftField(store, "notes", event.target.value);
-				}}
-				placeholder="Optional"
-				disabled={isSaving}
-			/>
-		</div>
-	);
-}
-
-function SessionEditDateField({ isSaving }: SessionEditFieldProps) {
-	const store = useSessionEditDraftStore();
+function SessionEditDateField() {
+	const store = useSessionEditStore();
+	const { isSaving } = useAdminEditFormContext();
 	const date = useSelector(store, (draft) => draft.date);
 
 	return (
@@ -219,7 +66,7 @@ function SessionEditDateField({ isSaving }: SessionEditFieldProps) {
 				autoComplete="off"
 				value={date}
 				onChange={(event) => {
-					setSessionEditDraftField(store, "date", event.target.value);
+					setAdminEditDraftField(store, "date", event.target.value);
 				}}
 				required
 				disabled={isSaving}
@@ -228,8 +75,9 @@ function SessionEditDateField({ isSaving }: SessionEditFieldProps) {
 	);
 }
 
-function SessionEditTimeField({ isSaving }: SessionEditFieldProps) {
-	const store = useSessionEditDraftStore();
+function SessionEditTimeField() {
+	const store = useSessionEditStore();
+	const { isSaving } = useAdminEditFormContext();
 	const time = useSelector(store, (draft) => draft.time);
 
 	return (
@@ -242,7 +90,7 @@ function SessionEditTimeField({ isSaving }: SessionEditFieldProps) {
 				autoComplete="off"
 				value={time}
 				onChange={(event) => {
-					setSessionEditDraftField(store, "time", event.target.value);
+					setAdminEditDraftField(store, "time", event.target.value);
 				}}
 				required
 				disabled={isSaving}
@@ -251,48 +99,9 @@ function SessionEditTimeField({ isSaving }: SessionEditFieldProps) {
 	);
 }
 
-function SessionEditDurationField({ isSaving }: SessionEditFieldProps) {
-	const store = useSessionEditDraftStore();
-	const duration = useSelector(store, (draft) => draft.duration);
-
-	return (
-		<div className="grid gap-2">
-			<Label>Session duration</Label>
-			<RadioGroup
-				value={duration}
-				onValueChange={(value) => {
-					const nextDuration = DURATION_OPTIONS.find((option) => option === value);
-
-					if (nextDuration) {
-						setSessionEditDraftField(store, "duration", nextDuration);
-					}
-				}}
-				className={adminOptionRowClassName}>
-				{DURATION_OPTIONS.map((option) => {
-					const optionId = `edit-duration-${toOptionId(option)}`;
-
-					return (
-						<label
-							key={option}
-							htmlFor={optionId}
-							className={adminOptionButtonClassName}>
-							<RadioGroupItem
-								id={optionId}
-								value={option}
-								disabled={isSaving}
-								className="sr-only"
-							/>
-							{option}
-						</label>
-					);
-				})}
-			</RadioGroup>
-		</div>
-	);
-}
-
-function SessionEditServiceField({ isSaving }: SessionEditFieldProps) {
-	const store = useSessionEditDraftStore();
+function SessionEditServiceField() {
+	const store = useSessionEditStore();
+	const { isSaving } = useAdminEditFormContext();
 	const service = useSelector(store, (draft) => draft.service);
 
 	return (
@@ -304,7 +113,7 @@ function SessionEditServiceField({ isSaving }: SessionEditFieldProps) {
 					const nextService = SERVICES.find((option) => option === value);
 
 					if (nextService) {
-						setSessionEditDraftField(store, "service", nextService);
+						setAdminEditDraftField(store, "service", nextService);
 					}
 				}}
 				className={adminOptionRowClassName}>
@@ -331,96 +140,9 @@ function SessionEditServiceField({ isSaving }: SessionEditFieldProps) {
 	);
 }
 
-type SessionEditAddonValues = Pick<
-	SessionEditDraft,
-	| "addons"
-	| "clipsPackageQuantity"
-	| "completeEditQuantity"
-	| "essentialEditQuantity"
-	| "handcraftedClipsQuantity"
->;
-
-function getSessionEditAddonValues(draft: SessionEditDraft): SessionEditAddonValues {
-	return {
-		addons: draft.addons,
-		essentialEditQuantity: draft.essentialEditQuantity,
-		completeEditQuantity: draft.completeEditQuantity,
-		clipsPackageQuantity: draft.clipsPackageQuantity,
-		handcraftedClipsQuantity: draft.handcraftedClipsQuantity
-	};
-}
-
-function getSessionEditAddonValuesKey(values: SessionEditAddonValues): string {
-	return [
-		values.addons.join("\0"),
-		values.essentialEditQuantity,
-		values.completeEditQuantity,
-		values.clipsPackageQuantity,
-		values.handcraftedClipsQuantity
-	].join("|");
-}
-
-function areSessionEditAddonValuesEqual(
-	left: SessionEditAddonValues,
-	right: SessionEditAddonValues
-) {
-	return getSessionEditAddonValuesKey(left) === getSessionEditAddonValuesKey(right);
-}
-
-function SessionEditAddonsSection({
-	bookingId,
-	isSaving
-}: {
-	bookingId: string;
-	isSaving: boolean;
-}) {
-	const store = useSessionEditDraftStore();
-
-	const addonValues = useSelector(store, (draft) => getSessionEditAddonValues(draft), {
-		compare: areSessionEditAddonValuesEqual
-	});
-
-	return (
-		<AdminAddonOptions
-			key={bookingId}
-			addons={addonValues.addons}
-			essentialEditQuantity={addonValues.essentialEditQuantity}
-			completeEditQuantity={addonValues.completeEditQuantity}
-			clipsPackageQuantity={addonValues.clipsPackageQuantity}
-			handcraftedClipsQuantity={addonValues.handcraftedClipsQuantity}
-			disabled={isSaving}
-			idPrefix="edit-addon"
-			showLabel={false}
-			onChange={(nextValues) => {
-				store.setState((current) => ({ ...current, ...nextValues }));
-			}}
-		/>
-	);
-}
-
-function SessionEditPriceSummary({
-	originalPrice,
-	billingSummary
-}: {
-	originalPrice: number;
-	billingSummary?: EditPaymentSummaryData | null;
-}) {
-	const pricingValues = useSessionEditPricingValues();
-	const newPrice = getBookingTotal(pricingValues);
-
-	return (
-		<EditPriceSummary
-			currentTotal={originalPrice}
-			newTotal={newPrice}
-			summary={billingSummary}
-		/>
-	);
-}
-
 type SessionEditDialogFormProps = {
 	session: SessionRecord;
-	bookingId: string;
-	onOpenChange: (open: boolean) => void;
+	onClose: () => void;
 	onSave: (values: SessionEditDraft) => Promise<void>;
 	isSaving: boolean;
 	billingSummary?: EditPaymentSummaryData | null;
@@ -428,151 +150,105 @@ type SessionEditDialogFormProps = {
 
 function SessionEditDialogForm({
 	session,
-	bookingId,
-	onOpenChange,
+	onClose,
 	onSave,
 	isSaving,
 	billingSummary
 }: SessionEditDialogFormProps) {
 	const [draftStore] = useState(() => new Store(buildSessionEditDraft(session)));
 	const originalPrice = getBookingTotal(buildSessionEditDraft(session));
-
 	const paymentSummary = session.packageId ? null : billingSummary;
 
 	return (
-		<SessionEditDraftStoreContext value={draftStore}>
-			<form
-				className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain pr-1"
-				data-lenis-prevent
-				onSubmit={(event) => {
-					event.preventDefault();
-					void onSave(draftStore.state);
-				}}>
-				<Accordion
-					type="single"
-					collapsible
-					className="w-full">
-					<AccordionItem value="client-details">
-						<AccordionTrigger className={accordionTriggerClassName}>
-							Client details
-						</AccordionTrigger>
-						<AccordionContent className={accordionContentClassName}>
-							<div className="grid gap-3 sm:grid-cols-2">
-								<SessionEditNameField isSaving={isSaving} />
-								<SessionEditAccountNameField isSaving={isSaving} />
-								<SessionEditAbnField isSaving={isSaving} />
-								<SessionEditEmailField isSaving={isSaving} />
-								<SessionEditPhoneField isSaving={isSaving} />
-							</div>
-							<SessionEditNotesField isSaving={isSaving} />
-						</AccordionContent>
-					</AccordionItem>
+		<SessionEditStoreContext value={draftStore}>
+			<AdminEditForm
+				store={draftStore}
+				idPrefix="edit-session"
+				contactFieldNames={{
+					name: "name",
+					accountName: "accountName",
+					abn: "abn",
+					email: "email",
+					phone: "phone",
+					notes: "notes"
+				}}
+				detailsLabel="Session details"
+				details={
+					<>
+						<div className="grid gap-3 sm:grid-cols-2">
+							<SessionEditDateField />
+							<SessionEditTimeField />
+						</div>
 
-					<AccordionItem value="session-details">
-						<AccordionTrigger className={accordionTriggerClassName}>
-							Session details
-						</AccordionTrigger>
-						<AccordionContent className={accordionContentClassName}>
-							<div className="grid gap-3 sm:grid-cols-2">
-								<SessionEditDateField isSaving={isSaving} />
-								<SessionEditTimeField isSaving={isSaving} />
-							</div>
-
-							<div className="grid gap-3 sm:grid-cols-2">
-								<SessionEditDurationField isSaving={isSaving} />
-								<SessionEditServiceField isSaving={isSaving} />
-							</div>
-						</AccordionContent>
-					</AccordionItem>
-
-					<AccordionItem value="addons">
-						<AccordionTrigger className={accordionTriggerClassName}>Add-ons</AccordionTrigger>
-						<AccordionContent className={accordionContentClassName}>
-							<SessionEditAddonsSection
-								bookingId={bookingId}
-								isSaving={isSaving}
-							/>
-						</AccordionContent>
-					</AccordionItem>
-				</Accordion>
-
-				<SessionEditPriceSummary
-					originalPrice={originalPrice}
-					billingSummary={paymentSummary}
-				/>
-				{session.packageId &&
-				billingSummary?.paidAmount !== null &&
-				billingSummary?.paidAmount !== undefined ? (
-					<p className="text-sm">
-						Package paid: {formatAudAmount(billingSummary.paidAmount)}. Remote Podcast is invoiced
-						with the package adjustment.
-					</p>
-				) : null}
-
-				<DialogFooter className="gap-2">
-					<Button
-						type="button"
-						variant="outline"
-						onClick={() => onOpenChange(false)}
-						disabled={isSaving}>
-						Discard changes
-					</Button>
-					<Button
-						type="submit"
-						variant="destructive"
-						disabled={isSaving}>
-						{isSaving ? <LoaderCircle className="size-4 animate-spin" /> : null}
-						{isSaving ? "Saving" : "I am sure I want to make permanent changes"}
-					</Button>
-				</DialogFooter>
-			</form>
-		</SessionEditDraftStoreContext>
+						<div className="grid gap-3 sm:grid-cols-2">
+							<AdminEditDurationField />
+							<SessionEditServiceField />
+						</div>
+					</>
+				}
+				getPrice={getBookingTotal}
+				originalPrice={originalPrice}
+				billingSummary={paymentSummary}
+				paymentNote={
+					session.packageId &&
+					billingSummary?.paidAmount !== null &&
+					billingSummary?.paidAmount !== undefined ? (
+						<p className="text-sm">
+							Package paid: {formatAudAmount(billingSummary.paidAmount)}. Remote Podcast is invoiced
+							with the package adjustment.
+						</p>
+					) : null
+				}
+				isSaving={isSaving}
+				onDiscard={onClose}
+				onSave={onSave}
+			/>
+		</SessionEditStoreContext>
 	);
 }
 
-export function SessionEditDialog({
-	open,
-	session,
-	bookingId,
-	onOpenChange,
-	onSave,
-	isSaving,
-	billingSummary
-}: SessionEditDialogProps) {
+function ReplacementEventDialog({ onClose }: { onClose: () => void }) {
 	return (
 		<Dialog
-			open={open}
-			onOpenChange={(nextOpen) => {
-				if (isSaving && !nextOpen) {
-					return;
-				}
-
-				onOpenChange(nextOpen);
+			open
+			onOpenChange={(open) => {
+				if (!open) onClose();
 			}}>
-			<DialogContent
-				className="flex max-h-dvh flex-col gap-4 overflow-hidden sm:max-w-3xl"
-				onInteractOutside={(event) => {
-					if (isSaving) {
-						event.preventDefault();
-					}
-				}}
-				onEscapeKeyDown={(event) => {
-					if (isSaving) {
-						event.preventDefault();
-					}
-				}}>
-				<DialogClose asChild>
+			<DialogContent className="sm:max-w-md">
+				<DialogHeader>
+					<DialogTitle>Google Calendar event repaired</DialogTitle>
+					<DialogDescription>
+						The old Google Calendar event was missing or deleted, so a replacement event was created
+						and linked to this session.
+					</DialogDescription>
+				</DialogHeader>
+				<DialogFooter>
 					<Button
 						type="button"
-						variant="ghost"
-						size="icon-sm"
-						className="absolute top-2 right-2"
-						aria-label="Close edit session dialog"
-						disabled={isSaving}>
-						<X />
+						onClick={onClose}>
+						OK
 					</Button>
-				</DialogClose>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
 
+export function SessionEditDialog({ session, onClose }: SessionEditDialogProps) {
+	const editAction = useEditAction(session, onClose);
+	const bookingId = resolveBookingReceiptNumberForDisplay(session) ?? session._id;
+
+	if (editAction.isReplacementEventDialogOpen && !editAction.confirmation.isOpen) {
+		return <ReplacementEventDialog onClose={onClose} />;
+	}
+
+	return (
+		<>
+			<BusyDialog
+				onClose={editAction.closeEditDialog}
+				closeLabel="Close edit session dialog"
+				isBusy={editAction.isSaving}
+				className="flex max-h-dvh flex-col gap-4 overflow-hidden sm:max-w-3xl">
 				<DialogHeader className="space-y-1 text-left">
 					<DialogTitle>Edit session</DialogTitle>
 					<DialogDescription>
@@ -581,18 +257,16 @@ export function SessionEditDialog({
 					</DialogDescription>
 				</DialogHeader>
 
-				{open ? (
-					<SessionEditDialogForm
-						key={bookingId}
-						session={session}
-						bookingId={bookingId}
-						onOpenChange={onOpenChange}
-						onSave={onSave}
-						isSaving={isSaving}
-						billingSummary={billingSummary}
-					/>
-				) : null}
-			</DialogContent>
-		</Dialog>
+				<SessionEditDialogForm
+					key={bookingId}
+					session={session}
+					onClose={editAction.closeEditDialog}
+					onSave={editAction.handleEditBooking}
+					isSaving={editAction.isSaving}
+					billingSummary={{ paidAmount: session.paidAmount ?? null }}
+				/>
+			</BusyDialog>
+			<AdminEditConfirmationDialog confirmation={editAction.confirmation} />
+		</>
 	);
 }

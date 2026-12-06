@@ -1,7 +1,5 @@
-import { useRef } from "react";
-import { Button } from "#/components/ui/button";
+import { AnimatedIconButton } from "#/components/AnimatedIconButton";
 import TrashIcon from "#/components/ui/trash-icon";
-import type { AnimatedIconHandle } from "#/components/ui/types";
 import {
 	Select,
 	SelectContent,
@@ -13,13 +11,13 @@ import {
 	ADDON_OPTIONS,
 	DELIVERABLE_COUNT_OPTIONS,
 	getCustomerAddonDisplayLabel,
+	isDeliverableCountOption,
 	type BookingAddon
 } from "#/domain/booking/catalog";
 import {
 	getAdminAddonLineItemOptions,
 	getAdminAddonLineItemQuantityValue,
 	isAdminAddonLineItemQuantityDisabled,
-	isAdminAddonQuantity,
 	type AdminAddonLineItemDraft
 } from "#studio/features/admin/lib/admin-addon-line-items";
 
@@ -28,7 +26,6 @@ type AdminAddonLineItemRowProps = {
 	draft: AdminAddonLineItemDraft;
 	index: number;
 	isDisabled: boolean;
-	canRemove: boolean;
 	onChange: (update: Partial<AdminAddonLineItemDraft>) => void;
 	onRemove: () => void;
 };
@@ -42,11 +39,9 @@ export function AdminAddonLineItemRow({
 	draft,
 	index,
 	isDisabled,
-	canRemove,
 	onChange,
 	onRemove
 }: AdminAddonLineItemRowProps) {
-	const trashIconRef = useRef<AnimatedIconHandle | null>(null);
 	const addonOptions = getAdminAddonLineItemOptions(drafts, draft.id);
 	const quantityDisabled = isAdminAddonLineItemQuantityDisabled(draft);
 	const quantityValue = getAdminAddonLineItemQuantityValue(draft);
@@ -92,7 +87,7 @@ export function AdminAddonLineItemRow({
 					value={quantityValue}
 					disabled={isDisabled || quantityDisabled}
 					onValueChange={(value) => {
-						if (!isAdminAddonQuantity(value)) {
+						if (!isDeliverableCountOption(value)) {
 							return;
 						}
 
@@ -115,25 +110,20 @@ export function AdminAddonLineItemRow({
 					</SelectContent>
 				</Select>
 
-				<Button
+				<AnimatedIconButton
+					icon={TrashIcon}
+					iconProps={{ size: 16, "aria-hidden": true, className: "shrink-0 text-current" }}
 					type="button"
 					variant="ghost"
 					size="icon-sm"
 					className="shrink-0 hover:text-destructive focus-visible:text-destructive"
-					disabled={isDisabled || !canRemove}
-					aria-label={`Remove add-on ${index + 1}`}
-					onPointerEnter={() => trashIconRef.current?.startAnimation()}
-					onPointerLeave={() => trashIconRef.current?.stopAnimation()}
-					onFocus={() => trashIconRef.current?.startAnimation()}
-					onBlur={() => trashIconRef.current?.stopAnimation()}
+					disabled={isDisabled}
 					onClick={onRemove}>
-					<TrashIcon
-						ref={trashIconRef}
-						size={16}
-						aria-hidden
-						className="shrink-0 text-current"
+					<button
+						type="button"
+						aria-label={`Remove add-on ${index + 1}`}
 					/>
-				</Button>
+				</AnimatedIconButton>
 			</div>
 		</div>
 	);

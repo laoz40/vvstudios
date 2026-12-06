@@ -2,18 +2,12 @@ import type { ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
 import { cn } from "#/lib/utils";
 
-type AdminTableInfoPopoverProps = {
-	children: ReactNode;
-	className?: string;
-	content: string;
-	triggerClassName?: string;
-};
+type AdminTableInfoPopoverProps = { children: ReactNode; className?: string; content: string };
 
 export function AdminTableInfoPopover({
 	children,
 	className,
-	content,
-	triggerClassName
+	content
 }: AdminTableInfoPopoverProps) {
 	return (
 		<Popover>
@@ -23,7 +17,6 @@ export function AdminTableInfoPopover({
 					aria-label={content}
 					className={cn(
 						"font-inherit m-0 inline-block max-w-full min-w-0 cursor-pointer border-0 bg-transparent p-0 text-left text-inherit select-text",
-						triggerClassName,
 						className
 					)}>
 					{children}

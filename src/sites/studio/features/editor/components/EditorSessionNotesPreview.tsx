@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useTextOverflow } from "#studio/hooks/useTextOverflow";
 import { Button } from "#/components/ui/button";
 import {
@@ -16,14 +15,12 @@ type EditorSessionNotesPreviewProps = {
 	bookingName: string;
 	label: string;
 	notes: string | undefined;
-	viewMoreDecoration?: ReactNode;
 };
 
 export function EditorSessionNotesPreview({
 	bookingName,
 	label,
-	notes,
-	viewMoreDecoration
+	notes
 }: EditorSessionNotesPreviewProps) {
 	const text = notes?.trim();
 	const { previewRef, isTruncated } = useTextOverflow();
@@ -50,7 +47,6 @@ export function EditorSessionNotesPreview({
 							aria-label={`View ${label.toLowerCase()} for ${bookingName}`}
 							className="relative shrink-0 cursor-pointer rounded-sm text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
 							View more
-							{viewMoreDecoration}
 						</button>
 					</DialogTrigger>
 					<DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-3xl">

@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import type { AdminSessionUpdateResult } from "#convex/sessions/lib/adminEdit";
 import type { UpdateSessionFromAdminError } from "#convex/googleCalendar/services/calendar";
 import { tryCatch, type Result, type UnexpectedError } from "#/lib/result";
-import type { SessionEditDraft } from "#studio/features/admin/components/SessionEditDialog";
+import type { SessionEditDraft } from "#studio/features/admin/lib/session-edit-draft";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 import { bookingSchema } from "#studio/features/booking-form/lib/booking-form-model";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
@@ -122,15 +122,13 @@ export async function performSessionEditSave(
 		input: SessionUpdateInput
 	) => Promise<Result<AdminSessionUpdateResult, UpdateSessionFromAdminError>>
 ): Promise<SessionEditSaveOutcome> {
-	const updateOutcome = await tryCatch(updateSession(updateInput));
+	const [updateError, result] = await tryCatch(updateSession(updateInput));
 
-	if (updateOutcome[0] !== null) {
-		showSessionUpdateError(updateOutcome[0]);
+	if (updateError !== null) {
+		showSessionUpdateError(updateError);
 
 		return "error";
 	}
-
-	const result = updateOutcome[1];
 
 	if (result.googleOutcome === "replacementCreated") {
 		return "replacement-created";
