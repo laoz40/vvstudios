@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { faqSectionCopy, FaqSection } from "#studio/components/faq/FaqSection";
+import { faqSectionCopy } from "#studio/components/faq/faq-section-copy";
+import { FaqSection } from "#studio/components/faq/FaqSection";
 import { LandingSetupsSection } from "#studio/components/landing/LandingSetupsSection";
 import { LandingHero } from "#studio/components/landing/LandingHero";
 import { LandingTestimonials } from "#studio/components/landing/LandingTestimonials";

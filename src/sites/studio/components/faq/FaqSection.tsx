@@ -16,8 +16,6 @@ import {
 	marketingPageHorizontalPaddingClassName
 } from "#studio/lib/landing-styles";
 
-export { faqSectionCopy } from "#studio/components/faq/faq-section-copy";
-
 export type FaqSectionProps = { fadeIn?: boolean };
 
 export function FaqSection({ fadeIn = true }: FaqSectionProps) {

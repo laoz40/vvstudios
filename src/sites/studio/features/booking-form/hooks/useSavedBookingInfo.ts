@@ -1,9 +1,14 @@
-import { use, useState } from "react";
-import { browser } from "react-dom";
+import { useState } from "react";
 import type { BookingFormApi } from "#studio/features/booking-form/lib/booking-form-context";
-import { isPackageUnavailableAddon } from "#/domain/booking/catalog";
+import {
+	filterAddonsAvailableForService,
+	isPackageUnavailableAddon
+} from "#/domain/booking/catalog";
+import {
+	BOOKING_ADDON_QUANTITY_FIELD_BY_ADDON,
+	QUANTITY_TRACKED_ADDONS
+} from "#/domain/booking/addon-quantities";
 import { type BookingFormValues } from "#studio/features/booking-form/lib/booking-form-model";
-import { syncAddonsForService } from "#studio/features/booking-form/lib/sync-addons-for-service";
 import {
 	getStoredSavedBookingInfo,
 	removeStoredSavedBookingInfo,
@@ -18,8 +23,6 @@ export function useSavedBookingInfo({
 	formApi,
 	onReuseSavedBookingInfo
 }: UseSavedBookingInfoParams) {
-	use(browser());
-
 	const [savedBookingInfo, setSavedBookingInfo] = useState<SavedBookingInfo | null>(() => {
 		const nextSavedBookingInfo = getStoredSavedBookingInfo();
 
@@ -32,9 +35,7 @@ export function useSavedBookingInfo({
 		return nextSavedBookingInfo;
 	});
 
-	const [shouldSaveBookingInfo, setShouldSaveBookingInfo] = useState(
-		() => getStoredSavedBookingInfo() !== null
-	);
+	const [shouldSaveBookingInfo, setShouldSaveBookingInfo] = useState(savedBookingInfo !== null);
 
 	function persistBookingInfoFromForm(parsedValue: BookingFormValues) {
 		if (shouldSaveBookingInfo) {
@@ -54,27 +55,25 @@ export function useSavedBookingInfo({
 			return;
 		}
 
-		formApi.setFieldValue("bookingMode", savedBookingInfo.bookingMode);
-		formApi.setFieldValue("packageSize", savedBookingInfo.packageSize);
-		formApi.setFieldValue(
-			"service",
-			savedBookingInfo.bookingMode === "package" ? "" : savedBookingInfo.service
-		);
-		formApi.setFieldValue("duration", savedBookingInfo.duration);
-		formApi.setFieldValue(
-			"addons",
-			savedBookingInfo.bookingMode === "package"
+		const { bookingMode, packageSize, duration } = savedBookingInfo;
+		const service = bookingMode === "package" ? "" : savedBookingInfo.service;
+
+		const addons =
+			bookingMode === "package"
 				? savedBookingInfo.addons.filter((addon) => !isPackageUnavailableAddon(addon))
-				: [...savedBookingInfo.addons]
-		);
-		syncAddonsForService(
-			formApi,
-			savedBookingInfo.bookingMode === "package" ? "" : savedBookingInfo.service
-		);
-		formApi.setFieldValue("essentialEditQuantity", savedBookingInfo.essentialEditQuantity);
-		formApi.setFieldValue("completeEditQuantity", savedBookingInfo.completeEditQuantity);
-		formApi.setFieldValue("clipsPackageQuantity", savedBookingInfo.clipsPackageQuantity);
-		formApi.setFieldValue("handcraftedClipsQuantity", savedBookingInfo.handcraftedClipsQuantity);
+				: filterAddonsAvailableForService(service, savedBookingInfo.addons);
+
+		formApi.setFieldValue("bookingMode", bookingMode);
+		formApi.setFieldValue("packageSize", packageSize);
+		formApi.setFieldValue("service", service);
+		formApi.setFieldValue("duration", duration);
+		formApi.setFieldValue("addons", addons);
+
+		for (const addon of QUANTITY_TRACKED_ADDONS) {
+			const field = BOOKING_ADDON_QUANTITY_FIELD_BY_ADDON[addon];
+			formApi.setFieldValue(field, addons.includes(addon) ? savedBookingInfo[field] : "");
+		}
+
 		formApi.setFieldValue("name", savedBookingInfo.name);
 		formApi.setFieldValue("phone", savedBookingInfo.phone);
 		formApi.setFieldValue("accountName", savedBookingInfo.accountName);
