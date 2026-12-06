@@ -230,7 +230,26 @@ try {
 			await cleanupPage.getByRole("menuitem", { name: "Retire contractor", exact: true }).click();
 			await expect(editorRow).toHaveCount(0);
 			await cleanupPage.getByRole("switch", { name: "Show retired" }).click();
-			await expect(editorRow).toBeVisible();
+			await expect(cleanupPage.getByText("Loading contractors", { exact: true })).toBeHidden({
+				timeout: 30_000
+			});
+
+			await expect
+				.poll(
+					async () => {
+						if (await editorRow.isVisible()) {
+							return true;
+						}
+
+						await cleanupPage.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+						return editorRow.isVisible();
+					},
+					{ timeout: 15_000, intervals: [250, 500, 1_000] }
+				)
+				.toBe(true);
+
+			await editorRow.scrollIntoViewIfNeeded();
 			await cleanupPage.screenshot({ path: path.join(outDir, "editor-retired.png") });
 			cleanupNotes.push(
 				"Temporary editor profile retired through admin UI; inactive history remains."
