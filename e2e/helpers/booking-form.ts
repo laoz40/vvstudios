@@ -390,10 +390,12 @@ export async function completeStripePayment(page: Page) {
 
 	const payButton = checkout.getByRole("button", { name: /^Pay/i });
 	await expect(payButton).toBeEnabled({ timeout: 10_000 });
+	// Focus + Enter avoids Stripe Express Checkout (Link/Google Pay) late layout shifts moving the button mid-click.
+	await payButton.focus();
 
 	await Promise.all([
 		page.waitForURL(/\/booking-complete/, { timeout: stripeBookingCompleteTimeoutMs }),
-		payButton.click()
+		payButton.press("Enter")
 	]);
 }
 
