@@ -1,4 +1,4 @@
-import { err, ok, type Result } from "neverthrow";
+import { err, ok, okAsync, type Result } from "neverthrow";
 import { internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx, MutationCtx, QueryCtx } from "#convex/_generated/server";
@@ -14,7 +14,11 @@ export function requireBookingRow(
 	return ok(session);
 }
 
-export function getBookingRow(ctx: QueryCtx | MutationCtx, bookingId: Id<"bookings">) {
+export function getBookingRow(ctx: QueryCtx | MutationCtx, bookingId: Id<"bookings"> | null) {
+	if (bookingId === null) {
+		return okAsync<Doc<"bookings"> | null>(null);
+	}
+
 	return okOrThrow(ctx.db.get("bookings", bookingId));
 }
 

@@ -7,10 +7,8 @@ import {
 	listStripeInvoicesForBooking,
 	listStripeInvoicesForPackage
 } from "#convex/stripe/lib/invoices";
-import {
-	listPackageBookingsForEditInvoice,
-	type EditInvoiceTarget
-} from "#convex/stripe/lib/editInvoiceDb";
+import type { EditInvoiceTarget } from "#convex/stripe/lib/editInvoiceDb";
+import { getCapacityConsumingPackageSessions } from "#convex/packages/lib/scheduling";
 import {
 	buildEditInvoiceContext,
 	needsCheckoutPayment,
@@ -28,10 +26,11 @@ type BillingSessions = BillingRecord & { bookings: Doc<"bookings">[] };
 export function loadBillingSessions(ctx: QueryCtx, billing: BillingRecord) {
 	if (!("packageSize" in billing.record)) return okAsync({ ...billing, bookings: [] });
 
-	return listPackageBookingsForEditInvoice(ctx, billing.record._id).map((bookings) => ({
-		...billing,
-		bookings
-	}));
+	return getCapacityConsumingPackageSessions(
+		ctx,
+		billing.record._id,
+		billing.record.packageSize
+	).map((bookings) => ({ ...billing, bookings }));
 }
 
 export function loadTargetInvoices(ctx: QueryCtx, target: EditInvoiceTarget) {
@@ -85,7 +84,7 @@ export function requirePackageBillingRecord(
 
 export function parseOptionalPackageDraft(
 	draft: Extract<EditInvoiceDraft, { kind: "package" }> | null
-): Result<ParsedPackageRequest | null, { reason: string }> {
+) {
 	return draft === null ? ok(null) : parsePackageUpdate(draft.values);
 }
 
@@ -93,7 +92,7 @@ export function validateOptionalPackageDraft(
 	draft: Extract<EditInvoiceDraft, { kind: "package" }> | null,
 	parsed: ParsedPackageRequest | null,
 	sessionCount: number
-): Result<ParsedPackageRequest | null, { reason: string }> {
+) {
 	return draft === null || parsed === null
 		? ok(null)
 		: validatePackageUpdate(draft.values, parsed, sessionCount);

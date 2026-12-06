@@ -1,4 +1,4 @@
-import { okAsync, ResultAsync } from "neverthrow";
+import { okAsync, type ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
@@ -14,21 +14,6 @@ export function loadEditInvoiceRecord(
 	return target.kind === "booking"
 		? okOrThrow(ctx.db.get("bookings", target.bookingId))
 		: okOrThrow(ctx.db.get("packages", target.packageId));
-}
-
-export function listPackageBookingsForEditInvoice(ctx: QueryCtx, packageId: Id<"packages">) {
-	return ResultAsync.combine(
-		(["confirmed", "email_failed"] as const).map((status) =>
-			okOrThrow(
-				ctx.db
-					.query("bookings")
-					.withIndex("by_packageId_and_status_and_sessionStartAt", (q) =>
-						q.eq("packageId", packageId).eq("status", status)
-					)
-					.take(13)
-			)
-		)
-	).map((groups) => groups.flat());
 }
 
 export function listCheckoutPaymentPage(

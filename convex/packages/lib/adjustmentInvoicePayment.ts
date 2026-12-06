@@ -1,6 +1,6 @@
 import { err, ok, type Result } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
+import type { MutationCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
 
 type InvoiceRequiredAdjustment = Extract<
@@ -20,34 +20,6 @@ export type PackageAdjustmentInvoicePaymentClaimError =
 type PayableAdjustmentDecision =
 	| { outcome: "already_completed" }
 	| { outcome: "ready"; adjustment: InvoiceRequiredAdjustment };
-
-export function getPackageAdjustmentByStripeInvoiceId(
-	ctx: QueryCtx | MutationCtx,
-	stripeInvoiceId: string
-) {
-	return okOrThrow(
-		ctx.db
-			.query("packageAdjustments")
-			.withIndex("by_stripeInvoiceId", (indexQuery) =>
-				indexQuery.eq("stripeInvoiceId", stripeInvoiceId)
-			)
-			.unique()
-	);
-}
-
-export function normalizePackageAdjustmentId(ctx: MutationCtx, adjustmentId: string) {
-	return ctx.db.normalizeId("packageAdjustments", adjustmentId);
-}
-
-export function requireInvoiceRequiredAdjustment(
-	adjustment: Doc<"packageAdjustments"> | null
-): Result<InvoiceRequiredAdjustment, PackageAdjustmentInvoicePaymentClaimError> {
-	if (!adjustment || adjustment.outcome !== "invoice_required") {
-		return err({ reason: "PACKAGE_ADJUSTMENT_NOT_FOUND" });
-	}
-
-	return ok(adjustment);
-}
 
 export function requirePayableAdjustment(
 	adjustment: InvoiceRequiredAdjustment,

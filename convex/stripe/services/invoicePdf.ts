@@ -5,6 +5,11 @@ import { type ResultAsync, ok, safeTry } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 
+import {
+	createBookingReceiptArtifactsForBooking,
+	createBookingInvoiceArtifactsForBooking,
+	createPackageReceiptArtifacts
+} from "#studio/features/booking-invoice/lib/booking-artifacts";
 import { getPackageForAction } from "#convex/packages/services/lookup";
 import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo";
 
@@ -16,9 +21,6 @@ import {
 } from "#convex/stripe/lib/invoiceDownloads";
 import {
 	queryBookingByStripeSession,
-	buildBookingReceiptArtifacts,
-	buildBookingInvoiceArtifacts,
-	buildPackageReceiptArtifacts,
 	resolvePublicBookingInvoiceDownload,
 	renderInvoicePdfPayloadFromArtifacts,
 	validatePublicPackageReceiptDownload,
@@ -61,13 +63,6 @@ type AdminBookingReceiptContext = { booking: Doc<"bookings">; receiptCreatedAt: 
 
 type AdminPackageReceiptContext = { packageRecord: Doc<"packages">; receiptCreatedAt: number };
 
-export function loadBookingByStripeCheckoutSession(
-	ctx: ActionCtx,
-	stripeSessionId: string
-): ResultAsync<Doc<"bookings"> | null, never> {
-	return queryBookingByStripeSession(ctx, stripeSessionId);
-}
-
 export function loadPublicBookingInvoiceDownload(
 	ctx: ActionCtx,
 	stripeSessionId: string
@@ -78,7 +73,7 @@ export function loadPublicBookingInvoiceDownload(
 	| { reason: "INVOICE_DOWNLOAD_EXPIRED" }
 > {
 	return safeTry(async function* () {
-		const booking = yield* loadBookingByStripeCheckoutSession(ctx, stripeSessionId);
+		const booking = yield* queryBookingByStripeSession(ctx, stripeSessionId);
 		const download = yield* resolvePublicBookingInvoiceDownload(booking);
 
 		return ok(download);
@@ -94,7 +89,11 @@ export function renderBookingReceiptPdfPayload(
 	receiptCreatedAt: number,
 	bookingSettings: BookingSettingsSnapshot
 ): ResultAsync<InvoicePdfPayload, BookingReceiptPdfError> {
-	const artifactsResult = buildBookingReceiptArtifacts(booking, receiptCreatedAt, bookingSettings);
+	const artifactsResult = createBookingReceiptArtifactsForBooking(
+		booking,
+		receiptCreatedAt,
+		bookingSettings
+	);
 
 	return safeTry(async function* () {
 		const artifacts = yield* artifactsResult;
@@ -109,7 +108,11 @@ export function renderBookingInvoicePdfPayload(
 	invoiceCreatedAt: number,
 	bookingSettings: BookingSettingsSnapshot
 ): ResultAsync<InvoicePdfPayload, BookingInvoicePdfError> {
-	const artifactsResult = buildBookingInvoiceArtifacts(booking, invoiceCreatedAt, bookingSettings);
+	const artifactsResult = createBookingInvoiceArtifactsForBooking(
+		booking,
+		invoiceCreatedAt,
+		bookingSettings
+	);
 
 	return safeTry(async function* () {
 		const artifacts = yield* artifactsResult;
@@ -139,7 +142,7 @@ export function renderPackageReceiptPdfPayload(
 	receiptCreatedAt: number,
 	bookingSettings: BookingSettingsSnapshot
 ): ResultAsync<InvoicePdfPayload, BookingReceiptPdfError> {
-	const artifactsResult = buildPackageReceiptArtifacts(
+	const artifactsResult = createPackageReceiptArtifacts(
 		packageRecord,
 		receiptCreatedAt,
 		bookingSettings

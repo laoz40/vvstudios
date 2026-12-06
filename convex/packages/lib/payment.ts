@@ -8,6 +8,7 @@ import { createPackageInvoiceLineItemSnapshot } from "#studio/features/booking-i
 import type { PackageInvoiceInput } from "#studio/features/booking-invoice/lib/booking-artifacts";
 import type { ParsedPackageRequest } from "#convex/packages/lib/updates";
 import { fromConvexTuple } from "#convex/shared/lib/result";
+import { isPaidPackageStatus } from "#convex/shared/lib/status";
 
 export type PaidPackageResult = {
 	expiresAt: number;
@@ -28,10 +29,6 @@ export function buildPackageScheduleUrl(baseUrl: string, token: string) {
 	const url = new URL(`/package-schedule/${encodeURIComponent(token)}`, baseUrl);
 
 	return url.toString();
-}
-
-function isPaidPackageStatus(status: string) {
-	return status === "paid" || status === "schedule_email_failed";
 }
 
 export function validatePaidPackageForEmailResend(

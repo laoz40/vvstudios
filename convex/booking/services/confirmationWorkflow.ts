@@ -6,70 +6,33 @@ import { createRescheduleUrlForSession } from "#convex/sessions/lib/rescheduleLi
 import type { Doc } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 
-import { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
+import type { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
 
-import { buildEventWindow } from "#convex/sessions/lib/calendarTime";
 import { type BookingAvailabilitySettings } from "#/domain/booking/availability";
 import type { SessionReservation } from "#convex/sessions/lib/reservations";
 
 import { sendBookingReceiptEmailsForBooking } from "#convex/booking/services/receiptEmails";
 import { sendSessionReminderEmail } from "#convex/email/services/bookingCustomerEmails";
 import {
+	buildReminderEmailWindow,
 	reminderEmailForWindow,
 	reminderRescheduleUrl,
 	markBookingConfirmedMutation,
-	sendInvoiceEmailFailure,
+	recordInvoiceEmailFailure,
 	sendInvoiceWithRescheduleLinkFailure,
 	handleSaveConfirmedBookingFailure,
 	recordReceiptNumberAfterEmail
 } from "#convex/booking/lib/confirmationWorkflowSteps";
 
-function sendReminderEmailForSessionWindow(
-	session: Doc<"bookings">,
-	timeZone: string,
-	startDateTime: string,
-
-	rescheduleUrl: string | undefined
-) {
-	return sendSessionReminderEmail(
-		reminderEmailForWindow(session, timeZone, startDateTime, rescheduleUrl)
-	);
-}
-
-function sendReminderAfterEventWindow(
-	ctx: ActionCtx,
-	session: Doc<"bookings">,
-	timeZone: string,
-	startDateTime: string
-) {
-	return safeTry(async function* () {
-		const rescheduleUrl = yield* reminderRescheduleUrl(ctx, session);
-
-		const result = yield* sendReminderEmailForSessionWindow(
-			session,
-			timeZone,
-			startDateTime,
-			rescheduleUrl
-		);
-
-		return ok(result);
-	});
-}
-
 export function sendBookingReminderEmailForSession(ctx: ActionCtx, session: Doc<"bookings">) {
-	const { timeZone } = getGoogleCalendarClient();
-
 	return safeTry(async function* () {
-		const { startDateTime } = yield* buildEventWindow(
-			session.date,
-			session.time,
-			session.duration,
-			timeZone
+		const { startDateTime, timeZone } = yield* buildReminderEmailWindow(session);
+		const rescheduleUrl = yield* reminderRescheduleUrl(ctx, session);
+		yield* sendSessionReminderEmail(
+			reminderEmailForWindow(session, timeZone, startDateTime, rescheduleUrl)
 		);
 
-		const result = yield* sendReminderAfterEventWindow(ctx, session, timeZone, startDateTime);
-
-		return ok(result);
+		return ok(null);
 	});
 }
 
@@ -85,7 +48,7 @@ export function saveConfirmedBooking(
 
 		return ok(true);
 	}).orElse((error) =>
-		handleSaveConfirmedBookingFailure(ctx, session, googleEventId, calendarClient, error)
+		handleSaveConfirmedBookingFailure(session, googleEventId, calendarClient, error)
 	);
 }
 
@@ -105,7 +68,7 @@ function sendInvoiceEmailsWithRescheduleUrl(
 		const result = yield* recordReceiptNumberAfterEmail(ctx, session._id, receipt);
 
 		return ok(result);
-	}).orElse(() => sendInvoiceEmailFailure(ctx, session));
+	}).orElse(() => recordInvoiceEmailFailure(ctx, { bookingId: session._id }));
 }
 
 export function sendConfirmedBookingInvoice(

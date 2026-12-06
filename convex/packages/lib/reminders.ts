@@ -3,6 +3,7 @@ import type { Doc } from "#convex/_generated/dataModel";
 import type { QueryCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
 import { REMINDER_BATCH_SIZE } from "#convex/shared/lib/reminderScheduleTime";
+import { isPaidPackageStatus } from "#convex/shared/lib/status";
 
 export type PackageReminderType = "expiry";
 
@@ -21,7 +22,7 @@ export function validatePackageReminderClaim(
 	packageRecord: Doc<"packages">,
 	reminderType: PackageReminderType
 ): Result<null, PackageReminderClaimError> {
-	if (packageRecord.status !== "paid" && packageRecord.status !== "schedule_email_failed") {
+	if (!isPaidPackageStatus(packageRecord.status)) {
 		return err({ reason: "PACKAGE_EXPIRY_REMINDER_NOT_SENDABLE" });
 	}
 

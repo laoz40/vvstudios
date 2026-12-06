@@ -1,7 +1,7 @@
 import { err, ok, type Result, type ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
-import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
+import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { buildBookingSearchBlob } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 import { normalizePhone } from "#/domain/booking/contact";
@@ -20,7 +20,7 @@ export type CreatePendingCheckoutSessionArgs = {
 	service: string;
 	addons: BookingAddon[];
 	notes?: string;
-} & BookingAddonQuantitiesArgs;
+} & BookingAddonQuantities;
 
 export function findPendingPaymentBookingAtStartTime(
 	ctx: MutationCtx,

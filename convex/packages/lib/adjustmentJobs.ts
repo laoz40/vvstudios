@@ -18,6 +18,19 @@ export function scheduleExpiredPackageAdjustmentCheck(
 	).map(() => null);
 }
 
+export function schedulePackageAdjustmentWhenSessionsComplete(
+	ctx: MutationCtx,
+	packageId: Id<"packages">
+): ResultAsync<null, never> {
+	return okOrThrow(
+		ctx.scheduler
+			.runAfter(0, internal.packages.scheduling.processPackageAdjustmentWhenSessionsComplete, {
+				packageId
+			})
+			.then(() => null)
+	);
+}
+
 export function scheduleCompletedPackageAdjustmentCheck(
 	ctx: MutationCtx,
 	packageId: Id<"packages">,

@@ -1,7 +1,7 @@
 import { ok, safeTry } from "neverthrow";
 import type { Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
-import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
+import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { requirePermission } from "#convex/shared/services/auth";
 import {
@@ -21,7 +21,7 @@ type CustomInvoiceDetails = {
 	addons: BookingAddon[];
 	includeDepositLineItem: boolean;
 	customTotalDueAmount?: number;
-} & BookingAddonQuantitiesArgs;
+} & BookingAddonQuantities;
 
 export type CreateBookingCustomInvoiceArgs = CustomInvoiceDetails & {
 	bookingId: Id<"bookings">;

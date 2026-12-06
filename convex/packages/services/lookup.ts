@@ -6,15 +6,14 @@ import {
 	lookupPackageByIdForAction,
 	lookupPackageRow,
 	lookupPackageRowForQuery,
-	packageFromActionOrNotFound,
-	packageFromDbOrNotFound,
+	packageOrNotFound,
 	type PackageLookupError
 } from "#convex/packages/lib/lookup";
 
 export function getPackageFromDb(ctx: QueryCtx | MutationCtx, packageId: Id<"packages">) {
 	return safeTry(async function* () {
 		const packageRow = yield* lookupPackageRow(ctx, packageId);
-		const packageRecord = yield* packageFromDbOrNotFound(packageRow);
+		const packageRecord = yield* packageOrNotFound(packageRow);
 
 		return ok(packageRecord);
 	});
@@ -26,7 +25,7 @@ export function getPackageForAction(
 ): ResultAsync<Doc<"packages">, PackageLookupError> {
 	return safeTry(async function* () {
 		const packageLookup = yield* lookupPackageByIdForAction(ctx, packageId);
-		const packageRecord = yield* packageFromActionOrNotFound(packageLookup);
+		const packageRecord = yield* packageOrNotFound(packageLookup);
 
 		return ok(packageRecord);
 	});

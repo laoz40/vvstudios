@@ -6,7 +6,7 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import { sendBookingReceiptEmailsForBooking } from "#convex/booking/services/receiptEmails";
-import { validateConfirmedSessionForReceiptResend } from "#convex/booking/lib/receipt";
+import { requireConfirmedBookingSession } from "#convex/sessions/lib/adminList";
 import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo";
 
 import { createRescheduleUrlForSession } from "#convex/sessions/lib/rescheduleLinks";
@@ -38,7 +38,7 @@ export function loadConfirmedSessionForReceiptResend(
 	return safeTry(async function* () {
 		yield* requirePermissionActions(ctx, "send:receipt-emails");
 		const session = yield* getSessionFromQuery(ctx, args.bookingId);
-		const confirmedSession = yield* validateConfirmedSessionForReceiptResend(session);
+		const confirmedSession = yield* requireConfirmedBookingSession(session);
 
 		return ok(confirmedSession);
 	});

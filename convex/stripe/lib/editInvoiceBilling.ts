@@ -101,12 +101,6 @@ function applySessionDraft(
 	);
 }
 
-type AppliedDraft = {
-	record: BillingRecord["record"];
-	bookings: Doc<"bookings">[];
-	additions: StripeInvoiceLineItem[];
-};
-
 type SessionDraft = Extract<EditInvoiceDraft, { kind: "booking" }>;
 
 export function requirePackageDraftMatchesRecord(
@@ -122,12 +116,12 @@ export function requirePackageDraftMatchesRecord(
 	return ok(null);
 }
 
-export function buildPackageEditInvoiceDraft(
+function buildPackageEditInvoiceDraft(
 	record: Doc<"packages">,
 	bookings: Doc<"bookings">[],
 	draft: Extract<EditInvoiceDraft, { kind: "package" }>,
 	parsed: ParsedPackageRequest
-): Result<AppliedDraft, { reason: string }> {
+) {
 	return ok({
 		record: { ...record, ...buildPackageUpdatePatch(draft.values, parsed) },
 		bookings,
@@ -146,13 +140,13 @@ export function buildOptionalPackageEditInvoiceDraft(
 	bookings: Doc<"bookings">[],
 	draft: Extract<EditInvoiceDraft, { kind: "package" }> | null,
 	parsed: ParsedPackageRequest | null
-): Result<AppliedDraft, { reason: string }> {
+) {
 	if (draft === null && parsed === null) {
 		return ok({ record, bookings, additions: [] });
 	}
 
 	if (draft === null || parsed === null || !("packageSize" in record)) {
-		return err({ reason: "BILLING_RECORD_NOT_FOUND" });
+		return err({ reason: "BILLING_RECORD_NOT_FOUND" as const });
 	}
 
 	return buildPackageEditInvoiceDraft(record, bookings, draft, parsed);
@@ -186,7 +180,7 @@ function applyLinkedSessionDraft(
 	const bookingId = draft.values.bookingId;
 	const booking = bookings.find((session) => session._id === bookingId);
 
-	if (!booking) return err({ reason: "BILLING_RECORD_NOT_FOUND" });
+	if (!booking) return err({ reason: "BILLING_RECORD_NOT_FOUND" as const });
 
 	return applySessionDraft(booking, draft, timeZone).map((nextBooking) => {
 		const nextBookings = bookings.map((session) =>
@@ -206,7 +200,7 @@ export function applyEditInvoiceDraft(
 	bookings: Doc<"bookings">[],
 	draft: Exclude<EditInvoiceDraft, { kind: "package" }> | undefined,
 	timeZone: string
-): Result<AppliedDraft, { reason: string }> {
+) {
 	if (!draft) return ok({ record, bookings, additions: [] });
 
 	if ("packageSize" in record) return applyLinkedSessionDraft(record, bookings, draft, timeZone);

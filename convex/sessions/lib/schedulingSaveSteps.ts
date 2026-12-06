@@ -4,7 +4,7 @@ import type { MutationCtx } from "#convex/_generated/server";
 import type { BookingSearchPatchOverrides } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 
 import { env } from "#convex/env";
-import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/lib/adjustmentScheduling";
+import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/lib/adjustmentJobs";
 import {
 	buildAdminSessionUpdatePatch,
 	type AdminSessionTimingPatch
