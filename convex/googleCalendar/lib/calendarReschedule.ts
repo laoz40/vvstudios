@@ -1,7 +1,7 @@
 import type { Doc } from "#convex/_generated/dataModel";
 import { errAsync, okAsync } from "neverthrow";
 import type { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
-import type { SessionAvailabilitySettings } from "#convex/sessions/lib/calendarTime";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import type { SaveClientSessionRescheduleArgs } from "#convex/sessions/lib/schedulingArgs";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { logError } from "#convex/shared/lib/logger";
@@ -9,7 +9,7 @@ import { logError } from "#convex/shared/lib/logger";
 export function resolveRescheduleReservation(
 	details: { link: Doc<"bookingRescheduleLinks">; session: Doc<"bookings"> },
 	lockedAt: number,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	reservationResult:
 		| {
 				outcome: "reserved";
@@ -54,7 +54,7 @@ export function buildRescheduleCalendarTimingArgs(
 	state: { session: Doc<"bookings"> },
 	calendarClient: ReturnType<typeof getGoogleCalendarClient>,
 	args: { date: string; time: string },
-	settings: SessionAvailabilitySettings
+	settings: BookingAvailabilitySettings
 ) {
 	const session = state.session;
 

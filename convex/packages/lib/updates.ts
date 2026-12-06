@@ -11,7 +11,7 @@ import {
 	buildPackageSearchBlob,
 	searchBlobPatchForPackage
 } from "#convex/shared/lib/adminSearch/adminSearchBlob";
-import { normalizePhone } from "#convex/shared/lib/contactNormalization";
+import { normalizePhone } from "#/domain/booking/contact";
 import type { MutationCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
 

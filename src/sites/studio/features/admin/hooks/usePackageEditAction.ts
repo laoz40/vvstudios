@@ -10,7 +10,7 @@ import type { AdminPackageRow } from "#studio/features/admin/lib/admin-packages"
 import { getPackageEditWarningState } from "#studio/features/admin/lib/package-edit-warnings";
 import { packageFormSchema } from "#studio/features/booking-form/lib/booking-form-model";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
-import { getBookingStartTimestamp } from "#studio/lib/bookingdatetime";
+import { getBookingStartTimestamp } from "#/domain/booking/editor-due";
 
 type UpdatePackageFromAdminResult = FunctionReturnType<
 	typeof api.packages.admin.updatePackageFromAdmin

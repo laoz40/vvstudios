@@ -1,5 +1,5 @@
 import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo";
-import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import { ok, safeTry, type ResultAsync as NeverthrowResultAsync } from "neverthrow";
 
 import type { ActionCtx, MutationCtx, QueryCtx } from "#convex/_generated/server";

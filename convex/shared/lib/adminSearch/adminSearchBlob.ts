@@ -1,7 +1,7 @@
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import { okAsync } from "neverthrow";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
-import { normalizeAbn, normalizePhone } from "#convex/shared/lib/contactNormalization";
+import { normalizeAbn, normalizePhone } from "#/domain/booking/contact";
 import { okOrThrow } from "#convex/shared/lib/result";
 
 type BookingSearchBlobFields = Pick<

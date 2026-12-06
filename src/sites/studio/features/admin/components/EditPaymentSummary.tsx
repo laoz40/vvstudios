@@ -1,8 +1,5 @@
 import type { EditInvoiceQuote } from "#convex/stripe/lib/editInvoiceBilling";
-import {
-	formatAudAmount,
-	getAudAmountRowShowCents
-} from "#studio/features/admin/lib/remaining-balance";
+import { formatAudAmount, getAudAmountRowShowCents } from "#/domain/booking/money";
 
 export type EditPaymentSummaryData = Pick<EditInvoiceQuote, "paidAmount">;
 

@@ -1,3 +1,4 @@
+import { PACKAGE_SIZES } from "#/domain/booking/price-constants";
 import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { ok, safeTry } from "neverthrow";
@@ -42,7 +43,7 @@ export const checkPackageSubmitRateLimit = internalMutation({
 export const createPendingPackage = internalMutation({
 	args: {
 		...bookingDetailsFieldsValidator,
-		packageSize: v.union(v.literal(4), v.literal(8), v.literal(12)),
+		packageSize: v.union(...PACKAGE_SIZES.map((size) => v.literal(size))),
 		singleSessionAmount: v.number(),
 		packageSubtotalAmount: v.number(),
 		discountPercent: v.number(),
@@ -74,7 +75,7 @@ export const updatePackageFromAdmin = mutation({
 	args: {
 		packageId: v.id("packages"),
 		...bookingDetailsFieldsValidator,
-		packageSize: v.union(v.literal(4), v.literal(8), v.literal(12)),
+		packageSize: v.union(...PACKAGE_SIZES.map((size) => v.literal(size))),
 		expiresAt: v.optional(v.number())
 	},
 	handler: (ctx, args) =>

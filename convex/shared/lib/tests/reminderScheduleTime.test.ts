@@ -8,11 +8,8 @@
  *    Returns UTC bounds for a calendar day in a time zone, including day offsets.
  */
 import { describe, expect, test } from "vitest";
-import {
-	getTimeZoneDayRange,
-	getUtcTimeForTimeZoneDate,
-	REMINDER_TIME_ZONE
-} from "#convex/shared/lib/reminderScheduleTime";
+import { REMINDER_TIME_ZONE } from "#convex/shared/lib/reminderScheduleTime";
+import { getTimeZoneDayRange, getUtcTimeForTimeZoneDate } from "#/domain/time/studio-time";
 
 const summerNow = Date.parse("2030-01-01T23:00:00.000Z");
 

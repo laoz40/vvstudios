@@ -1,9 +1,11 @@
-import { parseCalendarDate, parseYearMonth, type CalendarDate } from "#studio/lib/calendarDate";
 import {
 	getTimeZoneDate,
 	getTimeZoneDayRange,
-	getUtcTimeForTimeZoneDate
-} from "#convex/shared/lib/reminderScheduleTime";
+	getUtcTimeForTimeZoneDate,
+	parseCalendarDate,
+	parseYearMonth,
+	type CalendarDate
+} from "#/domain/time/studio-time";
 
 export type AdminSearchSessionStartRange = { rangeEnd: number; rangeStart: number };
 

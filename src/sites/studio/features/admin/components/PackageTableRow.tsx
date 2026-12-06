@@ -10,7 +10,7 @@ import { PrivacySensitiveText } from "#studio/features/admin/components/PrivacyS
 import {
 	adminDashboardAddonBadgeClassName,
 	sortDashboardAddons
-} from "#studio/features/booking-form/lib/editing-addon-quantities";
+} from "#studio/features/sessions/lib/dashboard-addons";
 import { DashboardAddonBadge } from "#studio/features/sessions/components/SessionServiceCell";
 import { AdminTableInfoPopover } from "#studio/features/admin/components/AdminTableInfoPopover";
 import { PackageActions } from "#studio/features/admin/components/PackageActions";
@@ -24,10 +24,7 @@ import {
 	type AdminPackageRow
 } from "#studio/features/admin/lib/admin-packages";
 import { formatAdminDashboardDuration } from "#studio/features/admin/lib/admin-sessions";
-import {
-	formatAudAmount,
-	getAudAmountRowShowCents
-} from "#studio/features/admin/lib/remaining-balance";
+import { formatAudAmount, getAudAmountRowShowCents } from "#/domain/booking/money";
 import { getStripeInvoiceAmountClassName } from "#studio/features/admin/lib/stripe-invoice-billing";
 import {
 	formatShortMonthFullDate,

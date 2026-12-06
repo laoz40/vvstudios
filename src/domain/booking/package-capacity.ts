@@ -1,9 +1,9 @@
 import { exhaustiveCheck } from "#/lib/result";
-import type { Doc } from "#convex/_generated/dataModel";
+import type { BookingStatus } from "#/domain/booking/status";
 
 export const capacityConsumingSessionStatuses = ["confirmed", "email_failed"] as const;
 
-export function sessionConsumesPackageCapacity(session: Pick<Doc<"bookings">, "status">) {
+export function sessionConsumesPackageCapacity(session: { status: BookingStatus }) {
 	switch (session.status) {
 		case "confirmed":
 		case "email_failed":

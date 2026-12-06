@@ -1,4 +1,4 @@
-import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import type { PaidPackageResult } from "#convex/packages/lib/payment";
 
 export type ClaimedCheckoutEmailContext = {

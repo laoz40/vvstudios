@@ -32,7 +32,7 @@ import {
 	adminOptionButtonClassName,
 	adminOptionRowClassName
 } from "#studio/features/admin/lib/admin-form-styles";
-import { formatAudAmount } from "#studio/features/admin/lib/remaining-balance";
+import { formatAudAmount } from "#/domain/booking/money";
 import { getBookingTotal } from "#/domain/booking/pricing";
 import { useSessionEditPricingValues } from "#studio/features/admin/hooks/useSessionEditPricingValues";
 import {

@@ -5,7 +5,7 @@ import {
 	type SendEditorAssignmentEmailArgs,
 	type SendSessionDeliverablesEmailArgs
 } from "#convex/shared/lib/email/emailRenders";
-import { formatSessionDateShort } from "#convex/sessions/lib/calendarTime";
+import { formatSessionDateShort } from "#/domain/time/studio-time";
 
 export function sendClientAssetsEmailWithHtml(
 	args: SendClientAssetsEmailArgs & { bookingId: Id<"bookings">; email: string },

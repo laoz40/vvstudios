@@ -102,7 +102,7 @@ export function getBookingAddonQuantityForForm(
 	addon: BookingAddon,
 	quantities: BookingAddonQuantities
 ) {
-	if (!hasEditingAddon([addon])) {
+	if (!isQuantityTrackedAddon(addon)) {
 		return 1;
 	}
 

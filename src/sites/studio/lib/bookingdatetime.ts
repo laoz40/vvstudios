@@ -1,30 +1,19 @@
-export {
-	DEFAULT_BOOKING_AVAILABILITY_SETTINGS,
-	BOOKING_TIME_OPTIONS,
-	type BookingAvailabilitySettings
-} from "#studio/lib/bookingAvailabilitySettings";
-
-import { overlapsBufferedBusyPeriod, type BusyDayWindow } from "#/domain/booking/availability";
+import { getBookingStartTimestamp } from "#/domain/booking/editor-due";
 import {
-	BOOKING_MAX_DAYS_AHEAD,
-	BOOKING_TIME_OPTIONS,
-	DEFAULT_BOOKING_AVAILABILITY_SETTINGS,
-	type BookingAvailabilitySettings
-} from "#studio/lib/bookingAvailabilitySettings";
-import { parseCalendarDate, parseTimeOfDay, parseYearMonth } from "#studio/lib/calendarDate";
-import { getUtcDateForZonedParts } from "#studio/lib/zonedDateTime";
-
-const BOOKING_TIME_ZONE = "Australia/Sydney";
+	formatMinutesToTime,
+	formatTimeValue,
+	formatTimestampDateShort,
+	getTimeZoneDateKey,
+	getTimeZoneParts,
+	parseDateValue,
+	parseTimeToMinutes,
+	parseYearMonth,
+	STUDIO_TIME_ZONE
+} from "#/domain/time/studio-time";
 
 const HOUR_MS = 60 * 60 * 1000;
 
 const DAY_MS = 24 * HOUR_MS;
-
-const EDITOR_EDIT_DUE_HOUR = 17;
-
-const EDITOR_EDIT_DUE_TIME = "17:00";
-
-export const EDITOR_EDIT_DUE_DAYS_AFTER_SESSION = 6;
 
 export function formatMonthKey(date: Date) {
 	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -38,26 +27,6 @@ export function parseMonthKey(monthKey: string) {
 	}
 
 	return new Date(yearMonth.year, yearMonth.month - 1, 1);
-}
-
-export function formatDateValue(date: Date) {
-	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-		date.getDate()
-	).padStart(2, "0")}`;
-}
-
-export function parseDateValue(value: string) {
-	if (!value) {
-		return undefined;
-	}
-
-	const calendarDate = parseCalendarDate(value);
-
-	if (!calendarDate) {
-		return undefined;
-	}
-
-	return new Date(calendarDate.year, calendarDate.month - 1, calendarDate.day);
 }
 
 export function formatBookingDate(dateValue: string) {
@@ -99,49 +68,18 @@ export function formatBookingDateSummary(dateValue: string) {
 	}).format(date);
 }
 
-const shortMonthFullDateFormatter = new Intl.DateTimeFormat("en-AU", {
-	dateStyle: "medium",
-	timeZone: BOOKING_TIME_ZONE
-});
-
 export function formatShortMonthFullDate(date: Date | number) {
-	return shortMonthFullDateFormatter.format(date);
-}
-
-function getCalendarDateInSydney(date: Date) {
-	const parts = new Intl.DateTimeFormat("en-AU", {
-		day: "2-digit",
-		month: "2-digit",
-		timeZone: BOOKING_TIME_ZONE,
-		year: "numeric"
-	}).formatToParts(date);
-
-	const partValue = (type: string) => parts.find((part) => part.type === type)?.value;
-
-	return {
-		day: Number(partValue("day")),
-		month: Number(partValue("month")),
-		year: Number(partValue("year"))
-	};
+	return formatTimestampDateShort(date);
 }
 
 export function getSydneyDateValue(date = new Date()) {
-	const { day, month, year } = getCalendarDateInSydney(date);
-
-	return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+	return getTimeZoneDateKey(date, STUDIO_TIME_ZONE);
 }
 
 export function getSydneyTimeValue(date: Date | number) {
-	const parts = new Intl.DateTimeFormat("en-AU", {
-		hour: "2-digit",
-		hour12: false,
-		minute: "2-digit",
-		timeZone: BOOKING_TIME_ZONE
-	}).formatToParts(date);
+	const { hours, minutes } = getTimeZoneParts(date, STUDIO_TIME_ZONE);
 
-	const partValue = (type: string) => parts.find((part) => part.type === type)?.value;
-
-	return `${partValue("hour")}:${partValue("minute")}`;
+	return formatMinutesToTime(hours * 60 + minutes);
 }
 
 const editorEditDueSydneyFormatter = new Intl.DateTimeFormat("en-AU", {
@@ -150,7 +88,7 @@ const editorEditDueSydneyFormatter = new Intl.DateTimeFormat("en-AU", {
 	hour12: true,
 	minute: "2-digit",
 	month: "short",
-	timeZone: BOOKING_TIME_ZONE,
+	timeZone: STUDIO_TIME_ZONE,
 	timeZoneName: "short",
 	year: "numeric"
 });
@@ -161,35 +99,11 @@ const editorEditDueEmailFormatter = new Intl.DateTimeFormat("en-AU", {
 	hour12: true,
 	minute: "2-digit",
 	month: "long",
-	timeZone: BOOKING_TIME_ZONE,
+	timeZone: STUDIO_TIME_ZONE,
 	timeZoneName: "short",
 	weekday: "long",
 	year: "numeric"
 });
-
-export function getEditorEditDueAt(sessionStartAt: number, editorDueDate?: string) {
-	if (editorDueDate !== undefined && parseCalendarDate(editorDueDate) !== null) {
-		return getBookingStartTimestamp(editorDueDate, EDITOR_EDIT_DUE_TIME);
-	}
-
-	const { day, month, year } = getCalendarDateInSydney(new Date(sessionStartAt));
-
-	const dueCalendarDate = new Date(
-		Date.UTC(year, month - 1, day + EDITOR_EDIT_DUE_DAYS_AFTER_SESSION)
-	);
-
-	return getUtcDateForZonedParts({
-		day: dueCalendarDate.getUTCDate(),
-		hours: EDITOR_EDIT_DUE_HOUR,
-		minutes: 0,
-		month: dueCalendarDate.getUTCMonth() + 1,
-		timeZone: BOOKING_TIME_ZONE,
-		year: dueCalendarDate.getUTCFullYear()
-	}).match(
-		(dueAt) => dueAt.getTime(),
-		() => sessionStartAt + EDITOR_EDIT_DUE_DAYS_AFTER_SESSION * DAY_MS
-	);
-}
 
 export function formatEditorEditDueDateTime(dueAt: number, now = new Date()) {
 	const dueDate = new Date(dueAt);
@@ -240,28 +154,6 @@ export function formatEditorEditDueLabel(dueAt: number, now = new Date()) {
 	return daysUntilDue === 1 ? "Due in 1 day" : `Due in ${daysUntilDue} days`;
 }
 
-export function getEditorEditDueSubtitleClassName(
-	dueAt: number,
-	view: "edits" | "history",
-	now = new Date()
-) {
-	if (view === "history") {
-		return "text-muted-foreground";
-	}
-
-	const msUntilDue = dueAt - now.getTime();
-
-	if (msUntilDue >= 4 * DAY_MS) {
-		return "text-primary";
-	}
-
-	if (msUntilDue >= 2 * DAY_MS) {
-		return "text-orange";
-	}
-
-	return "text-destructive";
-}
-
 function getDateUtcTimestamp(dateValue: string) {
 	const date = parseDateValue(dateValue);
 
@@ -294,108 +186,12 @@ export function startOfMonth(date: Date) {
 	return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
-export function startOfToday() {
-	const today = new Date();
-
-	return new Date(today.getFullYear(), today.getMonth(), today.getDate());
-}
-
-function addDays(date: Date, days: number) {
-	const result = new Date(date);
-	result.setDate(result.getDate() + days);
-
-	return result;
-}
-
-export function getLastBookableDate(today = startOfToday(), maxDaysAhead = BOOKING_MAX_DAYS_AHEAD) {
-	return addDays(today, maxDaysAhead);
-}
-
-export function getCurrentTimestamp() {
-	return Date.now();
-}
-
-export function getAvailableTimesForDate({
-	busyDay,
-	currentTimestamp,
-	dateValue,
-	duration,
-	settings = DEFAULT_BOOKING_AVAILABILITY_SETTINGS
-}: {
-	busyDay: BusyDayWindow | null;
-	currentTimestamp: number;
-	dateValue: string;
-	duration: string;
-	settings?: BookingAvailabilitySettings;
-}) {
-	const bookingDate = parseDateValue(dateValue);
-
-	if (!bookingDate) {
-		return [];
-	}
-
-	const daySchedule = settings.weekSchedule.at(bookingDate.getDay());
-
-	if (!daySchedule) {
-		return [];
-	}
-
-	const durationMinutes = getDurationMinutes(duration);
-	const dayStartMinutes = parseTimeToMinutes(daySchedule.startTime);
-	const dayEndMinutes = parseTimeToMinutes(daySchedule.endTime);
-	const bufferMs = settings.eventBufferMinutes * 60 * 1000;
-	const earliestStartTimestamp = currentTimestamp + settings.leadTimeMinutes * 60 * 1000;
-
-	return BOOKING_TIME_OPTIONS.filter((time) => {
-		const startMinutes = parseTimeToMinutes(time);
-
-		if (startMinutes < dayStartMinutes || startMinutes + durationMinutes > dayEndMinutes) {
-			return false;
-		}
-
-		const bookingStart = parseDateTimeValue(dateValue, time);
-
-		if (!bookingStart || bookingStart.getTime() < earliestStartTimestamp) {
-			return false;
-		}
-
-		if (!busyDay || busyDay.busyPeriods.length === 0) {
-			return true;
-		}
-
-		const zonedStart = getUtcDateForZonedDateTime(dateValue, time, busyDay.timeZone);
-
-		if (!zonedStart) {
-			return false;
-		}
-
-		const startAt = zonedStart.getTime();
-		const endAt = startAt + durationMinutes * 60 * 1000;
-
-		return !busyDay.busyPeriods.some((busyPeriod) =>
-			overlapsBufferedBusyPeriod({ startAt, endAt, busyPeriod, bufferMs })
-		);
-	});
-}
-
 export function getTimeValueMinutes(time: string) {
 	if (/\s[AP]M$/i.test(time.trim())) {
 		return parseReadableTimeToMinutes(time);
 	}
 
-	return parseTimeToMinutes(time);
-}
-
-export function formatTimeValue(time: string) {
-	const timeOfDay = parseTimeOfDay(time);
-
-	if (!timeOfDay) {
-		return time;
-	}
-
-	return new Intl.DateTimeFormat("en-AU", { hour: "numeric", hour12: true, minute: "2-digit" })
-		.format(new Date(2000, 0, 1, timeOfDay.hours, timeOfDay.minutes))
-		.replace(/\s?(am|pm)$/i, "$1");
+	return parseTimeToMinutes(time) ?? 0;
 }
 
 export function formatBookingTimestampTime(timestamp: number) {
@@ -403,19 +199,10 @@ export function formatBookingTimestampTime(timestamp: number) {
 		hour: "numeric",
 		hour12: true,
 		minute: "2-digit",
-		timeZone: BOOKING_TIME_ZONE
+		timeZone: STUDIO_TIME_ZONE
 	})
 		.format(timestamp)
 		.replace(/\s?(am|pm)$/i, (_, meridiem: string) => meridiem.toUpperCase());
-}
-
-export function formatBookingTimestampDateLong(timestamp: number) {
-	return new Intl.DateTimeFormat("en-AU", {
-		day: "numeric",
-		month: "long",
-		timeZone: BOOKING_TIME_ZONE,
-		year: "numeric"
-	}).format(timestamp);
 }
 
 export function formatBookingDateMedium(dateValue: string) {
@@ -471,187 +258,12 @@ export function formatBookingTimeLabel(timeValue: string | undefined) {
 	return formatTimeValue(timeValue).replace(/(am|pm)$/i, " $1");
 }
 
-export function formatBookingTimeRange(timeValue: string, duration: string) {
-	const startMinutes = parseTimeToMinutes(timeValue);
-	const endMinutes = startMinutes + getDurationMinutes(duration);
-
-	return `${formatTimeValue(timeValue)} - ${formatTimeValue(formatMinutesToTime(endMinutes))}`;
-}
-
-export function getBookingStartTimestamp(dateValue: string, timeValue: string) {
-	const utcDate = getUtcDateForZonedDateTime(dateValue, timeValue, BOOKING_TIME_ZONE);
-
-	if (!utcDate) {
-		return 0;
-	}
-
-	return utcDate.getTime();
-}
-
-function formatDriveSessionFolderDateLabel(sessionStartAt: number) {
-	const dateParts = new Intl.DateTimeFormat("en-AU", {
-		timeZone: BOOKING_TIME_ZONE,
-		day: "2-digit",
-		month: "short",
-		year: "numeric"
-	}).formatToParts(sessionStartAt);
-
-	const valueByType = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
-
-	return `${valueByType.day} ${valueByType.month} ${valueByType.year}`;
-}
-
-function formatDriveSessionFolderTimeLabel(sessionStartAt: number, compactMeridiem: boolean) {
-	const time = new Intl.DateTimeFormat("en-AU", {
-		timeZone: BOOKING_TIME_ZONE,
-		hour: "numeric",
-		minute: "2-digit",
-		hour12: true
-	})
-		.format(sessionStartAt)
-		.toUpperCase();
-
-	return compactMeridiem ? time.replace(" ", "") : time;
-}
-
-export function formatDriveSessionFolderName(sessionStartAt: number) {
-	return `${formatDriveSessionFolderDateLabel(sessionStartAt)} - ${formatDriveSessionFolderTimeLabel(sessionStartAt, false)}`;
-}
-
-export function formatDrivePackageFolderName({
-	packageSize,
-	purchasedAt
-}: {
-	packageSize: number;
-	purchasedAt: number;
-}) {
-	const dateParts = new Intl.DateTimeFormat("en-AU", {
-		timeZone: BOOKING_TIME_ZONE,
-		day: "2-digit",
-		month: "short",
-		year: "numeric"
-	}).formatToParts(purchasedAt);
-
-	const valueByType = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
-
-	return `${packageSize}-Session Package - Ordered on ${valueByType.day} ${valueByType.month} ${valueByType.year}`;
-}
-
-export function formatDriveNumberedSessionFolderName(
-	sessionNumber: number,
-	sessionStartAt: number
-) {
-	const dateLabel = formatDriveSessionFolderDateLabel(sessionStartAt);
-	const timeLabel = formatDriveSessionFolderTimeLabel(sessionStartAt, true);
-
-	return `${sessionNumber} - ${dateLabel} (${timeLabel})`;
-}
-
-export function formatDrivePackageSessionFolderName(sessionNumber: number, sessionStartAt: number) {
-	return formatDriveNumberedSessionFolderName(sessionNumber, sessionStartAt);
-}
-
-export function formatDriveClientFolderName(input: { accountName: string; contactName: string }) {
-	const clientName = input.accountName.trim() || input.contactName.trim();
-
-	return `${clientName} (VV Studios)`;
-}
-
-export function formatDriveSessionMediaFolderName(
-	folderType: "Raw Media" | "Deliverables",
-	sessionStartAt: number
-) {
-	const dateParts = new Intl.DateTimeFormat("en-AU", {
-		timeZone: BOOKING_TIME_ZONE,
-		day: "numeric",
-		month: "numeric",
-		year: "2-digit"
-	}).formatToParts(sessionStartAt);
-
-	const valueByType = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
-
-	return `${folderType} (${valueByType.day}.${valueByType.month}.${valueByType.year})`;
-}
-
 export function isUpcomingBooking(dateValue: string, timeValue: string, now = Date.now()) {
 	return getBookingStartTimestamp(dateValue, timeValue) >= now;
 }
 
 export function toOptionId(value: string) {
 	return value.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
-}
-
-function parseDateTimeValue(dateValue: string, timeValue: string) {
-	const date = parseDateValue(dateValue);
-
-	if (!date) {
-		return null;
-	}
-
-	const timeOfDay = parseTimeOfDay(timeValue);
-
-	if (!timeOfDay) {
-		return null;
-	}
-
-	date.setHours(timeOfDay.hours, timeOfDay.minutes, 0, 0);
-
-	return date;
-}
-
-function parseTimeToMinutes(time: string) {
-	const timeOfDay = parseTimeOfDay(time);
-
-	if (!timeOfDay) {
-		return 0;
-	}
-
-	return timeOfDay.hours * 60 + timeOfDay.minutes;
-}
-
-function formatMinutesToTime(totalMinutes: number) {
-	const normalizedMinutes = totalMinutes % (24 * 60);
-	const hours = Math.floor(normalizedMinutes / 60);
-	const minutes = normalizedMinutes % 60;
-
-	return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
-}
-
-function getDurationMinutes(duration: string) {
-	if (duration === "1h") return 60;
-
-	if (duration === "2h") return 120;
-
-	if (duration === "3h") return 180;
-
-	// Fall back to 1 hour so the calendar can still render date availability before a duration is selected.
-	// The form validation still requires a real duration before showing accurate times or submitting.
-	return 60;
-}
-
-function getUtcDateForZonedDateTime(dateValue: string, timeValue: string, timeZone: string) {
-	const date = parseDateValue(dateValue);
-
-	if (!date) {
-		return null;
-	}
-
-	const timeOfDay = parseTimeOfDay(timeValue);
-
-	if (!timeOfDay) {
-		return null;
-	}
-
-	const zonedTimeResult = getUtcDateForZonedParts({
-		day: date.getDate(),
-		hours: timeOfDay.hours,
-		minutes: timeOfDay.minutes,
-		month: date.getMonth() + 1,
-		timeZone,
-		year: date.getFullYear()
-	});
-
-	return zonedTimeResult.isOk() ? zonedTimeResult.value : null;
 }
 
 function parseReadableTimeToMinutes(time: string) {

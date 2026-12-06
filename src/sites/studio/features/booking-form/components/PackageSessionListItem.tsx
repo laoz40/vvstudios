@@ -9,13 +9,10 @@ import {
 import type { Id } from "#convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "#convex/_generated/api";
-import { isPackageSessionLocked } from "#studio/features/booking-form/lib/package-scheduling-rules";
+import { isPackageSessionLocked } from "#/domain/booking/availability";
 import { selectablePillButtonClassName } from "#studio/features/booking-form/lib/booking-form-styles";
-import {
-	formatBookingDateCompact,
-	formatBookingTimeRange,
-	formatBookingTimestampDateLong
-} from "#studio/lib/bookingdatetime";
+import { formatBookingDateCompact } from "#studio/lib/bookingdatetime";
+import { formatBookingTimeRange, formatTimestampDateLong } from "#/domain/time/studio-time";
 import { cn } from "#/lib/utils";
 
 const SESSION_STATUS_DETAILS = {
@@ -184,9 +181,7 @@ function PackageSessionBookingDetails({
 		<span className="block text-left text-base text-muted-foreground transition-colors duration-500 select-text!">
 			<span className="font-semibold text-foreground">
 				<span className="md:hidden">{formatBookingDateCompact(booking.date)}</span>
-				<span className="hidden md:inline">
-					{formatBookingTimestampDateLong(booking.sessionStartAt)}
-				</span>
+				<span className="hidden md:inline">{formatTimestampDateLong(booking.sessionStartAt)}</span>
 			</span>{" "}
 			· {formatBookingTimeRange(booking.time, duration)}
 			<span className="ml-2 inline-flex items-center gap-1.5 align-text-bottom text-foreground">

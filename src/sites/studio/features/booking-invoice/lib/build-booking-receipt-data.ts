@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import { ADDON_PRICES } from "#/domain/booking/price-constants";
 import { getCustomerAddonDisplayLabel } from "#/domain/booking/catalog";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
-import { formatNoticeWindowLabel } from "#studio/features/booking-form/lib/package-scheduling-rules";
+import { formatNoticeWindowLabel } from "#/domain/booking/availability";
 import {
 	BOOKING_INVOICE_BUSINESS,
 	BOOKING_RECEIPT_NOTES,

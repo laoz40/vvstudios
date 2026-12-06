@@ -1,4 +1,4 @@
-import { DURATION_OPTIONS, type BookingAddon } from "#/domain/booking/catalog";
+import { type BookingAddon, type BookingDuration } from "#/domain/booking/catalog";
 import {
 	getBookingAddonQuantityForForm,
 	type BookingAddonQuantities,
@@ -6,15 +6,12 @@ import {
 } from "#/domain/booking/addon-quantities";
 import {
 	getPackagePriceSubtotalBeforeDiscount,
-	getSessionPriceAmounts,
-	isBookingDuration
+	getSessionPriceAmounts
 } from "#/domain/booking/billable-line-items";
-import { PACKAGE_PLANS, type PackageSize } from "#/domain/booking/price-constants";
-
-type BookingDuration = (typeof DURATION_OPTIONS)[number];
+import { PACKAGE_PLANS, PACKAGE_SIZES, type PackageSize } from "#/domain/booking/price-constants";
 
 export function isPackageSize(value: unknown): value is PackageSize {
-	return value === 4 || value === 8 || value === 12;
+	return PACKAGE_SIZES.some((size) => size === value);
 }
 
 export type PackageAmounts = {
@@ -56,14 +53,12 @@ export function calculatePackageAmounts(values: PackagePricingValues): PackageAm
 	const singleSessionAmount = getBookingTotal(values);
 	const addonQuantities = pickBookingAddonQuantities(values);
 
-	const packageSubtotalAmount = isBookingDuration(values.duration)
-		? getPackagePriceSubtotalBeforeDiscount({
-				duration: values.duration,
-				packageSize: values.packageSize,
-				addons: values.addons,
-				addonQuantityPerSession: (addon) => getBookingAddonQuantityForForm(addon, addonQuantities)
-			})
-		: singleSessionAmount * values.packageSize;
+	const packageSubtotalAmount = getPackagePriceSubtotalBeforeDiscount({
+		duration: values.duration,
+		packageSize: values.packageSize,
+		addons: values.addons,
+		addonQuantityPerSession: (addon) => getBookingAddonQuantityForForm(addon, addonQuantities)
+	});
 
 	const discountAmount =
 		values.includeDiscount === false

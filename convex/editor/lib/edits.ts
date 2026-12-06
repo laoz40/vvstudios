@@ -17,7 +17,8 @@ import { okOrThrow } from "#convex/shared/lib/result";
 import { isEditorVisibleSession } from "#convex/editor/lib/editorSessions";
 import { listSessionRevisionRounds } from "#convex/revisions/lib/feedbackLinks";
 import { groupSubmittedRoundsByEdit } from "#convex/revisions/lib/feedbackSessionView";
-import { getEditorEditDueAt, getSydneyDateValue } from "#studio/lib/bookingdatetime";
+import { getEditorEditDueAt } from "#/domain/booking/editor-due";
+import { getTimeZoneDateKey, STUDIO_TIME_ZONE } from "#/domain/time/studio-time";
 
 const COMPLETION_RECHECK_BUFFER_MS = 1000;
 
@@ -94,7 +95,7 @@ export function planLegacyEdits(session: Doc<"bookings">) {
 			editStatus: "to_edit",
 			editorDueDate:
 				session.editorDueDate ??
-				getSydneyDateValue(new Date(getEditorEditDueAt(session.sessionStartAt)))
+				getTimeZoneDateKey(getEditorEditDueAt(session.sessionStartAt), STUDIO_TIME_ZONE)
 		}
 	} as const;
 }

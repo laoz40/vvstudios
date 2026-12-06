@@ -4,10 +4,10 @@ import { err, ok, type Result } from "neverthrow";
 import type { Id } from "#convex/_generated/dataModel";
 import type { DriveChildFolderName, SavedDriveFolder } from "#convex/drive/lib/googleDrive";
 import {
-	getPackageFolderName,
-	getPackageSessionFolderName,
-	getSessionMediaFolderName
-} from "#convex/drive/lib/googleDrive";
+	formatDrivePackageFolderName,
+	formatDriveNumberedSessionFolderName,
+	formatDriveSessionMediaFolderName
+} from "#/domain/drive/folder-names";
 import type { DriveSetupInfo, SetupError } from "#convex/drive/lib/sessionFolders/driveSetupInfo";
 import { requireSavedDriveFolder } from "#convex/drive/lib/folderSetupDecisions";
 
@@ -69,7 +69,7 @@ export function selectSessionFolderRequests(setupInfo: DriveSetupInfo, input: Se
 				? null
 				: {
 						folderId: savedFolder.id,
-						expectedName: getPackageSessionFolderName(
+						expectedName: formatDriveNumberedSessionFolderName(
 							input.sessionFolderNumber,
 							setupInfo.booking.sessionStartAt
 						)
@@ -78,7 +78,7 @@ export function selectSessionFolderRequests(setupInfo: DriveSetupInfo, input: Se
 			savedFolder !== undefined
 				? null
 				: {
-						name: getPackageSessionFolderName(
+						name: formatDriveNumberedSessionFolderName(
 							input.sessionFolderNumber,
 							setupInfo.booking.sessionStartAt
 						),
@@ -116,13 +116,13 @@ export function selectChildFolderRequests(
 				? null
 				: {
 						folderId: savedFolder.id,
-						expectedName: getSessionMediaFolderName(name, setupInfo.booking.sessionStartAt)
+						expectedName: formatDriveSessionMediaFolderName(name, setupInfo.booking.sessionStartAt)
 					},
 		creation:
 			savedFolder !== undefined
 				? null
 				: {
-						name: getSessionMediaFolderName(name, setupInfo.booking.sessionStartAt),
+						name: formatDriveSessionMediaFolderName(name, setupInfo.booking.sessionStartAt),
 						parentId: sessionFolderId,
 						marker: `${setupInfo.booking._id}:${name.toLowerCase().replaceAll(" ", "_")}`
 					},
@@ -166,7 +166,7 @@ export function selectSessionParentRequests(
 		};
 	}
 
-	const packageFolderName = getPackageFolderName({
+	const packageFolderName = formatDrivePackageFolderName({
 		packageSize: packageRecord.packageSize,
 		purchasedAt: packageRecord.paidAt ?? packageRecord.createdAt
 	});

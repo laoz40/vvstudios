@@ -10,7 +10,6 @@ import {
 	overrideCalendarError,
 	type BookingCalendarSource
 } from "#studio/features/booking-form/lib/booking-calendar-source";
-import { getCurrentTimestamp } from "#studio/lib/bookingdatetime";
 
 export type AvailabilityPickerState = Omit<ReturnType<typeof getAvailabilityPicker>, "validity"> & {
 	calendarMonth: Date;
@@ -25,14 +24,14 @@ export function useBookingCalendar({
 	selection: CalendarSelection & { onTimeInvalidated: () => void };
 }) {
 	const [state, dispatch] = useReducer(reduceAvailabilityCalendar, undefined, () =>
-		createAvailabilityCalendar(getCurrentTimestamp())
+		createAvailabilityCalendar(Date.now())
 	);
 
 	const data = useBookingCalendarData({ source, currentTimestamp: state.currentTimestamp });
 
 	useEffect(() => {
 		const interval = window.setInterval(() => {
-			dispatch({ type: "clockAdvanced", timestamp: getCurrentTimestamp() });
+			dispatch({ type: "clockAdvanced", timestamp: Date.now() });
 		}, 60_000);
 
 		return () => window.clearInterval(interval);

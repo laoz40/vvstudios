@@ -5,22 +5,20 @@ import { getBookingAvailabilitySettings } from "#convex/booking/lib/settings";
 
 import { patchPackageExpiryReminderStateCleared } from "#convex/packages/lib/updates";
 import { scheduleDriveSetup } from "#convex/drive/lib/driveScheduling";
-import { formatDriveClientFolderName } from "#studio/lib/bookingdatetime";
+import { formatDriveClientFolderName } from "#/domain/drive/folder-names";
 
+import { sessionConsumesPackageCapacity } from "#/domain/booking/package-capacity";
 import {
 	getCapacityConsumingPackageSessions,
-	sessionConsumesPackageCapacity,
 	getPackageSessionForToken
 } from "#convex/packages/lib/scheduling";
 import { type ValidPackage } from "#convex/packages/lib/lookup";
 
-import type { SessionAvailabilitySettings } from "#convex/sessions/lib/calendarTime";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 
 import { getSessionStartAt } from "#convex/sessions/lib/adminEdit";
 import { env } from "#convex/env";
-import { getPackageSessionAddons } from "#/domain/booking/catalog";
-import type { BookingService } from "#/domain/booking/catalog";
-import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
+import { getPackageSessionAddons, type BookingService } from "#/domain/booking/catalog";
 
 type RecordingSpace = BookingService;
 
@@ -63,7 +61,7 @@ export function loadSettingsForEditableSession(
 		return err({ reason: "PACKAGE_BOOKING_NOT_FOUND" as const });
 	}
 
-	return getBookingAvailabilitySettings(ctx).map((settings: SessionAvailabilitySettings) => ({
+	return getBookingAvailabilitySettings(ctx).map((settings: BookingAvailabilitySettings) => ({
 		packageRecord,
 		session,
 		settings
@@ -203,7 +201,7 @@ export function clearPendingPackageReminder(
 export function packageSessionAvailabilityArgs(
 	args: { date: string; time: string },
 	packageRecord: ValidPackage,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	now: number
 ) {
 	return {

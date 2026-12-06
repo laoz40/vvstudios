@@ -5,19 +5,20 @@ import {
 	AccordionItem,
 	AccordionTrigger
 } from "#/components/ui/accordion";
-import { ADDON_PRICES, DURATION_PRICES } from "#/domain/booking/price-constants";
+import {
+	buildPackagePriceLines,
+	buildSessionPriceLines
+} from "#/domain/booking/billable-line-items";
 import { calculatePackageAmounts, getBookingTotal, isPackageSize } from "#/domain/booking/pricing";
-import { formatBookingPriceWithCents } from "#studio/features/booking-form/lib/booking-pricing";
-import { getBookingAddonQuantityForForm as getBookingAddonQuantity } from "#/domain/booking/addon-quantities";
+import { formatAud } from "#/domain/booking/money";
+import {
+	getBookingAddonQuantityForForm as getBookingAddonQuantity,
+	isQuantityTrackedAddon
+} from "#/domain/booking/addon-quantities";
 import { useBookingPricingValues } from "#studio/features/booking-form/hooks/useBookingPricingValues";
 import { BOOKING_ADDON_QUANTITY_FIELD_CONFIG } from "#studio/features/booking-form/lib/booking-form-model";
-import { isQuantityTrackedAddon } from "#/domain/booking/addon-quantities";
-import { getCustomerAddonDisplayLabel } from "#/domain/booking/catalog";
+import { getCustomerAddonDisplayLabel, type BookingAddon } from "#/domain/booking/catalog";
 import { sectionHeadingClassName } from "#studio/features/booking-form/lib/booking-form-styles";
-
-function formatQuantityLabel(quantity: number, label: string) {
-	return `${quantity} x ${label}`;
-}
 
 function BookingSummaryTotal({
 	isWaitingForPackage,
@@ -33,15 +34,15 @@ function BookingSummaryTotal({
 			<>
 				<div className="flex items-center justify-between text-muted-foreground">
 					<p>Package subtotal</p>
-					<p>{formatBookingPriceWithCents(packageAmounts.packageSubtotalAmount)}</p>
+					<p>{formatAud(packageAmounts.packageSubtotalAmount)}</p>
 				</div>
 				<div className="flex items-center justify-between text-primary">
 					<p>{packageAmounts.discountPercent}% package discount</p>
-					<p>-{formatBookingPriceWithCents(packageAmounts.discountAmount)}</p>
+					<p>-{formatAud(packageAmounts.discountAmount)}</p>
 				</div>
 				<div className="flex items-center justify-between border-t border-border pt-2 text-lg font-semibold text-foreground">
 					<p>Total</p>
-					<p>{formatBookingPriceWithCents(packageAmounts.totalDueAmount)}</p>
+					<p>{formatAud(packageAmounts.totalDueAmount)}</p>
 				</div>
 				<p className="pt-1 text-sm leading-snug text-muted-foreground italic">
 					You can schedule session dates after payment.
@@ -61,7 +62,7 @@ function BookingSummaryTotal({
 	return (
 		<div className="flex items-center justify-between text-lg font-semibold text-foreground">
 			<p>Total</p>
-			<p>{formatBookingPriceWithCents(total)}</p>
+			<p>{formatAud(total)}</p>
 		</div>
 	);
 }
@@ -70,7 +71,6 @@ export function BookingSummary() {
 	const [openSummaryItem, setOpenSummaryItem] = useState<string | undefined>();
 	const values = useBookingPricingValues();
 	const isPackageBooking = values.bookingMode === "package";
-	const durationCost = values.duration ? DURATION_PRICES[values.duration] : 0;
 	const total = getBookingTotal(values);
 
 	const packageAmounts =
@@ -80,7 +80,17 @@ export function BookingSummary() {
 
 	const isWaitingForPackage = isPackageBooking && !packageAmounts;
 	const sessionQuantity = packageAmounts?.packageSize ?? 1;
-	const durationLineTotal = durationCost * sessionQuantity;
+	const addonQuantity = (addon: BookingAddon) => getBookingAddonQuantity(addon, values);
+
+	const [durationLine, ...addonLines] = packageAmounts
+		? buildPackagePriceLines({
+				...values,
+				packageSize: packageAmounts.packageSize,
+				addonQuantityPerSession: addonQuantity
+			})
+		: buildSessionPriceLines({ ...values, addonQuantity });
+
+	const addonsByLabel = new Map(addonLines.map((line) => [line.description, line]));
 
 	const bookingLabel = isPackageBooking
 		? `${values.duration} Studio Session`
@@ -113,15 +123,15 @@ export function BookingSummary() {
 							{showBookingLine && !isWaitingForPackage ? (
 								<div className="flex items-start justify-between gap-4">
 									<p className="text-muted-foreground">
-										{formatQuantityLabel(sessionQuantity, bookingLabel)}
+										{sessionQuantity} x {bookingLabel}
 									</p>
-									<p>{formatBookingPriceWithCents(durationLineTotal)}</p>
+									<p>{formatAud(durationLine?.amount ?? 0)}</p>
 								</div>
 							) : null}
 							{values.addons.map((addon) => {
-								const perSessionQuantity = getBookingAddonQuantity(addon, values);
-								const totalQuantity = perSessionQuantity * sessionQuantity;
-								const lineTotal = ADDON_PRICES[addon] * totalQuantity;
+								const label = getCustomerAddonDisplayLabel(addon);
+								const line = addonsByLabel.get(label);
+								const totalQuantity = line?.quantity ?? 0;
 
 								return (
 									<div
@@ -129,10 +139,10 @@ export function BookingSummary() {
 										className="flex items-start justify-between gap-4">
 										<p>
 											{isQuantityTrackedAddon(addon)
-												? `${getCustomerAddonDisplayLabel(addon)} for ${totalQuantity} ${totalQuantity === 1 ? BOOKING_ADDON_QUANTITY_FIELD_CONFIG[addon].unitLabels.single : BOOKING_ADDON_QUANTITY_FIELD_CONFIG[addon].unitLabels.plural}`
-												: formatQuantityLabel(totalQuantity, getCustomerAddonDisplayLabel(addon))}
+												? `${label} for ${totalQuantity} ${totalQuantity === 1 ? BOOKING_ADDON_QUANTITY_FIELD_CONFIG[addon].unitLabels.single : BOOKING_ADDON_QUANTITY_FIELD_CONFIG[addon].unitLabels.plural}`
+												: `${totalQuantity} x ${label}`}
 										</p>
-										<p>{formatBookingPriceWithCents(lineTotal)}</p>
+										<p>{formatAud(line?.amount ?? 0)}</p>
 									</div>
 								);
 							})}

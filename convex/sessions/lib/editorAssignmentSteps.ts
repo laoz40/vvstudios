@@ -1,5 +1,5 @@
-import { parseCalendarDate } from "#studio/lib/calendarDate";
-import { getEditorEditDueAt, getSydneyDateValue } from "#studio/lib/bookingdatetime";
+import { parseCalendarDate, getTimeZoneDateKey, STUDIO_TIME_ZONE } from "#/domain/time/studio-time";
+import { getEditorEditDueAt } from "#/domain/booking/editor-due";
 import { err, errAsync, ok, okAsync, type ResultAsync, type Result } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
@@ -54,7 +54,7 @@ export function saveEditorAssignment(
 
 	if (hasIndividualEdits) {
 		dueDate ??= session.editorDueDate;
-		dueDate ??= getSydneyDateValue(new Date(getEditorEditDueAt(session.sessionStartAt)));
+		dueDate ??= getTimeZoneDateKey(getEditorEditDueAt(session.sessionStartAt), STUDIO_TIME_ZONE);
 	}
 
 	return patchBookingEditorAssignment(ctx, session, {

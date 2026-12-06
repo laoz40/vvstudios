@@ -2,7 +2,8 @@ import { type ReactNode } from "react";
 import type { BookingStatus } from "#studio/components/booking/BookingCompleteDevScenarioPanel";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { formatEditingAddonList } from "#/domain/booking/addon-quantities";
-import { formatBookingDate, formatBookingTimeRange } from "#studio/lib/bookingdatetime";
+import { formatBookingTimeRange } from "#/domain/time/studio-time";
+import { formatBookingDate } from "#studio/lib/bookingdatetime";
 
 export type BookingDetailsData = Pick<
 	BookingStatus,

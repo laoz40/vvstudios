@@ -26,19 +26,15 @@ import {
 	isBookingDateUnavailable,
 	type BusyWindowsByMonth
 } from "#studio/features/booking-form/lib/monthly-availability";
-import { formatNoticeWindowLabel } from "#studio/features/booking-form/lib/package-scheduling-rules";
-import type { PackageSession } from "#studio/features/booking-form/lib/package-scheduling-session";
-import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
-import type { BusyPeriod } from "#/domain/booking/availability";
 import {
-	DEFAULT_BOOKING_AVAILABILITY_SETTINGS,
-	formatDateValue,
-	formatMonthKey,
-	getCurrentTimestamp,
-	parseDateValue,
-	parseMonthKey,
-	startOfToday
-} from "#studio/lib/bookingdatetime";
+	formatNoticeWindowLabel,
+	type BookingAvailabilitySettings,
+	type BusyPeriod,
+	DEFAULT_BOOKING_AVAILABILITY_SETTINGS
+} from "#/domain/booking/availability";
+import type { PackageSession } from "#studio/features/booking-form/lib/package-scheduling-session";
+import { formatDateValue, parseDateValue, startOfToday } from "#/domain/time/studio-time";
+import { formatMonthKey, parseMonthKey } from "#studio/lib/bookingdatetime";
 
 type PackageData = NonNullable<
 	FunctionReturnType<typeof api.packages.scheduling.getPackageByToken>[1]
@@ -175,7 +171,7 @@ export function usePackageSchedule({
 		parseMonthKey(formatMonthKey(startOfToday()))
 	);
 
-	const [currentTimestamp, setCurrentTimestamp] = useState(getCurrentTimestamp);
+	const [currentTimestamp, setCurrentTimestamp] = useState(Date.now);
 
 	const [sessionSelection, dispatch] = useReducer(
 		reducePackageSessionEditor,
@@ -187,9 +183,12 @@ export function usePackageSchedule({
 	const calendarView = useMemo(() => {
 		const today = startOfToday();
 		const selectedDate = parseDateValue(sessionSelection.selectedDateValue);
-		const expiresAt = packageData.expiresAt ?? getCurrentTimestamp();
-		const expiresDateValue = formatDateValue(new Date(expiresAt));
-		const lastBookableDate = parseDateValue(expiresDateValue) ?? today;
+
+		const lastBookableDate =
+			packageData.expiresAt === undefined
+				? today
+				: (parseDateValue(formatDateValue(new Date(packageData.expiresAt))) ?? today);
+
 		const bookableMonthKeys = getBookableMonthKeys(today, lastBookableDate);
 		const visibleMonth = formatMonthKey(calendarMonth);
 
@@ -222,7 +221,7 @@ export function usePackageSchedule({
 	// Keep lock and lead-time checks fresh.
 	useEffect(() => {
 		const interval = window.setInterval(() => {
-			setCurrentTimestamp(getCurrentTimestamp());
+			setCurrentTimestamp(Date.now());
 		}, 60_000);
 
 		return () => {

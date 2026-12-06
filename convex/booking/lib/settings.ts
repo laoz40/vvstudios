@@ -4,8 +4,8 @@ import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import {
 	DEFAULT_BOOKING_AVAILABILITY_SETTINGS,
 	type BookingAvailabilitySettings
-} from "#studio/lib/bookingAvailabilitySettings";
-import { parseScheduleTime, scheduleTimeStringSchema } from "#studio/lib/calendarDate";
+} from "#/domain/booking/availability";
+import { parseScheduleTime, parseTimeToMinutes } from "#/domain/time/studio-time";
 import { okOrThrow } from "#convex/shared/lib/result";
 
 export async function readBookingAvailabilitySettings(ctx: QueryCtx) {
@@ -26,22 +26,12 @@ export function getBookingAvailabilitySettings(ctx: QueryCtx) {
 	).map((settings) => settings ?? DEFAULT_BOOKING_AVAILABILITY_SETTINGS);
 }
 
-function getTimeMinutes(value: string) {
-	const timeOfDay = parseScheduleTime(value);
-
-	if (!timeOfDay) {
-		return null;
-	}
-
-	return timeOfDay.hours * 60 + timeOfDay.minutes;
-}
-
 function isValidScheduleWindow(startTime: string, endTime: string) {
-	if (!scheduleTimeStringSchema.safeParse(startTime).success) {
+	if (!parseScheduleTime(startTime)) {
 		return false;
 	}
 
-	if (!scheduleTimeStringSchema.safeParse(endTime).success) {
+	if (!parseScheduleTime(endTime)) {
 		return false;
 	}
 
@@ -50,8 +40,8 @@ function isValidScheduleWindow(startTime: string, endTime: string) {
 		return true;
 	}
 
-	const startMinutes = getTimeMinutes(startTime);
-	const endMinutes = getTimeMinutes(endTime);
+	const startMinutes = parseTimeToMinutes(startTime);
+	const endMinutes = parseTimeToMinutes(endTime);
 
 	return startMinutes !== null && endMinutes !== null && startMinutes < endMinutes;
 }

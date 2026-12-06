@@ -1,7 +1,8 @@
+import { type PackageSize } from "#/domain/booking/price-constants";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "#convex/_generated/api";
 import type { Doc } from "#convex/_generated/dataModel";
-import { sessionConsumesPackageCapacity } from "#convex/packages/lib/sessionCapacity";
+import { sessionConsumesPackageCapacity } from "#/domain/booking/package-capacity";
 import { DURATION_OPTIONS } from "#/domain/booking/catalog";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { calculateBookingInvoiceAmounts } from "#studio/features/booking-invoice/lib/calculate-booking-invoice-amounts";
@@ -14,7 +15,7 @@ export type SessionRecord = Doc<"bookings"> & {
 	paidAmount?: number | null;
 	assignedEditorDisplayName?: string;
 	hasDriveWorkflowFailure?: boolean;
-	linkedPackageSize?: 4 | 8 | 12;
+	linkedPackageSize?: PackageSize;
 	packageSessionPosition?: number;
 	packageStripeCustomerId?: string;
 	stripeInvoicesSummary?: { paymentStatus: "paid" | "unpaid"; totalAmount: number } | null;

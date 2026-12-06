@@ -1,8 +1,11 @@
 import type { Doc } from "#convex/_generated/dataModel";
-import { buildAddonBillableLine, isBookingDuration } from "#/domain/booking/billable-line-items";
+import { buildAddonBillableLine } from "#/domain/booking/billable-line-items";
+import { isDurationOption } from "#/domain/booking/catalog";
 import { DURATION_PRICES } from "#/domain/booking/price-constants";
-import { getBookingAddonQuantityForForm } from "#/domain/booking/addon-quantities";
-import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
+import {
+	getBookingAddonQuantityForForm,
+	type BookingAddonQuantities
+} from "#/domain/booking/addon-quantities";
 import type { StripeInvoiceLineItem } from "#convex/stripe/lib/invoice";
 
 type PricingValues = Pick<Doc<"bookings">, "duration" | "addons"> & BookingAddonQuantities;
@@ -16,8 +19,8 @@ export function buildEditInvoiceAdditions(args: {
 }): StripeInvoiceLineItem[] {
 	const { current, next, currentSessionCount, nextSessionCount } = args;
 	const lines: StripeInvoiceLineItem[] = [];
-	const currentBase = isBookingDuration(current.duration) ? DURATION_PRICES[current.duration] : 0;
-	const nextBase = isBookingDuration(next.duration) ? DURATION_PRICES[next.duration] : 0;
+	const currentBase = isDurationOption(current.duration) ? DURATION_PRICES[current.duration] : 0;
+	const nextBase = isDurationOption(next.duration) ? DURATION_PRICES[next.duration] : 0;
 	const studioIncrease = nextBase * nextSessionCount - currentBase * currentSessionCount;
 
 	if (studioIncrease > 0) {

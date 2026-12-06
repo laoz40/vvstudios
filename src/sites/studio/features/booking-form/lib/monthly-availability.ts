@@ -1,10 +1,10 @@
-import type { BusyDayWindow } from "#/domain/booking/availability";
 import {
-	formatDateValue,
-	formatMonthKey,
+	type BusyDayWindow,
 	getAvailableTimesForDate,
 	type BookingAvailabilitySettings
-} from "#studio/lib/bookingdatetime";
+} from "#/domain/booking/availability";
+import { formatDateValue } from "#/domain/time/studio-time";
+import { formatMonthKey } from "#studio/lib/bookingdatetime";
 
 export type BusyWindowsByMonth = Partial<Record<string, BusyDayWindow[]>>;
 

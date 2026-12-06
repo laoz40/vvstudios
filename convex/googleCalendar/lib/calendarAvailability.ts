@@ -1,4 +1,4 @@
-import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import { getAvailableTimeOptions, type BusyWindow } from "#convex/sessions/lib/calendarTime";
 
 export function availableRescheduleTimesForDay(

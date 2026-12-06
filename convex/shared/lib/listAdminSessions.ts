@@ -3,10 +3,8 @@ import type { Doc } from "#convex/_generated/dataModel";
 import type { QueryCtx } from "#convex/_generated/server";
 import { exhaustiveCheck } from "#/lib/result";
 import { env } from "#convex/env";
-import {
-	getCapacityConsumingPackageSessions,
-	sessionConsumesPackageCapacity
-} from "#convex/packages/lib/scheduling";
+import { sessionConsumesPackageCapacity } from "#/domain/booking/package-capacity";
+import { getCapacityConsumingPackageSessions } from "#convex/packages/lib/scheduling";
 import { getDriveWorkflowFailureForBooking } from "#convex/drive/lib/driveStatus";
 import {
 	calculatePaidAmount,
@@ -15,8 +13,8 @@ import {
 	listStripeInvoicesForBooking,
 	summarizeStripeInvoices
 } from "#convex/stripe/lib/invoices";
-import { normalizeAbn, normalizePhone } from "#convex/shared/lib/contactNormalization";
-import { parseAdminSearchDateValue } from "#convex/shared/lib/adminSearch/adminSearchDateParse";
+import { normalizeAbn, normalizePhone } from "#/domain/booking/contact";
+import { parseAdminSearchDateValue } from "#/domain/admin-search/adminSearchDateParse";
 import {
 	adminPartialFieldSearchArgs,
 	type AdminBookingPartialFieldSearchArgs
@@ -24,7 +22,7 @@ import {
 import {
 	parseTrimmedAdminSearchQuery,
 	type ParsedAdminSearchQuery
-} from "#convex/shared/lib/adminSearch/adminSearchQuery";
+} from "#/domain/admin-search/adminSearchQuery";
 import {
 	emptyAdminSearchListPage,
 	paginateAdminSearchList,

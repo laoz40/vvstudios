@@ -1,3 +1,4 @@
+import { type PackageSize, PACKAGE_SIZES } from "#/domain/booking/price-constants";
 import { z } from "zod";
 import { searchOptionalField } from "#studio/lib/search-schema";
 
@@ -17,7 +18,7 @@ export type DevBookingScenario = (typeof DEV_BOOKING_SCENARIO_VALUES)[number];
 export type BookingCompleteSearch = {
 	dev_scenario?: DevBookingScenario;
 	package_id?: string;
-	package_size?: 4 | 8 | 12;
+	package_size?: PackageSize;
 	session_id?: string;
 };
 
@@ -25,7 +26,7 @@ const devBookingScenarioSchema = z.enum(DEV_BOOKING_SCENARIO_VALUES);
 
 const nonEmptySearchStringSchema = z.string().min(1);
 
-const packageSizeSchema = z.union([z.literal(4), z.literal(8), z.literal(12)]);
+const packageSizeSchema = z.literal(PACKAGE_SIZES);
 
 export const bookingCompleteSearchSchema = z.object({
 	dev_scenario: searchOptionalField(devBookingScenarioSchema),

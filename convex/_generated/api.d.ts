@@ -196,7 +196,6 @@ import type * as packages_lib_reminders from "../packages/lib/reminders.js";
 import type * as packages_lib_scheduling from "../packages/lib/scheduling.js";
 import type * as packages_lib_schedulingActionBoundaries from "../packages/lib/schedulingActionBoundaries.js";
 import type * as packages_lib_sessionBookings from "../packages/lib/sessionBookings.js";
-import type * as packages_lib_sessionCapacity from "../packages/lib/sessionCapacity.js";
 import type * as packages_lib_sessionMutationsSteps from "../packages/lib/sessionMutationsSteps.js";
 import type * as packages_lib_sessionSchedulingSteps from "../packages/lib/sessionSchedulingSteps.js";
 import type * as packages_lib_tokenView from "../packages/lib/tokenView.js";
@@ -302,9 +301,7 @@ import type * as sessions_services_schedulingSave from "../sessions/services/sch
 import type * as shared_auth from "../shared/auth.js";
 import type * as shared_lib_adminSearch_adminListSearchPage from "../shared/lib/adminSearch/adminListSearchPage.js";
 import type * as shared_lib_adminSearch_adminSearchBlob from "../shared/lib/adminSearch/adminSearchBlob.js";
-import type * as shared_lib_adminSearch_adminSearchDateParse from "../shared/lib/adminSearch/adminSearchDateParse.js";
 import type * as shared_lib_adminSearch_adminSearchPrefixFilters from "../shared/lib/adminSearch/adminSearchPrefixFilters.js";
-import type * as shared_lib_adminSearch_adminSearchQuery from "../shared/lib/adminSearch/adminSearchQuery.js";
 import type * as shared_lib_archiveState from "../shared/lib/archiveState.js";
 import type * as shared_lib_auth from "../shared/lib/auth.js";
 import type * as shared_lib_authActions from "../shared/lib/authActions.js";
@@ -312,7 +309,6 @@ import type * as shared_lib_authPermissionsSteps from "../shared/lib/authPermiss
 import type * as shared_lib_authProfile from "../shared/lib/authProfile.js";
 import type * as shared_lib_bookingEmailDomainSteps from "../shared/lib/bookingEmailDomainSteps.js";
 import type * as shared_lib_clerkInvitations from "../shared/lib/clerkInvitations.js";
-import type * as shared_lib_contactNormalization from "../shared/lib/contactNormalization.js";
 import type * as shared_lib_crypto_bytesToHex from "../shared/lib/crypto/bytesToHex.js";
 import type * as shared_lib_driveValidators from "../shared/lib/driveValidators.js";
 import type * as shared_lib_email_emailDomain from "../shared/lib/email/emailDomain.js";
@@ -569,7 +565,6 @@ declare const fullApi: ApiFromModules<{
   "packages/lib/scheduling": typeof packages_lib_scheduling;
   "packages/lib/schedulingActionBoundaries": typeof packages_lib_schedulingActionBoundaries;
   "packages/lib/sessionBookings": typeof packages_lib_sessionBookings;
-  "packages/lib/sessionCapacity": typeof packages_lib_sessionCapacity;
   "packages/lib/sessionMutationsSteps": typeof packages_lib_sessionMutationsSteps;
   "packages/lib/sessionSchedulingSteps": typeof packages_lib_sessionSchedulingSteps;
   "packages/lib/tokenView": typeof packages_lib_tokenView;
@@ -675,9 +670,7 @@ declare const fullApi: ApiFromModules<{
   "shared/auth": typeof shared_auth;
   "shared/lib/adminSearch/adminListSearchPage": typeof shared_lib_adminSearch_adminListSearchPage;
   "shared/lib/adminSearch/adminSearchBlob": typeof shared_lib_adminSearch_adminSearchBlob;
-  "shared/lib/adminSearch/adminSearchDateParse": typeof shared_lib_adminSearch_adminSearchDateParse;
   "shared/lib/adminSearch/adminSearchPrefixFilters": typeof shared_lib_adminSearch_adminSearchPrefixFilters;
-  "shared/lib/adminSearch/adminSearchQuery": typeof shared_lib_adminSearch_adminSearchQuery;
   "shared/lib/archiveState": typeof shared_lib_archiveState;
   "shared/lib/auth": typeof shared_lib_auth;
   "shared/lib/authActions": typeof shared_lib_authActions;
@@ -685,7 +678,6 @@ declare const fullApi: ApiFromModules<{
   "shared/lib/authProfile": typeof shared_lib_authProfile;
   "shared/lib/bookingEmailDomainSteps": typeof shared_lib_bookingEmailDomainSteps;
   "shared/lib/clerkInvitations": typeof shared_lib_clerkInvitations;
-  "shared/lib/contactNormalization": typeof shared_lib_contactNormalization;
   "shared/lib/crypto/bytesToHex": typeof shared_lib_crypto_bytesToHex;
   "shared/lib/driveValidators": typeof shared_lib_driveValidators;
   "shared/lib/email/emailDomain": typeof shared_lib_email_emailDomain;

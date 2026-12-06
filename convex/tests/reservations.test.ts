@@ -14,7 +14,7 @@
  *    A request with the current reservation can save the new time and remove the
  *    reservation fields from the booking.
  */
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
@@ -100,7 +100,15 @@ describe("booking time reservations", () => {
 		});
 	});
 
-	test("matching finalization saves the target and clears its reservation", async () => {
+	test("matching finalization saves the target and clears its reservation", async ({
+		onTestFinished
+	}) => {
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+
 		const t = createConvexTest();
 		const bookingId = await seedBooking(t, "confirmed", "customer@example.com");
 		const reservationResult = await createReservation(t, bookingId, targetStartAt, now);

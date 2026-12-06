@@ -28,7 +28,7 @@ import { RadioGroup, RadioGroupItem } from "#/components/ui/radio-group";
 import { Textarea } from "#/components/ui/textarea";
 import { DURATION_OPTIONS } from "#/domain/booking/catalog";
 import { calculatePackageAmounts, isPackageSize } from "#/domain/booking/pricing";
-import { PACKAGE_PLANS } from "#/domain/booking/price-constants";
+import { PACKAGE_SIZES } from "#/domain/booking/price-constants";
 import {
 	adminOptionButtonClassName,
 	adminOptionRowClassName
@@ -263,27 +263,24 @@ function PackageEditPackageSizeField({ isSaving }: PackageEditFieldProps) {
 					}
 				}}
 				className={adminOptionRowClassName}>
-				{Object.keys(PACKAGE_PLANS)
-					.map(Number)
-					.filter(isPackageSize)
-					.map((optionPackageSize) => {
-						const optionId = `edit-package-size-${optionPackageSize}`;
+				{PACKAGE_SIZES.map((optionPackageSize) => {
+					const optionId = `edit-package-size-${optionPackageSize}`;
 
-						return (
-							<label
-								key={optionPackageSize}
-								htmlFor={optionId}
-								className={adminOptionButtonClassName}>
-								<RadioGroupItem
-									id={optionId}
-									value={String(optionPackageSize)}
-									disabled={isSaving}
-									className="sr-only"
-								/>
-								{optionPackageSize} sessions
-							</label>
-						);
-					})}
+					return (
+						<label
+							key={optionPackageSize}
+							htmlFor={optionId}
+							className={adminOptionButtonClassName}>
+							<RadioGroupItem
+								id={optionId}
+								value={String(optionPackageSize)}
+								disabled={isSaving}
+								className="sr-only"
+							/>
+							{optionPackageSize} sessions
+						</label>
+					);
+				})}
 			</RadioGroup>
 		</div>
 	);

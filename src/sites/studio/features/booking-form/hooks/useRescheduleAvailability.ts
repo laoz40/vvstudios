@@ -6,7 +6,7 @@ import {
 	initialRescheduleSelectionState,
 	reduceRescheduleSelection
 } from "#studio/features/booking-form/lib/reschedule-selection-machine";
-import { formatDateValue, startOfToday } from "#studio/lib/bookingdatetime";
+import { formatDateValue, startOfToday } from "#/domain/time/studio-time";
 
 interface UseRescheduleAvailabilityOptions {
 	activeDevScenario: DevRescheduleScenario | undefined;

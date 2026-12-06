@@ -29,10 +29,10 @@ import {
 	formatBookingTimeLabel,
 	formatEditorEditDueDateTimeSydney,
 	formatEditorEditDueLabel,
-	formatShortMonthFullDate,
-	getEditorEditDueAt,
-	getEditorEditDueSubtitleClassName
+	formatShortMonthFullDate
 } from "#studio/lib/bookingdatetime";
+import { getEditorEditDueAt } from "#/domain/booking/editor-due";
+import { getEditorEditDueSubtitleClassName } from "#studio/features/sessions/lib/editor-due-display";
 
 type ContractorJobsDialogProps = {
 	editor: ManagedEditor;

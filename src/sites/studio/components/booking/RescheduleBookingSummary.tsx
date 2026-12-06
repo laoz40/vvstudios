@@ -1,6 +1,7 @@
 import { getCustomerAddonDisplayLabel } from "#/domain/booking/catalog";
 import { sectionHeadingClassName } from "#studio/features/booking-form/lib/booking-form-styles";
-import { formatBookingDate, formatBookingTimeRange } from "#studio/lib/bookingdatetime";
+import { formatBookingTimeRange } from "#/domain/time/studio-time";
+import { formatBookingDate } from "#studio/lib/bookingdatetime";
 
 interface RescheduleBookingSummaryProps {
 	addons: string[];

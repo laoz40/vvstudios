@@ -1,3 +1,4 @@
+import { PACKAGE_SIZES } from "#/domain/booking/price-constants";
 import { z } from "zod";
 import {
 	ADDON_OPTIONS,
@@ -14,7 +15,7 @@ const availabilityRateLimitKeyStorageKey = "vvstudios.availabilityRateLimitKey";
 
 const savedBookingInfoSchema = z.object({
 	bookingMode: z.enum(BOOKING_MODES).default("single"),
-	packageSize: z.union([z.literal(""), z.literal(4), z.literal(8), z.literal(12)]).default(""),
+	packageSize: z.literal(["", ...PACKAGE_SIZES]).default(""),
 	service: z.union([z.literal(""), z.enum(SERVICES)]),
 	duration: z.union([z.literal(""), z.enum(DURATION_OPTIONS)]),
 	addons: z.array(z.enum(ADDON_OPTIONS)),

@@ -1,3 +1,5 @@
+import { type PackageSize } from "#/domain/booking/price-constants";
+import { env } from "#convex/env";
 import { createElement } from "react";
 import { render } from "@react-email/render";
 import { BOOKING_INVOICE_BUSINESS } from "#studio/features/booking-invoice/lib/constants";
@@ -18,26 +20,21 @@ import { DeliverablesEmail } from "#studio/features/deliverables-email/Deliverab
 import { EditorAssignmentEmail } from "#studio/features/editor-assignment-email/EditorAssignmentEmail";
 import { SessionNotesEmail } from "#studio/features/session-notes-email/SessionNotesEmail";
 import type { DeliverablesEmailVariant } from "#studio/features/deliverables-email/lib/constants";
-import {
-	formatBookingTimeRange,
-	formatDriveSessionMediaFolderName,
-	formatEditorEditDueEmailLabel,
-	getEditorEditDueAt
-} from "#studio/lib/bookingdatetime";
+import { formatEditorEditDueEmailLabel } from "#studio/lib/bookingdatetime";
+import { formatDriveSessionMediaFolderName } from "#/domain/drive/folder-names";
+import { getEditorEditDueAt } from "#/domain/booking/editor-due";
 import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { type BookingAddon } from "#/domain/booking/catalog";
+import { formatAddonsLine } from "#convex/shared/lib/email/emailSend";
 import {
+	formatBookingTimeRange,
+	formatCalendarEventDate,
 	formatSessionDateLong,
 	formatSessionDateShort,
 	formatSessionDateWithoutYear,
-	formatCalendarEventDate
-} from "#convex/sessions/lib/calendarTime";
-import {
-	formatAddonsLine,
-	formatTimestampDateLong,
-	formatTimestampDateShort
-} from "#convex/shared/lib/email/emailSend";
+	formatTimestampDateLong
+} from "#/domain/time/studio-time";
 import { okAsync } from "neverthrow";
 import { tryPromise } from "#convex/shared/lib/result";
 import { logError } from "#convex/shared/lib/logger";
@@ -139,7 +136,7 @@ export type SendPackageHostDetailsEmailArgs = {
 	duration: string;
 	addons: BookingAddon[];
 	notes?: string;
-	packageSize: 4 | 8 | 12;
+	packageSize: PackageSize;
 	invoiceDueAt: number;
 } & BookingAddonQuantitiesArgs;
 
@@ -260,7 +257,11 @@ export function renderPackageHostDetailsEmailHtml(args: SendPackageHostDetailsEm
 					}),
 					notes: args.notes,
 					packageSize: args.packageSize,
-					invoiceDueAtLabel: formatTimestampDateLong(args.invoiceDueAt)
+					invoiceDueAtLabel: formatTimestampDateLong(
+						args.invoiceDueAt,
+						env.GOOGLE_CALENDAR_TIMEZONE,
+						"long"
+					)
 				})
 			),
 		catch: (cause) => {
@@ -364,7 +365,11 @@ export function renderPackageExpiryReminderEmailHtml(args: SendPackageExpiryRemi
 		try: () =>
 			render(
 				createElement(PackageExpiryReminderEmail, {
-					expiresAtLabel: formatTimestampDateLong(args.expiresAt),
+					expiresAtLabel: formatTimestampDateLong(
+						args.expiresAt,
+						env.GOOGLE_CALENDAR_TIMEZONE,
+						"long"
+					),
 					name: args.name,
 					remainingSessions: args.remainingSessions,
 					signoffName: signoffName()
@@ -451,7 +456,11 @@ export function renderClientAssetsEmailHtml(args: SendClientAssetsEmailArgs) {
 }
 
 export function renderEditorAssignmentEmailHtml(args: SendEditorAssignmentEmailArgs) {
-	const sessionDate = formatTimestampDateLong(args.sessionStartAt);
+	const sessionDate = formatTimestampDateLong(
+		args.sessionStartAt,
+		env.GOOGLE_CALENDAR_TIMEZONE,
+		"long"
+	);
 
 	const dueDateLabel = formatEditorEditDueEmailLabel(
 		getEditorEditDueAt(args.sessionStartAt, args.editorDueDate)
@@ -537,7 +546,7 @@ export function bookingRescheduledCustomerEmailSubject(args: { date: string }) {
 }
 
 export function packageExpiryReminderEmailSubject(args: { expiresAt: number }) {
-	return `Reminder: Schedule Your Remaining Package Sessions. Expires ${formatTimestampDateShort(args.expiresAt)}`;
+	return `Reminder: Schedule Your Remaining Package Sessions. Expires ${formatTimestampDateLong(args.expiresAt, env.GOOGLE_CALENDAR_TIMEZONE)}`;
 }
 
 export function sessionReminderEmailSubject(args: { date: string }) {

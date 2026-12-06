@@ -10,7 +10,7 @@ import {
 	getDashboardAddonBadgeClassName,
 	sortDashboardAddons,
 	type EditingAddonQuantities
-} from "#studio/features/booking-form/lib/editing-addon-quantities";
+} from "#studio/features/sessions/lib/dashboard-addons";
 import { cn } from "#/lib/utils";
 
 export function DashboardAddonBadge({

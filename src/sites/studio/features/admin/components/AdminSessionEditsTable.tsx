@@ -25,10 +25,8 @@ import {
 	type DeliverableRevisionRound,
 	type EditRevisionSummary
 } from "#studio/features/sessions/lib/edit-revisions";
-import {
-	formatDriveSessionMediaFolderName,
-	getBookingStartTimestamp
-} from "#studio/lib/bookingdatetime";
+import { formatDriveSessionMediaFolderName } from "#/domain/drive/folder-names";
+import { getBookingStartTimestamp } from "#/domain/booking/editor-due";
 
 type SessionEdit = NonNullable<SessionRecord["edits"]>[number];
 

@@ -12,10 +12,8 @@ import {
 	DRIVE_FOLDER_DESCRIPTIONS,
 	DriveFoldersGrid
 } from "#studio/features/sessions/components/DriveFoldersGrid";
-import {
-	formatDriveSessionMediaFolderName,
-	getBookingStartTimestamp
-} from "#studio/lib/bookingdatetime";
+import { formatDriveSessionMediaFolderName } from "#/domain/drive/folder-names";
+import { getBookingStartTimestamp } from "#/domain/booking/editor-due";
 
 export function EditorDriveFoldersDialog({
 	session,

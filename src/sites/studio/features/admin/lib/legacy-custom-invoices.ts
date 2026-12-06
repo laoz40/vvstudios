@@ -11,8 +11,7 @@ import {
 	downloadAdminBookingInvoice
 } from "#studio/features/admin/lib/download-admin-booking-invoice";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
-import { SERVICES } from "#/domain/booking/catalog";
-import type { BookingService } from "#studio/features/booking-invoice/lib/types";
+import { SERVICES, type BookingService } from "#/domain/booking/catalog";
 
 type CustomInvoiceRecord = Doc<"customInvoices">;
 

@@ -11,8 +11,8 @@ import type { DriveChildFolderName } from "#convex/drive/lib/googleDrive";
 import {
 	formatDriveClientFolderName,
 	formatDrivePackageFolderName,
-	formatDrivePackageSessionFolderName
-} from "#studio/lib/bookingdatetime";
+	formatDriveNumberedSessionFolderName
+} from "#/domain/drive/folder-names";
 
 type ClientDrivePermissionsDisplayStatus =
 	| "failed"
@@ -51,7 +51,7 @@ function getSavedSessionFolderName(
 
 	if (sessionFolderNumber === undefined) return undefined;
 
-	return formatDrivePackageSessionFolderName(sessionFolderNumber, booking.sessionStartAt);
+	return formatDriveNumberedSessionFolderName(sessionFolderNumber, booking.sessionStartAt);
 }
 
 type DriveStatusFolder = { name: DriveStatusFolderName; url: string | undefined };

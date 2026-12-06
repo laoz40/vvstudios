@@ -21,7 +21,7 @@ import {
 } from "#studio/components/photos/ImageViewer";
 import { manAndWomanPhoto, timelinePhoto, type PhotoGalleryImage } from "#studio/content/photos";
 import { ADDON_PRICES } from "#/domain/booking/price-constants";
-import { formatBookingPrice } from "#studio/features/booking-form/lib/booking-pricing";
+import { formatBookingPrice } from "#/domain/booking/money";
 import {
 	landingSectionHeadingClassName,
 	landingSectionLeadClassName,

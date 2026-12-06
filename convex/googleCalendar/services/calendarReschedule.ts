@@ -28,7 +28,7 @@ import {
 import { updateSessionTimingWithGoogleCalendar } from "#convex/googleCalendar/services/calendarTimingSync";
 import { getSessionStartAt } from "#convex/sessions/lib/adminEdit";
 import { validateSessionTimingEdit } from "#convex/sessions/services/adminEdit";
-import type { SessionAvailabilitySettings } from "#convex/sessions/lib/calendarTime";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import { sendBookingRescheduledEmailsForBooking } from "#convex/sessions/services/rescheduleEmails";
 import { getRescheduleUrlForToken } from "#convex/sessions/lib/rescheduleLinks";
 import type { AdminSessionUpdateError } from "#convex/sessions/lib/adminEdit";
@@ -50,7 +50,7 @@ export type RescheduleState = {
 	lockedAt: number;
 	reservation: RescheduleReservation;
 	session: Doc<"bookings">;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 };
 
 type RescheduledSessionTimingUpdate = {
@@ -63,7 +63,7 @@ export type ValidatedRescheduleTarget = {
 	calendarClient: ReturnType<typeof getGoogleCalendarClient>;
 	details: ValidRescheduleDetails;
 	sessionStartAt: number;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 };
 
 function enforceRescheduleSubmitRateLimit(
@@ -106,7 +106,7 @@ function loadLink(
 function validateRescheduleTargetForCalendarClient(
 	args: RescheduleSessionArgs,
 	details: ValidRescheduleDetails,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 
 	calendarClient: ReturnType<typeof getGoogleCalendarClient>
 ) {
@@ -122,7 +122,7 @@ function validateRescheduleTargetWithSettings(
 	args: RescheduleSessionArgs,
 	details: ValidRescheduleDetails,
 
-	settings: SessionAvailabilitySettings
+	settings: BookingAvailabilitySettings
 ) {
 	return safeTry(async function* () {
 		const calendarClient = yield* loadGoogleCalendarClient("GOOGLE_CALENDAR_AVAILABILITY_FAILED");
@@ -163,7 +163,7 @@ export function loadRescheduleTargetAndValidate(ctx: ActionCtx, args: Reschedule
 export function validateRescheduleTiming(
 	args: RescheduleSessionArgs,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	calendarClient: ReturnType<typeof getGoogleCalendarClient>
 ): ResultAsync<null, AdminSessionUpdateError> {
 	return validateSessionTimingEdit({
@@ -186,7 +186,7 @@ function reserveSessionSlotAfterLock(
 	ctx: ActionCtx,
 	details: ValidRescheduleDetails,
 	lockedAt: number,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	sessionStartAt: number
 ) {
 	return safeTry(async function* () {
@@ -205,7 +205,7 @@ export function lockAndReserve(
 	ctx: ActionCtx,
 	details: ValidRescheduleDetails,
 	sessionStartAt: number,
-	settings: SessionAvailabilitySettings
+	settings: BookingAvailabilitySettings
 ): ResultAsync<RescheduleState, RescheduleSessionError> {
 	const lockedAt = Date.now();
 
@@ -339,7 +339,7 @@ export function finishReschedule(
 	session: Doc<"bookings">,
 	args: RescheduleSessionArgs,
 	timingUpdate: RescheduledSessionTimingUpdate,
-	settings: SessionAvailabilitySettings
+	settings: BookingAvailabilitySettings
 ) {
 	return sendBookingRescheduledEmailsForBooking(
 		updatedRescheduledBooking(session, args, timingUpdate),

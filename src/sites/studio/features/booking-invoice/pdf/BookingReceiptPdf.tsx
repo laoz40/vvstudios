@@ -1,8 +1,8 @@
 import { Document, Link, Page, Polygon, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import { exhaustiveCheck } from "#/lib/result";
-import { formatAud } from "#studio/features/booking-invoice/lib/money";
+import { formatAud } from "#/domain/booking/money";
 import type { BookingReceiptData } from "#studio/features/booking-invoice/lib/types";
-import { formatBookingTimeRange } from "#studio/lib/bookingdatetime";
+import { formatBookingTimeRange } from "#/domain/time/studio-time";
 
 export interface BookingReceiptPdfProps {
 	data: BookingReceiptData;

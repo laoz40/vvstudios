@@ -15,10 +15,7 @@ import { cn } from "#/lib/utils";
 import { useAdminPrivacyMode } from "#studio/features/admin/components/AdminPrivacyMode";
 import { copyText } from "#studio/features/admin/components/AdminDashboardTableUtils";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
-import {
-	formatAudAmount,
-	getAudAmountRowShowCents
-} from "#studio/features/admin/lib/remaining-balance";
+import { formatAudAmount, getAudAmountRowShowCents } from "#/domain/booking/money";
 import {
 	formatStripeInvoiceAmount,
 	formatStripeInvoiceKindLabel,

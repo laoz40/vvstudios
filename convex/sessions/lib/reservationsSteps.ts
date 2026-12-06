@@ -1,3 +1,4 @@
+import { MAX_BOOKING_DURATION_MINUTES } from "#/domain/booking/catalog";
 import { okAsync, type ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
@@ -71,8 +72,6 @@ export type ReservationContext = {
 	args: ReserveSessionArgs;
 	session: Doc<"bookings">;
 };
-
-const MAX_BOOKING_DURATION_MINUTES = 180;
 
 export function loadConfirmedReservationBookings(context: ReservationContext) {
 	const searchPaddingMs =

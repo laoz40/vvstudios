@@ -1,17 +1,16 @@
 import { err, ok, type Result } from "neverthrow";
 import {
 	pickBookingAddonQuantities,
-	type BookingAddonQuantities
+	type BookingAddonQuantities,
+	getBookingAddonQuantityForForm as getBookingAddonQuantity
 } from "#/domain/booking/addon-quantities";
-import { type BookingAddon } from "#/domain/booking/catalog";
+import { type BookingAddon, isDurationOption } from "#/domain/booking/catalog";
 import {
 	buildPackagePriceLines,
-	buildSessionPriceLines,
-	isBookingDuration
+	buildSessionPriceLines
 } from "#/domain/booking/billable-line-items";
 import { BOOKING_INVOICE_CURRENCY, type PackageSize } from "#/domain/booking/price-constants";
 import { calculatePackageAmounts } from "#/domain/booking/pricing";
-import { getBookingAddonQuantityForForm as getBookingAddonQuantity } from "#/domain/booking/addon-quantities";
 
 export type SessionCheckoutLineItem = {
 	quantity: number;
@@ -47,7 +46,7 @@ export type BuildSessionCheckoutLineItemsError = { reason: "BOOKING_INVALID_DURA
 export function buildSessionCheckoutLineItems(
 	input: BuildSessionCheckoutLineItemsInput
 ): Result<SessionCheckoutLineItem[], BuildSessionCheckoutLineItemsError> {
-	if (!isBookingDuration(input.duration)) {
+	if (!isDurationOption(input.duration)) {
 		return err({ reason: "BOOKING_INVALID_DURATION" });
 	}
 
@@ -84,7 +83,7 @@ export type BuildPackageCheckoutLineItemsError = { reason: "BOOKING_INVALID_DURA
 export function buildPackageCheckoutLineItems(
 	packageFromDb: PackageCheckoutPricing
 ): Result<PackageCheckoutLineItems, BuildPackageCheckoutLineItemsError> {
-	if (!isBookingDuration(packageFromDb.duration)) {
+	if (!isDurationOption(packageFromDb.duration)) {
 		return err({ reason: "BOOKING_INVALID_DURATION" });
 	}
 

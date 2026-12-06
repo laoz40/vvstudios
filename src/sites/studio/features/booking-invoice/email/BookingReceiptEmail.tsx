@@ -13,8 +13,8 @@ import {
 import { exhaustiveCheck } from "#/lib/result";
 import type { BookingReceiptData } from "#studio/features/booking-invoice/lib/types";
 import { EmailFooter } from "#studio/components/email/EmailFooter";
-import { formatNoticeWindowLabel } from "#studio/features/booking-form/lib/package-scheduling-rules";
-import { formatBookingTimeRange } from "#studio/lib/bookingdatetime";
+import { formatNoticeWindowLabel } from "#/domain/booking/availability";
+import { formatBookingTimeRange } from "#/domain/time/studio-time";
 
 export interface BookingReceiptEmailProps {
 	data: BookingReceiptData;

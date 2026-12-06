@@ -18,7 +18,7 @@ import { getBookingSettingsService } from "#convex/booking/services/settings";
 import type { RescheduleLinkLookupError } from "#convex/sessions/lib/rescheduleLinks";
 import type { SessionAvailabilityValidationError } from "#convex/sessions/lib/calendarTime";
 import { checkSessionMeetsAvailabilitySettings } from "#convex/sessions/services/calendarTime";
-import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 
 export type GetAvailableRescheduleTimesError =
 	| RescheduleLinkLookupError

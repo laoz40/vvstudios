@@ -5,7 +5,7 @@
  *    Strips formatting and normalizes Australian +61 numbers to a leading 0.
  */
 import { describe, expect, test } from "vitest";
-import { normalizePhone } from "#convex/shared/lib/contactNormalization";
+import { normalizePhone } from "#/domain/booking/contact";
 
 describe("contactNormalization", () => {
 	test("normalizePhone", () => {

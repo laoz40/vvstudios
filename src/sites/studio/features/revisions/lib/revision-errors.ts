@@ -77,10 +77,6 @@ export function formatSubmittedRoundStatus(
 	return "Requested";
 }
 
-export function formatNotesCount(count: number) {
-	return count === 1 ? "1 note" : `${count} notes`;
-}
-
 export function getFeedbackLinkInvalidMessage(error: FeedbackSessionError) {
 	switch (error.reason) {
 		case "FEEDBACK_LINK_INVALID":
