@@ -41,6 +41,7 @@ function PackageSchedulePage() {
 
 	return (
 		<PackageScheduleContent
+			key={token}
 			packageData={packageData}
 			token={token}
 		/>

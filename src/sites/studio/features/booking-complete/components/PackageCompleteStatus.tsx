@@ -4,6 +4,7 @@ import { StudioLoadingState } from "#studio/components/StudioLoadingState";
 import { BookingResult } from "#studio/features/booking-complete/components/BookingResult";
 import { BookingStatusLayout } from "#studio/features/booking-complete/components/BookingStatusLayout";
 import {
+	closedCheckoutContent,
 	getPackagePaidResultContent,
 	getPackageScheduleEmailFailedResultContent
 } from "#studio/features/booking-complete/lib/booking-result-content";
@@ -71,11 +72,7 @@ export function PackageCompleteStatus({
 				<BookingStatusLayout>
 					<BookingResult
 						booking={null}
-						content={{
-							title: "This checkout session was closed",
-							description: "Please return to the booking form to start a new checkout session.",
-							isBookingCompletionFailure: false
-						}}
+						content={closedCheckoutContent}
 					/>
 				</BookingStatusLayout>
 			);

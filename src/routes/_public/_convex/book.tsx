@@ -1,6 +1,6 @@
-import { Suspense, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "@tanstack/react-form";
-import { createFileRoute } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { useAction } from "convex/react";
 import { toast } from "sonner";
 import {
@@ -135,14 +135,14 @@ function BookingPage() {
 						<BookingContactSection />
 					</FieldGroup>
 
-					<Suspense fallback={null}>
+					<ClientOnly>
 						<BookingSavedInfoControls
 							bannerMount={savedInfoBannerMount}
 							formApi={formApi}
 							persistBookingInfoRef={persistBookingInfoRef}
 							onReuseSavedBookingInfo={() => showScrollToCompleteBookingRef.current?.()}
 						/>
-					</Suspense>
+					</ClientOnly>
 
 					<div
 						ref={completeBookingButtonRef}
