@@ -7,7 +7,7 @@ import { Suspense, useCallback, useMemo, useState } from "react";
 import { useMutation, usePaginatedQuery, useQuery, type ReactMutation } from "convex/react";
 import { api } from "#convex/_generated/api";
 import { DashboardLoadingState } from "#studio/features/auth/components/DashboardLoadingState";
-import type { DashboardRole } from "#studio/features/auth/lib/dashboard-loading-labels";
+import type { Role } from "#/lib/permissions";
 import { AdminDashboardShell } from "#studio/features/admin/components/AdminDashboardShell";
 import type { AdminDashboardView } from "#studio/features/admin/components/AdminDashboardTabs";
 import { AdminPrivacyModeProvider } from "#studio/features/admin/components/AdminPrivacyMode";
@@ -322,7 +322,7 @@ function EmployeesDashboardView({
 	);
 }
 
-export function AdminDashboard({ dashboardRole }: { dashboardRole: DashboardRole }) {
+export function AdminDashboard({ dashboardRole }: { dashboardRole: Role }) {
 	const accessResult = useQuery(api.shared.auth.getCurrentUserAccess, {});
 	const { user } = useUser();
 	const [activeView, setActiveView] = useState<AdminDashboardView>("bookings");

@@ -36,8 +36,8 @@ import {
 	getDeliverableStatus,
 	isDeliverableSession,
 	summarizeAdminSessionEdits
-} from "#studio/features/admin/lib/session-edit-status";
-import { AdminSessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
+} from "#studio/features/sessions/lib/edit-status-display";
+import { AdminSessionServiceCell } from "#studio/features/admin/components/AdminSessionServiceCell";
 import { useDeliverablesEmailAction } from "#studio/features/admin/hooks/useDeliverablesEmailAction";
 import {
 	formatAdminDashboardDuration,

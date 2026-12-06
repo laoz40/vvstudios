@@ -31,7 +31,7 @@ import { StatusIcon } from "#studio/features/admin/components/StatusIcon";
 import {
 	sessionStatusIconClassNameMap,
 	sessionStatusIconMap
-} from "#studio/features/admin/lib/session-edit-status";
+} from "#studio/features/sessions/lib/edit-status-display";
 import {
 	adminDashboardAddonBadgeClassName,
 	sortDashboardAddons

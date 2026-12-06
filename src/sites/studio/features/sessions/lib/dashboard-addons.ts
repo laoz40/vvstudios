@@ -8,8 +8,6 @@ import {
 	type BookingAddonQuantities
 } from "#/domain/booking/addon-quantities";
 
-export type EditingAddonQuantities = BookingAddonQuantities;
-
 const adminDashboardServiceLabelMap = {
 	"Table Setup": "Table",
 	"Armchair Setup": "Armchair",
@@ -97,7 +95,7 @@ export function getDashboardAddonBadgeClassName(addon: string) {
 	return dashboardAddonBadgeClassNameMap[addon];
 }
 
-export function formatDashboardAddonLabel(addon: string, quantities: EditingAddonQuantities) {
+export function formatDashboardAddonLabel(addon: string, quantities: BookingAddonQuantities) {
 	const label = getDashboardAddonLabel(addon);
 	const quantity = getEditingAddonQuantity(addon, quantities, 1);
 

@@ -2,7 +2,7 @@ import type { FunctionReturnType } from "convex/server";
 import { EDIT_WORK_STATUSES } from "#/domain/booking/edit-status";
 import { api } from "#convex/_generated/api";
 import {
-	buildEditRevisionSummary,
+	buildSessionEditRevisionSummaries,
 	type EditRevisionSummary,
 	type SessionEditWithRevisions
 } from "#studio/features/sessions/lib/edit-revisions";
@@ -51,12 +51,10 @@ function summarizePerEditSessionDue(
 	let revisionsDue = 0;
 	let nearestDueAt: number | null = null;
 	let latestRevisionWindowEndsAt: number | null = null;
-	const editSummaries = new Map<Edit["_id"], EditRevisionSummary>();
+	const summaries = buildSessionEditRevisionSummaries(session, edits, originalDueAt, nowMs, false);
+	const editSummaries = new Map(summaries.map(({ edit, summary }) => [edit._id, summary]));
 
-	for (const edit of edits) {
-		const summary = buildEditRevisionSummary(session, edit, originalDueAt, nowMs, false);
-		editSummaries.set(edit._id, summary);
-
+	for (const { edit, summary } of summaries) {
 		if (
 			edit.status !== "sent" &&
 			edit.status !== "review" &&

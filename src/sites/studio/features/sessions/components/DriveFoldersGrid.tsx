@@ -1,21 +1,19 @@
+import { formatDriveSessionMediaFolderName } from "#/domain/drive/folder-names";
 import { ExternalLink, Folder, FolderOpen } from "lucide-react";
 import { exhaustiveCheck } from "#/lib/result";
 
-export const DRIVE_FOLDER_DESCRIPTIONS = {
-	rawMedia: "Download recorded footage.",
-	assets: "Client logos, brand files & assets.",
-	deliverables: "Upload edited files here."
-} as const;
+const driveFolderTypes = [
+	{ kind: "rawMedia", name: "Raw Media", description: "Download recorded footage." },
+	{ kind: "assets", name: "_Assets", description: "Client logos, brand files & assets." },
+	{ kind: "deliverables", name: "Deliverables", description: "Upload edited files here." }
+] as const;
 
-export type DriveFolderCard = {
-	id: string;
-	label: string;
-	description: string;
-	target:
-		| { kind: "link"; url: string }
-		| { kind: "action"; onClick: () => void }
-		| { kind: "missing" };
-};
+type DriveFolderTarget =
+	| { kind: "link"; url: string }
+	| { kind: "action"; onClick: () => void }
+	| { kind: "missing" };
+
+type DriveFolderCard = { label: string; description: string; target: DriveFolderTarget };
 
 const INTERACTIVE_CARD_CLASS =
 	"group relative flex flex-col items-center justify-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-5 text-center transition-colors hover:border-foreground/25 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:h-28";
@@ -91,13 +89,24 @@ function DriveFolderCardItem({ card }: { card: DriveFolderCard }) {
 	);
 }
 
-export function DriveFoldersGrid({ folders }: { folders: ReadonlyArray<DriveFolderCard> }) {
+export function DriveFoldersGrid({
+	sessionStartAt,
+	targets
+}: {
+	sessionStartAt: number;
+	targets: Record<(typeof driveFolderTypes)[number]["kind"], DriveFolderTarget>;
+}) {
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-			{folders.map((card) => (
+			{driveFolderTypes.map(({ kind, name, description }) => (
 				<DriveFolderCardItem
-					key={card.id}
-					card={card}
+					key={kind}
+					card={{
+						label:
+							name === "_Assets" ? name : formatDriveSessionMediaFolderName(name, sessionStartAt),
+						description,
+						target: targets[kind]
+					}}
 				/>
 			))}
 		</div>

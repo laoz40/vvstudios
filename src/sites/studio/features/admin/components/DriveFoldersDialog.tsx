@@ -18,7 +18,7 @@ import {
 import { DrivePermissionsDetails } from "#studio/features/admin/components/DriveFoldersPermissionsDetails";
 import { SavedFolderLinks } from "#studio/features/admin/components/DriveFoldersSavedFolderLinks";
 import type { DriveDialogStatus } from "#studio/features/admin/lib/drive-folders-dialog";
-import { formatDriveSessionMediaFolderName } from "#/domain/drive/folder-names";
+import { formatDriveClientHeaderLabel } from "#studio/features/sessions/lib/drive-client-label";
 import { getBookingStartTimestamp } from "#/domain/booking/editor-due";
 
 function getDriveDescription({
@@ -34,9 +34,7 @@ function getDriveDescription({
 }) {
 	switch (status) {
 		case "ready":
-			return accountName.trim() && accountName.trim() !== clientName.trim()
-				? `${clientName} · ${accountName}`
-				: clientName;
+			return formatDriveClientHeaderLabel(clientName, accountName);
 		case "failed":
 			return "Google Drive folders could not be created. Retry the setup manually.";
 		case "incomplete":
@@ -219,8 +217,7 @@ function DriveFoldersDialogBody({
 			<SavedFolderLinks
 				folders={savedFolders}
 				packageFolderName={packageFolderName}
-				rawMediaFolderName={formatDriveSessionMediaFolderName("Raw Media", sessionStartAt)}
-				deliverablesFolderName={formatDriveSessionMediaFolderName("Deliverables", sessionStartAt)}
+				sessionStartAt={sessionStartAt}
 			/>
 			<DrivePermissionsDetails
 				bookingId={bookingId}
