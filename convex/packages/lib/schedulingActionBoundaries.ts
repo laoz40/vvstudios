@@ -4,26 +4,23 @@ import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import type { SessionCalendarEventRecord } from "#convex/sessions/lib/calendarEventPayload";
 import { fromConvexTuple } from "#convex/shared/lib/result";
-import { reserveSessionReservation } from "#convex/sessions/lib/slotReservationAction";
-import type { SaveClientSessionRescheduleArgs } from "#convex/sessions/lib/schedulingArgs";
-import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import type {
 	PackageRescheduleRequestDetails,
 	PackageSessionRequestDetails,
 	PackageUnscheduleRequestDetails,
 	SaveCreatedPackageSessionArgs
-} from "#convex/packages/services/sessionMutations";
-import {
-	toPackageCalendarDetails,
-	type CreatePackageSessionError,
-	type ReschedulePackageSessionError,
-	type UnschedulePackageSessionError
+} from "#convex/packages/lib/sessionMutationsSteps";
+import type {
+	CreatePackageSessionError,
+	ReschedulePackageSessionError,
+	UnschedulePackageSessionError
 } from "#convex/packages/lib/scheduling";
 import type { ValidPackageByTokenError } from "#convex/packages/lib/lookup";
-import type { PackageCalendarWriteError } from "#convex/googleCalendar/services/packageScheduling";
+import type {
+	PackageCalendarDetails,
+	PackageCalendarWriteError
+} from "#convex/googleCalendar/lib/packageScheduling";
 import type { GoogleCalendarWriteError } from "#convex/googleCalendar/lib/googleCalendarErrors";
-
-type PackageSessionCalendarDetails = ReturnType<typeof toPackageCalendarDetails>;
 
 export function loadPackageSessionRequest(
 	ctx: ActionCtx,
@@ -45,12 +42,12 @@ export function checkPackageIdSubmitRateLimit(
 	);
 }
 
-export function createPackageSessionCalendarEvent(
+export function syncPackageSessionCalendarEvent(
 	ctx: ActionCtx,
-	args: { session: SessionCalendarEventRecord | null; details: PackageSessionCalendarDetails }
+	args: { session: SessionCalendarEventRecord | null; details: PackageCalendarDetails }
 ): ResultAsync<{ googleCalendarId?: string; googleEventId?: string }, PackageCalendarWriteError> {
 	return fromConvexTuple(
-		ctx.runAction(internal.packages.schedulingCalendar.createPackageSessionCalendarEvent, args)
+		ctx.runAction(internal.packages.schedulingCalendar.syncPackageSessionCalendarEvent, args)
 	);
 }
 
@@ -80,45 +77,6 @@ export function loadPackageRescheduleRequest(
 ): ResultAsync<PackageRescheduleRequestDetails, ReschedulePackageSessionError> {
 	return fromConvexTuple(
 		ctx.runQuery(internal.packages.scheduling.validatePackageRescheduleRequest, args)
-	);
-}
-
-export function reservePackageSessionSlot(
-	ctx: ActionCtx,
-	args: {
-		bookingId: Id<"bookings">;
-		duration: string;
-		eventBufferMinutes: number;
-		sessionStartAt: number;
-	}
-) {
-	return reserveSessionReservation(ctx, args);
-}
-
-export function clearPackageSessionReservation(
-	ctx: ActionCtx,
-	args: { bookingId: Id<"bookings">; reservation: SessionReservation }
-) {
-	return fromConvexTuple(
-		ctx.runMutation(internal.sessions.scheduling.clearSessionReservation, args)
-	);
-}
-
-export function updatePackageSessionCalendarEvent(
-	ctx: ActionCtx,
-	args: { session: SessionCalendarEventRecord; details: PackageSessionCalendarDetails }
-): ResultAsync<{ googleCalendarId?: string; googleEventId?: string }, PackageCalendarWriteError> {
-	return fromConvexTuple(
-		ctx.runAction(internal.packages.schedulingCalendar.updatePackageSessionCalendarEvent, args)
-	);
-}
-
-export function savePackageSessionReschedule(
-	ctx: ActionCtx,
-	args: SaveClientSessionRescheduleArgs
-) {
-	return fromConvexTuple(
-		ctx.runMutation(internal.sessions.scheduling.saveClientSessionReschedule, args)
 	);
 }
 

@@ -6,7 +6,7 @@ import type {
 	CreatePackageSessionError,
 	ReschedulePackageSessionError,
 	UnschedulePackageSessionError
-} from "#convex/packages/services/sessionSchedulingTypes";
+} from "#convex/packages/services/sessionScheduling";
 import {
 	action,
 	internalMutation,

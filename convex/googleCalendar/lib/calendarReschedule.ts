@@ -1,32 +1,10 @@
 import type { Doc } from "#convex/_generated/dataModel";
-import { errAsync, okAsync } from "neverthrow";
+import { okAsync } from "neverthrow";
 import type { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
 import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
+import { toSessionCalendarEventDetails } from "#convex/sessions/lib/calendarEventPayload";
 import type { SaveClientSessionRescheduleArgs } from "#convex/sessions/lib/schedulingArgs";
-import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { logError } from "#convex/shared/lib/logger";
-
-export function resolveRescheduleReservation(
-	details: { link: Doc<"bookingRescheduleLinks">; session: Doc<"bookings"> },
-	lockedAt: number,
-	settings: BookingAvailabilitySettings,
-	reservationResult:
-		| {
-				outcome: "reserved";
-				reservation: { reservedAt: number; sessionStartAt: number; duration: string };
-		  }
-		| { outcome: "unavailable" }
-) {
-	return reservationResult.outcome === "unavailable"
-		? errAsync({ reason: "BOOKING_TIME_UNAVAILABLE" as const })
-		: okAsync({
-				link: details.link,
-				lockedAt,
-				reservation: reservationResult.reservation,
-				session: details.session,
-				settings
-			});
-}
 
 export function logRescheduleUnlockFailureResult(
 	linkId: Doc<"bookingRescheduleLinks">["_id"],
@@ -62,14 +40,7 @@ export function buildRescheduleCalendarTimingArgs(
 		session,
 		client: calendarClient,
 		date: args.date,
-		details: {
-			addons: session.addons,
-			duration: session.duration,
-			email: session.email,
-			name: session.name,
-			service: session.service,
-			...pickBookingAddonQuantities(session)
-		},
+		details: toSessionCalendarEventDetails(session),
 		duration: session.duration,
 		createMissingEvent: session.status === "failed",
 		settings,

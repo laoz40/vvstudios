@@ -2,7 +2,6 @@ import { err, ok, okAsync, type Result, type ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
 import { scheduleDriveSetup } from "#convex/drive/lib/driveScheduling";
-import { okOrThrow } from "#convex/shared/lib/result";
 import { sessionConsumesPackageCapacity } from "#/domain/booking/package-capacity";
 import {
 	sessionHasReservation,
@@ -69,12 +68,4 @@ export function scheduleDriveSetupWhenConfirmed(
 		duration: args.duration,
 		sessionStartAt: args.sessionStartAt
 	});
-}
-
-export function patchSessionBooking(
-	ctx: MutationCtx,
-	bookingId: Id<"bookings">,
-	patch: Partial<Doc<"bookings">>
-) {
-	return okOrThrow(ctx.db.patch("bookings", bookingId, patch).then(() => null));
 }

@@ -145,10 +145,8 @@ import type * as googleCalendar_lib_googleCalendarClient from "../googleCalendar
 import type * as googleCalendar_lib_googleCalendarErrors from "../googleCalendar/lib/googleCalendarErrors.js";
 import type * as googleCalendar_lib_googleCalendarEventCalls from "../googleCalendar/lib/googleCalendarEventCalls.js";
 import type * as googleCalendar_lib_packageAvailability from "../googleCalendar/lib/packageAvailability.js";
-import type * as googleCalendar_lib_packageDetails from "../googleCalendar/lib/packageDetails.js";
 import type * as googleCalendar_lib_packageScheduling from "../googleCalendar/lib/packageScheduling.js";
 import type * as googleCalendar_services_adminUpdate from "../googleCalendar/services/adminUpdate.js";
-import type * as googleCalendar_services_calendar from "../googleCalendar/services/calendar.js";
 import type * as googleCalendar_services_calendarAvailability from "../googleCalendar/services/calendarAvailability.js";
 import type * as googleCalendar_services_calendarAvailabilityLoad from "../googleCalendar/services/calendarAvailabilityLoad.js";
 import type * as googleCalendar_services_calendarEvent from "../googleCalendar/services/calendarEvent.js";
@@ -227,7 +225,6 @@ import type * as packages_services_reminders from "../packages/services/reminder
 import type * as packages_services_sessionCancel from "../packages/services/sessionCancel.js";
 import type * as packages_services_sessionMutations from "../packages/services/sessionMutations.js";
 import type * as packages_services_sessionScheduling from "../packages/services/sessionScheduling.js";
-import type * as packages_services_sessionSchedulingTypes from "../packages/services/sessionSchedulingTypes.js";
 import type * as packages_services_submission from "../packages/services/submission.js";
 import type * as packages_services_tokenScheduling from "../packages/services/tokenScheduling.js";
 import type * as packages_services_tokens from "../packages/services/tokens.js";
@@ -269,7 +266,6 @@ import type * as sessions_lib_reminderDb from "../sessions/lib/reminderDb.js";
 import type * as sessions_lib_rescheduleEmails from "../sessions/lib/rescheduleEmails.js";
 import type * as sessions_lib_rescheduleLinks from "../sessions/lib/rescheduleLinks.js";
 import type * as sessions_lib_rescheduleSteps from "../sessions/lib/rescheduleSteps.js";
-import type * as sessions_lib_reservationDb from "../sessions/lib/reservationDb.js";
 import type * as sessions_lib_reservations from "../sessions/lib/reservations.js";
 import type * as sessions_lib_reservationsSteps from "../sessions/lib/reservationsSteps.js";
 import type * as sessions_lib_savePatch from "../sessions/lib/savePatch.js";
@@ -278,6 +274,7 @@ import type * as sessions_lib_schedulingSave from "../sessions/lib/schedulingSav
 import type * as sessions_lib_schedulingSaveSteps from "../sessions/lib/schedulingSaveSteps.js";
 import type * as sessions_lib_slotReservationAction from "../sessions/lib/slotReservationAction.js";
 import type * as sessions_notesEmail from "../sessions/notesEmail.js";
+import type * as sessions_reminderEmail from "../sessions/reminderEmail.js";
 import type * as sessions_reminders from "../sessions/reminders.js";
 import type * as sessions_reschedule from "../sessions/reschedule.js";
 import type * as sessions_scheduling from "../sessions/scheduling.js";
@@ -509,10 +506,8 @@ declare const fullApi: ApiFromModules<{
   "googleCalendar/lib/googleCalendarErrors": typeof googleCalendar_lib_googleCalendarErrors;
   "googleCalendar/lib/googleCalendarEventCalls": typeof googleCalendar_lib_googleCalendarEventCalls;
   "googleCalendar/lib/packageAvailability": typeof googleCalendar_lib_packageAvailability;
-  "googleCalendar/lib/packageDetails": typeof googleCalendar_lib_packageDetails;
   "googleCalendar/lib/packageScheduling": typeof googleCalendar_lib_packageScheduling;
   "googleCalendar/services/adminUpdate": typeof googleCalendar_services_adminUpdate;
-  "googleCalendar/services/calendar": typeof googleCalendar_services_calendar;
   "googleCalendar/services/calendarAvailability": typeof googleCalendar_services_calendarAvailability;
   "googleCalendar/services/calendarAvailabilityLoad": typeof googleCalendar_services_calendarAvailabilityLoad;
   "googleCalendar/services/calendarEvent": typeof googleCalendar_services_calendarEvent;
@@ -591,7 +586,6 @@ declare const fullApi: ApiFromModules<{
   "packages/services/sessionCancel": typeof packages_services_sessionCancel;
   "packages/services/sessionMutations": typeof packages_services_sessionMutations;
   "packages/services/sessionScheduling": typeof packages_services_sessionScheduling;
-  "packages/services/sessionSchedulingTypes": typeof packages_services_sessionSchedulingTypes;
   "packages/services/submission": typeof packages_services_submission;
   "packages/services/tokenScheduling": typeof packages_services_tokenScheduling;
   "packages/services/tokens": typeof packages_services_tokens;
@@ -633,7 +627,6 @@ declare const fullApi: ApiFromModules<{
   "sessions/lib/rescheduleEmails": typeof sessions_lib_rescheduleEmails;
   "sessions/lib/rescheduleLinks": typeof sessions_lib_rescheduleLinks;
   "sessions/lib/rescheduleSteps": typeof sessions_lib_rescheduleSteps;
-  "sessions/lib/reservationDb": typeof sessions_lib_reservationDb;
   "sessions/lib/reservations": typeof sessions_lib_reservations;
   "sessions/lib/reservationsSteps": typeof sessions_lib_reservationsSteps;
   "sessions/lib/savePatch": typeof sessions_lib_savePatch;
@@ -642,6 +635,7 @@ declare const fullApi: ApiFromModules<{
   "sessions/lib/schedulingSaveSteps": typeof sessions_lib_schedulingSaveSteps;
   "sessions/lib/slotReservationAction": typeof sessions_lib_slotReservationAction;
   "sessions/notesEmail": typeof sessions_notesEmail;
+  "sessions/reminderEmail": typeof sessions_reminderEmail;
   "sessions/reminders": typeof sessions_reminders;
   "sessions/reschedule": typeof sessions_reschedule;
   "sessions/scheduling": typeof sessions_scheduling;
