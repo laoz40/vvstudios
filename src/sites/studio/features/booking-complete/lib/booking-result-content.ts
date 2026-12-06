@@ -9,6 +9,12 @@ export interface BookingResultContent {
 	title: string;
 }
 
+export const closedCheckoutContent: BookingResultContent = {
+	title: "This checkout session was closed",
+	description: "Please return to the booking form to start a new checkout session.",
+	isBookingCompletionFailure: false
+};
+
 export function getBookingResultContent(booking: BookingStatus): BookingResultContent {
 	const status = booking.status;
 
@@ -81,7 +87,7 @@ export function getBookingResultContent(booking: BookingStatus): BookingResultCo
 			};
 
 		case "abandoned":
-			throw new Error(`Unhandled booking status: ${status}`);
+			return closedCheckoutContent;
 		default:
 			return exhaustiveCheck(status);
 	}

@@ -30,7 +30,7 @@ const BOOK_LINK = { href: studioSite.routes.book, label: "Book session" } as con
 
 const BACK_HOME_LINK = { href: studioSite.routes.home, label: "Back to home" } as const;
 
-const CONTACT_FAQ_HASH = "contact-faq-title";
+const CONTACT_FAQ_HASH = "faq-title";
 
 type NavLinkItem = { href: string; hash?: string; label: string };
 

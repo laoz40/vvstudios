@@ -176,10 +176,10 @@ export function BookingCompletePage({ search }: { search: BookingCompleteSearch 
 			canCreateRescheduleLink={canCreateRescheduleLink}
 			stripeSessionId={previewStripeSessionId}>
 			<BookingResult
-				booking={booking}
+				booking={booking.status === "abandoned" ? null : booking}
 				content={resultContent}
 				invoiceDownloadTarget={
-					previewStripeSessionId
+					booking.status !== "abandoned" && previewStripeSessionId
 						? { kind: "booking", stripeSessionId: previewStripeSessionId }
 						: undefined
 				}

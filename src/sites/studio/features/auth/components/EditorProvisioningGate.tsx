@@ -1,3 +1,4 @@
+import { tryCatch } from "#/lib/result";
 import { useEffect, useState, useTransition } from "react";
 import { useMutation } from "convex/react";
 import { api } from "#convex/_generated/api";
@@ -17,7 +18,7 @@ export function EditorProvisioningGate() {
 		let isCurrent = true;
 
 		startProvisioning(async () => {
-			const [error] = await createEditorUser({});
+			const [error] = await tryCatch(createEditorUser({}));
 
 			if (!isCurrent) {
 				return;

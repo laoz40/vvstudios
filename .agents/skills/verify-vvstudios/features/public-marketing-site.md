@@ -26,7 +26,7 @@ Preconditions:
 - **Nav landmarks.** Open `/`. In a spec or MCP session, assert `page.getByRole("navigation", { name: "Primary navigation" })` is visible and links named **Gallery**, **Pricing**, **FAQ**, **Contact**, and **Book session** are visible.
 - **Gallery route.** Click **Gallery**. Run `page.getByRole("link", { name: "Gallery" }).click()` then expect URL pathname `/gallery` and a visible page heading (gallery content loads without error boundary).
 - **Pricing route.** From home, click **Pricing**. Expect pathname `/pricing`.
-- **FAQ anchor.** Click **FAQ**. Expect navigation to `/contact` with hash targeting the FAQ section (`contact-faq-title` on the contact page).
+- **FAQ anchor.** Click **FAQ**. Expect navigation to `/contact` with hash targeting the FAQ section (`faq-title` on the contact page).
 - **Proof.** Save `tmp/verify-vvstudios/<run-id>/home.png` after `page.screenshot()` on `/` with title bar or in-page **VV STUDIOS** branding visible.
 
 ## Gotchas
