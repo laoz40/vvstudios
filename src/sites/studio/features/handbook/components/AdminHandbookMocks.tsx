@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "#/components/ui/button";
-import { parseAdminSearchDateValue } from "#convex/shared/lib/adminSearch/adminSearchDateParse";
+import { parseAdminSearchDateValue } from "#/domain/admin-search/adminSearchDateParse";
 import {
 	ADMIN_SESSION_SEARCH_NARROW_FIELDS,
 	formatAdminSearchNarrowQuery

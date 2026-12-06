@@ -24,9 +24,9 @@ import { api } from "#convex/_generated/api";
 import { Input } from "#/components/ui/input";
 import {
 	EDITOR_EDIT_DUE_DAYS_AFTER_SESSION,
-	getEditorEditDueAt,
-	getSydneyDateValue
-} from "#studio/lib/bookingdatetime";
+	getEditorEditDueAt
+} from "#/domain/booking/editor-due";
+import { getSydneyDateValue } from "#studio/lib/bookingdatetime";
 import { Field, FieldDescription, FieldLabel } from "#/components/ui/field";
 import { Textarea } from "#/components/ui/textarea";
 import { exhaustiveCheck, tryCatch, type UnexpectedError } from "#/lib/result";

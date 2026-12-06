@@ -5,12 +5,9 @@ import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { type BookingAddon } from "#/domain/booking/catalog";
 import { formatEditingAddonList } from "#/domain/booking/addon-quantities";
 import type { Result } from "neverthrow";
+import { formatCalendarEventDate } from "#/domain/time/studio-time";
 
-import {
-	buildEventWindow,
-	formatCalendarEventDate,
-	formatCalendarEventTime
-} from "#convex/sessions/lib/calendarTime";
+import { buildEventWindow, formatCalendarEventTime } from "#convex/sessions/lib/calendarTime";
 
 export type SessionCalendarEventDetails = {
 	addons: BookingAddon[];

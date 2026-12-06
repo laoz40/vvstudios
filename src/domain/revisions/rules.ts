@@ -6,7 +6,13 @@ import {
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { exhaustiveCheck } from "#/lib/result";
 
-const REVISION_TIME_ZONE = "Australia/Sydney";
+import {
+	getTimeZoneParts,
+	resolveUtcMsForZonedParts,
+	STUDIO_TIME_ZONE
+} from "#/domain/time/studio-time";
+
+const REVISION_TIME_ZONE = STUDIO_TIME_ZONE;
 
 export const REVISION_WINDOW_BUSINESS_DAYS = 2;
 
@@ -199,7 +205,7 @@ type RevisionAddonRule = {
 	readonly requiresClipNumber: boolean;
 };
 
-const REVISION_RULES_BY_ADDON = {
+export const REVISION_RULES_BY_ADDON = {
 	"Essential Edit": {
 		freeRounds: 1,
 		scope: "corrections_only",
@@ -278,18 +284,6 @@ export function isEditRevisionEligible(
 	return !(edit.deliveredAt !== undefined && edit.revisionWindowEndsAt === undefined);
 }
 
-const sydneyPartsFormatter = new Intl.DateTimeFormat("en-CA", {
-	timeZone: REVISION_TIME_ZONE,
-	year: "numeric",
-	month: "2-digit",
-	day: "2-digit",
-	hour: "2-digit",
-	minute: "2-digit",
-	second: "2-digit",
-	hour12: false,
-	hourCycle: "h23"
-});
-
 const revisionDeadlineFormatter = new Intl.DateTimeFormat("en-AU", {
 	timeZone: REVISION_TIME_ZONE,
 	weekday: "short",
@@ -301,24 +295,6 @@ const revisionDeadlineFormatter = new Intl.DateTimeFormat("en-AU", {
 	timeZoneName: "short"
 });
 
-function getSydneyParts(timestamp: number) {
-	const parts = sydneyPartsFormatter.formatToParts(timestamp);
-
-	const valueOf = (type: Intl.DateTimeFormatPartTypes) =>
-		Number(parts.find((part) => part.type === type)?.value);
-
-	const hour = valueOf("hour");
-
-	return {
-		year: valueOf("year"),
-		month: valueOf("month"),
-		day: valueOf("day"),
-		hour: hour === 24 ? 0 : hour,
-		minute: valueOf("minute"),
-		second: valueOf("second")
-	};
-}
-
 /**
  * Returns 11:59:59.999 pm Australia/Sydney on the Nth business day (Mon–Fri,
  * ignoring public holidays) after `deliveredAt`.
@@ -327,7 +303,7 @@ export function getRevisionWindowEndsAt(
 	deliveredAt: number,
 	businessDays = REVISION_WINDOW_BUSINESS_DAYS
 ) {
-	const { year, month, day } = getSydneyParts(deliveredAt);
+	const { year, month, day } = getTimeZoneParts(deliveredAt, REVISION_TIME_ZONE);
 	const cursor = new Date(Date.UTC(year, month - 1, day));
 	let added = 0;
 
@@ -340,32 +316,17 @@ export function getRevisionWindowEndsAt(
 		}
 	}
 
-	const targetYear = cursor.getUTCFullYear();
-	const targetMonth = cursor.getUTCMonth() + 1;
-	const targetDay = cursor.getUTCDate();
-	const targetUtcMs = Date.UTC(targetYear, targetMonth - 1, targetDay, 23, 59, 59, 0);
-	let guessUtcMs = targetUtcMs;
+	const endOfDaySecondMs = resolveUtcMsForZonedParts({
+		year: cursor.getUTCFullYear(),
+		month: cursor.getUTCMonth() + 1,
+		day: cursor.getUTCDate(),
+		hours: 23,
+		minutes: 59,
+		seconds: 59,
+		timeZone: REVISION_TIME_ZONE
+	});
 
-	for (let iteration = 0; iteration < 3; iteration += 1) {
-		const zoned = getSydneyParts(guessUtcMs);
-
-		const currentUtcMs = Date.UTC(
-			zoned.year,
-			zoned.month - 1,
-			zoned.day,
-			zoned.hour,
-			zoned.minute,
-			zoned.second,
-			0
-		);
-
-		const diffMs = targetUtcMs - currentUtcMs;
-		guessUtcMs += diffMs;
-
-		if (diffMs === 0) break;
-	}
-
-	return guessUtcMs + 999;
+	return endOfDaySecondMs + 999;
 }
 
 const revisionShortDateFormatter = new Intl.DateTimeFormat("en-AU", {
@@ -526,4 +487,8 @@ export function withFeedbackRowKeys<T extends RevisionFeedbackRowInput>(
 
 		return { key: `${baseKey}#${occurrence}`, row };
 	});
+}
+
+export function formatNotesCount(count: number) {
+	return count === 1 ? "1 note" : `${count} notes`;
 }

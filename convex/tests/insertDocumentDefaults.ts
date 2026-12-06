@@ -3,7 +3,7 @@ import {
 	buildBookingSearchBlob,
 	buildPackageSearchBlob
 } from "#convex/shared/lib/adminSearch/adminSearchBlob";
-import { normalizePhone } from "#convex/shared/lib/contactNormalization";
+import { normalizePhone } from "#/domain/booking/contact";
 
 type BookingInsert = Omit<Doc<"bookings">, "_id" | "_creationTime">;
 

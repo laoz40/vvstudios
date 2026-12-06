@@ -9,10 +9,8 @@
  */
 import { err } from "neverthrow";
 import { describe, expect, test } from "vitest";
-import {
-	isTimeSlotAvailable,
-	type SessionAvailabilitySettings
-} from "#convex/sessions/lib/calendarTime";
+import { isTimeSlotAvailable } from "#convex/sessions/lib/calendarTime";
+import { type BookingAvailabilitySettings } from "#/domain/booking/availability";
 import { checkSessionMeetsAvailabilitySettings } from "#convex/sessions/services/calendarTime";
 
 const timeZone = "Australia/Sydney";
@@ -28,7 +26,7 @@ const openWeekSchedule = Array.from({ length: 7 }, () => ({
 	endTime: "22:00"
 }));
 
-const baseSettings: SessionAvailabilitySettings = {
+const baseSettings: BookingAvailabilitySettings = {
 	eventBufferMinutes: 30,
 	leadTimeMinutes: 60,
 	maxDaysAhead: 60,

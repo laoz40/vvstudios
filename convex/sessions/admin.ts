@@ -1,6 +1,6 @@
-import { ConvexError } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
-import { v } from "convex/values";
+import { sessionEditStatusValidator } from "#convex/schema";
 import { ok, safeTry } from "neverthrow";
 import { tupleErr, tupleOk } from "#/lib/result";
 import { loadDeliverablesCustomerTypeForBooking } from "#convex/editor/services/loadSessionForDeliverables";
@@ -145,14 +145,7 @@ export const updateSessionNotes = mutation({
 export const updateSessionEditStatus = mutation({
 	args: {
 		bookingId: v.id("bookings"),
-		editStatus: v.union(
-			v.literal("to_edit"),
-			v.literal("downloading"),
-			v.literal("editing"),
-			v.literal("uploading"),
-			v.literal("review"),
-			v.literal("completed")
-		),
+		editStatus: sessionEditStatusValidator,
 		deliverablesClientNotes: v.optional(v.string())
 	},
 	handler: (ctx, args) => writeSessionEditStatusFromEditor(ctx, args).match(tupleOk, tupleErr)

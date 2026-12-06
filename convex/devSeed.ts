@@ -1,3 +1,4 @@
+import { PACKAGE_SIZES } from "#/domain/booking/price-constants";
 /**
  * Dev dashboard seed data. Run against your dev deployment with:
  *   bun run convex:seed-dev
@@ -78,8 +79,6 @@ const LAST_NAMES = [
 ] as const;
 
 const BUSINESS_SUFFIXES = ["Podcast", "Media", "Studio", "Audio", "Cast", "Talks"] as const;
-
-const PACKAGE_SIZES = [4, 8, 12] as const;
 
 type SeedPersona = {
 	name: string;

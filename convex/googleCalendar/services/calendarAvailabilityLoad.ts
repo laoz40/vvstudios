@@ -18,7 +18,7 @@ import {
 	type IgnoredBusyEvent
 } from "#convex/googleCalendar/lib/calendarAvailabilityLoad";
 import { getDateAvailabilityRange } from "#convex/googleCalendar/services/calendarTime";
-import type { SessionAvailabilitySettings } from "#convex/sessions/lib/calendarTime";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 
 type LoadedGoogleCalendarClient = ReturnType<typeof getGoogleCalendarClient>;
 
@@ -30,7 +30,7 @@ export type GoogleCalendarAvailabilityError = {
 };
 
 function loadBookableRangeBusyWindowsForClient(
-	args: { ignoredEvent?: IgnoredBusyEvent; settings: SessionAvailabilitySettings },
+	args: { ignoredEvent?: IgnoredBusyEvent; settings: BookingAvailabilitySettings },
 	client: LoadedGoogleCalendarClient
 ) {
 	const { startDate, endDate } = bookableRangeDateArgs(args.settings);
@@ -84,7 +84,7 @@ export function loadBookableRangeBusyWindowsFromGoogle({
 	settings
 }: {
 	ignoredEvent?: IgnoredBusyEvent;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 }) {
 	return safeTry(async function* () {
 		const client = yield* loadGoogleCalendarClient("GOOGLE_CALENDAR_AVAILABILITY_FAILED");
@@ -95,7 +95,7 @@ export function loadBookableRangeBusyWindowsFromGoogle({
 }
 
 function loadDayAvailableTimesForClient(
-	args: { date: string; duration: string; settings: SessionAvailabilitySettings },
+	args: { date: string; duration: string; settings: BookingAvailabilitySettings },
 	{ calendar, calendarIds, timeZone }: LoadedGoogleCalendarClient
 ) {
 	return safeTry(async function* () {
@@ -114,7 +114,7 @@ export function loadDayAvailableBookingTimes({
 }: {
 	date: string;
 	duration: string;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 }) {
 	return safeTry(async function* () {
 		const client = yield* loadGoogleCalendarClient("GOOGLE_CALENDAR_AVAILABILITY_FAILED");

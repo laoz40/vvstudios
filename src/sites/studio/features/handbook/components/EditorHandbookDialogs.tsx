@@ -18,13 +18,12 @@ import { TableCell, TableHead, TableRow } from "#/components/ui/table";
 import { Textarea } from "#/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { EDIT_WORK_STATUSES } from "#/domain/booking/edit-status";
-import { formatRevisionShortDate } from "#/domain/revisions/rules";
+import { formatNotesCount, formatRevisionShortDate } from "#/domain/revisions/rules";
 import { FixedDataTable } from "#studio/components/FixedDataTable";
 import {
 	HandbookPreviewPointer,
 	HandbookPreviewTarget
 } from "#studio/features/handbook/components/HandbookPreviewPointer";
-import { formatNotesCount } from "#studio/features/revisions/lib/revision-errors";
 import {
 	DRIVE_FOLDER_DESCRIPTIONS,
 	DriveFoldersGrid

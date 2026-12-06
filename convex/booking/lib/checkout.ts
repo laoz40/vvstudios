@@ -1,5 +1,5 @@
 import { okAsync, type ResultAsync } from "neverthrow";
-import { formatDriveClientFolderName } from "#studio/lib/bookingdatetime";
+import { formatDriveClientFolderName } from "#/domain/drive/folder-names";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
 import {

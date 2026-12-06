@@ -1,3 +1,4 @@
+import { type PackageSize } from "#/domain/booking/price-constants";
 import {
 	Body,
 	Container,
@@ -84,7 +85,7 @@ interface HostRescheduledBookingDetailsEmailProps extends HostBookingBaseDetails
 
 interface HostPackageBookingDetailsEmailProps extends HostBookingBaseDetailsEmailProps {
 	kind: "package";
-	packageSize: 4 | 8 | 12;
+	packageSize: PackageSize;
 	invoiceDueAtLabel: string;
 }
 

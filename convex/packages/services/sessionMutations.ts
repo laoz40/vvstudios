@@ -13,10 +13,9 @@ import {
 } from "#convex/packages/lib/scheduling";
 import { type ValidPackage } from "#convex/packages/lib/lookup";
 import { getValidPackageByToken } from "#convex/packages/services/tokenScheduling";
-import type { SessionAvailabilitySettings } from "#convex/sessions/lib/calendarTime";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import { checkSessionMeetsAvailabilitySettings } from "#convex/sessions/services/calendarTime";
 
-import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
 import {
 	type PackageSessionRequestDetails as LibPackageSessionRequestDetails,
 	type PackageRescheduleRequestDetails as LibPackageRescheduleRequestDetails,
@@ -40,7 +39,7 @@ import {
 function checkPackageSessionAvailability(
 	args: { date: string; time: string },
 	packageRecord: ValidPackage,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	now: number
 ) {
 	return checkSessionMeetsAvailabilitySettings(
@@ -51,7 +50,7 @@ function checkPackageSessionAvailability(
 type EditablePackageSessionDetails = {
 	packageRecord: ValidPackage;
 	session: Doc<"bookings">;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 };
 
 function getEditablePackageSession(

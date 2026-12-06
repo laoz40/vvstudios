@@ -1,5 +1,5 @@
 import type { Doc } from "#convex/_generated/dataModel";
-import { formatAud } from "#studio/features/booking-invoice/lib/money";
+import { formatAud } from "#/domain/booking/money";
 
 export type StripeInvoiceBillingLink = "invoicePdf" | "receipt";
 

@@ -1,3 +1,4 @@
+import { env } from "#convex/env";
 import { ok, safeTry } from "neverthrow";
 import {
 	renderClientAssetsEmailHtml,
@@ -8,7 +9,7 @@ import {
 	type SendSessionDeliverablesEmailArgs
 } from "#convex/shared/lib/email/emailRenders";
 
-import { formatTimestampDateLong } from "#convex/shared/lib/email/emailSend";
+import { formatTimestampDateLong } from "#/domain/time/studio-time";
 import {
 	sendClientAssetsEmailWithHtml,
 	sendEditorAssignmentEmailWithHtml,
@@ -28,7 +29,11 @@ export function sendClientAssetsEmail(args: SendClientAssetsEmailArgs & { email:
 export function sendEditorAssignmentEmail(
 	args: SendEditorAssignmentEmailArgs & { editorEmail: string; claimedAt: number }
 ) {
-	const sessionDate = formatTimestampDateLong(args.sessionStartAt);
+	const sessionDate = formatTimestampDateLong(
+		args.sessionStartAt,
+		env.GOOGLE_CALENDAR_TIMEZONE,
+		"long"
+	);
 
 	return safeTry(async function* () {
 		const html = yield* renderEditorAssignmentEmailHtml(args);

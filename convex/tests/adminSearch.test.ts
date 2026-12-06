@@ -23,7 +23,7 @@ import { describe, expect, test } from "vitest";
 import { api } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { buildBookingSearchBlob } from "#convex/shared/lib/adminSearch/adminSearchBlob";
-import { normalizePhone } from "#convex/shared/lib/contactNormalization";
+import { normalizePhone } from "#/domain/booking/contact";
 import { createConvexTest } from "#convex/test.setup";
 
 // Convex tests cannot import admin-list-pagination.ts; use the same numItems as ADMIN_SEARCH_PAGE_SIZE (40).

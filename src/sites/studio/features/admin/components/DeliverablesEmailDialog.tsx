@@ -29,7 +29,7 @@ import {
 	shouldShowRevisionRoundSelection,
 	type DeliverableRevisionRound
 } from "#studio/features/sessions/lib/edit-revisions";
-import { EDITOR_EDIT_DUE_DAYS_AFTER_SESSION } from "#studio/lib/bookingdatetime";
+import { EDITOR_EDIT_DUE_DAYS_AFTER_SESSION } from "#/domain/booking/editor-due";
 import type { Doc } from "#convex/_generated/dataModel";
 
 type DeliverablesRecipient = { visibility: "shown"; email: string } | { visibility: "hidden" };

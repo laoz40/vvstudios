@@ -1,3 +1,4 @@
+import { isPackageSize } from "#/domain/booking/pricing";
 import { useSelector } from "@tanstack/react-store";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { FieldError, FieldLegend, FieldSet } from "#/components/ui/field";
@@ -8,8 +9,7 @@ import {
 	bookingFieldBlurValidator,
 	toFieldErrorObjects
 } from "#studio/features/booking-form/lib/booking-form-model";
-import { isPackageSize } from "#/domain/booking/pricing";
-import { PACKAGE_PLANS } from "#/domain/booking/price-constants";
+import { PACKAGE_PLANS, PACKAGE_SIZES } from "#/domain/booking/price-constants";
 import { BookingSelectionCheck } from "#studio/features/booking-form/components/BookingSelectionCheck";
 import {
 	getCardStateClassName,
@@ -18,15 +18,11 @@ import {
 	transitionClassName
 } from "#studio/features/booking-form/lib/booking-form-styles";
 
-const packageSizeOptions = Object.entries(PACKAGE_PLANS).map(([packageSize, plan]) => {
-	const numericPackageSize = Number(packageSize);
-
-	if (!isPackageSize(numericPackageSize)) {
-		throw new Error(`Invalid package size: ${packageSize}`);
-	}
+const packageSizeOptions = PACKAGE_SIZES.map((packageSize) => {
+	const plan = PACKAGE_PLANS[packageSize];
 
 	return {
-		packageSize: numericPackageSize,
+		packageSize,
 		discountPercent: plan.discountPercent,
 		validityMonths: Math.round(plan.validityDays / 30)
 	};

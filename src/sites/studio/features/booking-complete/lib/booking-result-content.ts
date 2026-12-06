@@ -1,3 +1,4 @@
+import { type PackageSize } from "#/domain/booking/price-constants";
 import type { BookingStatus } from "#studio/components/booking/BookingCompleteDevScenarioPanel";
 import { exhaustiveCheck } from "#/lib/result";
 
@@ -92,7 +93,7 @@ export function getBookingResultContent(booking: BookingStatus): BookingResultCo
 	}
 }
 
-export function getPackagePaidResultContent(packageSize: 4 | 8 | 12): BookingResultContent {
+export function getPackagePaidResultContent(packageSize: PackageSize): BookingResultContent {
 	return {
 		title: `${packageSize}-Session Package confirmed`,
 		description: "Your receipt and scheduling link have been sent to your email.",
@@ -101,7 +102,7 @@ export function getPackagePaidResultContent(packageSize: 4 | 8 | 12): BookingRes
 }
 
 export function getPackageScheduleEmailFailedResultContent(
-	packageSize: 4 | 8 | 12
+	packageSize: PackageSize
 ): BookingResultContent {
 	return {
 		title: `${packageSize}-Session Package confirmed`,

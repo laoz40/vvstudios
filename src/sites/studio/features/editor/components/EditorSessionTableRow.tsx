@@ -26,9 +26,9 @@ import {
 	formatEditorEditDueDateTime,
 	formatEditorEditDueDateTimeSydney,
 	formatEditorEditDueLabel,
-	getEditorEditDueSubtitleClassName,
 	isUpcomingBooking
 } from "#studio/lib/bookingdatetime";
+import { getEditorEditDueSubtitleClassName } from "#studio/features/sessions/lib/editor-due-display";
 
 type EditorSessionsView = "edits" | "history";
 

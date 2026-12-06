@@ -1,5 +1,5 @@
 import { LoaderCircle } from "lucide-react";
-import type { BusyPeriod } from "#/domain/booking/availability";
+import { BOOKING_EVENT_BUFFER_MINUTES, type BusyPeriod } from "#/domain/booking/availability";
 import { exhaustiveCheck } from "#/lib/result";
 import { Calendar } from "#/components/ui/calendar";
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "#/components/ui/field";
@@ -14,14 +14,12 @@ import {
 import { BookingSelectionCheck } from "#studio/features/booking-form/components/BookingSelectionCheck";
 import type { BookingTimeSelectionMessage } from "#studio/features/booking-form/lib/booking-form-model";
 import type { AvailabilityPickerState } from "#studio/features/booking-form/hooks/useBookingCalendar";
+import { getTimeValueMinutes, startOfMonth, toOptionId } from "#studio/lib/bookingdatetime";
 import {
 	formatBookingTimeRange,
 	formatDateValue,
-	formatTimeValue,
-	getTimeValueMinutes,
-	startOfMonth,
-	toOptionId
-} from "#studio/lib/bookingdatetime";
+	formatTimeValue
+} from "#/domain/time/studio-time";
 import { cn } from "#/lib/utils";
 
 const copy = {
@@ -30,8 +28,7 @@ const copy = {
 	pastDatesUnavailable: "Past dates are unavailable.",
 	loadingAvailability: "Loading availability...",
 	noTimesAvailable: "No times available for this date.",
-	bookingBufferNote:
-		"Sessions require a 30-minute buffer between bookings to allow time for studio setup."
+	bookingBufferNote: `Sessions require a ${BOOKING_EVENT_BUFFER_MINUTES}-minute buffer between bookings to allow time for studio setup.`
 } as const;
 
 export interface BookingDateTimePickerProps {

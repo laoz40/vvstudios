@@ -9,12 +9,9 @@ import {
 	createDeliverablesEmailState,
 	reduceDeliverablesEmail
 } from "#studio/features/admin/lib/deliverables-email-machine";
-import {
-	formatDriveSessionMediaFolderName,
-	getBookingStartTimestamp,
-	getEditorEditDueAt,
-	getSydneyDateValue
-} from "#studio/lib/bookingdatetime";
+import { formatDriveSessionMediaFolderName } from "#/domain/drive/folder-names";
+import { getBookingStartTimestamp, getEditorEditDueAt } from "#/domain/booking/editor-due";
+import { getSydneyDateValue } from "#studio/lib/bookingdatetime";
 
 export function useDeliverablesEmailAction(session: SessionRecord) {
 	const sendSessionDeliverablesEmail = useAction(

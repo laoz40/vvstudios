@@ -19,7 +19,7 @@ import type { SaveAdminSessionUpdateArgs } from "#convex/sessions/lib/scheduling
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { removeOrphanedSessionCalendarEvent } from "#convex/googleCalendar/lib/googleCalendarEventCalls";
 import { buildSessionCalendarEventPayload } from "#convex/sessions/lib/calendarEventPayload";
-import type { SessionAvailabilitySettings } from "#convex/sessions/lib/calendarTime";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import {
 	didSessionTimingChange,
@@ -89,7 +89,7 @@ export function insertFailedSessionGoogleEvent({
 	});
 }
 
-export function loadAdminEditGoogleClient(settings: SessionAvailabilitySettings) {
+export function loadAdminEditGoogleClient(settings: BookingAvailabilitySettings) {
 	return loadGoogleCalendarClient("GOOGLE_CALENDAR_AVAILABILITY_FAILED").map(
 		(client: AdminSessionGoogleCalendarClient) => ({ client, settings })
 	);
@@ -177,7 +177,7 @@ export type AdminUpdateContext = {
 	client: AdminSessionGoogleCalendarClient;
 	ctx: ActionCtx;
 	reservation?: SessionReservation;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 };
 
 export type PromotedAdminUpdateContext = AdminUpdateContext & { googleEventId: string | undefined };
@@ -221,7 +221,7 @@ export function selectAdminSessionsWithoutTimingChanges(context: AdminUpdateCont
 export function selectAdminSessionsNeedingHostNotification(
 	args: AdminSessionUpdateArgs,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	result: AdminSessionUpdateResult
 ) {
 	return shouldNotifyAdminHost(args, session, result) ? [{ args, session, settings, result }] : [];

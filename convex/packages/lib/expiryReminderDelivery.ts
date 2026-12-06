@@ -3,12 +3,8 @@ import { internal } from "#convex/_generated/api";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { hasSentPackageReminder } from "#convex/packages/lib/reminders";
-import {
-	getTimeZoneDate,
-	getTimeZoneDayRange,
-	REMINDER_BATCH_SIZE,
-	REMINDER_TIME_ZONE
-} from "#convex/shared/lib/reminderScheduleTime";
+import { REMINDER_BATCH_SIZE, REMINDER_TIME_ZONE } from "#convex/shared/lib/reminderScheduleTime";
+import { getTimeZoneDate, getTimeZoneDayRange } from "#/domain/time/studio-time";
 import { fromConvexTuple } from "#convex/shared/lib/result";
 import { logError } from "#convex/shared/lib/logger";
 

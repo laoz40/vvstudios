@@ -31,11 +31,8 @@ import {
 	performPackageSessionSave,
 	performPackageSessionUnschedule
 } from "#studio/features/booking-form/lib/package-scheduling-session";
-import {
-	formatBookingDateSummary,
-	formatBookingTimestampDateLong,
-	formatBookingTimestampTime
-} from "#studio/lib/bookingdatetime";
+import { formatBookingDateSummary, formatBookingTimestampTime } from "#studio/lib/bookingdatetime";
+import { formatTimestampDateLong } from "#/domain/time/studio-time";
 
 type PackageData = NonNullable<
 	FunctionReturnType<typeof api.packages.scheduling.getPackageByToken>[1]
@@ -230,7 +227,7 @@ export function PackageScheduleContent({
 					<p className="mt-2 text-muted-foreground">
 						Scheduling expires{" "}
 						{formatBookingTimestampTime(packageData.expiresAt ?? scheduling.currentTimestamp)},{" "}
-						{formatBookingTimestampDateLong(packageData.expiresAt ?? scheduling.currentTimestamp)}.
+						{formatTimestampDateLong(packageData.expiresAt ?? scheduling.currentTimestamp)}.
 					</p>
 				</div>
 

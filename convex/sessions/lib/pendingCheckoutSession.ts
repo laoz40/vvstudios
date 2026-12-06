@@ -4,7 +4,7 @@ import type { MutationCtx } from "#convex/_generated/server";
 import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { buildBookingSearchBlob } from "#convex/shared/lib/adminSearch/adminSearchBlob";
-import { normalizePhone } from "#convex/shared/lib/contactNormalization";
+import { normalizePhone } from "#/domain/booking/contact";
 import { okOrThrow } from "#convex/shared/lib/result";
 import type { SessionAvailabilityValidationError } from "#convex/sessions/lib/calendarTime";
 

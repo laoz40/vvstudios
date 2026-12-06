@@ -1,3 +1,4 @@
+import { PACKAGE_SIZES } from "#/domain/booking/price-constants";
 import { z } from "zod";
 import { bookingPhoneSchema } from "#studio/features/booking-form/lib/booking-phone";
 import {
@@ -144,7 +145,7 @@ const addons = z
 
 const notes = z.string().trim().max(200, "Please keep this under 200 characters.");
 
-const requiredPackageSize = z.union([z.literal(4), z.literal(8), z.literal(12)]);
+const requiredPackageSize = z.literal(PACKAGE_SIZES);
 
 const optionalPackageSize = z.union([z.literal(""), requiredPackageSize]);
 

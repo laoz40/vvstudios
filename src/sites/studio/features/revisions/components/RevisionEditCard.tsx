@@ -1,3 +1,4 @@
+import { EDITOR_EDIT_DUE_DAYS_AFTER_SESSION } from "#/domain/booking/editor-due";
 import { Suspense, lazy, useReducer, useState, type FormEvent } from "react";
 import { useAction, useMutation } from "convex/react";
 import { Loader2 } from "lucide-react";
@@ -59,7 +60,7 @@ function renderEditCardHeaderContent(
 	switch (edit.state.kind) {
 		case "not_delivered":
 			return {
-				subtitle: "Usually ready in around 6 days from your session",
+				subtitle: `Usually ready in around ${EDITOR_EDIT_DUE_DAYS_AFTER_SESSION} days from your session`,
 				trailing: (
 					<span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-primary">
 						<span

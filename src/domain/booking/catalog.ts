@@ -18,7 +18,16 @@ export const DELIVERABLE_COUNT_OPTIONS = ["1", "2", "3", "4"] as const;
 
 export type BookingAddon = (typeof ADDON_OPTIONS)[number];
 
+export type BookingDuration = (typeof DURATION_OPTIONS)[number];
+
 export type BookingService = (typeof SERVICES)[number];
+
+const DURATION_MINUTES = { "1h": 60, "2h": 120, "3h": 180 } as const satisfies Record<
+	BookingDuration,
+	number
+>;
+
+export const MAX_BOOKING_DURATION_MINUTES = Math.max(...Object.values(DURATION_MINUTES));
 
 export const ADDON_GROUPS = [
 	["Remote Podcast", "4K UHD Recording", "Teleprompter"],
@@ -91,8 +100,20 @@ export function resolveAddonSelection(
 	return [...selectedAddons.filter((value) => value !== addon), addon];
 }
 
-export function isDurationOption(value: string): value is (typeof DURATION_OPTIONS)[number] {
+export function isDurationOption(value: string): value is BookingDuration {
 	return DURATION_OPTIONS.some((option) => option === value);
+}
+
+export function getDurationMinutes(duration: string): number | null {
+	if (!isDurationOption(duration)) {
+		return null;
+	}
+
+	return DURATION_MINUTES[duration];
+}
+
+export function getDurationMinutesOrDefault(duration: string) {
+	return getDurationMinutes(duration) ?? DURATION_MINUTES["1h"];
 }
 
 export function isDeliverableCountOption(

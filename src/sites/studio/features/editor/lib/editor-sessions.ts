@@ -6,11 +6,8 @@ import {
 	type EditRevisionSummary,
 	type SessionEditWithRevisions
 } from "#studio/features/sessions/lib/edit-revisions";
-import {
-	getBookingDayDifference,
-	getBookingStartTimestamp,
-	getEditorEditDueAt
-} from "#studio/lib/bookingdatetime";
+import { getBookingDayDifference } from "#studio/lib/bookingdatetime";
+import { getBookingStartTimestamp, getEditorEditDueAt } from "#/domain/booking/editor-due";
 
 export type EditorSession = FunctionReturnType<
 	typeof api.sessions.admin.listEditorSessions

@@ -9,7 +9,7 @@ import {
 	pickBookingAddonQuantities,
 	type BookingAddonQuantities
 } from "#/domain/booking/addon-quantities";
-import type { BookingService } from "#studio/features/booking-invoice/lib/types";
+import type { BookingService } from "#/domain/booking/catalog";
 
 export type DownloadAdminBookingInvoiceInput = {
 	session: Doc<"bookings">;

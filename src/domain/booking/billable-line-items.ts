@@ -1,21 +1,16 @@
 import {
-	DURATION_OPTIONS,
 	getCustomerAddonDisplayLabel,
-	type BookingAddon
+	isDurationOption,
+	type BookingAddon,
+	type BookingDuration
 } from "#/domain/booking/catalog";
 import { ADDON_PRICES, DURATION_PRICES, type PackageSize } from "#/domain/booking/price-constants";
-
-type BookingDuration = (typeof DURATION_OPTIONS)[number];
 
 export type BillableSessionScope = { sessionCount: 1 | PackageSize };
 
 export type BillableLineItem = { amount: number; description: string };
 
 export type PricedLineItem = BillableLineItem & { quantity: number; unitAmount: number };
-
-export function isBookingDuration(value: string): value is BookingDuration {
-	return value in DURATION_PRICES;
-}
 
 function formatAddonBillableDescription(
 	addon: BookingAddon,
@@ -58,8 +53,11 @@ export function buildAddonBillableLine(
 	};
 }
 
-function buildStudioHirePricedLine(duration: BookingDuration, quantity: number): PricedLineItem {
-	const unitAmount = DURATION_PRICES[duration];
+function buildStudioHirePricedLine(
+	duration: BookingDuration | "",
+	quantity: number
+): PricedLineItem {
+	const unitAmount = duration ? DURATION_PRICES[duration] : 0;
 
 	return {
 		description: `Studio Hire (${duration})`,
@@ -97,7 +95,7 @@ export type SessionPriceAmounts = {
 };
 
 export function buildSessionPriceLines(input: {
-	duration: BookingDuration;
+	duration: BookingDuration | "";
 	addons: readonly BookingAddon[];
 	addonQuantity: (addon: BookingAddon) => number;
 }): PricedLineItem[] {
@@ -115,7 +113,7 @@ export function buildSessionPriceLines(input: {
 }
 
 export function getSessionPriceAmounts(input: SessionPriceInput): SessionPriceAmounts {
-	const baseAmount = isBookingDuration(input.duration)
+	const baseAmount = isDurationOption(input.duration)
 		? buildStudioHirePricedLine(input.duration, 1).amount
 		: 0;
 
@@ -135,7 +133,7 @@ export function getSessionPriceAmounts(input: SessionPriceInput): SessionPriceAm
 export type PackagePriceInput = {
 	addons: readonly BookingAddon[];
 	addonQuantityPerSession: (addon: BookingAddon) => number;
-	duration: BookingDuration;
+	duration: BookingDuration | "";
 	packageSize: PackageSize;
 };
 

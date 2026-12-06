@@ -1,3 +1,4 @@
+import { type PackageSize } from "#/domain/booking/price-constants";
 import { Check, ClockAlert, DollarSign, MailWarning, type LucideIcon } from "lucide-react";
 import { exhaustiveCheck } from "#/lib/result";
 import type { Doc } from "#convex/_generated/dataModel";
@@ -29,7 +30,7 @@ export type AdminPackageRow = {
 	abn?: string;
 	instagramHandle?: string;
 	notes?: string;
-	packageSize: 4 | 8 | 12;
+	packageSize: PackageSize;
 	bookedSessions: number;
 	duration: string;
 	addons: BookingAddon[];

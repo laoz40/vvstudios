@@ -4,7 +4,7 @@ import { fromConvexTuple } from "#convex/shared/lib/result";
 import { getBusyWindowsInRange } from "#convex/googleCalendar/lib/googleCalendarAvailability";
 import { groupBusyDaysByMonth } from "#convex/sessions/lib/calendarTime";
 import type { BusyDayWindow } from "#/domain/booking/availability";
-import { formatDateValue, startOfToday } from "#studio/lib/bookingdatetime";
+import { formatDateValue, startOfToday } from "#/domain/time/studio-time";
 
 export type PackageAvailabilityContext = {
 	availabilityRange: { timeMax: string; timeMin: string };

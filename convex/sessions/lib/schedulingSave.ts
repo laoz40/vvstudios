@@ -3,7 +3,7 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
 import { scheduleDriveSetup } from "#convex/drive/lib/driveScheduling";
 import { okOrThrow } from "#convex/shared/lib/result";
-import { sessionConsumesPackageCapacity } from "#convex/packages/lib/sessionCapacity";
+import { sessionConsumesPackageCapacity } from "#/domain/booking/package-capacity";
 import {
 	sessionHasReservation,
 	type SessionReservation,

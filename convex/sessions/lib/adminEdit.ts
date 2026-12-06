@@ -10,10 +10,10 @@ import { fromConvexTuple } from "#convex/shared/lib/result";
 import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import {
 	getUtcDateForZonedDateTime,
-	type SessionAvailabilitySettings,
 	type SessionTimeParseError
 } from "#convex/sessions/lib/calendarTime";
-import { normalizePhone } from "#convex/shared/lib/contactNormalization";
+import { type BookingAvailabilitySettings } from "#/domain/booking/availability";
+import { normalizePhone } from "#/domain/booking/contact";
 
 type SessionEditValues = {
 	name: string;
@@ -220,7 +220,7 @@ export interface ValidateSessionTimingEditArgs {
 	calendarIds: string[];
 	existing: ExistingSessionTiming;
 	next: SessionTimingValues;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 	timeZone: string;
 }
 
@@ -286,7 +286,7 @@ export type SessionSchedulingAvailabilityArgs = {
 	calendar: GoogleCalendarLike;
 	calendarIds: string[];
 	session: Doc<"bookings">;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 	timeZone: string;
 };
 

@@ -35,7 +35,7 @@ import {
 import {
 	adminDashboardAddonBadgeClassName,
 	sortDashboardAddons
-} from "#studio/features/booking-form/lib/editing-addon-quantities";
+} from "#studio/features/sessions/lib/dashboard-addons";
 import { DashboardAddonBadge } from "#studio/features/sessions/components/SessionServiceCell";
 
 type MockPackage = {

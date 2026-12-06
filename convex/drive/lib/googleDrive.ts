@@ -15,14 +15,6 @@ import {
 	isMissingGoogleAccountShareMessage
 } from "#convex/drive/lib/googleDriveErrors";
 
-export {
-	formatDriveClientFolderName as getClientFolderName,
-	formatDrivePackageFolderName as getPackageFolderName,
-	formatDrivePackageSessionFolderName as getPackageSessionFolderName,
-	formatDriveSessionFolderName as getSessionFolderName,
-	formatDriveSessionMediaFolderName as getSessionMediaFolderName
-} from "#studio/lib/bookingdatetime";
-
 export const GOOGLE_DRIVE_CHILD_FOLDER_NAMES = ["Raw Media", "Deliverables"] as const;
 
 export type DriveChildFolderName = (typeof GOOGLE_DRIVE_CHILD_FOLDER_NAMES)[number];

@@ -21,12 +21,8 @@ import {
 	openRescheduleConfirmationModal,
 	useBookingModalStore
 } from "#studio/features/booking-form/lib/booking-modal-store";
-import {
-	formatBookingDateSummary,
-	formatBookingTimeRange,
-	formatBookingTimestampDateLong,
-	formatBookingTimestampTime
-} from "#studio/lib/bookingdatetime";
+import { formatBookingDateSummary, formatBookingTimestampTime } from "#studio/lib/bookingdatetime";
+import { formatBookingTimeRange, formatTimestampDateLong } from "#/domain/time/studio-time";
 import { useRescheduleAvailability } from "#studio/features/booking-form/hooks/useRescheduleAvailability";
 import { tryCatch } from "#/lib/result";
 import { buildNoIndexHead } from "#/lib/seo";
@@ -249,7 +245,7 @@ function ReschedulePage() {
 				</div>
 				<p className="mt-4 text-center text-xs text-muted-foreground">
 					Reschedule link expires {formatBookingTimestampTime(data.expiresAt)},{" "}
-					{formatBookingTimestampDateLong(data.expiresAt)}
+					{formatTimestampDateLong(data.expiresAt)}
 				</p>
 			</div>
 			<BookingModalHost

@@ -1,7 +1,7 @@
 import { Document, Link, Page, Polygon, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
-import { formatAud } from "#studio/features/booking-invoice/lib/money";
+import { formatAud } from "#/domain/booking/money";
 import type { BookingInvoiceData } from "#studio/features/booking-invoice/lib/types";
-import { formatTimeValue } from "#studio/lib/bookingdatetime";
+import { formatTimeValue } from "#/domain/time/studio-time";
 
 export interface BookingInvoicePdfProps {
 	data: BookingInvoiceData;

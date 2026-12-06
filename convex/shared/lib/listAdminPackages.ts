@@ -7,7 +7,7 @@ import { okOrThrow } from "#convex/shared/lib/result";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { QueryCtx } from "#convex/_generated/server";
 import { exhaustiveCheck } from "#/lib/result";
-import { normalizeAbn, normalizePhone } from "#convex/shared/lib/contactNormalization";
+import { normalizeAbn, normalizePhone } from "#/domain/booking/contact";
 import {
 	adminPartialFieldSearchArgs,
 	type AdminPackagePartialFieldSearchArgs
@@ -15,7 +15,7 @@ import {
 import {
 	parseTrimmedAdminSearchQuery,
 	type ParsedAdminSearchQuery
-} from "#convex/shared/lib/adminSearch/adminSearchQuery";
+} from "#/domain/admin-search/adminSearchQuery";
 import {
 	emptyAdminSearchListPage,
 	type AdminArchivedListView,

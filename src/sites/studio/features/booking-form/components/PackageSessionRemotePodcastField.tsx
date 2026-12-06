@@ -1,7 +1,7 @@
 import { Switch } from "#/components/ui/switch";
 import { cn } from "#/lib/utils";
 import { ADDON_PRICES } from "#/domain/booking/price-constants";
-import { formatBookingPrice } from "#studio/features/booking-form/lib/booking-pricing";
+import { formatBookingPrice } from "#/domain/booking/money";
 
 export function PackageSessionRemotePodcastField({
 	checked,

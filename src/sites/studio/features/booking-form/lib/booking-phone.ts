@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizePhone } from "#convex/shared/lib/contactNormalization";
+import { normalizePhone } from "#/domain/booking/contact";
 
 const bookingPhoneInputSchema = z
 	.string()

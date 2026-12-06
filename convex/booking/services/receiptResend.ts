@@ -11,7 +11,7 @@ import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo
 
 import { createRescheduleUrlForSession } from "#convex/sessions/lib/rescheduleLinks";
 import { getSessionFromQuery } from "#convex/sessions/services/lookup";
-import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import {
 	recordReceiptNumberMutation,
 	assignReceiptNumberMutation,

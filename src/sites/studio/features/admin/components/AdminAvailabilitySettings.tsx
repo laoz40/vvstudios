@@ -25,10 +25,8 @@ import {
 	type NumberSettingKey,
 	toBookingSettingsDraft
 } from "#studio/features/admin/lib/availability-settings";
-import {
-	DEFAULT_BOOKING_AVAILABILITY_SETTINGS,
-	formatTimeValue
-} from "#studio/lib/bookingdatetime";
+import { DEFAULT_BOOKING_AVAILABILITY_SETTINGS } from "#/domain/booking/availability";
+import { formatTimeValue } from "#/domain/time/studio-time";
 
 type TimeSelectProps = { value: string; onChange: (value: string) => void };
 

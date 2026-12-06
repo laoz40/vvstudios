@@ -12,12 +12,11 @@ import {
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
-import { formatSessionDateLong } from "#convex/sessions/lib/calendarTime";
+import { formatBookingTimeRange, formatSessionDateLong } from "#/domain/time/studio-time";
 import { getHostEmails, sendEmail } from "#convex/shared/lib/email/emailSend";
 import { logError } from "#convex/shared/lib/logger";
 import { fromConvexTuple, tryPromise } from "#convex/shared/lib/result";
 import { RevisionRequestedEmail } from "#studio/features/revision-requested-email/RevisionRequestedEmail";
-import { formatBookingTimeRange } from "#studio/lib/bookingdatetime";
 
 export interface RevisionRequestedEmailData {
 	roundId: Id<"revisionRounds">;

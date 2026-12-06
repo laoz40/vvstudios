@@ -15,9 +15,9 @@ import {
 	formatEditorEditDueDateTime,
 	formatEditorEditDueDateTimeSydney,
 	formatEditorEditDueLabel,
-	formatShortMonthFullDate,
-	getEditorEditDueSubtitleClassName
+	formatShortMonthFullDate
 } from "#studio/lib/bookingdatetime";
+import { getEditorEditDueSubtitleClassName } from "#studio/features/sessions/lib/editor-due-display";
 
 function formatRoundDotTooltip(dot: RevisionRoundDot) {
 	switch (dot.kind) {

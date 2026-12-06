@@ -14,7 +14,7 @@ import { loadDriveClientByNormalizedEmail } from "#convex/drive/lib/driveFolders
 import {
 	formatDriveNumberedSessionFolderName,
 	formatDriveSessionFolderName
-} from "#studio/lib/bookingdatetime";
+} from "#/domain/drive/folder-names";
 
 export type DriveFolderNumberCtx = Pick<QueryCtx, "db">;
 

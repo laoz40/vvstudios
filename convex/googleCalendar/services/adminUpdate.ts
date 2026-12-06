@@ -12,7 +12,7 @@ import {
 	saveAdminSessionUpdate
 } from "#convex/sessions/lib/calendarActionBoundaries";
 import { updateSessionTimingWithGoogleCalendar } from "#convex/googleCalendar/services/calendarTimingSync";
-import type { SessionAvailabilitySettings } from "#convex/sessions/lib/calendarTime";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import {
 	getSessionStartAt,
@@ -253,7 +253,7 @@ function reserveAndSyncAdminSession(context: AdminUpdateContext) {
 
 export function attachAdminUpdateContext(
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	result: AdminSessionUpdateResult
 ) {
 	return { result, session, settings };
@@ -270,7 +270,7 @@ export function notifyHostIfNeeded(
 	ctx: ActionCtx,
 	args: AdminSessionUpdateArgs,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	result: AdminSessionUpdateResult
 ) {
 	return ResultAsync.combine(

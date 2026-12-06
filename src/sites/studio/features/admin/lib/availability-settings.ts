@@ -1,7 +1,7 @@
 import {
 	BOOKING_TIME_OPTIONS,
 	DEFAULT_BOOKING_AVAILABILITY_SETTINGS
-} from "#studio/lib/bookingdatetime";
+} from "#/domain/booking/availability";
 
 export const bookingDayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 

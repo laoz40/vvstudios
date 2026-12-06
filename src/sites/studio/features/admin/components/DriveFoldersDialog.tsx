@@ -18,10 +18,8 @@ import {
 import { DrivePermissionsDetails } from "#studio/features/admin/components/DriveFoldersPermissionsDetails";
 import { SavedFolderLinks } from "#studio/features/admin/components/DriveFoldersSavedFolderLinks";
 import type { DriveDialogStatus } from "#studio/features/admin/lib/drive-folders-dialog";
-import {
-	formatDriveSessionMediaFolderName,
-	getBookingStartTimestamp
-} from "#studio/lib/bookingdatetime";
+import { formatDriveSessionMediaFolderName } from "#/domain/drive/folder-names";
+import { getBookingStartTimestamp } from "#/domain/booking/editor-due";
 
 function getDriveDescription({
 	status,

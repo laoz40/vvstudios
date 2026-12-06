@@ -14,7 +14,7 @@ import {
 	mergeBookableRangeBusyWindows
 } from "#studio/features/booking-form/lib/monthly-availability";
 import { getAvailabilityRateLimitKey } from "#studio/features/booking-form/lib/saved-booking-info";
-import { DEFAULT_BOOKING_AVAILABILITY_SETTINGS } from "#studio/lib/bookingdatetime";
+import { DEFAULT_BOOKING_AVAILABILITY_SETTINGS } from "#/domain/booking/availability";
 
 export function useBookingCalendarData({
 	source,

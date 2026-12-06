@@ -1,16 +1,13 @@
+import { env } from "#convex/env";
 import type { BookingFormValues } from "#studio/features/booking-form/lib/booking-form-model";
 import type { Doc } from "#convex/_generated/dataModel";
 import { sendEmail } from "#convex/shared/lib/email/emailSend";
-import {
-	formatTimestampDateLong,
-	formatTimestampDateShort
-} from "#convex/shared/lib/email/emailSend";
+import { formatSessionDateShort, formatTimestampDateLong } from "#/domain/time/studio-time";
 import {
 	createBookingReceiptEmailArtifactsForBooking,
 	createPackageReceiptEmailArtifacts,
 	type PackageInvoiceInput
 } from "#studio/features/booking-invoice/lib/booking-artifacts";
-import { formatSessionDateShort } from "#convex/sessions/lib/calendarTime";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import type {
 	SendPackageHostDetailsEmailArgs,
@@ -81,7 +78,10 @@ export function createPackageReceiptArtifacts(
 
 	return createPackageReceiptEmailArtifacts(packageRecord, paidAt, {
 		...artifactOptions,
-		scheduleExpiresAtLabel: expiresAt === undefined ? undefined : formatTimestampDateLong(expiresAt)
+		scheduleExpiresAtLabel:
+			expiresAt === undefined
+				? undefined
+				: formatTimestampDateLong(expiresAt, env.GOOGLE_CALENDAR_TIMEZONE, "long")
 	});
 }
 
@@ -115,7 +115,7 @@ export function sendPackageReceiptCustomerEmail(
 			"Your " +
 			packageRecord.packageSize +
 			"-Session Package confirmed. Schedule your sessions (" +
-			formatTimestampDateShort(paidAt) +
+			formatTimestampDateLong(paidAt, env.GOOGLE_CALENDAR_TIMEZONE) +
 			")",
 		html: receipt.artifacts.emailHtml,
 		attachments: [{ ...receipt.artifacts.pdf, content: receipt.pdfContent }],

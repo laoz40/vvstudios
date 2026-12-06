@@ -1,6 +1,7 @@
 "use node";
 
-import { getClientFolderName, normalizeDriveEmail } from "#convex/drive/lib/googleDrive";
+import { formatDriveClientFolderName } from "#/domain/drive/folder-names";
+import { normalizeDriveEmail } from "#convex/drive/lib/googleDrive";
 import type { DriveSetupInfo, SetupError } from "#convex/drive/lib/sessionFolders/driveSetupInfo";
 import { err, ok, type Result } from "neverthrow";
 import type { SavedDriveFolder } from "#convex/drive/lib/googleDrive";
@@ -10,7 +11,7 @@ import type { Id } from "#convex/_generated/dataModel";
 export function getClientIdentity(setupInfo: DriveSetupInfo) {
 	return setupInfo.driveClient === null
 		? {
-				displayName: getClientFolderName({
+				displayName: formatDriveClientFolderName({
 					accountName: setupInfo.booking.accountName,
 					contactName: setupInfo.booking.name
 				}),

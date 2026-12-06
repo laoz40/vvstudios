@@ -19,11 +19,8 @@ import {
 	type SessionEditWithRevisions,
 	type SessionRevisionContext
 } from "#studio/features/sessions/lib/edit-revisions";
-import {
-	getBookingStartTimestamp,
-	getEditorEditDueAt,
-	isUpcomingBooking
-} from "#studio/lib/bookingdatetime";
+import { getBookingStartTimestamp, getEditorEditDueAt } from "#/domain/booking/editor-due";
+import { isUpcomingBooking } from "#studio/lib/bookingdatetime";
 
 export const EDIT_STATUS_OPTIONS = ["to_edit", "editing", "completed"] as const;
 

@@ -7,7 +7,8 @@ import {
 	flattenSessionEdits,
 	type FeedbackSessionData
 } from "#studio/features/revisions/lib/revision-errors";
-import { formatBookingDateSummary, formatBookingTimeRange } from "#studio/lib/bookingdatetime";
+import { formatBookingTimeRange } from "#/domain/time/studio-time";
+import { formatBookingDateSummary } from "#studio/lib/bookingdatetime";
 
 function RevisionAssetsCard({ url }: { url: string }) {
 	return (

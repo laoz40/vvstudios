@@ -1,5 +1,7 @@
 "use node";
 
+import { PACKAGE_SIZES } from "#/domain/booking/price-constants";
+
 import { v } from "convex/values";
 import { ok, safeTry } from "neverthrow";
 import { action } from "#convex/_generated/server";
@@ -21,7 +23,7 @@ import {
 export const createPackageCheckoutSession = action({
 	args: {
 		...bookingDetailsFieldsValidator,
-		packageSize: v.union(v.literal(4), v.literal(8), v.literal(12))
+		packageSize: v.union(...PACKAGE_SIZES.map((size) => v.literal(size)))
 	},
 	handler: async (ctx, args) => {
 		return await safeTry(async function* () {

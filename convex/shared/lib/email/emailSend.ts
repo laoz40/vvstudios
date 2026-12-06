@@ -1,7 +1,9 @@
 import { err, ok, okAsync, ResultAsync, type Result } from "neverthrow";
 import { tryPromise } from "#convex/shared/lib/result";
-import { formatEditingAddonLabel } from "#/domain/booking/addon-quantities";
-import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
+import {
+	formatEditingAddonLabel,
+	pickBookingAddonQuantities
+} from "#/domain/booking/addon-quantities";
 import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
 import { env } from "#convex/env";
 import { logError, type LogContext } from "#convex/shared/lib/logger";
@@ -19,25 +21,6 @@ export function escapeHtml(value: string) {
 		.replaceAll(">", "&gt;")
 		.replaceAll('"', "&quot;")
 		.replaceAll("'", "&#39;");
-}
-
-export function formatTimestampDateLong(timestamp: number) {
-	return new Intl.DateTimeFormat("en-AU", {
-		day: "numeric",
-		month: "long",
-		timeZone: env.GOOGLE_CALENDAR_TIMEZONE,
-		weekday: "long",
-		year: "numeric"
-	}).format(new Date(timestamp));
-}
-
-export function formatTimestampDateShort(timestamp: number) {
-	return new Intl.DateTimeFormat("en-AU", {
-		day: "numeric",
-		month: "long",
-		timeZone: env.GOOGLE_CALENDAR_TIMEZONE,
-		year: "numeric"
-	}).format(new Date(timestamp));
 }
 
 export function formatAddonsLine(args: { addons: string[] } & BookingAddonQuantitiesArgs) {

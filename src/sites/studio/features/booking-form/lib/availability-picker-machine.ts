@@ -1,3 +1,4 @@
+import { addDays, parseDateValue } from "#/domain/time/studio-time";
 import { exhaustiveCheck } from "#/lib/result";
 import type { RescheduleLinkInvalidContent } from "#studio/features/booking-form/lib/reschedule-errors";
 import {
@@ -8,13 +9,8 @@ import {
 	isBookingDateUnavailable,
 	type BusyWindowsByMonth
 } from "#studio/features/booking-form/lib/monthly-availability";
-import {
-	formatMonthKey,
-	getLastBookableDate,
-	parseDateValue,
-	startOfMonth,
-	type BookingAvailabilitySettings
-} from "#studio/lib/bookingdatetime";
+import { formatMonthKey, startOfMonth } from "#studio/lib/bookingdatetime";
+import { type BookingAvailabilitySettings } from "#/domain/booking/availability";
 
 export type AvailabilityState =
 	| { kind: "loading" }
@@ -84,7 +80,7 @@ export function getBookableDateRange({
 }) {
 	const now = new Date(currentTimestamp);
 	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-	const lastBookableDate = getLastBookableDate(today, settings.maxDaysAhead);
+	const lastBookableDate = addDays(today, settings.maxDaysAhead);
 
 	return { currentTimestamp, lastBookableDate, settings, today };
 }

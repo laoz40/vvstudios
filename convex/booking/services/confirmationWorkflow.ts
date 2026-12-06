@@ -8,10 +8,8 @@ import type { ActionCtx } from "#convex/_generated/server";
 
 import { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
 
-import {
-	buildEventWindow,
-	type SessionAvailabilitySettings
-} from "#convex/sessions/lib/calendarTime";
+import { buildEventWindow } from "#convex/sessions/lib/calendarTime";
+import { type BookingAvailabilitySettings } from "#/domain/booking/availability";
 import type { SessionReservation } from "#convex/sessions/lib/reservations";
 
 import { sendBookingReceiptEmailsForBooking } from "#convex/booking/services/receiptEmails";
@@ -94,7 +92,7 @@ export function saveConfirmedBooking(
 function sendInvoiceEmailsWithRescheduleUrl(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 
 	rescheduleUrl: string
 ) {
@@ -113,7 +111,7 @@ function sendInvoiceEmailsWithRescheduleUrl(
 export function sendConfirmedBookingInvoice(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings
+	settings: BookingAvailabilitySettings
 ): ResultAsync<null, never> {
 	return safeTry(async function* () {
 		const rescheduleUrl = yield* createRescheduleUrlForSession(ctx, session);

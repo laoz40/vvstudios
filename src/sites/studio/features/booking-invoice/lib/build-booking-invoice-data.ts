@@ -12,7 +12,7 @@ import {
 	BOOKING_INVOICE_PAYMENT,
 	BOOKING_INVOICE_TITLE
 } from "#studio/features/booking-invoice/lib/constants";
-import { formatNoticeWindowLabel } from "#studio/features/booking-form/lib/package-scheduling-rules";
+import { formatNoticeWindowLabel } from "#/domain/booking/availability";
 import {
 	calculateBookingInvoiceAmounts,
 	getAddonAmount,
