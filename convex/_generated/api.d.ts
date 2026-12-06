@@ -10,6 +10,7 @@
 
 import type * as booking_confirmation from "../booking/confirmation.js";
 import type * as booking_lib_addonQuantities from "../booking/lib/addonQuantities.js";
+import type * as booking_lib_bookingArtifacts from "../booking/lib/bookingArtifacts.js";
 import type * as booking_lib_checkout from "../booking/lib/checkout.js";
 import type * as booking_lib_claimedSessionSteps from "../booking/lib/claimedSessionSteps.js";
 import type * as booking_lib_confirmationActionBoundaries from "../booking/lib/confirmationActionBoundaries.js";
@@ -307,13 +308,13 @@ import type * as shared_lib_auth from "../shared/lib/auth.js";
 import type * as shared_lib_authActions from "../shared/lib/authActions.js";
 import type * as shared_lib_authPermissionsSteps from "../shared/lib/authPermissionsSteps.js";
 import type * as shared_lib_authProfile from "../shared/lib/authProfile.js";
-import type * as shared_lib_bookingEmailDomainSteps from "../shared/lib/bookingEmailDomainSteps.js";
 import type * as shared_lib_clerkInvitations from "../shared/lib/clerkInvitations.js";
 import type * as shared_lib_crypto_bytesToHex from "../shared/lib/crypto/bytesToHex.js";
 import type * as shared_lib_driveValidators from "../shared/lib/driveValidators.js";
 import type * as shared_lib_email_emailDomain from "../shared/lib/email/emailDomain.js";
 import type * as shared_lib_email_emailRenders from "../shared/lib/email/emailRenders.js";
 import type * as shared_lib_email_emailSend from "../shared/lib/email/emailSend.js";
+import type * as shared_lib_email_hostEmailArgs from "../shared/lib/email/hostEmailArgs.js";
 import type * as shared_lib_listAdminPackages from "../shared/lib/listAdminPackages.js";
 import type * as shared_lib_listAdminSessions from "../shared/lib/listAdminSessions.js";
 import type * as shared_lib_logger from "../shared/lib/logger.js";
@@ -379,6 +380,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   "booking/confirmation": typeof booking_confirmation;
   "booking/lib/addonQuantities": typeof booking_lib_addonQuantities;
+  "booking/lib/bookingArtifacts": typeof booking_lib_bookingArtifacts;
   "booking/lib/checkout": typeof booking_lib_checkout;
   "booking/lib/claimedSessionSteps": typeof booking_lib_claimedSessionSteps;
   "booking/lib/confirmationActionBoundaries": typeof booking_lib_confirmationActionBoundaries;
@@ -676,13 +678,13 @@ declare const fullApi: ApiFromModules<{
   "shared/lib/authActions": typeof shared_lib_authActions;
   "shared/lib/authPermissionsSteps": typeof shared_lib_authPermissionsSteps;
   "shared/lib/authProfile": typeof shared_lib_authProfile;
-  "shared/lib/bookingEmailDomainSteps": typeof shared_lib_bookingEmailDomainSteps;
   "shared/lib/clerkInvitations": typeof shared_lib_clerkInvitations;
   "shared/lib/crypto/bytesToHex": typeof shared_lib_crypto_bytesToHex;
   "shared/lib/driveValidators": typeof shared_lib_driveValidators;
   "shared/lib/email/emailDomain": typeof shared_lib_email_emailDomain;
   "shared/lib/email/emailRenders": typeof shared_lib_email_emailRenders;
   "shared/lib/email/emailSend": typeof shared_lib_email_emailSend;
+  "shared/lib/email/hostEmailArgs": typeof shared_lib_email_hostEmailArgs;
   "shared/lib/listAdminPackages": typeof shared_lib_listAdminPackages;
   "shared/lib/listAdminSessions": typeof shared_lib_listAdminSessions;
   "shared/lib/logger": typeof shared_lib_logger;

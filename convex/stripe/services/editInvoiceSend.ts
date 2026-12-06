@@ -201,13 +201,7 @@ function saveSessionEditAndNotifyHost(
 	return safeTry(async function* () {
 		const result = yield* syncAdminBookingGoogleCalendarAndDb({ ctx, args, ...context });
 
-		const notifiedResult = yield* notifyHostIfNeeded(
-			ctx,
-			args,
-			context.session,
-			context.settings,
-			result
-		);
+		const notifiedResult = yield* notifyHostIfNeeded(ctx, args, context.session, result);
 
 		return ok(notifiedResult);
 	});

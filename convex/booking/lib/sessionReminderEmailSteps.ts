@@ -11,11 +11,7 @@ export function selectClaimedReminderSessions(claim: { session: Doc<"bookings"> 
 	return claim === null ? [] : [claim.session];
 }
 
-export function markReminderSentAfterEmail(
-	ctx: ActionCtx,
-	bookingId: Id<"bookings">,
-	_value: null
-) {
+export function markReminderSentAfterEmail(ctx: ActionCtx, bookingId: Id<"bookings">) {
 	return fromConvexTuple(
 		ctx.runMutation(internal.sessions.reminders.markReminderSent, { bookingId, now: Date.now() })
 	).map(() => null);

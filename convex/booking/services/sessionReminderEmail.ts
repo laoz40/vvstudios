@@ -30,7 +30,7 @@ export function deliverClaimedSessionReminderEmail(
 ): ResultAsync<null, never> {
 	return safeTry(async function* () {
 		yield* sendBookingReminderEmailForSession(ctx, claim.session);
-		const result = yield* markReminderSentAfterEmail(ctx, bookingId, null);
+		const result = yield* markReminderSentAfterEmail(ctx, bookingId);
 
 		return ok(result);
 	}).orElse((reminderError: { reason: string }) =>

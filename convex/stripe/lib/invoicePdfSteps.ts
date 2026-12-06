@@ -8,7 +8,7 @@ import {
 	createBookingInvoiceArtifactsForBooking,
 	createBookingReceiptArtifactsForBooking,
 	createPackageReceiptArtifacts
-} from "#studio/features/booking-invoice/lib/booking-artifacts";
+} from "#convex/booking/lib/bookingArtifacts";
 import {
 	renderBookingInvoicePdfInNode,
 	renderBookingReceiptPdfInNode

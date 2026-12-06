@@ -1,8 +1,8 @@
 import { sendEmail } from "#convex/shared/lib/email/emailSend";
 import {
-	renderSessionReminderEmailHtml,
 	bookingRescheduledCustomerEmailSubject,
 	sessionReminderEmailSubject,
+	type SendBookingReminderEmailForBookingArgs,
 	type SendBookingRescheduledCustomerEmailArgs
 } from "#convex/shared/lib/email/emailRenders";
 import { getHostEmails } from "#convex/shared/lib/email/emailSend";
@@ -17,11 +17,11 @@ export function sendBookingRescheduledCustomerEmailWithHtml(
 		subject: bookingRescheduledCustomerEmailSubject(args),
 		html,
 		logContext: { operation: "email.sendBookingRescheduledCustomer", bookingId: args.bookingId }
-	}).map(() => null);
+	});
 }
 
 export function sendSessionReminderEmailWithHtml(
-	args: Parameters<typeof renderSessionReminderEmailHtml>[0],
+	args: SendBookingReminderEmailForBookingArgs,
 
 	html: string
 ) {
@@ -30,5 +30,5 @@ export function sendSessionReminderEmailWithHtml(
 		subject: sessionReminderEmailSubject(args),
 		html,
 		logContext: { operation: "email.sendSessionReminder", bookingId: args.bookingId }
-	}).map(() => null);
+	});
 }

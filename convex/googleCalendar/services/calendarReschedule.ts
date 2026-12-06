@@ -338,13 +338,11 @@ export function saveClientRescheduleAndUnlockLink(
 export function finishReschedule(
 	session: Doc<"bookings">,
 	args: RescheduleSessionArgs,
-	timingUpdate: RescheduledSessionTimingUpdate,
-	settings: BookingAvailabilitySettings
+	timingUpdate: RescheduledSessionTimingUpdate
 ) {
 	return sendBookingRescheduledEmailsForBooking(
 		updatedRescheduledBooking(session, args, timingUpdate),
 		{
-			leadTimeMinutes: settings.leadTimeMinutes,
 			originalDate: session.date,
 			originalTime: session.time,
 			rescheduleUrl: getRescheduleUrlForToken(args.token)

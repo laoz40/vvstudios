@@ -5,7 +5,7 @@ import type { ActionCtx } from "#convex/_generated/server";
 import type { PackageLookupError } from "#convex/packages/lib/lookup";
 import { calculatePackageAmounts } from "#/domain/booking/pricing";
 import { createPackageInvoiceLineItemSnapshot } from "#studio/features/booking-invoice/lib/build-booking-invoice-data";
-import type { PackageInvoiceInput } from "#studio/features/booking-invoice/lib/booking-artifacts";
+import type { PackageInvoiceInput } from "#convex/booking/lib/bookingArtifacts";
 import type { ParsedPackageRequest } from "#convex/packages/lib/updates";
 import { fromConvexTuple } from "#convex/shared/lib/result";
 

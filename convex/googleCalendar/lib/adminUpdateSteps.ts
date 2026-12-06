@@ -221,10 +221,9 @@ export function selectAdminSessionsWithoutTimingChanges(context: AdminUpdateCont
 export function selectAdminSessionsNeedingHostNotification(
 	args: AdminSessionUpdateArgs,
 	session: Doc<"bookings">,
-	settings: BookingAvailabilitySettings,
 	result: AdminSessionUpdateResult
 ) {
-	return shouldNotifyAdminHost(args, session, result) ? [{ args, session, settings, result }] : [];
+	return shouldNotifyAdminHost(args, session, result) ? [{ args, session, result }] : [];
 }
 
 export function failedSessionAvailabilityArgs({

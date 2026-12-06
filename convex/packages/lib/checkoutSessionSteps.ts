@@ -8,7 +8,7 @@ import type { ActionCtx } from "#convex/_generated/server";
 
 import { fromConvexTuple } from "#convex/shared/lib/result";
 
-import type { PackageInvoiceInput } from "#studio/features/booking-invoice/lib/booking-artifacts";
+import type { PackageInvoiceInput } from "#convex/booking/lib/bookingArtifacts";
 import {
 	buildPackageCheckoutLineItems,
 	type PackageCheckoutLineItems

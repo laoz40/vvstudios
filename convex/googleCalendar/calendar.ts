@@ -16,7 +16,6 @@ import {
 import { checkGoogleCalendarAvailabilityRateLimit } from "#convex/shared/services/rateLimits";
 import { getBookingSettingsService } from "#convex/booking/services/settings";
 import {
-	attachAdminUpdateContext,
 	requireEditSessionsPermissionAndLoadBooking,
 	loadAdminSessionEditDeps,
 	notifyHostIfNeeded,
@@ -213,13 +212,13 @@ export const rescheduleSession = action({
 			const state = yield* lockAndReserve(ctx, details, sessionStartAt, settings);
 			const calendarState = yield* syncCalendar(ctx, args, state, calendarClient);
 
-			const {
-				session,
-				settings: rescheduleSettings,
-				timingUpdate
-			} = yield* saveClientRescheduleAndUnlockLink(ctx, args, calendarState);
+			const { session, timingUpdate } = yield* saveClientRescheduleAndUnlockLink(
+				ctx,
+				args,
+				calendarState
+			);
 
-			const result = yield* finishReschedule(session, args, timingUpdate, rescheduleSettings);
+			const result = yield* finishReschedule(session, args, timingUpdate);
 
 			return ok(result);
 		}).match(tupleOk, tupleErr)
@@ -254,19 +253,7 @@ export const updateSessionFromAdmin = action({
 				settings
 			});
 
-			const {
-				result: updateResult,
-				session: updatedSession,
-				settings: updatedSettings
-			} = attachAdminUpdateContext(session, settings, result);
-
-			const notification = yield* notifyHostIfNeeded(
-				ctx,
-				args,
-				updatedSession,
-				updatedSettings,
-				updateResult
-			);
+			const notification = yield* notifyHostIfNeeded(ctx, args, session, result);
 
 			return ok(notification);
 		}).match(tupleOk, tupleErr)

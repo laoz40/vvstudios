@@ -1,7 +1,7 @@
 "use node";
 
 import { createElement } from "react";
-import { render } from "@react-email/render";
+import { renderEmailHtml } from "#convex/shared/lib/email/emailRenders";
 import { err, ok, type Result, type ResultAsync } from "neverthrow";
 import type { QuantityTrackedAddon } from "#/domain/booking/addon-quantities";
 import {
@@ -15,7 +15,7 @@ import type { ActionCtx } from "#convex/_generated/server";
 import { formatBookingTimeRange, formatSessionDateLong } from "#/domain/time/studio-time";
 import { getHostEmails, sendEmail } from "#convex/shared/lib/email/emailSend";
 import { logError } from "#convex/shared/lib/logger";
-import { fromConvexTuple, tryPromise } from "#convex/shared/lib/result";
+import { fromConvexTuple } from "#convex/shared/lib/result";
 import { RevisionRequestedEmail } from "#studio/emails/RevisionRequestedEmail";
 
 export interface RevisionRequestedEmailData {
@@ -101,37 +101,19 @@ export function renderRevisionRequestedEmailHtml(
 ) {
 	const rule = getRevisionAddonRule(emailData.editAddOn);
 
-	return tryPromise({
-		try: () =>
-			render(
-				createElement(RevisionRequestedEmail, {
-					clientName: emailData.clientName,
-					sessionDateLabel: formatSessionDateLong(emailData.sessionDate),
-					sessionTimeLabel: formatBookingTimeRange(
-						emailData.sessionTime,
-						emailData.sessionDuration
-					),
-					editLabel: emailData.editLabel,
-					dueDateLabel: formatRevisionDeadline(emailData.dueAt),
-					requiresClipNumber: rule.requiresClipNumber,
-					feedbackRows: emailData.feedbackRows,
-					noActiveEditorAssigned
-				})
-			),
-		catch: (cause) => {
-			const failure = { reason: "EMAIL_RENDER_FAILED" } as const;
-			logError(
-				{
-					...failure,
-					operation: "email.renderRevisionRequested",
-					revisionRoundId: emailData.roundId
-				},
-				cause
-			);
-
-			return failure;
-		}
-	});
+	return renderEmailHtml(
+		createElement(RevisionRequestedEmail, {
+			clientName: emailData.clientName,
+			sessionDateLabel: formatSessionDateLong(emailData.sessionDate),
+			sessionTimeLabel: formatBookingTimeRange(emailData.sessionTime, emailData.sessionDuration),
+			editLabel: emailData.editLabel,
+			dueDateLabel: formatRevisionDeadline(emailData.dueAt),
+			requiresClipNumber: rule.requiresClipNumber,
+			feedbackRows: emailData.feedbackRows,
+			noActiveEditorAssigned
+		}),
+		{ operation: "email.renderRevisionRequested", revisionRoundId: emailData.roundId }
+	);
 }
 
 export function sendRevisionRequestedEmailWithHtml(
