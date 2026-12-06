@@ -11,10 +11,6 @@ import type { DriveChildFolderName, SavedDriveFolder } from "#convex/drive/lib/g
 import { okAsync, type ResultAsync } from "neverthrow";
 import { fromConvexTuple } from "#convex/shared/lib/result";
 
-export function getDriveSetupRow(ctx: ActionCtx, bookingId: Id<"bookings">) {
-	return fromConvexTuple(ctx.runQuery(internal.sessions.drive.getDriveSetup, { bookingId }));
-}
-
 export function saveDriveSetupResultRow(ctx: ActionCtx, args: { bookingId: Id<"bookings"> }) {
 	return fromConvexTuple(ctx.runMutation(internal.sessions.drive.saveDriveSetupResult, args));
 }

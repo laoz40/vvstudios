@@ -8,64 +8,35 @@ import {
 	loadDriveSessionRowByBookingId,
 	syncBookingDriveClientIdFromSessionRows
 } from "#convex/drive/lib/driveBookingDriveClient";
-import { savePackageSessionNumber } from "#convex/drive/lib/sessionFolders/allocateNumbers";
+import {
+	requirePackageBooking,
+	requireStandaloneBooking,
+	resolveStandaloneBooking,
+	savePackageSessionNumber,
+	type PackageBooking,
+	type StandaloneBooking
+} from "#convex/drive/lib/sessionFolders/allocateNumbers";
 import {
 	clientSessionNumberFromExistingSession,
 	packageSessionNumberFromExistingSession,
 	saveClientSessionNumber
 } from "#convex/drive/services/sessionFolderAllocation";
-import type {
-	PackageBooking,
-	StandaloneBooking
-} from "#convex/drive/lib/sessionFolders/allocateNumbers";
 import {
 	type ClearSavedDriveFolderArgs,
+	clearSavedDriveFolderForRow,
+	clearSessionDriveDbForSession,
 	getOrCreateDriveClientIdForRow,
+	loadBookingForPackageFolder,
 	loadDriveClientByNormalizedEmail,
+	loadDriveSessionForFolderClear,
+	loadStandaloneDriveClient,
 	saveDriveChildFolderForRow,
 	saveDriveClientAssetsFolderForRow,
 	saveDriveClientFolderForRow,
 	saveDrivePackageFolderForRow,
 	saveDriveSessionFolderForRow,
-	saveDriveSetupResult as saveDriveSetupResultLib
+	saveDriveSetupResult as saveDriveSetupResultForRow
 } from "#convex/drive/lib/driveFolders";
-import { clearSessionDriveDbForSession } from "#convex/drive/lib/sessionFolders/clearSessionRecords";
-import {
-	requireStandaloneBooking,
-	resolveStandaloneBooking,
-	requirePackageBooking
-} from "#convex/drive/lib/setupValues";
-import {
-	loadStandaloneDriveClient,
-	loadBookingForPackageFolder,
-	loadDriveSessionForFolderClear,
-	clearSavedDriveFolderForRow
-} from "#convex/drive/lib/driveFolders";
-
-export { getDriveSetup } from "#convex/drive/services/driveSetupQuery";
-
-export {
-	claimEditorAssignmentEmail,
-	clearEditorAssetPermission,
-	clearPreviousEditorDriveAccess,
-	getEditorDriveAccessToRemove,
-	getEditorRetirementAssets,
-	getEditorRetirementSessions,
-	markEditorDriveAccessRevoked,
-	getEditorDriveSetup,
-	getFailedEditorRemoval,
-	markPreviousEditorRemovalFailed,
-	saveEditorAssignmentEmailResult,
-	saveEditorDrivePermission,
-	saveEditorDrivePermissionsStatus
-} from "#convex/drive/services/editorPermissions";
-
-export {
-	claimClientAssetsEmail,
-	saveClientAssetsEmailResult,
-	saveClientDrivePermission,
-	saveClientDrivePermissionsStatus
-} from "#convex/drive/services/clientAccess";
 
 function resolveStandaloneDriveClient(ctx: MutationCtx, booking: Doc<"bookings">) {
 	return safeTry(async function* () {
@@ -268,13 +239,6 @@ export function saveDriveClientAssetsFolder(
 	});
 }
 
-export function saveDriveSetupResult(
-	ctx: MutationCtx,
-	args: Parameters<typeof saveDriveSetupResultLib>[1]
-) {
-	return saveDriveSetupResultLib(ctx, args);
-}
-
 export function clearSavedDriveFolder(ctx: MutationCtx, args: ClearSavedDriveFolderArgs) {
 	return safeTry(async function* () {
 		const session = yield* loadDriveSessionForFolderClear(ctx, args);
@@ -306,5 +270,16 @@ export function clearSessionDriveDb(ctx: MutationCtx, args: { bookingId: Id<"boo
 		const cleared = yield* clearSessionDriveDbForSession(ctx, driveSession);
 
 		return ok(cleared);
+	});
+}
+
+export function saveDriveSetupResult(
+	ctx: MutationCtx,
+	args: { bookingId: Id<"bookings">; failureCode?: string }
+) {
+	return safeTry(async function* () {
+		yield* loadBookingRow(ctx, args.bookingId);
+
+		return ok(yield* saveDriveSetupResultForRow(ctx, args));
 	});
 }

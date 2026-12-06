@@ -1,3 +1,4 @@
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 import { okAsync, ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { QueryCtx } from "#convex/_generated/server";
@@ -20,7 +21,7 @@ export type DriveFolderNumberCtx = Pick<QueryCtx, "db">;
 
 export function sortScheduledSessions(bookings: Doc<"bookings">[]) {
 	return bookings
-		.filter((booking) => booking.status === "confirmed")
+		.filter((booking) => isConfirmedSessionStatus(booking.status))
 		.toSorted((a, b) => a.sessionStartAt - b.sessionStartAt);
 }
 
@@ -123,13 +124,6 @@ export function packageIdForSessionFolderPlan(plan: SessionFolderNumberPlan) {
 	return plan.kind === "package" ? plan.packageId : undefined;
 }
 
-export function packageIdForSessionFolderNumberRows(
-	plan: SessionFolderNumberPlan,
-	index: number | undefined
-) {
-	return index === undefined ? undefined : packageIdForSessionFolderPlan(plan);
-}
-
 export function clientRequestForSessionFolderPlan(plan: SessionFolderNumberPlan) {
 	if (plan.kind === "client") {
 		return { booking: plan.booking, driveClientId: plan.booking.driveClientId };
@@ -140,13 +134,6 @@ export function clientRequestForSessionFolderPlan(plan: SessionFolderNumberPlan)
 	}
 
 	return { booking: undefined, driveClientId: undefined };
-}
-
-export function clientIdForSessionFolderNumberRows(
-	driveClientId: Id<"driveClients"> | undefined,
-	index: number | undefined
-) {
-	return index === undefined ? undefined : driveClientId;
 }
 
 export function chooseSessionFolderNumber(

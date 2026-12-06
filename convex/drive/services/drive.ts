@@ -4,10 +4,10 @@ import { err, ok, okAsync, safeTry } from "neverthrow";
 import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import {
-	getDriveSetupRow,
 	saveReportableDriveSetupFailure,
 	saveDriveSetupResultRow
 } from "#convex/drive/lib/driveFolderMutations";
+import { queryDriveSetup } from "#convex/drive/lib/driveSetupLoad";
 import {
 	validateDriveSetup,
 	validateSavedDriveSetupFolders,
@@ -22,7 +22,7 @@ type DriveSetupLoadArgs = { bookingId: Id<"bookings">; sessionStartAt?: number; 
 
 export function loadValidatedDriveSetup(ctx: ActionCtx, args: DriveSetupLoadArgs) {
 	return safeTry(async function* () {
-		const setupInfo = yield* getDriveSetupRow(ctx, args.bookingId);
+		const setupInfo = yield* queryDriveSetup(ctx, args.bookingId);
 
 		const validatedSetup = yield* validateDriveSetup(setupInfo, {
 			sessionStartAt: args.sessionStartAt,

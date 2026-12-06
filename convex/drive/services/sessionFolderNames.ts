@@ -1,8 +1,7 @@
 import { ok, ResultAsync, safeTry } from "neverthrow";
-import type { Doc } from "#convex/_generated/dataModel";
+import type { Doc, Id } from "#convex/_generated/dataModel";
 import {
 	availableFolderNumberAtIndex,
-	clientIdForSessionFolderNumberRows,
 	clientRequestForSessionFolderPlan,
 	chooseSessionFolderNumber,
 	formatSessionFolderDisplayName,
@@ -10,7 +9,6 @@ import {
 	loadPackageBookingsIfRequested,
 	loadSessionRowsForScheduledBookings,
 	loadStandaloneBookingsIfClientExists,
-	packageIdForSessionFolderNumberRows,
 	packageIdForSessionFolderPlan,
 	resolveBookingDriveClientIdIfRequested,
 	savedClientNumbers,
@@ -21,17 +19,15 @@ import {
 	type DriveFolderNumberCtx,
 	type SessionFolderNumberPlan
 } from "#convex/drive/lib/sessionFolderNumbers";
-import type { Id } from "#convex/_generated/dataModel";
 
 function computePackageFolderNumber(ctx: DriveFolderNumberCtx, plan: SessionFolderNumberPlan) {
 	return safeTry(async function* () {
-		const bookings = sortScheduledSessions(
-			yield* loadPackageBookingsIfRequested(ctx, packageIdForSessionFolderPlan(plan))
+		const bookings = yield* loadPackageBookingsIfRequested(
+			ctx,
+			packageIdForSessionFolderPlan(plan)
 		);
 
-		const number = yield* computeAvailablePackageNumber(ctx, plan, bookings);
-
-		return ok(number);
+		return ok(yield* computeAvailablePackageNumber(ctx, plan, bookings));
 	});
 }
 
@@ -50,16 +46,11 @@ function loadClientStandaloneBookings(
 function computeAvailablePackageNumber(
 	ctx: DriveFolderNumberCtx,
 	plan: SessionFolderNumberPlan,
-	bookings: Doc<"bookings">[]
+	allPackageBookings: Doc<"bookings">[]
 ) {
-	const index = scheduledSessionIndex(bookings, plan.booking);
+	const index = scheduledSessionIndex(sortScheduledSessions(allPackageBookings), plan.booking);
 
 	return safeTry(async function* () {
-		const allPackageBookings = yield* loadPackageBookingsIfRequested(
-			ctx,
-			packageIdForSessionFolderNumberRows(plan, index)
-		);
-
 		const rows = yield* loadSessionRowsForScheduledBookings(ctx, allPackageBookings, index);
 
 		return ok(availableFolderNumberAtIndex(index, savedPackageNumbers(rows)));
@@ -69,17 +60,11 @@ function computeAvailablePackageNumber(
 function computeAvailableClientNumber(
 	ctx: DriveFolderNumberCtx,
 	plan: SessionFolderNumberPlan,
-	driveClientId: Id<"driveClients"> | undefined,
-	bookings: Doc<"bookings">[]
+	allStandaloneBookings: Doc<"bookings">[]
 ) {
-	const index = scheduledSessionIndex(bookings, plan.booking);
+	const index = scheduledSessionIndex(sortScheduledSessions(allStandaloneBookings), plan.booking);
 
 	return safeTry(async function* () {
-		const allStandaloneBookings = yield* loadClientStandaloneBookings(
-			ctx,
-			clientIdForSessionFolderNumberRows(driveClientId, index)
-		);
-
 		const rows = yield* loadSessionRowsForScheduledBookings(ctx, allStandaloneBookings, index);
 
 		return ok(availableFolderNumberAtIndex(index, savedClientNumbers(rows)));
@@ -109,14 +94,7 @@ function computeClientNumberForDriveClient(
 	return safeTry(async function* () {
 		const bookings = yield* loadClientStandaloneBookings(ctx, driveClientId);
 
-		const number = yield* computeAvailableClientNumber(
-			ctx,
-			plan,
-			driveClientId,
-			sortScheduledSessions(bookings)
-		);
-
-		return ok(number);
+		return ok(yield* computeAvailableClientNumber(ctx, plan, bookings));
 	});
 }
 

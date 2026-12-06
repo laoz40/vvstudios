@@ -1,16 +1,17 @@
 "use node";
 
 import type { ActionCtx } from "#convex/_generated/server";
-import type { DriveSetupInfo, SetupError } from "#convex/drive/lib/sessionFolders/driveSetupInfo";
+import type {
+	ClientFolderSetup,
+	DriveSetupInfo,
+	SavedFolder,
+	SetupError
+} from "#convex/drive/lib/sessionFolders/driveSetupInfo";
 import type { ResultAsync } from "neverthrow";
 import { ok, safeTry } from "neverthrow";
 import { linkBookingDriveClientRow } from "#convex/drive/lib/driveFolderMutations";
 import { getOrCreateClientAssetsFolder as createClientAssetsFolder } from "#convex/drive/services/ensureSessionDriveFolderClientSteps";
-import {
-	type ClientFolderSetup,
-	type SavedFolder,
-	type SessionFolderSetup
-} from "#convex/drive/services/ensureSessionDriveFolderHelpers";
+import type { SessionFolderSetup } from "#convex/drive/services/ensureSessionDriveFolderHelpers";
 import {
 	allocateSessionFolderNumberIfNeeded,
 	getOrCreateSessionFolder as createSessionFolder,

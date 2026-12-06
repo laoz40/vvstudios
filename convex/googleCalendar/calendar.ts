@@ -48,13 +48,12 @@ import {
 	type SetupError
 } from "#convex/drive/services/drive";
 import {
-	loadReadyBookingDriveFolders,
+	loadReadyBookingDriveFoldersForRetry,
 	recordClientDrivePermissionsFailure,
 	requireClientDrivePermissions,
 	sendClientAssetsFolderEmail,
 	type DriveClientPermissionsError
 } from "#convex/drive/services/clientDrivePermissions";
-import { syncBookingDriveClientIdForRetry } from "#convex/drive/services/driveClientPermissions";
 import { setupSessionDriveFolders } from "#convex/drive/services/ensureSessionDriveFolders";
 import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import {
@@ -85,30 +84,12 @@ export const setupDrive = action({
 			.match(tupleOk, tupleErr)
 });
 
-export const retryDriveSetup = action({
-	args: { bookingId: v.id("bookings") },
-	handler: (ctx, args): Promise<Result<null, SetupError>> =>
-		safeTry(async function* () {
-			yield* requirePermissionActions(ctx, "edit:sessions");
-			const setup = yield* loadValidatedDriveSetup(ctx, args);
-			yield* setupSessionDriveFolders(ctx, setup, true);
-			yield* markDriveSetupSuccessful(ctx, args);
-			yield* sendClientAssetsEmailAfterSetup(ctx, args.bookingId);
-			yield* setupEditorAccessAfterSetup(ctx, args.bookingId);
-
-			return ok(null);
-		})
-			.orElse((error) => recordDriveSetupFailure(ctx, args.bookingId, error))
-			.match(tupleOk, tupleErr)
-});
-
 export const retryClientDrivePermissions = action({
 	args: { bookingId: v.id("bookings") },
 	handler: (ctx, args): Promise<Result<null, DriveClientPermissionsError>> =>
 		safeTry(async function* () {
 			yield* requirePermissionActions(ctx, "edit:sessions");
-			const setup = yield* loadReadyBookingDriveFolders(ctx, args.bookingId);
-			yield* syncBookingDriveClientIdForRetry(ctx, args.bookingId);
+			const setup = yield* loadReadyBookingDriveFoldersForRetry(ctx, args.bookingId);
 			yield* requireClientDrivePermissions(ctx, setup).orElse((error) =>
 				recordClientDrivePermissionsFailure(ctx, setup, error)
 			);

@@ -7,11 +7,13 @@ import { action, internalAction } from "#convex/_generated/server";
 import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import {
 	retryFailedPreviousEditorRemoval,
-	runEditorAccessSetup,
-	runEditorAssignmentEmailRetry,
 	runEditorDriveAccessUpdate,
 	type DriveEditorPermissionsError
 } from "#convex/drive/services/driveEditorPermissions";
+import {
+	sendEditorAssignmentEmailForReadyAccess,
+	setupEditorAccess as setupEditorAccessStep
+} from "#convex/drive/services/editorDrivePermissions";
 import { retireEditorDriveAccess as retireEditorDriveAccessStep } from "#convex/drive/services/editorRetirement";
 
 type RetryEditorAccessError =
@@ -23,7 +25,7 @@ export const retryEditorAccess = action({
 	handler: (ctx, args): Promise<Result<null, RetryEditorAccessError>> =>
 		safeTry(async function* () {
 			yield* requirePermissionActions(ctx, "edit:sessions");
-			const result = yield* runEditorAccessSetup(ctx, args);
+			const result = yield* setupEditorAccessStep(ctx, args);
 
 			return ok(result);
 		}).match(tupleOk, tupleErr)
@@ -34,7 +36,7 @@ export const retryEditorAssignmentEmail = action({
 	handler: (ctx, args): Promise<Result<null, RetryEditorAccessError>> =>
 		safeTry(async function* () {
 			yield* requirePermissionActions(ctx, "edit:sessions");
-			const result = yield* runEditorAssignmentEmailRetry(ctx, args);
+			const result = yield* sendEditorAssignmentEmailForReadyAccess(ctx, args);
 
 			return ok(result);
 		}).match(tupleOk, tupleErr)
@@ -43,7 +45,7 @@ export const retryEditorAssignmentEmail = action({
 export const setupEditorAccess = internalAction({
 	args: { bookingId: v.id("bookings") },
 	handler: (ctx, args): Promise<Result<null, never>> =>
-		runEditorAccessSetup(ctx, args)
+		setupEditorAccessStep(ctx, args)
 			.orElse(() => okAsync(null))
 			.match(tupleOk, tupleErr)
 });
