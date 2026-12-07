@@ -193,6 +193,7 @@
 			"rules": {
 				"project/no-direct-env": "error",
 				"project/no-barrel-files": "error",
+				"project/no-use-effect": "error",
 				"no-restricted-imports": [
 					"error",
 					{
@@ -204,6 +205,10 @@
 			}
 		},
 		{ "files": ["src/env.ts"], "rules": { "project/no-direct-env": "off" } },
+		{
+			"files": ["src/lib/use-mount-effect.ts"],
+			"rules": { "project/no-use-effect": "off", "react-hooks/exhaustive-deps": "off" }
+		},
 		{
 			"files": ["convex/**"],
 			"rules": {
@@ -333,6 +338,7 @@
 			"files": ["src/components/ui/**"],
 			"plugins": ["jsx-a11y"],
 			"rules": {
+				"project/no-use-effect": "off",
 				"shadcn/no-arbitrary-values": "off",
 				"shadcn/no-restyle": "off",
 				"no-restricted-imports": "off",

@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import { cn } from "#/lib/utils";
+import { getFocusableElements, useModalDialog } from "#studio/lib/use-modal-dialog";
 
 export type ModalSize = "md" | "2xl" | "3xl" | "4xl" | "5xl" | "6xl";
 
@@ -31,14 +32,6 @@ const sizeClassNames: Record<ModalSize, string> = {
 	"6xl": "max-w-6xl"
 };
 
-function getFocusableElements(container: HTMLElement) {
-	return Array.from(
-		container.querySelectorAll<HTMLElement>(
-			'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), iframe, embed, object, [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
-		)
-	).filter((element) => !element.hasAttribute("disabled") && !element.getAttribute("aria-hidden"));
-}
-
 export function Modal({
 	bodyClassName,
 	children,
@@ -57,57 +50,18 @@ export function Modal({
 }: ModalProps) {
 	const titleId = useId();
 	const descriptionId = useId();
-	const dialogRef = useRef<HTMLDialogElement>(null);
 	const closeButtonRef = useRef<HTMLButtonElement>(null);
-	const contentRef = useRef<HTMLDivElement>(null);
 
-	useEffect(() => {
-		const dialog = dialogRef.current;
-
-		if (!dialog) {
-			return;
-		}
-
-		if (open && !dialog.open) {
-			dialog.showModal();
-			requestAnimationFrame(() => {
-				if (initialFocus === "close") {
-					closeButtonRef.current?.focus();
-
-					return;
-				}
-
-				const firstContentElement = getFocusableElements(dialog).find(
-					(element) => element !== closeButtonRef.current
-				);
-
-				firstContentElement?.focus();
-			});
-
-			return;
-		}
-
-		if (!open && dialog.open) {
-			dialog.close();
-		}
-	}, [initialFocus, open]);
-
-	useEffect(() => {
-		if (!open) {
-			return undefined;
-		}
-
-		const previousOverflow = document.body.style.overflow;
-		document.body.style.overflow = "hidden";
-
-		return () => {
-			document.body.style.overflow = previousOverflow;
-		};
-	}, [open]);
+	const { attachDialog, dialogRef, onDialogClose } = useModalDialog({
+		closeButtonRef,
+		initialFocus,
+		onDismiss: () => onOpenChange(false),
+		open
+	});
 
 	return (
 		<dialog
-			ref={dialogRef}
+			ref={attachDialog}
 			aria-labelledby={titleId}
 			aria-describedby={description ? descriptionId : undefined}
 			className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-y-auto bg-transparent p-4 text-inherit backdrop:bg-black/80"
@@ -117,9 +71,7 @@ export function Modal({
 					event.preventDefault();
 				}
 			}}
-			onClose={() => {
-				onOpenChange(false);
-			}}
+			onClose={onDialogClose}
 			onMouseDown={(event) => {
 				if (!preventClose && event.target === event.currentTarget) {
 					event.currentTarget.close();
@@ -156,9 +108,7 @@ export function Modal({
 				event.stopPropagation();
 			}}>
 			<div className="flex min-h-full items-center justify-center overscroll-contain">
-				<div
-					ref={contentRef}
-					className={cn("relative w-full outline-none", sizeClassNames[size])}>
+				<div className={cn("relative w-full outline-none", sizeClassNames[size])}>
 					<Button
 						ref={closeButtonRef}
 						type="button"

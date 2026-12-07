@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { Image } from "@unpic/react";
 import { studioMicPhoto } from "#studio/content/photos";
 import { CONTACT_EMAIL, CONTACT_PHONE } from "#/config/contact";
+import { useMountEffect } from "#/lib/use-mount-effect";
 import { cn } from "#/lib/utils";
 
 const contactCardCopy = { title: "Contact", contactInfoAriaLabel: "Contact information" } as const;
@@ -15,7 +16,7 @@ export function ContactCard() {
 	const cardRef = useRef<HTMLDivElement | null>(null);
 	const glareRef = useRef<HTMLDivElement | null>(null);
 
-	useEffect(() => {
+	useMountEffect(() => {
 		const card = cardRef.current;
 		const glare = glareRef.current;
 
@@ -89,7 +90,7 @@ export function ContactCard() {
 				window.cancelAnimationFrame(frame);
 			}
 		};
-	}, []);
+	});
 
 	return (
 		<div className="contact-card-scene">

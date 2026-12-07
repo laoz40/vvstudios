@@ -9,6 +9,7 @@ import {
 	AdminSearchBatchLoadingControls,
 	AdminSearchRefineBanner
 } from "#studio/features/admin/components/AdminSearchRefineBanner";
+import { useMountEffect } from "#/lib/use-mount-effect";
 import { useAdminTableSearchPagination } from "#studio/features/admin/hooks/useAdminTableSearchPagination";
 import {
 	setPackageSearch,
@@ -21,6 +22,14 @@ import {
 	ADMIN_PACKAGE_SEARCH_NARROW_FIELDS,
 	ADMIN_SESSION_SEARCH_NARROW_FIELDS
 } from "#studio/features/admin/lib/admin-search-narrow";
+
+function AdminSearchAutoBatchLoader({ onLoadMore }: { onLoadMore: () => void }) {
+	useMountEffect(() => {
+		onLoadMore();
+	});
+
+	return null;
+}
 
 async function archivePastDeadCheckoutSessionsUntilDone(
 	archivePastDeadCheckoutSessions: ReactMutation<
@@ -91,7 +100,7 @@ export function AdminTableView({
 		}
 	}
 
-	const pagination = useAdminTableSearchPagination({ searchKey, status, loadMore, resultCount });
+	const pagination = useAdminTableSearchPagination({ searchKey, status, resultCount });
 
 	return (
 		<>
@@ -123,6 +132,9 @@ export function AdminTableView({
 					onLoadMore={() => loadMore(DASHBOARD_PAGE_SIZE)}
 				/>
 			</section>
+			{pagination.shouldAutoBatchLoad ? (
+				<AdminSearchAutoBatchLoader onLoadMore={() => loadMore(DASHBOARD_PAGE_SIZE)} />
+			) : null}
 			{pagination.showRefineSearchBanner ? (
 				<AdminSearchRefineBanner
 					narrowFields={

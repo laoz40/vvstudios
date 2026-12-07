@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useSyncExternalStore, type RefObject } from "react";
 
 type UseCompleteBookingShortcutParams = {
 	completeBookingTargetRef: RefObject<HTMLElement | null>;
@@ -13,37 +13,36 @@ export function useCompleteBookingShortcut({
 	isDateTimeIncomplete,
 	visible
 }: UseCompleteBookingShortcutParams) {
-	const [hasReachedCompleteBooking, setHasReachedCompleteBooking] = useState(false);
-
 	// Track whether the submit section is visible only while the scroll cue is shown.
-	useEffect(() => {
-		if (!visible) {
-			return undefined;
-		}
+	const hasReachedCompleteBooking = useSyncExternalStore(
+		(onStoreChange) => {
+			if (!visible || typeof window === "undefined") {
+				return () => {};
+			}
 
-		const updateHasReachedCompleteBooking = () => {
+			window.addEventListener("scroll", onStoreChange, { passive: true });
+			window.addEventListener("resize", onStoreChange);
+
+			return () => {
+				window.removeEventListener("scroll", onStoreChange);
+				window.removeEventListener("resize", onStoreChange);
+			};
+		},
+		() => {
+			if (!visible || typeof window === "undefined") {
+				return false;
+			}
+
 			const completeBookingTarget = completeBookingTargetRef.current;
 
 			if (!completeBookingTarget) {
-				setHasReachedCompleteBooking(false);
-
-				return;
+				return false;
 			}
 
-			const hasReached = completeBookingTarget.getBoundingClientRect().top <= window.innerHeight;
-
-			setHasReachedCompleteBooking((current) => (current === hasReached ? current : hasReached));
-		};
-
-		updateHasReachedCompleteBooking();
-		window.addEventListener("scroll", updateHasReachedCompleteBooking, { passive: true });
-		window.addEventListener("resize", updateHasReachedCompleteBooking);
-
-		return () => {
-			window.removeEventListener("scroll", updateHasReachedCompleteBooking);
-			window.removeEventListener("resize", updateHasReachedCompleteBooking);
-		};
-	}, [completeBookingTargetRef, visible]);
+			return completeBookingTarget.getBoundingClientRect().top <= window.innerHeight;
+		},
+		() => false
+	);
 
 	function handleScrollToCompleteBooking() {
 		const scrollTarget = isDateTimeIncomplete
@@ -56,8 +55,5 @@ export function useCompleteBookingShortcut({
 		});
 	}
 
-	return {
-		handleScrollToCompleteBooking,
-		hasReachedCompleteBooking: visible && hasReachedCompleteBooking
-	};
+	return { handleScrollToCompleteBooking, hasReachedCompleteBooking };
 }
