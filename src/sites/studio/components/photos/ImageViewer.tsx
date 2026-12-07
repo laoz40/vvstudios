@@ -1,10 +1,10 @@
-import { useId, useRef, useState, type RefObject } from "react";
+import { useId, useRef, useState } from "react";
 import { Image } from "@unpic/react";
 import { Maximize2, X } from "lucide-react";
 import { Button } from "#/components/ui/button";
-import { useMountEffect } from "#/lib/use-mount-effect";
 import { cn } from "#/lib/utils";
 import type { PhotoGalleryImage } from "#studio/content/photos";
+import { useModalDialog } from "#studio/lib/use-modal-dialog";
 
 const imageViewerOpenButtonClassName =
 	"absolute right-6 bottom-6 rounded-full bg-background/80 opacity-100 shadow-md backdrop-blur transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100";
@@ -92,61 +92,24 @@ export function useImageViewer() {
 	return { selectImage, viewerProps: { image, onClose: () => selectImage(null) } };
 }
 
-function OpenImageViewerSync({
-	closeButtonRef,
-	dialogRef,
-	previousFocusRef
-}: {
-	closeButtonRef: RefObject<HTMLButtonElement | null>;
-	dialogRef: RefObject<HTMLDialogElement | null>;
-	previousFocusRef: RefObject<HTMLElement | null>;
-}) {
-	useMountEffect(() => {
-		const dialog = dialogRef.current;
-
-		if (dialog && !dialog.open) {
-			previousFocusRef.current =
-				document.activeElement instanceof HTMLElement ? document.activeElement : null;
-			dialog.showModal();
-			requestAnimationFrame(() => {
-				closeButtonRef.current?.focus();
-			});
-		}
-
-		// Stop the page and Lenis from scrolling behind the image viewer.
-		const previousOverflow = document.body.style.overflow;
-		document.body.style.overflow = "hidden";
-
-		return () => {
-			document.body.style.overflow = previousOverflow;
-
-			if (dialog?.open) {
-				dialog.close();
-			}
-		};
-	});
-
-	return null;
-}
-
 export function ImageViewer({ image, onClose }: ImageViewerProps) {
 	const titleId = useId();
-	const dialogRef = useRef<HTMLDialogElement>(null);
 	const closeButtonRef = useRef<HTMLButtonElement>(null);
-	const previousFocusRef = useRef<HTMLElement | null>(null);
+
+	const { attachDialog, dialogRef, onDialogClose } = useModalDialog({
+		closeButtonRef,
+		initialFocus: "close",
+		onDismiss: onClose,
+		open: image !== null
+	});
 
 	return (
 		<dialog
-			ref={dialogRef}
+			ref={attachDialog}
 			aria-labelledby={titleId}
 			className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-hidden bg-black/80 p-0 text-inherit backdrop:bg-black/80"
 			data-lenis-prevent
-			onClose={() => {
-				onClose();
-				requestAnimationFrame(() => {
-					previousFocusRef.current?.focus();
-				});
-			}}
+			onClose={onDialogClose}
 			onMouseDown={(event) => {
 				const target = event.target;
 
@@ -160,13 +123,6 @@ export function ImageViewer({ image, onClose }: ImageViewerProps) {
 			onWheel={(event) => {
 				event.stopPropagation();
 			}}>
-			{image ? (
-				<OpenImageViewerSync
-					closeButtonRef={closeButtonRef}
-					dialogRef={dialogRef}
-					previousFocusRef={previousFocusRef}
-				/>
-			) : null}
 			<div
 				className="relative flex h-dvh w-dvw items-center justify-center p-0"
 				data-image-viewer-background>
