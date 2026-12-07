@@ -1,5 +1,5 @@
+import { EditDeliveryDescription } from "#studio/features/sessions/components/EditDeliveryDescription";
 import { ExternalLink, FolderOpen, LoaderCircle, X } from "lucide-react";
-import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "#/components/ui/radio-group";
 import { Input } from "#/components/ui/input";
@@ -87,53 +87,17 @@ function getDialogTitle(outcome: DeliverablesOutcome) {
 }
 
 function DeliveryDialogDescription({ outcome }: { outcome: DeliverablesOutcome }) {
-	switch (outcome.kind) {
-		case "session":
-			return null;
-		case "edit":
-			return (
-				<DialogDescription>
-					Check that the finished files for <strong>{outcome.label}</strong> are in the Deliverables
-					folder.
-				</DialogDescription>
-			);
-		case "edit_revision": {
-			const singleRound =
-				outcome.deliverableRounds.length === 1 ? outcome.deliverableRounds[0] : undefined;
+	if (outcome.kind === "session") return null;
 
-			if (singleRound !== undefined) {
-				return (
-					<DialogDescription>
-						Check that the revised files for <strong>{outcome.label}</strong> (
-						<strong>Revision {singleRound.roundNumber}</strong>) are in the Deliverables folder.
-						{singleRound.inAdminReview ? (
-							<Badge className="ml-1.5 bg-admin-review align-middle text-primary-foreground">
-								Admin review
-							</Badge>
-						) : null}
-					</DialogDescription>
-				);
-			}
-
-			if (outcome.deliverableRounds.length > 1) {
-				return (
-					<DialogDescription>
-						Check that the revised files for <strong>{outcome.label}</strong> are in the
-						Deliverables folder, then select the revisions included in this delivery.
-					</DialogDescription>
-				);
-			}
-
-			return (
-				<DialogDescription>
-					No open revisions remain to deliver for <strong>{outcome.label}</strong>.
-				</DialogDescription>
-			);
-		}
-
-		default:
-			return exhaustiveCheck(outcome);
-	}
+	return (
+		<DialogDescription>
+			<EditDeliveryDescription
+				label={outcome.label}
+				rounds={outcome.kind === "edit_revision" ? outcome.deliverableRounds : undefined}
+				showAdminReview
+			/>
+		</DialogDescription>
+	);
 }
 
 function canSendOutcome(outcome: DeliverablesOutcome) {

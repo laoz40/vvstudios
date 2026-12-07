@@ -21,7 +21,6 @@ import {
 } from "#/domain/revisions/rules";
 import { exhaustiveCheck } from "#/lib/result";
 import { cn } from "#/lib/utils";
-import { formatSubmittedRoundStatus } from "#studio/features/revisions/lib/revision-errors";
 import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
 import { formatShortMonthFullDate } from "#studio/lib/bookingdatetime";
 
@@ -36,6 +35,18 @@ export type SubmittedRevisionRound = {
 };
 
 type RoundStatusVariant = "client" | "editor" | "admin";
+
+function formatSubmittedRoundStatus(round: Pick<SubmittedRevisionRound, "status" | "dueAt">) {
+	if (round.status === "delivered") {
+		return "Delivered";
+	}
+
+	if (round.dueAt !== null) {
+		return `Requested · Est. ready ${formatRevisionShortDate(round.dueAt)}`;
+	}
+
+	return "Requested";
+}
 
 function formatDeliveredRoundStatus(deliveredAt: number | null) {
 	return {

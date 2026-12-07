@@ -5,12 +5,12 @@ import { api } from "#convex/_generated/api";
 import { DashboardSignOutButton } from "#studio/components/DashboardSignOutButton";
 import { InfiniteScrollSentinel } from "#studio/components/InfiniteScrollSentinel";
 import { DashboardLoadingState } from "#studio/features/auth/components/DashboardLoadingState";
-import type { DashboardRole } from "#studio/features/auth/lib/dashboard-loading-labels";
+import type { Role } from "#/lib/permissions";
 import { EditorSessionsTable } from "#studio/features/editor/components/EditorSessionsTable";
-import { DASHBOARD_PAGE_SIZE } from "#studio/features/auth/lib/dashboard-loading-labels";
-import { DashboardHandbookButton } from "#studio/features/handbook/components/DashboardHandbookButton";
+import { DASHBOARD_PAGE_SIZE } from "#studio/features/sessions/lib/pagination";
+import { DashboardHandbookButton } from "#studio/components/DashboardHandbookButton";
 
-export function EditorDashboardShell({ dashboardRole }: { dashboardRole: DashboardRole }) {
+export function EditorDashboardShell({ dashboardRole }: { dashboardRole: Role }) {
 	const { user } = useUser();
 
 	const sessions = usePaginatedQuery(

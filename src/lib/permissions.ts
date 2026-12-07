@@ -18,7 +18,7 @@ export const PERMISSIONS = [
 
 export type Permission = (typeof PERMISSIONS)[number];
 
-type Role = "admin" | "editor";
+export type Role = "admin" | "editor";
 
 export const ROLE_PERMISSIONS = {
 	admin: PERMISSIONS,

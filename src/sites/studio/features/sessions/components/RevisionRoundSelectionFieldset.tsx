@@ -2,9 +2,10 @@ import { Badge } from "#/components/ui/badge";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Label } from "#/components/ui/label";
 import { formatNotesCount, formatRevisionShortDate } from "#/domain/revisions/rules";
+
 import type { DeliverableRevisionRound } from "#studio/features/sessions/lib/edit-revisions";
 
-export function RevisionRoundSelectionFieldset({
+export function RevisionRoundSelectionFieldset<RoundId extends string>({
 	deliverableRounds,
 	selectedRoundIds,
 	hasNoSelectedRounds,
@@ -12,12 +13,12 @@ export function RevisionRoundSelectionFieldset({
 	showAdminReviewBadge = false,
 	onToggleRound
 }: {
-	deliverableRounds: ReadonlyArray<DeliverableRevisionRound>;
-	selectedRoundIds: ReadonlyArray<DeliverableRevisionRound["_id"]>;
+	deliverableRounds: ReadonlyArray<Omit<DeliverableRevisionRound, "_id"> & { _id: RoundId }>;
+	selectedRoundIds: ReadonlyArray<RoundId>;
 	hasNoSelectedRounds: boolean;
 	isSending: boolean;
 	showAdminReviewBadge?: boolean;
-	onToggleRound: (roundId: DeliverableRevisionRound["_id"], checked: boolean) => void;
+	onToggleRound: (roundId: RoundId, checked: boolean) => void;
 }) {
 	return (
 		<fieldset

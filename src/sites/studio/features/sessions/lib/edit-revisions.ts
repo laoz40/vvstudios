@@ -215,7 +215,7 @@ function resolveEditDueAt(
 	return originalDueAt;
 }
 
-export function buildEditRevisionSummary(
+function buildEditRevisionSummary(
 	session: SessionRevisionContext,
 	edit: SessionEditWithRevisions,
 	originalDueAt: number,
@@ -260,4 +260,17 @@ export function buildEditRevisionSummary(
 			: null,
 		requiresClipNumber: rule.requiresClipNumber
 	};
+}
+
+export function buildSessionEditRevisionSummaries(
+	session: SessionRevisionContext,
+	edits: ReadonlyArray<SessionEditWithRevisions>,
+	originalDueAt: number,
+	nowMs: number,
+	showAdminReview: boolean
+) {
+	return edits.map((edit) => ({
+		edit,
+		summary: buildEditRevisionSummary(session, edit, originalDueAt, nowMs, showAdminReview)
+	}));
 }

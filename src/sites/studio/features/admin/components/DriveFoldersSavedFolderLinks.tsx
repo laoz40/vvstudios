@@ -1,13 +1,12 @@
+import type { ComponentProps } from "react";
 import { ExternalLink, Folder, FolderOpen } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import type { DriveDialogStatus } from "#studio/features/admin/lib/drive-folders-dialog";
-import {
-	DRIVE_FOLDER_DESCRIPTIONS,
-	DriveFoldersGrid,
-	type DriveFolderCard
-} from "#studio/features/sessions/components/DriveFoldersGrid";
+import { DriveFoldersGrid } from "#studio/features/sessions/components/DriveFoldersGrid";
 
-function toFolderTarget(url: string | undefined): DriveFolderCard["target"] {
+function toFolderTarget(
+	url: string | undefined
+): ComponentProps<typeof DriveFoldersGrid>["targets"]["assets"] {
 	return url ? { kind: "link", url } : { kind: "missing" };
 }
 
@@ -52,13 +51,11 @@ function PackageFolderRow({ label, url }: { label: string; url: string | undefin
 export function SavedFolderLinks({
 	folders,
 	packageFolderName,
-	rawMediaFolderName,
-	deliverablesFolderName
+	sessionStartAt
 }: {
 	folders: NonNullable<DriveDialogStatus["folders"]>;
 	packageFolderName: string | undefined;
-	rawMediaFolderName: string;
-	deliverablesFolderName: string;
+	sessionStartAt: number;
 }) {
 	if (folders.length === 0) return null;
 
@@ -70,26 +67,12 @@ export function SavedFolderLinks({
 	return (
 		<div className="flex flex-col gap-3">
 			<DriveFoldersGrid
-				folders={[
-					{
-						id: "raw-media",
-						label: rawMediaFolderName,
-						description: DRIVE_FOLDER_DESCRIPTIONS.rawMedia,
-						target: toFolderTarget(rawMediaFolder?.url)
-					},
-					{
-						id: "assets",
-						label: "_Assets",
-						description: DRIVE_FOLDER_DESCRIPTIONS.assets,
-						target: toFolderTarget(assetsFolder?.url)
-					},
-					{
-						id: "deliverables",
-						label: deliverablesFolderName,
-						description: DRIVE_FOLDER_DESCRIPTIONS.deliverables,
-						target: toFolderTarget(deliverablesFolder?.url)
-					}
-				]}
+				sessionStartAt={sessionStartAt}
+				targets={{
+					rawMedia: toFolderTarget(rawMediaFolder?.url),
+					assets: toFolderTarget(assetsFolder?.url),
+					deliverables: toFolderTarget(deliverablesFolder?.url)
+				}}
 			/>
 
 			{packageFolderName !== undefined ? (

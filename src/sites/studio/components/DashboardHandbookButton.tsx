@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { BookOpen } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import {
-	DashboardHandbookDialog,
-	type HandbookRole
-} from "#studio/features/handbook/components/DashboardHandbookDialog";
+import type { Role } from "#/lib/permissions";
 
-type DashboardHandbookButtonProps = { handbookRole: HandbookRole; allowRoleSwitch?: boolean };
+const DashboardHandbookDialog = lazy(() =>
+	import("#studio/features/handbook/components/DashboardHandbookDialog").then((module) => ({
+		default: module.DashboardHandbookDialog
+	}))
+);
+
+type DashboardHandbookButtonProps = { handbookRole: Role; allowRoleSwitch?: boolean };
 
 export function DashboardHandbookButton({
 	handbookRole,
@@ -31,12 +34,14 @@ export function DashboardHandbookButton({
 				</Badge>
 			</Button>
 			{open ? (
-				<DashboardHandbookDialog
-					open={open}
-					onOpenChange={setOpen}
-					initialRole={handbookRole}
-					allowRoleSwitch={allowRoleSwitch}
-				/>
+				<Suspense fallback={null}>
+					<DashboardHandbookDialog
+						open={open}
+						onOpenChange={setOpen}
+						initialRole={handbookRole}
+						allowRoleSwitch={allowRoleSwitch}
+					/>
+				</Suspense>
 			) : null}
 		</>
 	);

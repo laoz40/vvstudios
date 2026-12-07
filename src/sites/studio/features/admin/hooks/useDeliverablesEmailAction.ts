@@ -3,7 +3,7 @@ import { useAction, useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
 import { api } from "#convex/_generated/api";
 import { tryCatch } from "#/lib/result";
-import { deliverablesEmailErrorToast } from "#studio/features/editor/lib/deliverables-email-errors";
+import { deliverablesEmailErrorToast } from "#studio/features/sessions/lib/deliverables-email-errors";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 import {
 	createDeliverablesEmailState,

@@ -39,7 +39,7 @@ import {
 import {
 	deliverableStatusBadgeClassNameMap,
 	deliverableStatusLabelMap
-} from "#studio/features/admin/lib/session-edit-status";
+} from "#studio/features/sessions/lib/edit-status-display";
 
 type MockContractor = {
 	id: string;

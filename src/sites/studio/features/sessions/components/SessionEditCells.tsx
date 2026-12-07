@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip
 import { formatRevisionDeadline } from "#/domain/revisions/rules";
 import { exhaustiveCheck } from "#/lib/result";
 import { cn } from "#/lib/utils";
-import { SubmittedRevisionsDialog } from "#studio/features/revisions/components/SubmittedRevisionsDialog";
+import { SubmittedRevisionsDialog } from "#studio/features/sessions/components/SubmittedRevisionsDialog";
 import type {
 	RevisionRoundDot,
 	SessionEditWithRevisions
@@ -51,7 +51,22 @@ function getRoundDotClassName(dot: RevisionRoundDot) {
 	}
 }
 
-export function EditDueCell({ dueAt, view }: { dueAt: number | null; view: "edits" | "history" }) {
+export function EditDueCell({
+	dueAt,
+	view,
+	dateOnly = false,
+	hideOverdueLabel = false,
+	referenceDate
+}: {
+	dueAt: number | null;
+	view: "edits" | "history";
+	dateOnly?: boolean;
+	hideOverdueLabel?: boolean;
+	referenceDate?: Date;
+}) {
+	const [mountedAt] = useState(() => referenceDate ?? new Date());
+	const now = referenceDate ?? mountedAt;
+
 	if (dueAt === null) {
 		return <span className="text-muted-foreground">-</span>;
 	}
@@ -62,10 +77,14 @@ export function EditDueCell({ dueAt, view }: { dueAt: number | null; view: "edit
 				<button
 					type="button"
 					className="flex w-fit cursor-pointer flex-col gap-1 rounded-sm text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-					<span className="font-medium">{formatEditorEditDueDateTime(dueAt)}</span>
-					<span className={cn("text-sm", getEditorEditDueSubtitleClassName(dueAt, view))}>
-						{formatEditorEditDueLabel(dueAt)}
+					<span className="font-medium">
+						{dateOnly ? formatShortMonthFullDate(dueAt) : formatEditorEditDueDateTime(dueAt, now)}
 					</span>
+					{!hideOverdueLabel || dueAt > now.getTime() ? (
+						<span className={cn("text-sm", getEditorEditDueSubtitleClassName(dueAt, view, now))}>
+							{formatEditorEditDueLabel(dueAt, now)}
+						</span>
+					) : null}
 				</button>
 			</TooltipTrigger>
 			<TooltipContent>{formatEditorEditDueDateTimeSydney(dueAt)}</TooltipContent>

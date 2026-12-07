@@ -12,7 +12,7 @@ import {
 	AdminSearchFieldPopover,
 	type AdminSearchFieldPopoverExtraField
 } from "#studio/features/admin/components/AdminSearchFieldPopover";
-import type { DeliverableStatus } from "#studio/features/admin/lib/session-edit-status";
+import type { DeliverableStatus } from "#studio/features/sessions/lib/edit-status-display";
 
 export type MockAdminSession = {
 	id: string;

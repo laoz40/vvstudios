@@ -14,7 +14,7 @@ import { api } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { loadBookingPaymentModal } from "#studio/components/booking/load-booking-payment-modal";
 import { RevisionRequestDialog } from "#studio/features/revisions/components/RevisionRequestDialog";
-import { SubmittedRevisionsDialog } from "#studio/features/revisions/components/SubmittedRevisionsDialog";
+import { SubmittedRevisionsDialog } from "#studio/features/sessions/components/SubmittedRevisionsDialog";
 import {
 	formatClosedEditSummary,
 	formatEditCardTitle,

@@ -6,7 +6,7 @@ import { EditorSessionTableRow } from "#studio/features/editor/components/Editor
 import {
 	getEditorSessionDue,
 	type EditorSession
-} from "#studio/features/editor/lib/editor-sessions";
+} from "#studio/features/sessions/lib/editor-sessions";
 
 type EditorSessionsEmptyState = "edits" | "history";
 

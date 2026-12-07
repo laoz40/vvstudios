@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from "react";
+import { useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { ArrowRight, CircleX, Download, LoaderCircle, Send, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -11,46 +11,17 @@ import { cn } from "#/lib/utils";
 import { api } from "#convex/_generated/api";
 import { tryCatch } from "#/lib/result";
 import {
-	deliverableStatusBadgeClassNameMap,
-	deliverableStatusBadgeVariantMap,
-	deliverableStatusLabelMap,
+	getEditorDeliverableBadgeStyles,
+	getEditorDeliverableStatusLabel,
 	type DeliverableStatus
-} from "#studio/features/admin/lib/session-edit-status";
-import { deliverablesEmailErrorToast } from "#studio/features/editor/lib/deliverables-email-errors";
+} from "#studio/features/sessions/lib/edit-status-display";
+import { deliverablesEmailErrorToast } from "#studio/features/sessions/lib/deliverables-email-errors";
 import { EditorSendForReviewDialog } from "#studio/features/editor/components/EditorSendForReviewDialog";
-import type { EditorSession } from "#studio/features/editor/lib/editor-sessions";
+import type { EditorSession } from "#studio/features/sessions/lib/editor-sessions";
 
 const editorSteps = ["to_edit", ...EDIT_IN_PROGRESS_STATUSES, "review"] as const;
 
 const deliverableBadgeClassName = "px-1.5 text-sm leading-tight [&>svg]:size-4";
-
-function getDeliverableStatusLabel(status: DeliverableStatus) {
-	if (status === "review") {
-		return "Sent";
-	}
-
-	if (status === "to_edit") {
-		return "Not started";
-	}
-
-	return deliverableStatusLabelMap[status];
-}
-
-function getEditorDeliverableBadgeStyles(status: DeliverableStatus) {
-	if (status === "to_edit") {
-		return {
-			variant: "destructive",
-			className: "bg-destructive text-primary-foreground"
-		} satisfies Pick<ComponentProps<typeof Badge>, "variant" | "className">;
-	}
-
-	const displayStatus = status === "review" ? "completed" : status;
-
-	return {
-		variant: deliverableStatusBadgeVariantMap[displayStatus],
-		className: deliverableStatusBadgeClassNameMap[displayStatus]
-	};
-}
 
 function DeliverableStatusIcon({ status }: { status: DeliverableStatus }) {
 	const Icon = {
@@ -158,7 +129,7 @@ export function EditorDeliverableStatusBadge({
 		toast.success(
 			editStatus === "review"
 				? `${session.name} sent.`
-				: `${session.name} set to ${getDeliverableStatusLabel(editStatus)}`,
+				: `${session.name} set to ${getEditorDeliverableStatusLabel(editStatus)}`,
 			{
 				action:
 					previousStatus === undefined || editStatus === "review"
@@ -179,7 +150,7 @@ export function EditorDeliverableStatusBadge({
 						{stepIndex + 1}/{editorSteps.length}
 					</span>
 				)}
-				{getDeliverableStatusLabel(deliverableStatus)}
+				{getEditorDeliverableStatusLabel(deliverableStatus)}
 			</Badge>
 			{nextStatus === undefined ? null : (
 				<Button
@@ -200,7 +171,7 @@ export function EditorDeliverableStatusBadge({
 					) : null}
 					{nextStatus === "review"
 						? reviewActionLabel
-						: `Set to ${getDeliverableStatusLabel(nextStatus)}`}
+						: `Set to ${getEditorDeliverableStatusLabel(nextStatus)}`}
 					<ArrowRight aria-hidden />
 					<span className="sr-only">for {session.name}</span>
 				</Button>
