@@ -11,8 +11,7 @@ const previewProps: DeliverablesEmailProps = {
 	revisionInfo: {
 		feedbackUrl: "http://localhost:3000/revisions/sample-token",
 		freeRounds: 1,
-		scopeSummary: "Corrections to cuts, timing, and text errors",
-		requiresClipNumber: true
+		scopeSummary: "Corrections to cuts, timing, and text errors"
 	},
 	signoffName: "Joseph"
 };

@@ -8,11 +8,7 @@ const previewProps: DeliverablesEmailProps = {
 	editorNotes:
 		"Your edited files include the final mix, social clips, and cover artwork. Let me know if anything needs a small revision.",
 	name: "Peter",
-	revisionInfo: {
-		feedbackUrl: "http://localhost:3000/revisions/sample-token",
-		freeRounds: 2,
-		requiresClipNumber: false
-	},
+	revisionInfo: { feedbackUrl: "http://localhost:3000/revisions/sample-token", freeRounds: 2 },
 	signoffName: "Joseph"
 };
 

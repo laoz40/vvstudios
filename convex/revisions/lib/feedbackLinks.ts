@@ -46,8 +46,7 @@ export function buildDeliverablesRevisionInfo(edit?: {
 	return {
 		feedbackUrl: getClientFeedbackUrlForToken(edit.feedbackToken),
 		freeRounds: rule.freeRounds,
-		scopeSummary: rule.scope === "corrections_only" ? rule.scopeSummary : undefined,
-		requiresClipNumber: rule.requiresClipNumber
+		scopeSummary: rule.scope === "corrections_only" ? rule.scopeSummary : undefined
 	};
 }
 
