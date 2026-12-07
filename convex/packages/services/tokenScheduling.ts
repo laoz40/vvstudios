@@ -3,7 +3,7 @@ import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { getCapacityConsumingPackageSessions } from "#convex/packages/lib/scheduling";
 import { lookupPackageByScheduleTokenHash, validPackageByToken } from "#convex/packages/lib/lookup";
-import { hashRescheduleTokenAsync } from "#convex/sessions/lib/rescheduleLinks";
+import { hashTokenAsync } from "#convex/shared/lib/crypto/tokens";
 import { patchPackageDefaultRecordingSpace } from "#convex/packages/lib/updates";
 import { buildPackageTokenCustomerView } from "#convex/packages/lib/tokenView";
 
@@ -23,7 +23,7 @@ function buildPackageSchedulingPageView(ctx: QueryCtx, packageRecord: Doc<"packa
 
 export function getValidPackageByToken(ctx: QueryCtx | MutationCtx, token: string, now: number) {
 	return safeTry(async function* () {
-		const tokenHash = yield* hashRescheduleTokenAsync(token);
+		const tokenHash = yield* hashTokenAsync(token);
 		const packageLookup = yield* lookupPackageByScheduleTokenHash(ctx, tokenHash);
 		const packageRecord = yield* validPackageByToken(packageLookup, now);
 

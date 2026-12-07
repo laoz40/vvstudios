@@ -1,4 +1,4 @@
-import { ClientAssetsEmail } from "#studio/features/client-assets-email/ClientAssetsEmail";
+import { ClientAssetsEmail } from "#studio/emails/ClientAssetsEmail";
 
 const previewProps = { assetsUrl: "#", name: "Alex", signoffName: "Joseph" };
 

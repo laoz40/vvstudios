@@ -18,7 +18,7 @@ import {
 	buildAdminPackagePatch,
 	selectPackageContactSyncId
 } from "#convex/packages/lib/adminMutations";
-import { patchPackageSessionBookingsContactSearch } from "#convex/shared/services/adminSearch";
+import { patchPackageSessionBookingsContactSearch } from "#convex/packages/services/contactSearch";
 
 type ArchivePackageArgs = { packageId: Id<"packages">; archived: boolean };
 

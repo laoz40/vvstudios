@@ -1,7 +1,7 @@
 import type { PackageSize } from "#/domain/booking/price-constants";
 import { err, ok, ResultAsync } from "neverthrow";
 import { okOrThrow } from "#convex/shared/lib/result";
-import { hashRescheduleTokenAsync } from "#convex/sessions/lib/rescheduleLinks";
+import { generateOpaqueToken, hashTokenAsync } from "#convex/shared/lib/crypto/tokens";
 import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import type { SessionAvailabilityValidationError } from "#convex/sessions/lib/calendarTime";
 import type { GoogleCalendarWriteError } from "#convex/googleCalendar/lib/googleCalendarErrors";
@@ -21,8 +21,8 @@ import {
 	capacityConsumingSessionStatuses,
 	sessionConsumesPackageCapacity
 } from "#/domain/booking/package-capacity";
-import { generateRescheduleToken } from "#convex/sessions/lib/rescheduleLinks";
 import { isPackageSessionLocked } from "#/domain/booking/availability";
+import { isPaidPackageStatus } from "#convex/shared/lib/status";
 
 export function rejectMissingCapacityConsumingPackageSession(session: Doc<"bookings"> | null) {
 	if (!session || !sessionConsumesPackageCapacity(session)) {
@@ -73,9 +73,9 @@ export type PackageSchedulingDetails = PackageScheduleToken & {
 };
 
 export function createPackageScheduleToken(): ResultAsync<PackageScheduleToken, never> {
-	const token = generateRescheduleToken();
+	const token = generateOpaqueToken();
 
-	return hashRescheduleTokenAsync(token).map((scheduleTokenHash) => ({ scheduleTokenHash, token }));
+	return hashTokenAsync(token).map((scheduleTokenHash) => ({ scheduleTokenHash, token }));
 }
 
 export function createPackageSchedulingDetails(
@@ -90,7 +90,7 @@ export function createPackageSchedulingDetails(
 }
 
 export function validatePackageScheduleTokenRefresh(packageFromDb: Doc<"packages">) {
-	if (packageFromDb.status !== "paid" && packageFromDb.status !== "schedule_email_failed") {
+	if (!isPaidPackageStatus(packageFromDb.status)) {
 		return err({ reason: "PACKAGE_SCHEDULE_EMAIL_NOT_RETRYABLE" as const });
 	}
 

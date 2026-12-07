@@ -5,7 +5,7 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo";
 import { getSessionFromQuery } from "#convex/sessions/services/lookup";
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import {
 	clearSessionSlotReservation,
 	reserveSessionSlot,

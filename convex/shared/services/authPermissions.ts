@@ -1,11 +1,37 @@
-import { accessForIdentity } from "#convex/shared/lib/authPermissionsSteps";
-import { requireUser } from "#convex/shared/services/authIdentity";
 import type { UserIdentity } from "convex/server";
 import { ok, safeTry, type ResultAsync } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
-import type { QueryCtx } from "#convex/_generated/server";
-import { getEditorByToken, verifyUserPermission } from "#convex/shared/lib/auth";
+import type { ActionCtx, QueryCtx } from "#convex/_generated/server";
+import {
+	accessForIdentity,
+	getUserIdentity,
+	requireAdminIdentity,
+	requireAuthenticatedIdentity,
+	verifyUserPermission
+} from "#convex/shared/lib/auth";
+import { loadActionEditor } from "#convex/shared/lib/authActions";
+import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import type { Permission } from "#/lib/permissions";
+
+export type PermissionActionError = { reason: "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" };
+
+export function requireUser(ctx: Pick<QueryCtx, "auth">) {
+	return safeTry(async function* () {
+		const identity = yield* getUserIdentity(ctx);
+		const authenticatedIdentity = yield* requireAuthenticatedIdentity(identity);
+
+		return ok(authenticatedIdentity);
+	});
+}
+
+export function requireAdminUser(ctx: Pick<QueryCtx, "auth">) {
+	return safeTry(async function* () {
+		const user = yield* requireUser(ctx);
+		const identity = yield* requireAdminIdentity(user);
+
+		return ok(identity);
+	});
+}
 
 function authorizeIdentityForPermission(
 	loadEditor: (
@@ -57,6 +83,13 @@ export function requireUserPermission(
 	});
 }
 
+export function requirePermissionActions(
+	ctx: ActionCtx,
+	permission: Permission
+): ResultAsync<UserIdentity, PermissionActionError> {
+	return requireUserPermission(ctx.auth, (token) => loadActionEditor(ctx, token), permission);
+}
+
 export function loadUserAccessForIdentity(ctx: QueryCtx, identity: UserIdentity) {
-	return getUserRoleAndPermissions(identity, (token) => getEditorByToken(ctx, token));
+	return getUserRoleAndPermissions(identity, (token) => lookupEditorProfileByToken(ctx, token));
 }

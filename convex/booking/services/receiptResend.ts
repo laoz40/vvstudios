@@ -4,7 +4,7 @@ import { ok, safeTry, type ResultAsync } from "neverthrow";
 
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import { sendBookingReceiptEmailsForBooking } from "#convex/booking/services/receiptEmails";
 import { validateConfirmedSessionForReceiptResend } from "#convex/booking/lib/receipt";
 import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo";

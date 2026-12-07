@@ -2,7 +2,7 @@ import { ok, safeTry } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { requirePermission } from "#convex/shared/services/auth";
-import { listAdminSessions, type AdminSessionsView } from "#convex/shared/lib/listAdminSessions";
+import { listAdminSessions, type AdminSessionsView } from "#convex/sessions/lib/listAdminSessions";
 import {
 	buildPublicSessionStatusResponse as buildPublicSessionStatusResponseFromLib,
 	buildInstagramSearchBlobPatch,

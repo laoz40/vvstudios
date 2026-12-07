@@ -1,4 +1,4 @@
-import { PackageExpiryReminderEmail } from "#studio/features/package-reminder-email/PackageExpiryReminderEmail";
+import { PackageExpiryReminderEmail } from "#studio/emails/PackageExpiryReminderEmail";
 
 const previewProps = {
 	expiresAtLabel: "Friday, 31 July 2026",
