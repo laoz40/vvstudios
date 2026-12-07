@@ -143,8 +143,8 @@ export const deliverableStatusTabLabelMap: Record<DeliverableStatusAction, strin
 };
 
 export const deliverableStatusBadgeClassNameMap: Record<DeliverableDisplayStatus, string> = {
-	unassigned: "bg-unassigned text-destructive-foreground",
-	to_edit: "bg-destructive text-primary-foreground",
+	unassigned: "bg-destructive text-primary-foreground",
+	to_edit: "bg-not-started text-primary-foreground",
 	downloading: "bg-primary text-primary-foreground",
 	editing: "bg-primary text-primary-foreground",
 	uploading: "bg-primary text-primary-foreground",
@@ -175,8 +175,8 @@ export const deliverableStatusBadgeVariantMap: Record<
 	DeliverableDisplayStatus,
 	"default" | "destructive"
 > = {
-	unassigned: "default",
-	to_edit: "destructive",
+	unassigned: "destructive",
+	to_edit: "default",
 	downloading: "default",
 	editing: "default",
 	uploading: "default",

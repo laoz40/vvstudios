@@ -59,7 +59,7 @@
 	--color-accent-foreground: var(--accent-foreground);
 	--color-destructive: var(--destructive);
 	--color-destructive-foreground: var(--destructive-foreground);
-	--color-unassigned: var(--unassigned);
+	--color-not-started: var(--not-started);
 	--color-green: var(--green);
 	--color-orange: var(--orange);
 	--color-revision: var(--revision);
