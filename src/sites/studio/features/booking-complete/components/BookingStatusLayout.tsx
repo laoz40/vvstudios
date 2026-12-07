@@ -1,32 +1,23 @@
 import { useState, type ReactNode } from "react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
-import {
-	type BookingStatus,
-	BookingCompleteDevScenarioPanel
-} from "#studio/components/booking/BookingCompleteDevScenarioPanel";
 import { BookingOutcomeActions } from "#studio/components/booking/BookingOutcomeActions";
+import { CenteredStatusPageShell } from "#studio/components/booking/CenteredStatusPageShell";
 import { InstagramRepostPrompt } from "#studio/features/booking-complete/components/InstagramRepostPrompt";
+import type {
+	BookingStatus,
+	InstagramPromptTarget
+} from "#studio/features/booking-complete/lib/booking-status";
 import { exhaustiveCheck, tryCatch } from "#/lib/result";
-import { cn } from "#/lib/utils";
 import { api } from "#convex/_generated/api";
-import type { Id } from "#convex/_generated/dataModel";
 
-type InstagramPromptTarget =
-	| { kind: "booking"; stripeSessionId: string }
-	| { kind: "package"; packageId: Id<"packages"> };
-
-const defaultDevPanel = <BookingCompleteDevScenarioPanel />;
-
-export interface BookingStatusLayoutProps {
+interface BookingStatusLayoutProps {
 	bookingStatus?: BookingStatus["status"];
 	canCreateRescheduleLink?: boolean;
 	children: ReactNode;
 	showActions?: boolean;
 	instagramPromptTarget?: InstagramPromptTarget;
 	stripeSessionId?: string | null;
-	className?: string;
-	devPanel?: ReactNode;
 }
 
 export function BookingStatusLayout({
@@ -35,9 +26,7 @@ export function BookingStatusLayout({
 	children,
 	showActions = true,
 	instagramPromptTarget,
-	stripeSessionId,
-	className,
-	devPanel = defaultDevPanel
+	stripeSessionId
 }: BookingStatusLayoutProps): ReactNode {
 	const [isCreatingRescheduleLink, setIsCreatingRescheduleLink] = useState(false);
 
@@ -102,26 +91,29 @@ export function BookingStatusLayout({
 		}
 	}
 
-	function startReschedule(): void {
-		void handleRescheduleClick();
-	}
-
 	return (
-		<main
-			className={cn(
-				"mx-auto flex min-h-screen w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-4 py-8 sm:gap-8 sm:px-6 sm:py-10",
-				className
-			)}>
+		<CenteredStatusPageShell>
 			{children}
-			{import.meta.env.DEV ? devPanel : null}
 
-			{showActions ? (
-				<BookingActions
-					canCreateRescheduleLink={canCreateRescheduleLink}
-					isCreatingRescheduleLink={isCreatingRescheduleLink}
-					isFailedBooking={isFailedBooking}
-					onReschedule={startReschedule}
-					stripeSessionId={stripeSessionId}
+			{showActions && isFailedBooking ? (
+				<BookingOutcomeActions
+					outcome="failed"
+					className="mt-4"
+					reschedule={
+						canCreateRescheduleLink && stripeSessionId
+							? {
+									isCreatingLink: isCreatingRescheduleLink,
+									onClick: () => void handleRescheduleClick()
+								}
+							: undefined
+					}
+				/>
+			) : null}
+			{showActions && !isFailedBooking ? (
+				<BookingOutcomeActions
+					outcome="book-again-home"
+					className="mt-4"
+					primaryLabel="Make a new booking"
 				/>
 			) : null}
 
@@ -130,37 +122,6 @@ export function BookingStatusLayout({
 					<InstagramRepostPrompt target={resolvedInstagramPromptTarget} />
 				</div>
 			) : null}
-		</main>
-	);
-}
-
-interface BookingActionsProps {
-	canCreateRescheduleLink: boolean;
-	isCreatingRescheduleLink: boolean;
-	isFailedBooking: boolean;
-	onReschedule: () => void;
-	stripeSessionId?: string | null;
-}
-
-function BookingActions(props: BookingActionsProps): ReactNode {
-	if (props.isFailedBooking) {
-		return (
-			<BookingOutcomeActions
-				outcome="failed"
-				className="mt-4"
-				canCreateRescheduleLink={props.canCreateRescheduleLink}
-				isCreatingRescheduleLink={props.isCreatingRescheduleLink}
-				onReschedule={props.onReschedule}
-				stripeSessionId={props.stripeSessionId}
-			/>
-		);
-	}
-
-	return (
-		<BookingOutcomeActions
-			outcome="book-again-home"
-			className="mt-4"
-			primaryLabel="Make a new booking"
-		/>
+		</CenteredStatusPageShell>
 	);
 }

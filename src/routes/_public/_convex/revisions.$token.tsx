@@ -3,7 +3,7 @@ import { useQuery } from "convex/react";
 import { buildNoIndexHead } from "#/lib/seo";
 import { api } from "#convex/_generated/api";
 import { StudioLoadingState } from "#studio/components/StudioLoadingState";
-import { BookingStatusLayout } from "#studio/features/booking-complete/components/BookingStatusLayout";
+import { CenteredStatusPageShell } from "#studio/components/booking/CenteredStatusPageShell";
 import { RevisionsPageContent } from "#studio/features/revisions/components/RevisionsPageContent";
 import { getFeedbackLinkInvalidMessage } from "#studio/features/revisions/lib/revision-errors";
 
@@ -22,11 +22,9 @@ function RevisionsPage() {
 
 	if (sessionResult === undefined) {
 		return (
-			<BookingStatusLayout
-				showActions={false}
-				devPanel={null}>
+			<CenteredStatusPageShell>
 				<StudioLoadingState label="Loading your edits" />
-			</BookingStatusLayout>
+			</CenteredStatusPageShell>
 		);
 	}
 
@@ -36,14 +34,12 @@ function RevisionsPage() {
 		const invalidMessage = getFeedbackLinkInvalidMessage(sessionError);
 
 		return (
-			<BookingStatusLayout
-				showActions={false}
-				devPanel={null}>
+			<CenteredStatusPageShell>
 				<div>
 					<h1 className="text-4xl font-semibold tracking-tight">{invalidMessage.title}</h1>
 					<p className="mt-4 text-muted-foreground">{invalidMessage.description}</p>
 				</div>
-			</BookingStatusLayout>
+			</CenteredStatusPageShell>
 		);
 	}
 
