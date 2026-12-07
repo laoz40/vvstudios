@@ -37,10 +37,9 @@ export function useBookingCalendarData({
 
 	const bookableMonthKeys = getBookableMonthKeys(dateRange.today, dateRange.lastBookableDate);
 	const rescheduleToken = source.kind === "reschedule" ? source.token : null;
-	const isPreview = source.kind === "reschedule" && Boolean(source.devScenario);
 
 	const query = useQuery({
-		enabled: typeof window !== "undefined" && !isPreview,
+		enabled: typeof window !== "undefined",
 		queryKey: ["booking-calendar", source.kind, rescheduleToken, bookableMonthKeys],
 		queryFn: async () => {
 			// This browser identifier controls quota, not the contents of the cached calendar.

@@ -56,7 +56,7 @@ import {
 } from "#convex/drive/services/clientDrivePermissions";
 import { syncBookingDriveClientIdForRetry } from "#convex/drive/services/driveClientPermissions";
 import { setupSessionDriveFolders } from "#convex/drive/services/ensureSessionDriveFolders";
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import {
 	claimSessionReminderSend,
 	sendSessionReminderWhenClaimed

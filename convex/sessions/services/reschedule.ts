@@ -3,11 +3,9 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { getBookingRow } from "#convex/sessions/lib/lookup";
 import {
-	generateRescheduleToken,
 	getRescheduleLinkRow,
 	insertActiveRescheduleLink,
 	listActiveRescheduleLinks,
-	hashRescheduleTokenAsync,
 	lookupRescheduleLinkByTokenHash,
 	markRescheduleLinksUsed,
 	patchRescheduleLinkRow,
@@ -21,6 +19,7 @@ import {
 import { getSessionByStripeSessionId, getSessionFromDb } from "#convex/sessions/services/lookup";
 import { requirePermission } from "#convex/shared/services/auth";
 import { unlockRescheduleLinkIfLocked } from "#convex/sessions/lib/rescheduleSteps";
+import { generateOpaqueToken, hashTokenAsync } from "#convex/shared/lib/crypto/tokens";
 
 function createActiveRescheduleLinkForSession(
 	ctx: MutationCtx,
@@ -41,10 +40,10 @@ function createNewRescheduleLink(
 	expiresAt: number,
 	now: number
 ) {
-	const token = generateRescheduleToken();
+	const token = generateOpaqueToken();
 
 	return safeTry(async function* () {
-		const tokenHash = yield* hashRescheduleTokenAsync(token);
+		const tokenHash = yield* hashTokenAsync(token);
 
 		const linkId = yield* insertActiveRescheduleLink(ctx, {
 			bookingId: session._id,
@@ -121,7 +120,7 @@ export function loadValidRescheduleLinkAndSession(
 	args: { now: number; token: string }
 ) {
 	return safeTry(async function* () {
-		const tokenHash = yield* hashRescheduleTokenAsync(args.token);
+		const tokenHash = yield* hashTokenAsync(args.token);
 		const link = yield* lookupRescheduleLinkByTokenHash(ctx, tokenHash);
 		const activeLink = yield* validateActiveRescheduleLink(link);
 

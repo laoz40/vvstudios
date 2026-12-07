@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { api } from "#convex/_generated/api";
 import { StudioLoadingState } from "#studio/components/StudioLoadingState";
-import { BookingStatusLayout } from "#studio/features/booking-complete/components/BookingStatusLayout";
+import { BookingOutcomeActions } from "#studio/components/booking/BookingOutcomeActions";
+import { CenteredStatusPageShell } from "#studio/components/booking/CenteredStatusPageShell";
 import { PackageScheduleContent } from "#studio/features/booking-form/components/PackageScheduleContent";
 import { getPackageLinkInvalidMessage } from "#studio/features/booking-form/lib/package-scheduling-errors";
 import { buildNoIndexHead } from "#/lib/seo";
@@ -18,9 +19,9 @@ function PackageSchedulePage() {
 
 	if (packageResult === undefined) {
 		return (
-			<BookingStatusLayout showActions={false}>
+			<CenteredStatusPageShell>
 				<StudioLoadingState label="Getting your package..." />
-			</BookingStatusLayout>
+			</CenteredStatusPageShell>
 		);
 	}
 
@@ -30,12 +31,16 @@ function PackageSchedulePage() {
 		const invalidMessage = getPackageLinkInvalidMessage(packageError);
 
 		return (
-			<BookingStatusLayout bookingStatus="failed">
+			<CenteredStatusPageShell>
 				<div>
 					<h1 className="text-4xl font-semibold tracking-tight">{invalidMessage.title}</h1>
 					<p className="mt-4 text-muted-foreground">{invalidMessage.description}</p>
 				</div>
-			</BookingStatusLayout>
+				<BookingOutcomeActions
+					outcome="failed"
+					className="mt-4"
+				/>
+			</CenteredStatusPageShell>
 		);
 	}
 

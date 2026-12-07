@@ -1,6 +1,7 @@
-import { FirstTimeDeliverablesEmail } from "#studio/features/deliverables-email/FirstTimeDeliverablesEmail";
+import { DeliverablesEmail, type DeliverablesEmailProps } from "#studio/emails/DeliverablesEmail";
 
-const previewProps = {
+const previewProps: DeliverablesEmailProps = {
+	emailVariant: "first-time",
 	bookingDate: "12th January",
 	driveLink: "#",
 	editLabel: "Complete Edit",
@@ -16,7 +17,7 @@ const previewProps = {
 };
 
 export default function FirstTimeDeliverablesEmailPreview() {
-	return <FirstTimeDeliverablesEmail {...previewProps} />;
+	return <DeliverablesEmail {...previewProps} />;
 }
 
 FirstTimeDeliverablesEmailPreview.PreviewProps = previewProps;

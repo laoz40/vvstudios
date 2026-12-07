@@ -1,6 +1,10 @@
-import { DeliverablesReviewReadyEmail } from "#studio/features/deliverables-review-ready-email/DeliverablesReviewReadyEmail";
+import {
+	DeliverablesReviewReadyEmail,
+	type DeliverablesReviewReadyEmailProps
+} from "#studio/emails/DeliverablesReviewReadyEmail";
 
-const previewProps = {
+const previewProps: DeliverablesReviewReadyEmailProps = {
+	kind: "session",
 	quoteIndex: 0,
 	clientName: "Peter",
 	editorName: "Alex",

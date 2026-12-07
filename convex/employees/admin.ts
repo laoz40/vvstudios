@@ -15,7 +15,12 @@ import {
 export const listEmployees = query({
 	args: { isActive: v.boolean(), paginationOpts: paginationOptsValidator },
 	handler: async (ctx, args) => {
-		const result = await loadEmployeeRoster(ctx, args);
+		const result = await safeTry(async function* () {
+			yield* requirePermission(ctx, "update:editor-access");
+			const roster = yield* loadEmployeeRoster(ctx, args);
+
+			return ok(roster);
+		});
 
 		if (result.isErr()) throw new ConvexError(result.error);
 

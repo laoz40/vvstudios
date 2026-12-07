@@ -2,7 +2,6 @@ import type { PaginationOptions } from "convex/server";
 import { ok, ResultAsync, safeTry } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
-import { requirePermission } from "#convex/shared/services/auth";
 
 import {
 	assertEditorProfileFound,
@@ -49,8 +48,6 @@ export function loadEmployeeRoster(
 	args: { isActive: boolean; paginationOpts: PaginationOptions }
 ) {
 	return safeTry(async function* () {
-		yield* requirePermission(ctx, "update:editor-access");
-
 		const editors = yield* listEditorProfiles(ctx, args);
 		const roster = yield* combineEditorWorkStatuses(ctx, editors.page);
 

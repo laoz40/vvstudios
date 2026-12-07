@@ -1,7 +1,7 @@
 import { render } from "@react-email/render";
 import { tryPromise } from "#convex/shared/lib/result";
 import { logError } from "#convex/shared/lib/logger";
-import { BookingReceiptEmail } from "#studio/features/booking-invoice/email/BookingReceiptEmail";
+import { BookingReceiptEmail } from "#studio/emails/BookingReceiptEmail";
 import type { BookingReceiptData } from "#studio/features/booking-invoice/lib/types";
 
 export function renderBookingReceiptEmail(data: BookingReceiptData) {

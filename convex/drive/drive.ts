@@ -4,7 +4,7 @@ import { ok, okAsync, safeTry } from "neverthrow";
 import { v } from "convex/values";
 import { tupleErr, tupleOk, type Result } from "#/lib/result";
 import { action, internalAction } from "#convex/_generated/server";
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import {
 	retryFailedPreviousEditorRemoval,
 	runEditorAccessSetup,

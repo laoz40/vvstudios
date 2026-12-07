@@ -1,26 +1,16 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { z } from "zod";
 import { exhaustiveCheck } from "#/lib/result";
-import {
-	getDevRescheduleAvailabilityStatus,
-	type DevRescheduleScenario
-} from "#studio/components/booking/RescheduleDevScenarioPanel";
-import {
-	getAvailabilityWindows,
-	type AvailabilityState
-} from "#studio/features/booking-form/lib/availability-picker-machine";
+import { type AvailabilityState } from "#studio/features/booking-form/lib/availability-picker-machine";
 import { availabilityErrorMessages } from "#studio/features/booking-form/lib/booking-page-errors";
 import type { BusyWindowsByMonth } from "#studio/features/booking-form/lib/monthly-availability";
 import {
-	getAvailabilityErrorMessage,
 	isRescheduleBusyWindowsLoadError,
 	resolveRescheduleBusyWindowsLoadError,
 	type RescheduleBusyWindowsLoadError
 } from "#studio/features/booking-form/lib/reschedule-errors";
 
-export type BookingCalendarSource =
-	| { kind: "booking" }
-	| { kind: "reschedule"; token: string; devScenario?: DevRescheduleScenario };
+export type BookingCalendarSource = { kind: "booking" } | { kind: "reschedule"; token: string };
 
 const bookingLoadErrorSchema = z.object({
 	reason: z.enum([
@@ -89,32 +79,6 @@ export function getCalendarAvailability({
 	source: BookingCalendarSource;
 	query: UseQueryResult<BusyWindowsByMonth>;
 }): AvailabilityState {
-	if (source.kind === "reschedule" && source.devScenario) {
-		const preview = getDevRescheduleAvailabilityStatus(source.devScenario);
-
-		switch (preview.kind) {
-			case "ready":
-				return { kind: "preview", times: preview.times };
-			case "availabilityError":
-				return {
-					kind: "error",
-					error: {
-						reason:
-							preview.error.reason === "GOOGLE_CALENDAR_RATE_LIMITED"
-								? "rateLimited"
-								: "unavailable",
-						message: getAvailabilityErrorMessage(preview.error)
-					},
-					cachedWindows: {}
-				};
-			case "linkStatus":
-				// The page's booking lookup renders the development invalid-link screen.
-				return { kind: "loading" };
-			default:
-				return exhaustiveCheck(preview);
-		}
-	}
-
 	const status = query.status;
 
 	switch (status) {
@@ -131,28 +95,4 @@ export function getCalendarAvailability({
 		default:
 			return exhaustiveCheck(status);
 	}
-}
-
-export function overrideCalendarError({
-	availability,
-	message
-}: {
-	availability: AvailabilityState;
-	message: string;
-}): AvailabilityState {
-	if (!message) {
-		return availability;
-	}
-
-	return {
-		kind: "error",
-		error: {
-			reason:
-				message === availabilityErrorMessages.GOOGLE_CALENDAR_RATE_LIMITED
-					? "rateLimited"
-					: "unavailable",
-			message
-		},
-		cachedWindows: getAvailabilityWindows(availability)
-	};
 }
