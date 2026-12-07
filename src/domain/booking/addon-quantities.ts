@@ -70,10 +70,6 @@ export function forEachClearedAddonQuantityField(
 	}
 }
 
-export function hasEditingAddon(addons: readonly BookingAddon[]) {
-	return addons.some(isQuantityTrackedAddon);
-}
-
 export function pickBookingAddonQuantities(values: BookingAddonQuantities): BookingAddonQuantities {
 	const quantities: BookingAddonQuantities = {};
 

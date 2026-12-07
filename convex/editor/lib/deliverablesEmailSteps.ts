@@ -50,10 +50,6 @@ export function requireNonEmptyDeliverablesFolder(
 	return okAsync(folder);
 }
 
-export function queryDeliverablesSetup(ctx: ActionCtx, bookingId: Id<"bookings">) {
-	return fromConvexTuple(ctx.runQuery(internal.sessions.drive.getDriveSetup, { bookingId }));
-}
-
 export function queryDeliverablesCustomerType(ctx: ActionCtx, session: Doc<"bookings">) {
 	return fromConvexTuple<Promise<ConvexResult<DeliverablesCustomerType, SendDeliverablesError>>>(
 		ctx.runQuery(internal.sessions.admin.detectDeliverablesCustomerType, { bookingId: session._id })

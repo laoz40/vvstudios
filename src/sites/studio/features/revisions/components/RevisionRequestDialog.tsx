@@ -79,9 +79,7 @@ export function RevisionRequestDialog({
 				<DialogHeader>
 					<DialogTitle>Request Revision Round for {title}</DialogTitle>
 					<DialogDescription>
-						{edit.scope === "corrections_only"
-							? "Add as many timestamps as you need for this Revision Round. Limited to corrections to cuts, timing, and text errors."
-							: "Add as many timestamps as you need for this Revision Round."}
+						Add as many timestamps as you need for this Revision Round. {edit.scopeSummary}.
 					</DialogDescription>
 				</DialogHeader>
 

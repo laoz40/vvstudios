@@ -5,8 +5,6 @@ import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
 
 import {
-	editorProfileDisplayName,
-	lookupEditorProfileByToken,
 	requireActiveEditor,
 	patchBookingEditorAssignment,
 	patchEditorProfileLastAssignedAt,
@@ -14,6 +12,11 @@ import {
 	scheduleEditorDriveAccessUpdate
 } from "#convex/editor/lib/editorAssignments";
 import { type BookingSearchBlobPatch } from "#convex/shared/lib/adminSearch/adminSearchBlob";
+import {
+	getEditorDisplayName,
+	lookupEditorProfileByToken
+} from "#convex/shared/lib/editorProfiles";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
 export function validateEditorDueDate(editorDueDate: string | undefined) {
 	if (editorDueDate !== undefined && parseCalendarDate(editorDueDate) === null) {
@@ -24,7 +27,7 @@ export function validateEditorDueDate(editorDueDate: string | undefined) {
 }
 
 export function isEditorAssignableSession(session: Doc<"bookings">): boolean {
-	return session.status === "confirmed" || session.status === "email_failed";
+	return isConfirmedSessionStatus(session.status);
 }
 
 export function requireEditorAssignableSession(
@@ -85,11 +88,11 @@ export function scheduleDriveAccessRemovalIfNeeded(
 	previousEditorNeedsAccessRemoved: boolean,
 	previousEditorTokenIdentifier: string | undefined
 ) {
-	if (!previousEditorNeedsAccessRemoved) {
+	if (!previousEditorNeedsAccessRemoved || previousEditorTokenIdentifier === undefined) {
 		return okAsync(null);
 	}
 
-	return scheduleEditorDriveAccessUpdate(ctx, sessionId, previousEditorTokenIdentifier!);
+	return scheduleEditorDriveAccessUpdate(ctx, sessionId, previousEditorTokenIdentifier);
 }
 
 export function scheduleFirstAssignmentDriveSetup(
@@ -113,8 +116,7 @@ export function editorAssignmentAccessState(
 	const previousEditorTokenIdentifier =
 		session.assignedEditorTokenIdentifier ?? driveSession?.editorDrivePermissionsTokenIdentifier;
 
-	const assignedEditorDisplayName =
-		editor !== undefined ? editorProfileDisplayName(editor) : undefined;
+	const assignedEditorDisplayName = editor !== undefined ? getEditorDisplayName(editor) : undefined;
 
 	const editorChanged = previousEditorTokenIdentifier !== editor?.tokenIdentifier;
 

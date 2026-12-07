@@ -18,12 +18,6 @@ export function requireActiveEditor(
 	return ok(editor);
 }
 
-export function editorProfileDisplayName(
-	editor: Pick<Doc<"editorProfiles">, "displayName" | "email">
-) {
-	return editor.displayName || editor.email;
-}
-
 export function listBookingsAssignedToEditor(ctx: MutationCtx, editorTokenIdentifier: string) {
 	return okOrThrow(
 		ctx.db
@@ -61,17 +55,6 @@ export function loadEditorAssignmentOption(ctx: QueryCtx, editor: Doc<"editorPro
 		totalEdits: editor.totalEdits,
 		workStatus
 	}));
-}
-
-export function lookupEditorProfileByToken(ctx: MutationCtx, editorTokenIdentifier: string) {
-	return okOrThrow(
-		ctx.db
-			.query("editorProfiles")
-			.withIndex("by_tokenIdentifier", (query) =>
-				query.eq("tokenIdentifier", editorTokenIdentifier)
-			)
-			.unique()
-	);
 }
 
 export function patchBookingEditorAssignment(

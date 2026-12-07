@@ -24,7 +24,6 @@ export type SubmitRevisionError =
 export type RevisionEditCardItem = FeedbackSessionData["groups"][number]["edits"][number] & {
 	displayName: string;
 	freeRoundsAllowed: number;
-	scope: FeedbackSessionData["groups"][number]["scope"];
 	scopeSummary: string;
 	requiresClipNumber: boolean;
 };
@@ -35,7 +34,6 @@ export function flattenSessionEdits(groups: FeedbackSessionData["groups"]): Revi
 			...edit,
 			displayName: group.displayName,
 			freeRoundsAllowed: group.freeRoundsAllowed,
-			scope: group.scope,
 			scopeSummary: group.scopeSummary,
 			requiresClipNumber: group.requiresClipNumber
 		}))

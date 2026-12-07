@@ -126,7 +126,6 @@ import type * as employees_services_employeeInvitation from "../employees/servic
 import type * as employees_services_employeeManagement from "../employees/services/employeeManagement.js";
 import type * as env from "../env.js";
 import type * as feedback_lib_feedback from "../feedback/lib/feedback.js";
-import type * as feedback_lib_feedbackEmail from "../feedback/lib/feedbackEmail.js";
 import type * as feedback_public from "../feedback/public.js";
 import type * as feedback_services_submitFeedback from "../feedback/services/submitFeedback.js";
 import type * as googleCalendar_calendar from "../googleCalendar/calendar.js";
@@ -257,7 +256,6 @@ import type * as sessions_lib_reminderCron from "../sessions/lib/reminderCron.js
 import type * as sessions_lib_reminderDb from "../sessions/lib/reminderDb.js";
 import type * as sessions_lib_rescheduleEmails from "../sessions/lib/rescheduleEmails.js";
 import type * as sessions_lib_rescheduleLinks from "../sessions/lib/rescheduleLinks.js";
-import type * as sessions_lib_rescheduleSteps from "../sessions/lib/rescheduleSteps.js";
 import type * as sessions_lib_reservations from "../sessions/lib/reservations.js";
 import type * as sessions_lib_reservationsSteps from "../sessions/lib/reservationsSteps.js";
 import type * as sessions_lib_savePatch from "../sessions/lib/savePatch.js";
@@ -478,7 +476,6 @@ declare const fullApi: ApiFromModules<{
   "employees/services/employeeManagement": typeof employees_services_employeeManagement;
   env: typeof env;
   "feedback/lib/feedback": typeof feedback_lib_feedback;
-  "feedback/lib/feedbackEmail": typeof feedback_lib_feedbackEmail;
   "feedback/public": typeof feedback_public;
   "feedback/services/submitFeedback": typeof feedback_services_submitFeedback;
   "googleCalendar/calendar": typeof googleCalendar_calendar;
@@ -609,7 +606,6 @@ declare const fullApi: ApiFromModules<{
   "sessions/lib/reminderDb": typeof sessions_lib_reminderDb;
   "sessions/lib/rescheduleEmails": typeof sessions_lib_rescheduleEmails;
   "sessions/lib/rescheduleLinks": typeof sessions_lib_rescheduleLinks;
-  "sessions/lib/rescheduleSteps": typeof sessions_lib_rescheduleSteps;
   "sessions/lib/reservations": typeof sessions_lib_reservations;
   "sessions/lib/reservationsSteps": typeof sessions_lib_reservationsSteps;
   "sessions/lib/savePatch": typeof sessions_lib_savePatch;

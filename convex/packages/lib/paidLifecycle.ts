@@ -6,7 +6,7 @@ import type { PaidPackageResult } from "#convex/packages/lib/payment";
 import { searchBlobPatchForPackage } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 import { okOrThrow } from "#convex/shared/lib/result";
 import { isPaidPackageStatus } from "#convex/shared/lib/status";
-import { resolvePackageReceiptNumber } from "#studio/features/booking-invoice/lib/receipt-number";
+import { resolveReceiptNumber } from "#studio/features/booking-invoice/lib/receipt-number";
 
 export type { PackageSchedulingDetails } from "#convex/packages/lib/scheduling";
 
@@ -49,7 +49,7 @@ export function buildPackagePaidLifecyclePatch(
 		return paidLifecyclePatch;
 	}
 
-	const receiptNumber = resolvePackageReceiptNumber(packageFromDb, paidAt);
+	const receiptNumber = resolveReceiptNumber(packageFromDb, paidAt);
 	const searchBlobPatch = searchBlobPatchForPackage(packageFromDb, { receiptNumber });
 
 	return { ...paidLifecyclePatch, receiptNumber, ...searchBlobPatch };
@@ -83,7 +83,7 @@ export function buildPaidPackageResult(
 	paidAt: number
 ): PaidPackageResult {
 	const packageFromDb = packageSchedulingDetails.packageFromDb;
-	const receiptNumber = resolvePackageReceiptNumber(packageFromDb, paidAt);
+	const receiptNumber = resolveReceiptNumber(packageFromDb, paidAt);
 
 	return {
 		expiresAt: packageSchedulingDetails.expiresAt,

@@ -10,6 +10,7 @@ import {
 	markRescheduleLinksUsed,
 	patchRescheduleLinkRow,
 	rescheduleUrlFromLinkRow,
+	unlockRescheduleLinkIfLocked,
 	validateActiveRescheduleLink,
 	validateAdminSessionForReschedule,
 	validatePublicFailedSessionForReschedule,
@@ -18,7 +19,6 @@ import {
 } from "#convex/sessions/lib/rescheduleLinks";
 import { getSessionByStripeSessionId, getSessionFromDb } from "#convex/sessions/services/lookup";
 import { requirePermission } from "#convex/shared/services/auth";
-import { unlockRescheduleLinkIfLocked } from "#convex/sessions/lib/rescheduleSteps";
 import { generateOpaqueToken, hashTokenAsync } from "#convex/shared/lib/crypto/tokens";
 
 function createActiveRescheduleLinkForSession(

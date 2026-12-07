@@ -37,11 +37,7 @@ function sendSessionHostRescheduleEmailForBooking(
 ) {
 	return safeTry(async function* () {
 		const parsedBooking = yield* parseSessionForBookingDocument(booking);
-
-		const invoiceNumber = formatBookingInvoiceNumber(
-			booking._id,
-			bookingReceiptPaidAt(booking, booking.pendingPaymentCreatedAt)
-		);
+		const invoiceNumber = formatBookingInvoiceNumber(booking._id, bookingReceiptPaidAt(booking));
 
 		yield* sendSessionHostDetailsEmail(
 			buildSessionHostDetailsEmailArgs(booking._id, parsedBooking, invoiceNumber, { reschedule })
