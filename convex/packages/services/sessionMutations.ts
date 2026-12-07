@@ -5,7 +5,7 @@ import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { getOrCreateDriveClientId } from "#convex/drive/services/setup";
 import { insertPackageSessionBookingRow as persistPackageSessionBookingRow } from "#convex/packages/lib/sessionBookings";
 
-import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/lib/adjustmentScheduling";
+import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/lib/adjustmentJobs";
 import {
 	getCapacityConsumingPackageSessions,
 	rejectLockedEditablePackageSession,

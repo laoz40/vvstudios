@@ -1,13 +1,13 @@
 "use node";
 
-import { err, ok, okAsync, type Result } from "neverthrow";
-import { ResultAsync } from "neverthrow";
+import { err, ok, okAsync, ResultAsync, type Result } from "neverthrow";
+import type { StripeInvoiceInsertResult } from "#convex/stripe/lib/invoices";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { fromConvexTuple, tryPromise } from "#convex/shared/lib/result";
 import type { EditInvoiceTarget } from "#convex/stripe/lib/editInvoiceDb";
-import type { StripeClient } from "#convex/stripe/lib/client";
+import { audToStripeUnitAmount, type StripeClient } from "#convex/stripe/lib/client";
 import { isExpectedStripeError } from "#convex/stripe/lib/apiErrors";
 import { logError } from "#convex/shared/lib/logger";
 import { BOOKING_INVOICE_CURRENCY } from "#/domain/booking/price-constants";
@@ -55,14 +55,16 @@ export function recordBookingStripeInvoiceFromAction(
 	args: { bookingId: Id<"bookings">; lineItems: StripeInvoiceLineItem[]; requestId: string },
 	identity: StripeInvoiceSenderIdentity,
 	stripeInvoiceId: string
-) {
-	return ctx.runMutation(internal.stripe.invoiceRecords.recordBookingStripeInvoice, {
-		bookingId: args.bookingId,
-		stripeInvoiceId,
-		lineItems: args.lineItems,
-		requestId: args.requestId,
-		createdBy: identity.email
-	});
+): ResultAsync<StripeInvoiceInsertResult, never> {
+	return fromConvexTuple(
+		ctx.runMutation(internal.stripe.invoiceRecords.recordBookingStripeInvoice, {
+			bookingId: args.bookingId,
+			stripeInvoiceId,
+			lineItems: args.lineItems,
+			requestId: args.requestId,
+			createdBy: identity.email
+		})
+	);
 }
 
 export function recordPackageStripeInvoiceFromAction(
@@ -70,14 +72,16 @@ export function recordPackageStripeInvoiceFromAction(
 	args: { packageId: Id<"packages">; lineItems: StripeInvoiceLineItem[]; requestId: string },
 	identity: StripeInvoiceSenderIdentity,
 	stripeInvoiceId: string
-) {
-	return ctx.runMutation(internal.stripe.invoiceRecords.recordPackageStripeInvoice, {
-		packageId: args.packageId,
-		stripeInvoiceId,
-		lineItems: args.lineItems,
-		requestId: args.requestId,
-		createdBy: identity.email
-	});
+): ResultAsync<StripeInvoiceInsertResult, never> {
+	return fromConvexTuple(
+		ctx.runMutation(internal.stripe.invoiceRecords.recordPackageStripeInvoice, {
+			packageId: args.packageId,
+			stripeInvoiceId,
+			lineItems: args.lineItems,
+			requestId: args.requestId,
+			createdBy: identity.email
+		})
+	);
 }
 
 type StripeInvoiceMetadata =
@@ -91,10 +95,6 @@ type CreateStripeInvoiceInput = {
 };
 
 type StripeInvoiceIdempotencyStep = "create" | "item" | "finalize" | "send";
-
-function audToStripeUnitAmount(amount: number) {
-	return Math.round(amount * 100);
-}
 
 function stripeInvoiceIdempotencyKey(
 	requestId: string,
@@ -118,7 +118,7 @@ export function validateStripeInvoiceLineItems(
 	const normalizedLineItems: StripeInvoiceLineItem[] = [];
 
 	for (const lineItem of lineItems) {
-		const amountInCents = Math.round(lineItem.amount * 100);
+		const amountInCents = audToStripeUnitAmount(lineItem.amount);
 		const hasFractionalCents = Math.abs(lineItem.amount - amountInCents / 100) > 1e-9;
 
 		if (
@@ -252,8 +252,10 @@ export function recordOptionalEditInvoiceFromAction(
 		createdBy?: string;
 		stripeInvoiceId: string | null;
 	}
-) {
-	if (args.target === null || args.stripeInvoiceId === null) return okAsync(null);
+): ResultAsync<StripeInvoiceInsertResult | null, never> {
+	if (args.target === null || args.stripeInvoiceId === null) {
+		return okAsync<StripeInvoiceInsertResult | null>(null);
+	}
 
 	return args.target.kind === "booking"
 		? fromConvexTuple(

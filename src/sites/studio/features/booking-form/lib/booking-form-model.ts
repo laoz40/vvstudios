@@ -251,8 +251,6 @@ export const bookingSchema = z
 
 export type BookingFormValues = z.input<typeof bookingSchema>;
 
-export const publicBookingSchema = bookingSchema;
-
 export type ValidatedBookingValues = z.output<typeof bookingSchema>;
 
 function getBookingFieldBlurError(

@@ -1,28 +1,29 @@
-import { err, ok } from "neverthrow";
-import type { Result } from "neverthrow";
+import { err, ok, type Result } from "neverthrow";
 import { internal } from "#convex/_generated/api";
 import type { ActionCtx } from "#convex/_generated/server";
 import type { PackageAdjustmentInvoicePaymentClaimError } from "#convex/packages/lib/adjustmentInvoicePayment";
-
-export type StripeInvoicePaymentClaim = {
-	outcome: "completed" | "already_completed" | "not_found";
-};
+import { fromConvexTuple } from "#convex/shared/lib/result";
+import type { StripeInvoicePaymentClaim } from "#convex/stripe/lib/invoices";
 
 export function markStripeInvoicePaidForAction(
 	ctx: ActionCtx,
 	args: { stripeInvoiceId: string; paidAt: number }
 ) {
-	return ctx.runMutation(internal.stripe.invoiceRecords.markStripeInvoicePaid, {
-		stripeInvoiceId: args.stripeInvoiceId,
-		paidAt: args.paidAt
-	});
+	return fromConvexTuple(
+		ctx.runMutation(internal.stripe.invoiceRecords.markStripeInvoicePaid, {
+			stripeInvoiceId: args.stripeInvoiceId,
+			paidAt: args.paidAt
+		})
+	);
 }
 
 export function claimPackageAdjustmentPaymentForAction(
 	ctx: ActionCtx,
 	args: { stripeInvoiceId: string; adjustmentId?: string; paidAt: number }
 ) {
-	return ctx.runMutation(internal.packages.adjustments.claimPackageAdjustmentInvoicePayment, args);
+	return fromConvexTuple(
+		ctx.runMutation(internal.packages.adjustments.claimPackageAdjustmentInvoicePayment, args)
+	);
 }
 
 export function resolveMissingAdjustmentAfterStripePaid(

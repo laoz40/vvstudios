@@ -1,7 +1,10 @@
+import type StripeSdk from "stripe";
 import { ok, safeTry } from "neverthrow";
 import type { ActionCtx } from "#convex/_generated/server";
 import type { PackageAdjustmentInvoicePaymentClaimError } from "#convex/packages/lib/adjustmentInvoicePayment";
-import { fromConvexTuple } from "#convex/shared/lib/result";
+import { constructStripeWebhookEvent } from "#convex/stripe/lib/client";
+import { extractCompletedCheckoutPayment } from "#convex/stripe/lib/editInvoiceStripe";
+import type { StripeInvoicePaymentClaim } from "#convex/stripe/lib/invoices";
 import {
 	claimPackageAdjustmentPaymentForAction,
 	markStripeInvoicePaidForAction,
@@ -11,13 +14,10 @@ import {
 function completeAdjustmentInvoiceAfterStripePaid(
 	ctx: ActionCtx,
 	args: { stripeInvoiceId: string; adjustmentId?: string; paidAt: number },
-
-	stripeInvoiceClaim: { outcome: "completed" | "already_completed" | "not_found" }
+	stripeInvoiceClaim: StripeInvoicePaymentClaim
 ) {
 	return safeTry(async function* () {
-		const adjustmentClaim = yield* fromConvexTuple(
-			claimPackageAdjustmentPaymentForAction(ctx, args)
-		);
+		const adjustmentClaim = yield* claimPackageAdjustmentPaymentForAction(ctx, args);
 
 		return ok({ outcome: adjustmentClaim.outcome });
 	}).orElse((adjustmentError: PackageAdjustmentInvoicePaymentClaimError) =>
@@ -30,7 +30,7 @@ export function completeStripeInvoicePaymentService(
 	args: { stripeInvoiceId: string; adjustmentId?: string; paidAt: number }
 ) {
 	return safeTry(async function* () {
-		const stripeInvoiceClaim = yield* fromConvexTuple(markStripeInvoicePaidForAction(ctx, args));
+		const stripeInvoiceClaim = yield* markStripeInvoicePaidForAction(ctx, args);
 
 		const paymentResult = yield* completeAdjustmentInvoiceAfterStripePaid(
 			ctx,
@@ -40,4 +40,12 @@ export function completeStripeInvoicePaymentService(
 
 		return ok(paymentResult);
 	});
+}
+
+export function verifyStripeWebhookEvent(body: string, signature: string, webhookSecret: string) {
+	return constructStripeWebhookEvent(body, signature, webhookSecret);
+}
+
+export function readCompletedCheckoutPayment(session: StripeSdk.Checkout.Session) {
+	return extractCompletedCheckoutPayment(session);
 }

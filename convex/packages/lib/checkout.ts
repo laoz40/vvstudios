@@ -128,7 +128,7 @@ export function abandonPackageAfterValidate(
 }
 
 export function mapPackageNotFoundToAbandonOutcome(
-	error: { reason: "PACKAGE_NOT_FOUND" } | { reason: string }
+	error: { reason: "PACKAGE_NOT_FOUND" } | { reason: "STRIPE_SESSION_MISMATCH" }
 ) {
 	return error.reason === "PACKAGE_NOT_FOUND"
 		? ok({ outcome: "not_found" as const })

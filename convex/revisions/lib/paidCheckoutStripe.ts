@@ -8,6 +8,7 @@ import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { logError } from "#convex/shared/lib/logger";
 import { fromConvexTuple, tryPromise } from "#convex/shared/lib/result";
+import { audToStripeUnitAmount } from "#convex/stripe/lib/client";
 import {
 	closeOpenStripeCheckoutSession,
 	type StripeCheckoutCloseFailed,
@@ -118,7 +119,7 @@ export function createEmbeddedRevisionStripeCheckoutSession(
 					{
 						price_data: {
 							currency: "aud",
-							unit_amount: Math.round(PAID_REVISION_PRICE_AUD * 100),
+							unit_amount: audToStripeUnitAmount(PAID_REVISION_PRICE_AUD),
 							product_data: {
 								name: `Extra revision - ${draft.editLabel}`,
 								description: "Includes GST"

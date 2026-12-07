@@ -10,10 +10,3 @@ export type ClaimedCheckoutEmailContext = {
 export function checkoutReturnOrigin(checkoutReturnUrl: string) {
 	return new URL(checkoutReturnUrl).origin;
 }
-
-export function bookingSettingsWithCheckoutOrigin(
-	bookingSettings: BookingAvailabilitySettings,
-	checkoutReturnUrl: string
-) {
-	return { bookingSettings, checkoutReturnOrigin: checkoutReturnOrigin(checkoutReturnUrl) };
-}
