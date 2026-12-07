@@ -4,7 +4,7 @@ An authorised admin signs in and manages sessions, packages, and contractors on 
 
 ## Sub-features
 
-- `dashboard-gate` loads `/dashboard` after Clerk + Convex auth and editor provisioning (the route starts with **Calibrating systems**, followed by authentication, account preparation, and dashboard data loading).
+- `dashboard-gate` loads `/dashboard` after Clerk + Convex auth and editor provisioning (**Calibrating systems** → **Scanning security badge** → **Preparing your account** → **Confirming Level 9 Clearance**), then renders tabs while tables load inline (**Loading sessions** / **Loading packages** / **Loading contractors**).
 - `dashboard-admin-tabs` shows tabs **Sessions**, **Packages**, and **Contractors**.
 - `dashboard-sessions-table` shows session filters (**Inbox**, **All sessions**) and search placeholder `Search sessions...`.
 - `dashboard-packages-tab` switches to **Packages** and shows package table chrome.
@@ -15,7 +15,7 @@ An authorised admin signs in and manages sessions, packages, and contractors on 
 - Sign in at `/login` (see [Clerk login](./clerk-login.md)). Clerk redirects to `/dashboard`.
 - Opening `/dashboard` while signed out redirects to `/login`.
 - Document title is `Dashboard | VV Studios` (noindex).
-- Desktop: tabs plus **Privacy off** / **Privacy on**, **Availability settings**, and **Sign out** in the header. Mobile: **Open admin menu** instead of that header cluster.
+- Desktop: tabs plus **Handbook**, **Privacy off** / **Privacy on**, **Availability settings**, and **Sign out** in the header. Mobile: **Open admin menu** instead of that header cluster.
 
 ## Driving it with Playwright
 
@@ -30,9 +30,9 @@ Preconditions:
 - **Land on dashboard.** After `signInAsAdmin`, URL is `/dashboard`. Wait until tab **Sessions** (`exact: true`, because **All sessions** also matches) is visible. Fail if **Dashboard access required.**, **Could not load dashboard.**, or **Backend connection failed.** appears.
 - **Sessions chrome.** **Inbox** and **All sessions** visible. Search input placeholder `Search sessions...`. Table or empty state is enough; do not query Convex.
 - **Packages tab.** Click tab **Packages** (`exact: true`; **All packages** also matches a substring). Packages view is visible (not stuck on **Calibrating systems**).
-- **Contractors tab.** Click tab **Contractors**. Employees table or empty state is visible.
+- **Contractors tab.** Click tab **Contractors**. Contractors table or empty state is visible.
 - **Sign out.** Click **Sign out**. URL `/login`, heading **Administrator login**.
-- **Proof.** Screenshots: `dashboard-sessions.png` (tabs + Sign out), `dashboard-packages.png`, `login-after-sign-out.png`.
+- **Proof.** Screenshots written by `drive-auth.ts`: `login.png`, `dashboard-sessions.png` (tabs + Sign out), `dashboard-packages.png`, `dashboard-contractors.png`, `login-after-sign-out.png`.
 
 ## Gotchas
 

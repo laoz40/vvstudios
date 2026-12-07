@@ -26,13 +26,13 @@ Preconditions:
 - **End-to-end reschedule.** Run `bun run test:e2e:session-reschedule --headed`. Exit code 0 on happy path.
 - **Pay and confirm first.** Spec runs `fillSingleSessionBookingForm`, terms, `completeStripePayment`, and **Your booking is confirmed!** before polling Resend.
 - **Reschedule page.** `page.goto(rescheduleUrl)` shows heading **Reschedule your booking**; `readExistingBookingSummary` captures prior date and time from **Existing booking**.
-- **Submit change.** `completeReschedule` picks a different slot (`startingDayIndex + 1`, `timeIndex` 1), clicks **UPDATE BOOKING**, then dialog button **Update Booking**.
-- **Complete page.** URL `/reschedule-complete`, heading **Booking updated**, and **Booking Details** date or time differs from the previous summary.
+- **Submit change.** `completeReschedule` picks a different slot (`startingDayIndex + 1`, `timeIndex` 1), clicks **UPDATE BOOKING**, then **Update Booking** inside the **Selected Session** dialog.
+- **Complete page.** URL `/reschedule-complete?booking_id=...`, heading **Booking updated**, and **Booking Details** date or time differs from the previous summary.
 - **Proof.** Screenshot `/reschedule-complete` with **Booking updated**; retain trace on failure.
 
 ## Gotchas
 
-- Do not mint reschedule tokens via Convex or dev menus; use the invoice email link only.
+- Do not mint reschedule tokens via Convex; use the receipt/confirmation email link only.
 - Reschedule specs skip without Resend keys; report that as skipped, not verified.
 - Slot collisions with Google Calendar behave like booking confirmation; rotate offsets or clear test events.
-- Parallel payment/reschedule runs against shared Convex cause flaky slot conflicts; keep `--workers=1`.
+- Parallel payment/reschedule runs against shared Convex cause flaky slot conflicts; keep `--workers=1` (`test:e2e:session-reschedule` also sets `--timeout=90000`).

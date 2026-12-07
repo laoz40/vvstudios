@@ -11,9 +11,9 @@ After a package Stripe checkout, the customer receives email with a scheduling l
 
 ## How to get to it (user POV)
 
-- On `/book`, choose **Package**, package size (spec uses 4), fill contact details, complete terms and Stripe **Pay**.
+- On `/book`, choose **Session Packages**, select package size (`4 Sessions` in spec) and **Session Duration \*** (`#duration-2h`), fill contact/billing details, complete terms and Stripe **Pay**.
 - On confirmation, note the package confirmed heading (`4-Session Package confirmed` for default size).
-- Open the **Schedule your package sessions** link from the package email (not the dashboard).
+- Open the **Schedule Your Sessions Here** link (under **Schedule your sessions**) from the package confirmation email (not the dashboard).
 - Click **Schedule** on the first session needing a date, pick date/time and recording space, then **SAVE SESSION**.
 
 ## Driving it with Playwright
@@ -21,6 +21,7 @@ After a package Stripe checkout, the customer receives email with a scheduling l
 Preconditions:
 
 - `E2E_RESEND_API_KEY` or `RESEND_API_KEY` in `.env.local` (same Resend account Convex uses).
+- Convex `STRIPE_CHECKOUT_RETURN_URL` origin must be `http://localhost:3000` so the emailed scheduling link opens in Playwright.
 - Stripe test keys and our dev server on port 3000.
 - Run `bun run test:e2e:package-payment --headed` with `--workers=1` (script default).
 
@@ -34,6 +35,6 @@ Preconditions:
 ## Gotchas
 
 - Package proof creates real Convex bookings and Google Calendar events; serialize with other payment tests.
-- Resend polling defaults to a 60s timeout; the full spec timeout is 270s.
+- Resend polling defaults to a 60s timeout (`e2e/helpers/resend.ts`); the package scripts pass `--timeout=90000`.
 - Do not mint schedule tokens manually or skip email by calling Convex mutations.
 - `bun run test:e2e:package-schedule` is an alias of the package payment spec; same constraints apply.

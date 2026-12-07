@@ -8,6 +8,7 @@ The marketing site introduces VV Studios podcast hire in Sydney: home hero, gall
 - `nav-primary` exposes Gallery, Pricing, FAQ, Contact, and Book session from primary navigation.
 - `route-gallery` loads the gallery page from nav.
 - `route-pricing` loads the pricing page from nav.
+- `route-contact` loads the contact page and FAQ section from nav.
 
 ## How to get to it (user POV)
 
@@ -25,8 +26,9 @@ Preconditions:
 - **Home title.** Open `/`. Run `bunx playwright test e2e/home.spec.ts --workers=1` (do not use `bun run test:e2e` for this check; that script always also runs `e2e/book.spec.ts`). Exit code 0 and the test passes `toHaveTitle(/Podcast Studio Hire Sydney \| VV Studios/)`.
 - **Nav landmarks.** Open `/`. In a spec or MCP session, assert `page.getByRole("navigation", { name: "Primary navigation" })` is visible and links named **Gallery**, **Pricing**, **FAQ**, **Contact**, and **Book session** are visible.
 - **Gallery route.** Click **Gallery**. Run `page.getByRole("link", { name: "Gallery" }).click()` then expect URL pathname `/gallery` and a visible page heading (gallery content loads without error boundary).
-- **Pricing route.** From home, click **Pricing**. Expect pathname `/pricing`.
-- **FAQ anchor.** Click **FAQ**. Expect navigation to `/contact` with hash targeting the FAQ section (`faq-title` on the contact page).
+- **Pricing route.** From home, click **Pricing**. Expect pathname `/pricing` and heading **Session pricing**.
+- **Contact route.** Click **Contact**. Expect pathname `/contact` and heading **Contact**.
+- **FAQ anchor.** Click **FAQ**. Expect navigation to `/contact#faq-title` targeting `<h2 id="faq-title">` (**FAQs**).
 - **Proof.** Save `tmp/verify-vvstudios/<run-id>/home.png` after `page.screenshot()` on `/` with title bar or in-page **VV STUDIOS** branding visible.
 
 ## Gotchas
