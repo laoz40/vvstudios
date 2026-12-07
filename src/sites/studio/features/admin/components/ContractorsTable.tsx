@@ -1,3 +1,8 @@
+import {
+	adminTableActionsCellClassName,
+	adminTableActionsColumnClassName,
+	adminTableRowClassName
+} from "#studio/features/admin/lib/admin-table-styles";
 import { InfiniteScrollSentinel } from "#studio/components/InfiniteScrollSentinel";
 import { useState } from "react";
 import {
@@ -43,14 +48,19 @@ import {
 } from "#studio/features/admin/lib/editor-management";
 
 const columns = [
-	{ key: "status", colClassName: "w-20 md:w-12", header: "Work status" },
-	{ key: "name", colClassName: "w-40 md:w-32", header: "Name" },
-	{ key: "email", colClassName: "w-54 md:w-42", header: "Email" },
-	{ key: "active", colClassName: "w-24", header: "Active jobs", headerClassName: "font-bold" },
-	{ key: "total", colClassName: "w-20", header: "Total jobs" },
-	{ key: "assigned", colClassName: "w-24", header: "Last assigned" },
-	{ key: "notes", colClassName: "w-64", header: "Notes" },
-	{ key: "actions", colClassName: "w-6", header: null }
+	{ key: "status", colClassName: "w-20/246 md:w-12/218", header: "Work status" },
+	{ key: "name", colClassName: "w-40/246 md:w-32/218", header: "Name" },
+	{ key: "email", colClassName: "w-54/246 md:w-42/218", header: "Email" },
+	{
+		key: "active",
+		colClassName: "w-24/246 md:w-24/218",
+		header: "Active jobs",
+		headerClassName: "font-bold"
+	},
+	{ key: "total", colClassName: "w-20/246 md:w-20/218", header: "Total jobs" },
+	{ key: "assigned", colClassName: "w-24/246 md:w-24/218", header: "Last assigned" },
+	{ key: "notes", colClassName: "w-64/246 md:w-64/218", header: "Notes" },
+	{ key: "actions", colClassName: adminTableActionsColumnClassName, header: null }
 ];
 
 type ContractorsTableProps = {
@@ -348,7 +358,9 @@ export function ContractorsTable({
 									}
 
 									return (
-										<TableRow key={editor.tokenIdentifier}>
+										<TableRow
+											key={editor.tokenIdentifier}
+											className={adminTableRowClassName}>
 											<TableCell>
 												<Badge className={editorWorkStatusBadgeClassNames[editor.workStatus]}>
 													{editorWorkStatusLabels[editor.workStatus]}
@@ -389,7 +401,7 @@ export function ContractorsTable({
 												title={editor.notes}>
 												{editor.notes || "-"}
 											</TableCell>
-											<TableCell>
+											<TableCell className={adminTableActionsCellClassName}>
 												<DropdownMenu
 													modal={false}
 													open={openActionsEditorToken === editor.tokenIdentifier}

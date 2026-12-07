@@ -1,4 +1,8 @@
 import {
+	adminTableActionsCellClassName,
+	adminTableRowClassName
+} from "#studio/features/admin/lib/admin-table-styles";
+import {
 	AdminCustomerCell,
 	AdminContactCell,
 	AdminCreatedCell
@@ -217,7 +221,7 @@ export function PackageTableRow({
 	return (
 		<TableRow
 			key={packageRow.id}
-			className={rowClassName}>
+			className={cn(adminTableRowClassName, rowClassName)}>
 			<TableCell className={cn("text-center", inactiveCellClassName)}>
 				<div className="flex justify-center">
 					<StatusIcon {...packageStatusDisplay} />
@@ -287,7 +291,7 @@ export function PackageTableRow({
 			<TableCell className={inactiveCellClassName}>
 				<AdminCreatedCell timestamp={packageRow.createdAt} />
 			</TableCell>
-			<TableCell>
+			<TableCell className={adminTableActionsCellClassName}>
 				<PackageActions
 					onReceiptSearch={onReceiptSearch}
 					packageRow={packageRow}
