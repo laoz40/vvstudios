@@ -20,6 +20,22 @@ Check for an equivalent proposal before adding an entry. Keep unapproved entries
 
 ## Pending proposals
 
+### Accept longer names and punctuation at checkout
+
+- Behavior: session and package checkout accept full names up to 100 characters and account names up to 200 characters, including curly apostrophes, digits, and ampersands. Blank and over-limit names show validation errors.
+- Regression: restrictive validation prevents customers with legitimate names from booking.
+- Risk: 5/10. Affected customers cannot reach payment.
+- Gap: the session and package checkout flows in `e2e/book.spec.ts` do not exercise these names or limits.
+- Level: E2E through the existing checkout form.
+
+### Keep the assignment dialog scrollable
+
+- Behavior: with long admin notes, scroll inside the assignment dialog to reach confirmation. Scrolling over the backdrop leaves the page in place, including when the dialog opens during smooth scrolling or another dialog remains open.
+- Regression: overflowing notes hide confirmation or the page moves behind the dialog.
+- Risk: 4/10. Admins may be unable to finish an assignment.
+- Gap: the dashboard auth check does not exercise dialog overflow or wheel handling.
+- Level: E2E to observe wheel handling and scroll positions in the browser.
+
 ### Search the full handbook
 
 - Behavior: typing guide text opens the first matching section, scrolls to the first occurrence, and highlights the phrase. Choosing another result highlights the phrase in that guide. Clearing the search restores the section list and removes the highlights. Switching handbooks resets the search and uses the other handbook's guides.

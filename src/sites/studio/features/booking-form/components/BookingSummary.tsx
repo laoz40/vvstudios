@@ -11,12 +11,8 @@ import {
 } from "#/domain/booking/billable-line-items";
 import { calculatePackageAmounts, getBookingTotal, isPackageSize } from "#/domain/booking/pricing";
 import { formatAud } from "#/domain/booking/money";
-import {
-	getBookingAddonQuantityForForm as getBookingAddonQuantity,
-	isQuantityTrackedAddon
-} from "#/domain/booking/addon-quantities";
+import { getBookingAddonQuantityForForm as getBookingAddonQuantity } from "#/domain/booking/addon-quantities";
 import { useBookingPricingValues } from "#studio/features/booking-form/hooks/useBookingPricingValues";
-import { BOOKING_ADDON_QUANTITY_FIELD_CONFIG } from "#studio/features/booking-form/lib/booking-form-model";
 import { getCustomerAddonDisplayLabel, type BookingAddon } from "#/domain/booking/catalog";
 import { sectionHeadingClassName } from "#studio/features/booking-form/lib/booking-form-styles";
 
@@ -123,7 +119,7 @@ export function BookingSummary() {
 							{showBookingLine && !isWaitingForPackage ? (
 								<div className="flex items-start justify-between gap-4">
 									<p className="text-muted-foreground">
-										{sessionQuantity} x {bookingLabel}
+										{sessionQuantity}x {bookingLabel}
 									</p>
 									<p>{formatAud(durationLine?.amount ?? 0)}</p>
 								</div>
@@ -138,9 +134,7 @@ export function BookingSummary() {
 										key={addon}
 										className="flex items-start justify-between gap-4">
 										<p>
-											{isQuantityTrackedAddon(addon)
-												? `${label} for ${totalQuantity} ${totalQuantity === 1 ? BOOKING_ADDON_QUANTITY_FIELD_CONFIG[addon].unitLabels.single : BOOKING_ADDON_QUANTITY_FIELD_CONFIG[addon].unitLabels.plural}`
-												: `${totalQuantity} x ${label}`}
+											{totalQuantity}x {label}
 										</p>
 										<p>{formatAud(line?.amount ?? 0)}</p>
 									</div>

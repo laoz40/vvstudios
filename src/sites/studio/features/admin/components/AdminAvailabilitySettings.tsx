@@ -154,7 +154,7 @@ export function AdminAvailabilitySettingsDialog({
 			open={isOpen}
 			onOpenChange={setIsOpen}>
 			<DialogContent
-				className="max-h-svh max-w-3xl overflow-y-auto"
+				className="max-h-svh overflow-y-auto sm:max-w-3xl"
 				onCloseAutoFocus={(event) => {
 					event.preventDefault();
 					triggerRef.current?.focus();

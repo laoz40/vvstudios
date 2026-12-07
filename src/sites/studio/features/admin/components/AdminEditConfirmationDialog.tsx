@@ -66,7 +66,7 @@ export function AdminEditConfirmationDialog({
 					dismiss();
 				}
 			}}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>{title}</DialogTitle>
 					<DialogDescription>{description}</DialogDescription>
