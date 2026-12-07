@@ -11,7 +11,7 @@
  *    Recording a booking invoice unarchives confirmed archived sessions only.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
+import { adminIdentity, seedBooking } from "#convex/tests/insertDocumentDefaults";
 import { api, internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import { createConvexTest } from "#convex/test.setup";
@@ -19,8 +19,6 @@ import { createConvexTest } from "#convex/test.setup";
 const now = Date.parse("2030-01-10T00:00:00.000Z");
 
 const pastSessionStartAt = Date.parse("2029-12-01T10:00:00.000Z");
-
-const adminIdentity = { publicMetadata: { role: "admin" } };
 
 type TestClient = ReturnType<typeof createConvexTest>;
 
@@ -110,53 +108,32 @@ async function seedPastConfirmedBooking(
 	t: TestClient,
 	overrides: Partial<Doc<"bookings">> = {}
 ): Promise<Id<"bookings">> {
-	return await t.run(async (ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Past Session",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "past@example.com",
-				date: "2029-12-01",
-				time: "10:00",
-				sessionStartAt: pastSessionStartAt,
-				duration: "1 hour",
-				service: "Remote Podcast",
-				addons: [],
-				status: "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: 1,
-				googleEventId: "event-id",
-				googleCalendarId: "calendar-id",
-				...overrides
-			})
-		)
-	);
+	return await seedBooking(t, {
+		name: "Past Session",
+		email: "past@example.com",
+		date: "2029-12-01",
+		sessionStartAt: pastSessionStartAt,
+		duration: "1 hour",
+		service: "Remote Podcast",
+		pendingPaymentCreatedAt: 1,
+		googleEventId: "event-id",
+		googleCalendarId: "calendar-id",
+		...overrides
+	});
 }
 
 async function seedPendingBooking(t: TestClient, stripeSessionId: string): Promise<Id<"bookings">> {
-	return await t.run(async (ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Pending",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "pending@example.com",
-				date: "2099-01-01",
-				time: "10:00",
-				sessionStartAt: Date.parse("2099-01-01T10:00:00.000Z"),
-				duration: "1 hour",
-				service: "Remote Podcast",
-				addons: [],
-				status: "pending_payment",
-				archived: false,
-				pendingPaymentCreatedAt: 1,
-				stripeSessionId
-			})
-		)
-	);
+	return await seedBooking(t, {
+		name: "Pending",
+		email: "pending@example.com",
+		date: "2099-01-01",
+		sessionStartAt: Date.parse("2099-01-01T10:00:00.000Z"),
+		duration: "1 hour",
+		service: "Remote Podcast",
+		status: "pending_payment",
+		pendingPaymentCreatedAt: 1,
+		stripeSessionId
+	});
 }
 
 async function readBooking(t: TestClient, bookingId: Id<"bookings">) {

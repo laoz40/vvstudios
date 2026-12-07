@@ -26,7 +26,11 @@
  *    Email failures may only move confirmed bookings into the recoverable email-failed state.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
+import {
+	seedBooking as seedDefaultBooking,
+	seedBookingSettings,
+	seedPackage
+} from "#convex/tests/insertDocumentDefaults";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { createConvexTest } from "#convex/test.setup";
@@ -241,28 +245,17 @@ describe("package payment completion", () => {
 });
 
 async function seedBooking(t: TestClient, email = "customer@example.com") {
-	return await t.run(async (ctx) => {
-		await seedBookingSettingsIfMissing(ctx);
+	await seedBookingSettings(t);
 
-		return await ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email,
-				date: bookingDate,
-				time: bookingTime,
-				sessionStartAt,
-				duration: "1h",
-				service: "Remote Podcast",
-				addons: [],
-				status: "pending_payment",
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				stripeSessionId: "cs-1"
-			})
-		);
+	return await seedDefaultBooking(t, {
+		email,
+		date: bookingDate,
+		time: bookingTime,
+		sessionStartAt,
+		service: "Remote Podcast",
+		status: "pending_payment",
+		pendingPaymentCreatedAt: now,
+		stripeSessionId: "cs-1"
 	});
 }
 
@@ -305,30 +298,17 @@ async function readBookingPaymentState(t: TestClient, bookingId: Id<"bookings">)
 }
 
 async function seedPendingPackage(t: TestClient) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				duration: "1h",
-				addons: [],
-				packageSize: 4,
-				singleSessionAmount: 100,
-				packageSubtotalAmount: 400,
-				discountPercent: 0,
-				discountAmount: 0,
-				totalDueAmount: 400,
-				status: "pending_payment",
-				archived: false,
-				createdAt: now,
-				receiptEmailStatus: "sent",
-				stripeSessionId: "cs-1"
-			})
-		)
-	);
+	return await seedPackage(t, {
+		singleSessionAmount: 100,
+		packageSubtotalAmount: 400,
+		discountPercent: 0,
+		discountAmount: 0,
+		totalDueAmount: 400,
+		status: "pending_payment",
+		createdAt: now,
+		receiptEmailStatus: "sent",
+		stripeSessionId: "cs-1"
+	});
 }
 
 async function claimPackage(t: TestClient, packageId: Id<"packages">, stripeSessionId = "cs-1") {
@@ -358,22 +338,4 @@ async function readPackagePaymentState(t: TestClient, packageId: Id<"packages">)
 		stripePaymentIntentId: packageRecord.stripePaymentIntentId,
 		originalPaidAmount: packageRecord.originalPaidAmount
 	};
-}
-
-async function seedBookingSettingsIfMissing(ctx: Parameters<Parameters<TestClient["run"]>[0]>[0]) {
-	const existing = await ctx.db
-		.query("bookingSettings")
-		.withIndex("by_key", (query) => query.eq("key", "main"))
-		.unique();
-
-	if (existing) return;
-
-	await ctx.db.insert("bookingSettings", {
-		key: "main",
-		leadTimeMinutes: 60,
-		eventBufferMinutes: 15,
-		maxDaysAhead: 30,
-		weekSchedule: Array.from({ length: 7 }, () => ({ startTime: "09:00", endTime: "17:00" })),
-		updatedAt: now
-	});
 }

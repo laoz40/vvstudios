@@ -19,7 +19,11 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { api } from "#convex/_generated/api";
 import { createConvexTest } from "#convex/test.setup";
-import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
+import {
+	adminIdentity,
+	bookingDocument,
+	seedEditorProfile
+} from "#convex/tests/insertDocumentDefaults";
 import { mswServer } from "#/tests/mswServer";
 
 const editorIdentity = {
@@ -42,17 +46,13 @@ async function seedDeliverySession(
 	t: ReturnType<typeof createConvexTest>,
 	canSendDeliverables?: boolean
 ) {
-	return t.run(async (ctx) => {
-		await ctx.db.insert("editorProfiles", {
-			tokenIdentifier: editorIdentity.tokenIdentifier,
-			displayName: "Delivery Editor",
-			email: "editor@example.com",
-			isActive: true,
-			canSendDeliverables,
-			lastAssignedAt: null,
-			totalEdits: 0
-		});
+	await seedEditorProfile(t, {
+		tokenIdentifier: editorIdentity.tokenIdentifier,
+		displayName: "Delivery Editor",
+		canSendDeliverables
+	});
 
+	return t.run(async (ctx) => {
 		const bookingId = await ctx.db.insert(
 			"bookings",
 			bookingDocument({
@@ -220,7 +220,7 @@ describe("editor client delivery", () => {
 		const t = createConvexTest();
 		const bookingId = await seedDeliverySession(t);
 		const editor = t.withIdentity(editorIdentity);
-		const admin = t.withIdentity({ publicMetadata: { role: "admin" } });
+		const admin = t.withIdentity(adminIdentity);
 
 		mswServer.use(
 			http.post("https://api.resend.com/emails", () => HttpResponse.json({ id: "sent" }))

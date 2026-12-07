@@ -307,7 +307,6 @@ import type * as shared_lib_rateLimits from "../shared/lib/rateLimits.js";
 import type * as shared_lib_reminderScheduleTime from "../shared/lib/reminderScheduleTime.js";
 import type * as shared_lib_result from "../shared/lib/result.js";
 import type * as shared_lib_status from "../shared/lib/status.js";
-import type * as shared_lib_tests_testIds from "../shared/lib/tests/testIds.js";
 import type * as shared_services_auth from "../shared/services/auth.js";
 import type * as shared_services_authPermissions from "../shared/services/authPermissions.js";
 import type * as shared_services_bookingEmailDomain from "../shared/services/bookingEmailDomain.js";
@@ -657,7 +656,6 @@ declare const fullApi: ApiFromModules<{
   "shared/lib/reminderScheduleTime": typeof shared_lib_reminderScheduleTime;
   "shared/lib/result": typeof shared_lib_result;
   "shared/lib/status": typeof shared_lib_status;
-  "shared/lib/tests/testIds": typeof shared_lib_tests_testIds;
   "shared/services/auth": typeof shared_services_auth;
   "shared/services/authPermissions": typeof shared_services_authPermissions;
   "shared/services/bookingEmailDomain": typeof shared_services_bookingEmailDomain;

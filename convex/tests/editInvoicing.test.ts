@@ -20,15 +20,13 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "#convex/_generated/api";
 import { env } from "#convex/env";
 import { createConvexTest } from "#convex/test.setup";
-import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { adminIdentity, seedBooking, seedPackage } from "#convex/tests/insertDocumentDefaults";
 import { mswServer } from "#/tests/mswServer";
 import type { EditInvoiceDraft } from "#convex/stripe/editInvoiceValidators";
 import type { EditInvoiceQuote } from "#convex/stripe/lib/editInvoiceBilling";
 import { mapPackageToAdminRow } from "#studio/features/admin/lib/admin-packages";
 
 const now = Date.parse("2030-01-10T00:00:00Z");
-
-const adminIdentity = { publicMetadata: { role: "admin" } };
 
 const contact = {
 	name: "Invoice customer",
@@ -209,69 +207,49 @@ async function setup(kind: "booking" | "package") {
 	const t = createConvexTest();
 	const staff = t.withIdentity(adminIdentity);
 
-	const draft: EditInvoiceDraft = await t.run(async (ctx) => {
-		if (kind === "package") {
-			const packageId = await ctx.db.insert(
-				"packages",
-				packageDocument({
-					...contact,
-					duration: "1h",
-					addons: [],
-					packageSize: 4,
-					singleSessionAmount: 200,
-					packageSubtotalAmount: 800,
-					discountPercent: 5,
-					discountAmount: 40,
-					totalDueAmount: 760,
-					status: "paid",
-					archived: false,
-					createdAt: now,
-					paidAt: now,
-					stripeSessionId: "cs_package",
-					stripeCustomerId: "cus_original"
-				})
-			);
-
-			return {
-				kind,
-				values: { ...contact, packageId, duration: "2h", addons: [], packageSize: 4 }
-			};
-		}
-
-		const bookingId = await ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				...contact,
-				date: "2030-01-20",
-				time: "10:00",
-				sessionStartAt: Date.parse("2030-01-19T23:00:00Z"),
-				duration: "1h",
-				service: "Table Setup",
-				addons: [],
-				status: "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				paymentCompletedAt: now,
-				stripeSessionId: "cs_booking",
-				stripeCustomerId: "cus_original",
-				googleCalendarId: "studio",
-				googleEventId: "event_confirmed"
-			})
-		);
-
-		return {
-			kind,
-			values: {
-				...contact,
-				bookingId,
-				duration: "2h",
-				addons: [],
-				date: "2030-01-20",
-				time: "10:00",
-				service: "Table Setup"
-			}
-		};
-	});
+	const draft: EditInvoiceDraft =
+		kind === "package"
+			? {
+					kind,
+					values: {
+						...contact,
+						packageId: await seedPackage(t, {
+							...contact,
+							discountPercent: 5,
+							discountAmount: 40,
+							totalDueAmount: 760,
+							createdAt: now,
+							paidAt: now,
+							stripeSessionId: "cs_package",
+							stripeCustomerId: "cus_original"
+						}),
+						duration: "2h",
+						addons: [],
+						packageSize: 4
+					}
+				}
+			: {
+					kind,
+					values: {
+						...contact,
+						bookingId: await seedBooking(t, {
+							...contact,
+							date: "2030-01-20",
+							sessionStartAt: Date.parse("2030-01-19T23:00:00Z"),
+							pendingPaymentCreatedAt: now,
+							paymentCompletedAt: now,
+							stripeSessionId: "cs_booking",
+							stripeCustomerId: "cus_original",
+							googleCalendarId: "studio",
+							googleEventId: "event_confirmed"
+						}),
+						duration: "2h",
+						addons: [],
+						date: "2030-01-20",
+						time: "10:00",
+						service: "Table Setup"
+					}
+				};
 
 	const target =
 		draft.kind === "booking"
@@ -670,25 +648,15 @@ test("package session increases invoice the package while Remote Podcast stays s
 
 	const packageId = flow.draft.values.packageId;
 
-	const bookingId = await flow.t.run((ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				...contact,
-				date: "2030-01-20",
-				time: "10:00",
-				sessionStartAt: Date.parse("2030-01-19T23:00:00Z"),
-				duration: "1h",
-				service: "Table Setup",
-				addons: ["Remote Podcast"],
-				packageId,
-				status: "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				googleEventId: "event_confirmed"
-			})
-		)
-	);
+	const bookingId = await seedBooking(flow.t, {
+		...contact,
+		date: "2030-01-20",
+		sessionStartAt: Date.parse("2030-01-19T23:00:00Z"),
+		addons: ["Remote Podcast"],
+		packageId,
+		pendingPaymentCreatedAt: now,
+		googleEventId: "event_confirmed"
+	});
 
 	const draft: EditInvoiceDraft = {
 		kind: "booking",

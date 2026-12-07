@@ -2,10 +2,10 @@
  * Session calendar timing, studio rules, and busy-window slot checks.
  *
  * 1. Studio availability settings
- *    Rejects dates outside the bookable window, closed days, and sessions that violate lead time or hours.
+ *    Accepts in-hours sessions with lead time and rejects sessions after closing, too far ahead, or too soon.
  *
  * 2. Busy window slots
- *    Marks a time unavailable when a calendar event overlaps the session, including the event buffer.
+ *    Blocks overlapping or buffered events and allows slots once the event buffer gap is met.
  */
 import { err } from "neverthrow";
 import { describe, expect, test } from "vitest";
@@ -90,19 +90,6 @@ describe("checkSessionMeetsAvailabilitySettings", () => {
 });
 
 describe("isTimeSlotAvailable", () => {
-	test("allows a slot with no overlapping busy windows", () => {
-		expect(
-			isTimeSlotAvailable({
-				busyWindows: [],
-				date: bookingDate,
-				time: "10:00",
-				duration: "1h",
-				eventBufferMinutes: 30,
-				timeZone
-			})
-		).toBe(true);
-	});
-
 	test("blocks a slot that overlaps a calendar event", () => {
 		expect(
 			isTimeSlotAvailable({

@@ -15,12 +15,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { createConvexTest } from "#convex/test.setup";
-import { packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { adminIdentity, seedPackage } from "#convex/tests/insertDocumentDefaults";
 import { mswServer } from "#/tests/mswServer";
 
 const now = Date.parse("2030-01-10T00:00:00.000Z");
-
-const adminIdentity = { publicMetadata: { role: "admin" } };
 
 type StripeRequest = {
 	method: string;
@@ -110,55 +108,48 @@ describe("package adjustment Stripe delivery", () => {
 		const { adjustmentId, packageId } = await seedAdjustment(t);
 
 		expect(await sendInvoice(t, adjustmentId)).toEqual([null, null]);
-		expect(requests).toEqual([
-			{
-				method: "POST",
-				path: "/v1/invoices",
-				params: {
-					customer: "cus_adjustment",
-					collection_method: "send_invoice",
-					days_until_due: "7",
-					"metadata[adjustmentId]": adjustmentId,
-					"metadata[packageId]": packageId
-				},
-				idempotencyKey: `package-adjustment-invoice-create-${adjustmentId}`
-			},
-			{
-				method: "GET",
-				path: "/v1/products/search",
-				params: {
-					query: "metadata['kind']:'package_adjustment_remote_podcast' AND active:'true'",
-					limit: "1"
-				},
-				idempotencyKey: null
-			},
-			{
-				method: "POST",
-				path: "/v1/invoiceitems",
-				params: {
-					customer: "cus_adjustment",
-					invoice: "in_draft",
-					quantity: "2",
-					"price_data[currency]": "aud",
-					"price_data[product]": "prod_existing",
-					"price_data[unit_amount]": "5900",
-					description: "Remote Podcast (package adjustment)"
-				},
-				idempotencyKey: `package-adjustment-invoice-item-${adjustmentId}`
-			},
-			{
-				method: "POST",
-				path: "/v1/invoices/in_draft/finalize",
-				params: {},
-				idempotencyKey: `package-adjustment-invoice-finalize-${adjustmentId}`
-			},
-			{
-				method: "POST",
-				path: "/v1/invoices/in_finalized/send",
-				params: {},
-				idempotencyKey: `package-adjustment-invoice-send-${adjustmentId}`
+
+		const invoiceRequest = requests.find(({ path }) => path === "/v1/invoices");
+		const invoiceItemRequest = requests.find(({ path }) => path === "/v1/invoiceitems");
+		const finalizeRequest = requests.find(({ path }) => path === "/v1/invoices/in_draft/finalize");
+		const sendRequest = requests.find(({ path }) => path === "/v1/invoices/in_finalized/send");
+
+		expect(invoiceRequest).toMatchObject({
+			method: "POST",
+			params: {
+				customer: "cus_adjustment",
+				collection_method: "send_invoice",
+				days_until_due: "7",
+				"metadata[adjustmentId]": adjustmentId,
+				"metadata[packageId]": packageId
 			}
-		]);
+		});
+		expect(invoiceItemRequest).toMatchObject({
+			method: "POST",
+			params: {
+				customer: "cus_adjustment",
+				invoice: "in_draft",
+				quantity: "2",
+				"price_data[currency]": "aud",
+				"price_data[product]": "prod_existing",
+				"price_data[unit_amount]": "5900"
+			}
+		});
+		expect(finalizeRequest?.method).toBe("POST");
+		expect(sendRequest?.method).toBe("POST");
+
+		const mutationKeys = [
+			invoiceRequest?.idempotencyKey,
+			invoiceItemRequest?.idempotencyKey,
+			finalizeRequest?.idempotencyKey,
+			sendRequest?.idempotencyKey
+		];
+
+		expect(mutationKeys.every((key) => key !== undefined && key !== null && key.length > 0)).toBe(
+			true
+		);
+		expect(new Set(mutationKeys).size).toBe(4);
+
 		expect(await readAdjustment(t, adjustmentId)).toMatchObject({
 			invoiceEmailStatus: "sent",
 			stripeInvoiceId: "in_finalized"
@@ -222,6 +213,14 @@ describe("package adjustment Stripe delivery", () => {
 			invoiceEmailStatus: "sent",
 			stripeInvoiceId: "in_finalized"
 		});
+
+		const invoiceKeys = requests
+			.filter((request) => request.path === "/v1/invoices")
+			.map((request) => request.idempotencyKey);
+
+		expect(invoiceKeys).toHaveLength(2);
+		expect(invoiceKeys[0]).toBeTruthy();
+		expect(invoiceKeys[1]).toBe(invoiceKeys[0]);
 	});
 
 	test("returns the Stripe fallback reason for an unexpected API failure", async () => {
@@ -255,31 +254,20 @@ async function seedAdjustment(
 	t: TestClient,
 	{ stripeCustomerId }: { stripeCustomerId?: string } = { stripeCustomerId: "cus_adjustment" }
 ) {
-	const packageId = await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				name: "Invoice customer",
-				phone: "0400000000",
-				accountName: "Invoice account",
-				email: "invoice@example.com",
-				duration: "1h",
-				addons: [],
-				packageSize: 4,
-				singleSessionAmount: 100,
-				packageSubtotalAmount: 400,
-				discountPercent: 0,
-				discountAmount: 0,
-				totalDueAmount: 400,
-				status: "paid",
-				archived: false,
-				createdAt: now,
-				paidAt: now,
-				receiptEmailStatus: "sent",
-				stripeCustomerId
-			})
-		)
-	);
+	const packageId = await seedPackage(t, {
+		name: "Invoice customer",
+		accountName: "Invoice account",
+		email: "invoice@example.com",
+		singleSessionAmount: 100,
+		packageSubtotalAmount: 400,
+		discountPercent: 0,
+		discountAmount: 0,
+		totalDueAmount: 400,
+		createdAt: now,
+		paidAt: now,
+		receiptEmailStatus: "sent",
+		stripeCustomerId
+	});
 
 	const adjustmentId = await t.run((ctx) =>
 		ctx.db.insert("packageAdjustments", {

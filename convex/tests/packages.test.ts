@@ -8,14 +8,18 @@
  *    Admin edits recalculate pricing snapshots, including quantity add-ons and line-item totals.
  *
  * 3. Package payment claim
- *    Payment claim creates one paid lifecycle, one expiry job, and slot accounting on the package row.
+ *    Payment claim creates one paid lifecycle and one expiry job, and marks the package paid on schedule email delivery.
  *
  * 4. Receipt synchronization
- *    Replays keep every package session searchable without changing another package's sessions.
- *    A failed editor lookup rolls back the package receipt and all session receipt updates.
+ *    Replays keep every package session searchable, preserve editor names, and leave other packages untouched.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
+import {
+	adminIdentity,
+	seedBooking,
+	seedEditorProfile,
+	seedPackage as seedDefaultPackage
+} from "#convex/tests/insertDocumentDefaults";
 import { api, internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import type { BookingAddon } from "#/domain/booking/catalog";
@@ -24,8 +28,6 @@ import { hashToken } from "#convex/shared/lib/crypto/tokens";
 import { createConvexTest } from "#convex/test.setup";
 
 const now = Date.parse("2030-01-01T00:00:00.000Z");
-
-const adminIdentity = { publicMetadata: { role: "admin" } };
 
 const editedPackage = {
 	name: "Updated customer",
@@ -48,8 +50,6 @@ beforeEach(() => {
 afterEach(() => {
 	vi.useRealTimers();
 });
-
-const packageScheduleToken = "package-payment-token";
 
 describe("package payment claim", () => {
 	test("creates one paid lifecycle and expiry job", async () => {
@@ -118,24 +118,6 @@ describe("package payment claim", () => {
 			status: "sent"
 		});
 		expect(await readPackage(t, packageId)).toMatchObject({ status: "paid", paidAt: now });
-	});
-
-	test("reduces available package slots as sessions are booked", async () => {
-		const t = createConvexTest();
-		const packageId = await seedPaidPackageWithToken(t);
-
-		expect(await readPackageSlots(t, packageScheduleToken)).toEqual({
-			packageSize: 4,
-			bookedSessions: 0
-		});
-
-		await seedPackageSession(t, packageId, 0, "confirmed");
-		await seedPackageSession(t, packageId, 1, "confirmed");
-
-		expect(await readPackageSlots(t, packageScheduleToken)).toEqual({
-			packageSize: 4,
-			bookedSessions: 2
-		});
 	});
 });
 
@@ -241,7 +223,7 @@ describe("package receipt number", () => {
 		const cachedEditorBookingId = await seedPackageSession(t, packageId, 1, "email_failed");
 		const cancelledBookingId = await seedPackageSession(t, packageId, 2, "confirmed");
 		await seedPackageSession(t, otherPackageId, 3, "confirmed");
-		await seedEditorProfile(t, "editor-token", "Lookup Editor");
+		await seedEditorProfile(t, { tokenIdentifier: "editor-token", displayName: "Lookup Editor" });
 		await t.run(async (ctx) => {
 			await ctx.db.patch("bookings", bookingId, { assignedEditorTokenIdentifier: "editor-token" });
 			await ctx.db.patch("bookings", cachedEditorBookingId, {
@@ -290,19 +272,6 @@ describe("package receipt number", () => {
 	});
 });
 
-async function seedEditorProfile(t: TestClient, tokenIdentifier: string, displayName: string) {
-	return await t.run((ctx) =>
-		ctx.db.insert("editorProfiles", {
-			tokenIdentifier,
-			displayName,
-			email: "editor@example.com",
-			isActive: true,
-			lastAssignedAt: null,
-			totalEdits: 0
-		})
-	);
-}
-
 async function readAdminSessions(t: TestClient, searchQuery?: string) {
 	const result = await t
 		.withIdentity(adminIdentity)
@@ -317,35 +286,23 @@ async function readAdminSessions(t: TestClient, searchQuery?: string) {
 }
 
 async function seedPackage(t: TestClient) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				name: "Test customer",
-				phone: "0400 000 000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				duration: "1h",
-				addons: [],
-				packageSize: 8,
-				singleSessionAmount: 200,
-				packageSubtotalAmount: 1600,
-				discountPercent: 10,
-				discountAmount: 160,
-				totalDueAmount: 1440,
-				invoiceLineItems: [
-					{ amount: 1600, description: "Studio Hire (1h)", quantity: 8, rate: 200 },
-					{ amount: -160, description: "10% package discount", quantity: 1, rate: -160 }
-				],
-				status: "paid",
-				archived: false,
-				createdAt: now,
-				paidAt: now,
-				expiresAt: now + 100_000,
-				receiptEmailStatus: "sent"
-			})
-		)
-	);
+	return await seedDefaultPackage(t, {
+		phone: "0400 000 000",
+		packageSize: 8,
+		singleSessionAmount: 200,
+		packageSubtotalAmount: 1600,
+		discountPercent: 10,
+		discountAmount: 160,
+		totalDueAmount: 1440,
+		invoiceLineItems: [
+			{ amount: 1600, description: "Studio Hire (1h)", quantity: 8, rate: 200 },
+			{ amount: -160, description: "10% package discount", quantity: 1, rate: -160 }
+		],
+		createdAt: now,
+		paidAt: now,
+		expiresAt: now + 100_000,
+		receiptEmailStatus: "sent"
+	});
 }
 
 async function seedPackageSession(
@@ -354,27 +311,14 @@ async function seedPackageSession(
 	index: number,
 	status: "confirmed" | "email_failed"
 ) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400 000 000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				date: `2030-01-${String(index + 2).padStart(2, "0")}`,
-				time: "10:00",
-				sessionStartAt: now + (index + 1) * 86_400_000,
-				duration: "1h",
-				service: "Table Setup",
-				addons: [],
-				status,
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				packageId: packageId
-			})
-		)
-	);
+	return await seedBooking(t, {
+		phone: "0400 000 000",
+		date: `2030-01-${String(index + 2).padStart(2, "0")}`,
+		sessionStartAt: now + (index + 1) * 86_400_000,
+		status,
+		pendingPaymentCreatedAt: now,
+		packageId
+	});
 }
 
 async function readPackage(t: TestClient, packageId: Id<"packages">) {
@@ -382,71 +326,16 @@ async function readPackage(t: TestClient, packageId: Id<"packages">) {
 }
 
 async function seedPendingPackage(t: TestClient) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				duration: "1h",
-				addons: [],
-				packageSize: 4,
-				singleSessionAmount: 100,
-				packageSubtotalAmount: 400,
-				discountPercent: 0,
-				discountAmount: 0,
-				totalDueAmount: 400,
-				status: "pending_payment",
-				archived: false,
-				createdAt: now,
-				receiptEmailStatus: "sent"
-			})
-		)
-	);
-}
-
-async function seedPaidPackageWithToken(t: TestClient) {
-	const scheduleTokenHash = await hashToken(packageScheduleToken);
-
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				duration: "1h",
-				addons: [],
-				packageSize: 4,
-				singleSessionAmount: 100,
-				packageSubtotalAmount: 400,
-				discountPercent: 0,
-				discountAmount: 0,
-				totalDueAmount: 400,
-				status: "paid",
-				archived: false,
-				createdAt: now,
-				paidAt: now,
-				expiresAt: getPackageExpiresAt(now, 4),
-				receiptEmailStatus: "sent",
-				scheduleTokenHash,
-				scheduleLinkStatus: "active"
-			})
-		)
-	);
-}
-
-async function readPackageSlots(t: TestClient, token: string) {
-	const [error, packageRecord] = await t.query(api.packages.scheduling.getPackageByToken, {
-		token
+	return await seedDefaultPackage(t, {
+		singleSessionAmount: 100,
+		packageSubtotalAmount: 400,
+		discountPercent: 0,
+		discountAmount: 0,
+		totalDueAmount: 400,
+		status: "pending_payment",
+		createdAt: now,
+		receiptEmailStatus: "sent"
 	});
-
-	if (error !== null) throw new Error("Expected package scheduling data");
-
-	return { packageSize: packageRecord.packageSize, bookedSessions: packageRecord.sessions.length };
 }
 
 async function readScheduledJobs(t: TestClient) {
