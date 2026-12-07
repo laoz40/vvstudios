@@ -7,7 +7,6 @@ import {
 } from "#studio/emails/email-styles";
 import { Button, Section, Text } from "@react-email/components";
 import {
-	MAX_PAID_REVISION_ROUNDS,
 	PAID_REVISION_PRICE_AUD,
 	REVISION_WINDOW_BUSINESS_DAYS,
 	type DeliverablesRevisionInfo
@@ -29,8 +28,7 @@ export function DeliverablesRevisionSection({
 		<Section style={section}>
 			<Text style={sectionTitle}>Revisions</Text>
 			<Text style={paragraph}>
-				Need changes? Request a revision within {REVISION_WINDOW_BUSINESS_DAYS} business days (by
-				11:59 pm Sydney time, Mon–Fri).
+				Need changes? Request a revision within {REVISION_WINDOW_BUSINESS_DAYS} business days.
 			</Text>
 			<Section style={buttonWrapper}>
 				<Button
@@ -40,16 +38,9 @@ export function DeliverablesRevisionSection({
 				</Button>
 			</Section>
 			<Text style={detailText}>
-				<strong>Included:</strong> {freeRevisionLabel}
-				{revisionInfo.scopeSummary ? ` (${revisionInfo.scopeSummary})` : ""}.
-			</Text>
-			<Text style={detailText}>
-				<strong>How to submit:</strong> Include a timestamp (e.g. 01:23 or 01:23-01:45)
-				{revisionInfo.requiresClipNumber ? ", clip number," : ""} and note for each change.
-			</Text>
-			<Text style={detailText}>
-				<strong>Extra revisions:</strong> ${PAID_REVISION_PRICE_AUD} AUD (incl. GST) each, up to{" "}
-				{MAX_PAID_REVISION_ROUNDS} extra revisions per edit.
+				Includes {freeRevisionLabel}
+				{revisionInfo.scopeSummary ? ` (${revisionInfo.scopeSummary.toLowerCase()})` : ""}. Extra
+				revisions are ${PAID_REVISION_PRICE_AUD} AUD each.
 			</Text>
 		</Section>
 	);
@@ -57,6 +48,6 @@ export function DeliverablesRevisionSection({
 
 const section = { ...emailSection, margin: "0 0 20px" };
 
-const detailText = { color: "#fafafa", fontSize: "14px", lineHeight: "22px", margin: "0 0 8px" };
+const detailText = { color: "#d0d0d0", fontSize: "13px", lineHeight: "20px", margin: "0" };
 
 const buttonWrapper = { ...emailButtonWrapper, margin: "20px 0" };

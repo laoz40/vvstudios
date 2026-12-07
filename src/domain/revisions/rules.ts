@@ -193,7 +193,6 @@ export interface DeliverablesRevisionInfo {
 	feedbackUrl: string;
 	freeRounds: number;
 	scopeSummary?: string;
-	requiresClipNumber: boolean;
 }
 
 type RevisionChangeScope = "corrections_only" | "stylised_allowed";
