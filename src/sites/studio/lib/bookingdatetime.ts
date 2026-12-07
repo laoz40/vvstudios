@@ -93,18 +93,6 @@ const editorEditDueSydneyFormatter = new Intl.DateTimeFormat("en-AU", {
 	year: "numeric"
 });
 
-const editorEditDueEmailFormatter = new Intl.DateTimeFormat("en-AU", {
-	day: "numeric",
-	hour: "numeric",
-	hour12: true,
-	minute: "2-digit",
-	month: "long",
-	timeZone: STUDIO_TIME_ZONE,
-	timeZoneName: "short",
-	weekday: "long",
-	year: "numeric"
-});
-
 export function formatEditorEditDueDateTime(dueAt: number, now = new Date()) {
 	const dueDate = new Date(dueAt);
 
@@ -126,10 +114,6 @@ export function formatEditorEditDueDateTime(dueAt: number, now = new Date()) {
 
 export function formatEditorEditDueDateTimeSydney(dueAt: number) {
 	return editorEditDueSydneyFormatter.format(dueAt);
-}
-
-export function formatEditorEditDueEmailLabel(dueAt: number) {
-	return editorEditDueEmailFormatter.format(dueAt);
 }
 
 export function formatEditorEditDueLabel(dueAt: number, now = new Date()) {

@@ -1,6 +1,7 @@
-import { RecurringDeliverablesEmail } from "#studio/features/deliverables-email/RecurringDeliverablesEmail";
+import { DeliverablesEmail, type DeliverablesEmailProps } from "#studio/emails/DeliverablesEmail";
 
-const previewProps = {
+const previewProps: DeliverablesEmailProps = {
+	emailVariant: "recurring",
 	bookingDate: "12th January",
 	driveLink: "#",
 	editLabel: "Clip Volume Pack",
@@ -17,7 +18,7 @@ const previewProps = {
 };
 
 export default function RecurringDeliverablesEmailPreview() {
-	return <RecurringDeliverablesEmail {...previewProps} />;
+	return <DeliverablesEmail {...previewProps} />;
 }
 
 RecurringDeliverablesEmailPreview.PreviewProps = previewProps;

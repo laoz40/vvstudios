@@ -3,10 +3,6 @@ import { useForm } from "@tanstack/react-form";
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { useAction } from "convex/react";
 import { toast } from "sonner";
-import {
-	BookDevErrorPanel,
-	type BookDevErrorCode
-} from "#studio/components/booking/BookDevErrorPanel";
 import { BookingModeSection } from "#studio/features/booking-form/components/BookingModeSection";
 import { BookingPackageSection } from "#studio/features/booking-form/components/BookingPackageSection";
 import { BookingContactSection } from "#studio/features/booking-form/components/BookingContactSection";
@@ -33,7 +29,6 @@ import {
 import { Button } from "#/components/ui/button";
 import { FieldGroup } from "#/components/ui/field";
 import { api } from "#convex/_generated/api";
-import { devBookingErrorMessages } from "#studio/features/booking-form/lib/booking-page-errors";
 import { buildSeoHead, seoMetadata } from "#/lib/seo";
 import { useBookingCheckoutClose } from "#studio/features/booking-form/hooks/useBookingCheckoutClose";
 import { scrollToFirstBookingFormError } from "#studio/features/booking-form/lib/form-error-scroll";
@@ -57,7 +52,6 @@ function BookingPage() {
 	const formRef = useRef<HTMLFormElement>(null);
 	const dateTimeSectionRef = useRef<HTMLDivElement>(null);
 	const showScrollToCompleteBookingRef = useRef<(() => void) | null>(null);
-	const setAvailabilityErrorRef = useRef<((message: string) => void) | null>(null);
 	const completeBookingButtonRef = useRef<HTMLDivElement>(null);
 	const [savedInfoBannerMount, setSavedInfoBannerMount] = useState<HTMLDivElement | null>(null);
 	const persistBookingInfoRef = useRef<(value: BookingFormValues) => void>(() => {});
@@ -77,22 +71,11 @@ function BookingPage() {
 		persistBookingInfoFromForm: (value) => persistBookingInfoRef.current(value)
 	});
 
-	const handleDevErrorTrigger = (code: BookDevErrorCode) => {
-		const errorMessage = devBookingErrorMessages[code];
-
-		if (code === "GOOGLE_CALENDAR_AVAILABILITY_FAILED") {
-			setAvailabilityErrorRef.current?.(errorMessage);
-		}
-
-		toast.error(errorMessage);
-	};
-
 	return (
 		<main className="mx-auto flex min-h-dvh max-w-4xl flex-col gap-8 px-4 pt-8 pb-12 sm:pt-10">
 			<div>
 				<h1 className={cn(landingSectionHeadingClassName, "text-center")}>Studio Hire Booking</h1>
 			</div>
-			{import.meta.env.DEV ? <BookDevErrorPanel onTriggerError={handleDevErrorTrigger} /> : null}
 			<div ref={setSavedInfoBannerMount} />
 
 			<BookingFormContext value={formApi}>
@@ -128,10 +111,7 @@ function BookingPage() {
 						</div>
 						<BookingRecordingSpaceDurationSection />
 						<BookingAddonsSection />
-						<BookingDateTimeSection
-							dateTimeSectionRef={dateTimeSectionRef}
-							setAvailabilityErrorRef={setAvailabilityErrorRef}
-						/>
+						<BookingDateTimeSection dateTimeSectionRef={dateTimeSectionRef} />
 						<BookingContactSection />
 					</FieldGroup>
 

@@ -1,4 +1,4 @@
-import { RescheduledBookingEmail } from "#studio/features/rescheduled-booking-email/RescheduledBookingEmail";
+import { RescheduledBookingEmail } from "#studio/emails/RescheduledBookingEmail";
 
 const previewProps = {
 	addonsLine: "4K UHD Recording, Clip Volume Pack",
