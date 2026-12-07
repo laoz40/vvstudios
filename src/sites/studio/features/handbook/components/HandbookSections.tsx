@@ -267,7 +267,8 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 					Use Google Drive to download the session&apos;s footage and audio, find any client assets,
 					and upload your finished edits. Click the{" "}
 					<strong className="text-foreground">Google Drive</strong> button on the right of the
-					session row to open its folders.
+					session row to open its folders. If the list extends below the visible area, scroll inside
+					the dialog.
 				</p>
 				<HandbookReferenceTable
 					headers={["Folder", "How to use it"]}

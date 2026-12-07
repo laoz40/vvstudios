@@ -33,7 +33,6 @@ export function AdminConfirmDialog({
 		<BusyDialog
 			onClose={onClose}
 			closeLabel={closeLabel}
-			className="sm:max-w-lg"
 			isBusy={isBusy}>
 			<DialogHeader className="text-left">
 				<DialogTitle>{title}</DialogTitle>

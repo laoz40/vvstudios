@@ -164,8 +164,6 @@ export function StripeBillingDialog({
 		<BusyDialog
 			onClose={onClose}
 			closeLabel="Close Stripe billing dialog"
-			className="overflow-y-auto sm:max-w-lg"
-			data-lenis-prevent
 			isBusy={isOpeningBillingLink}>
 			<DialogHeader className="text-left">
 				<DialogTitle>Stripe billing</DialogTitle>

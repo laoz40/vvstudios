@@ -292,7 +292,6 @@ export function SessionEditorAssignmentDialog({
 				if (!open && !isSaving) onClose();
 			}}>
 			<DialogContent
-				className="sm:max-w-md"
 				onOpenAutoFocus={(event) => {
 					event.preventDefault();
 					dialogTitleRef.current?.focus();
