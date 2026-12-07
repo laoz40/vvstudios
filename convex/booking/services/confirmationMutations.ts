@@ -27,23 +27,11 @@ import {
 	loadChangedReceiptSearchPatch,
 	selectConfirmedInvoiceFailureRequest,
 	writeBookingClaimPatch,
-	buildClaimedBookingSession,
+	type BookingClaimOutcome,
+	type ClaimBookingConfirmationArgs,
 	clearInvoiceEmailFailureIfNeeded,
 	markPendingConfirmationFailedIfReserved
 } from "#convex/booking/lib/confirmationMutationsSteps";
-
-export type ClaimBookingConfirmationArgs = {
-	bookingId: string;
-	stripeSessionId: string;
-	stripePaymentIntentId?: string;
-	originalPaidAmount?: number;
-	stripeEventId: string;
-};
-
-export type BookingClaimOutcome =
-	| { outcome: "already_confirmed" }
-	| { outcome: "already_claimed" }
-	| { outcome: "claimed"; session: ReturnType<typeof buildClaimedBookingSession> };
 
 function patchConfirmedBookingWithArgs(
 	ctx: MutationCtx,

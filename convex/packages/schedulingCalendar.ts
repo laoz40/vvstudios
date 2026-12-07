@@ -65,16 +65,11 @@ export const getPackageBusyWindows = action({
 		}).match(tupleOk, tupleErr)
 });
 
-export const createPackageSessionCalendarEvent = internalAction({
+export const syncPackageSessionCalendarEvent = internalAction({
 	args: {
 		session: v.union(v.null(), packageCalendarBookingValidator),
 		details: packageCalendarDetailsValidator
 	},
-	handler: (_ctx, args) => syncPackageSessionGoogleCalendarEvent(args).match(tupleOk, tupleErr)
-});
-
-export const updatePackageSessionCalendarEvent = internalAction({
-	args: { session: packageCalendarBookingValidator, details: packageCalendarDetailsValidator },
 	handler: (_ctx, args) => syncPackageSessionGoogleCalendarEvent(args).match(tupleOk, tupleErr)
 });
 

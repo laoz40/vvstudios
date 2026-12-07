@@ -6,7 +6,7 @@ import {
 	selectDriveSetupsForStatus
 } from "#convex/drive/lib/driveStatus";
 import { resolveSessionFolderDisplayName } from "#convex/drive/services/sessionFolderNames";
-import { getDriveSetup } from "#convex/drive/services/setup";
+import { getDriveSetup } from "#convex/drive/services/driveSetupQuery";
 
 export function getDriveStatus(ctx: QueryCtx, bookingId: Id<"bookings">) {
 	return safeTry(async function* () {

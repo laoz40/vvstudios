@@ -105,7 +105,9 @@ export function recordFailedPackageAdjustmentInvoice(
 	ctx: ActionCtx,
 	args: { adjustmentId: Id<"packageAdjustments">; claimedAt: number }
 ) {
-	return fromConvexTuple<Promise<ConvexResult<{ updated: boolean }, { reason: string }>>>(
+	return fromConvexTuple<
+		Promise<ConvexResult<{ updated: boolean }, { reason: "PACKAGE_ADJUSTMENT_NOT_FOUND" }>>
+	>(
 		ctx.runMutation(internal.packages.adjustments.markPackageAdjustmentInvoiceEmailFailed, {
 			adjustmentId: args.adjustmentId,
 			claimedAt: args.claimedAt

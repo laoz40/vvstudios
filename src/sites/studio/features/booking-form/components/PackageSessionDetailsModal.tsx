@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { Button } from "#/components/ui/button";
-import type { FunctionReturnType } from "convex/server";
-import { api } from "#convex/_generated/api";
+import type { PackageData } from "#studio/features/booking-form/lib/package-scheduling-types";
 import { Modal } from "#studio/components/Modal";
 import { formatEditingAddonList } from "#/domain/booking/addon-quantities";
 import { selectablePillButtonClassName } from "#studio/features/booking-form/lib/booking-form-styles";
 import { cn } from "#/lib/utils";
 
 interface PackageSessionDetailsModalProps {
-	packageData: NonNullable<FunctionReturnType<typeof api.packages.scheduling.getPackageByToken>[1]>;
+	packageData: PackageData;
 }
 
 export function PackageSessionDetailsModal({ packageData }: PackageSessionDetailsModalProps) {

@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { tupleErr, tupleOk } from "#/lib/result";
-import { reserveClaimedBookingSession } from "#convex/booking/lib/confirmationActionBoundaries";
+import { reserveSessionReservation } from "#convex/sessions/lib/slotReservationAction";
 import { createConvexTest } from "#convex/test.setup";
 import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
 
@@ -25,7 +25,7 @@ describe("booking reservation action boundary", () => {
 
 		const result = await t.action(
 			async (ctx) =>
-				await reserveClaimedBookingSession(ctx, {
+				await reserveSessionReservation(ctx, {
 					bookingId,
 					duration: "1h",
 					sessionStartAt,

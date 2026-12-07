@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { type RefObject } from "react";
 import { useSelector } from "@tanstack/react-store";
 import { ChevronDown } from "lucide-react";
 import { Button } from "#/components/ui/button";
@@ -8,13 +8,13 @@ import { useBookingFormContext } from "#studio/features/booking-form/lib/booking
 type CompleteBookingScrollShortcutProps = {
 	completeBookingTargetRef: RefObject<HTMLElement | null>;
 	dateTimeSectionRef: RefObject<HTMLElement | null>;
-	showScrollToCompleteBookingRef: RefObject<(() => void) | null>;
+	visible: boolean;
 };
 
 export function CompleteBookingScrollShortcut({
 	completeBookingTargetRef,
 	dateTimeSectionRef,
-	showScrollToCompleteBookingRef
+	visible
 }: CompleteBookingScrollShortcutProps) {
 	const formApi = useBookingFormContext();
 	const bookingMode = useSelector(formApi.store, (state) => state.values.bookingMode);
@@ -26,24 +26,15 @@ export function CompleteBookingScrollShortcut({
 	const completeBookingShortcut = useCompleteBookingShortcut({
 		completeBookingTargetRef,
 		dateTimeSectionRef,
-		isDateTimeIncomplete
+		isDateTimeIncomplete,
+		visible
 	});
-
-	// Wire saved-booking reuse without rerendering the page shell.
-	useEffect(() => {
-		showScrollToCompleteBookingRef.current = () => {
-			completeBookingShortcut.setShowScrollToCompleteBooking(true);
-		};
-	}, [completeBookingShortcut, showScrollToCompleteBookingRef]);
 
 	if (bookingMode !== "single") {
 		return null;
 	}
 
-	if (
-		!completeBookingShortcut.showScrollToCompleteBooking ||
-		completeBookingShortcut.hasReachedCompleteBooking
-	) {
+	if (!visible || completeBookingShortcut.hasReachedCompleteBooking) {
 		return null;
 	}
 

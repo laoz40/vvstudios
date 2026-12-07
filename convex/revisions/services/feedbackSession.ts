@@ -2,10 +2,10 @@ import { ok, ResultAsync, safeTry } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import {
-	loadBookingRow,
 	loadDriveClientRow,
 	loadDriveSessionRowByBookingId
 } from "#convex/drive/lib/driveBookingDriveClient";
+import { getBookingRow } from "#convex/sessions/lib/lookup";
 import { listEdits } from "#convex/editor/lib/edits";
 import {
 	createFeedbackLinkIfMissing,
@@ -38,7 +38,7 @@ export function loadEligibleFeedbackSessionByToken(ctx: QueryCtx, token: string)
 		const validToken = yield* validateFeedbackTokenInput(token);
 		const link = yield* loadFeedbackLinkByToken(ctx, validToken);
 		const validLink = yield* requireFeedbackLink(link);
-		const session = yield* loadBookingRow(ctx, validLink.bookingId);
+		const session = yield* getBookingRow(ctx, validLink.bookingId);
 
 		return ok(yield* requireEligibleFeedbackSession(session));
 	});

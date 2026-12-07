@@ -41,7 +41,7 @@ import {
 	deliverableStatusTabClassNameMap,
 	deliverableStatusTabLabelMap,
 	EDIT_STATUS_OPTIONS
-} from "#studio/features/admin/lib/session-edit-status";
+} from "#studio/features/sessions/lib/edit-status-display";
 import { MockActionDialogs } from "#studio/features/handbook/components/AdminHandbookActionDialogs";
 import type { MockAdminSession } from "#studio/features/handbook/components/AdminHandbookRowParts";
 

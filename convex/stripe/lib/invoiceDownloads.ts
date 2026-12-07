@@ -1,17 +1,36 @@
 import { err, ok } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
+import { isConfirmedSessionStatus, isPaidPackageStatus } from "#convex/shared/lib/status";
 
 export const INVOICE_DOWNLOAD_EXPIRY_MS = 60 * 60 * 1000;
 
-export function validateAdminBookingReceipt(booking: Doc<"bookings">) {
-	if (booking.status !== "confirmed" && booking.status !== "email_failed") {
-		return err({ reason: "BOOKING_NOT_CONFIRMED" as const });
+function bookingReceiptCreatedAt(booking: Doc<"bookings">) {
+	return (
+		booking.paymentCompletedAt ?? booking.bookingConfirmedAt ?? booking.pendingPaymentCreatedAt
+	);
+}
+
+function validateExpiringDownload<T extends string>(
+	isValid: boolean,
+	invalidReason: T,
+	createdAt: number | undefined,
+	now: number
+) {
+	if (!isValid) {
+		return err({ reason: invalidReason });
 	}
 
-	const receiptCreatedAt =
-		booking.paymentCompletedAt ?? booking.bookingConfirmedAt ?? booking.pendingPaymentCreatedAt;
+	if (!createdAt || now - createdAt > INVOICE_DOWNLOAD_EXPIRY_MS) {
+		return err({ reason: "INVOICE_DOWNLOAD_EXPIRED" as const });
+	}
 
-	if (!receiptCreatedAt) {
+	return ok(createdAt);
+}
+
+export function validateAdminBookingReceipt(booking: Doc<"bookings">) {
+	const receiptCreatedAt = bookingReceiptCreatedAt(booking);
+
+	if (!isConfirmedSessionStatus(booking.status) || !receiptCreatedAt) {
 		return err({ reason: "BOOKING_NOT_CONFIRMED" as const });
 	}
 
@@ -21,10 +40,7 @@ export function validateAdminBookingReceipt(booking: Doc<"bookings">) {
 export function validateAdminPackageReceipt(packageRecord: Doc<"packages">) {
 	const receiptCreatedAt = packageRecord.paidAt;
 
-	if (
-		(packageRecord.status !== "paid" && packageRecord.status !== "schedule_email_failed") ||
-		!receiptCreatedAt
-	) {
+	if (!isPaidPackageStatus(packageRecord.status) || !receiptCreatedAt) {
 		return err({ reason: "PACKAGE_NOT_PAID" as const });
 	}
 
@@ -48,30 +64,19 @@ export function toInvoicePdfPayload(
 }
 
 export function validateBookingInvoiceDownload(booking: Doc<"bookings">, now: number) {
-	if (booking.status !== "confirmed" && booking.status !== "email_failed") {
-		return err({ reason: "BOOKING_NOT_CONFIRMED" as const });
-	}
-
-	const invoiceCreatedAt =
-		booking.paymentCompletedAt ?? booking.bookingConfirmedAt ?? booking.pendingPaymentCreatedAt;
-
-	if (!invoiceCreatedAt || now - invoiceCreatedAt > INVOICE_DOWNLOAD_EXPIRY_MS) {
-		return err({ reason: "INVOICE_DOWNLOAD_EXPIRED" as const });
-	}
-
-	return ok({ booking, invoiceCreatedAt });
+	return validateExpiringDownload(
+		isConfirmedSessionStatus(booking.status),
+		"BOOKING_NOT_CONFIRMED" as const,
+		bookingReceiptCreatedAt(booking),
+		now
+	).map((invoiceCreatedAt) => ({ booking, invoiceCreatedAt }));
 }
 
 export function validatePackageReceiptDownload(packageFromDb: Doc<"packages">, now: number) {
-	if (packageFromDb.status !== "paid" && packageFromDb.status !== "schedule_email_failed") {
-		return err({ reason: "PACKAGE_NOT_PAID" as const });
-	}
-
-	const receiptCreatedAt = packageFromDb.paidAt;
-
-	if (!receiptCreatedAt || now - receiptCreatedAt > INVOICE_DOWNLOAD_EXPIRY_MS) {
-		return err({ reason: "INVOICE_DOWNLOAD_EXPIRED" as const });
-	}
-
-	return ok({ packageRecord: packageFromDb, receiptCreatedAt });
+	return validateExpiringDownload(
+		isPaidPackageStatus(packageFromDb.status),
+		"PACKAGE_NOT_PAID" as const,
+		packageFromDb.paidAt,
+		now
+	).map((receiptCreatedAt) => ({ packageRecord: packageFromDb, receiptCreatedAt }));
 }

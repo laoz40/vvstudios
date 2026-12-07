@@ -33,14 +33,14 @@ import {
 	sessionStatusIconClassNameMap,
 	sessionStatusIconMap,
 	sessionStatusLabelMap
-} from "#studio/features/admin/lib/session-edit-status";
+} from "#studio/features/sessions/lib/edit-status-display";
 import { MockSessionActionsMenu } from "#studio/features/handbook/components/AdminHandbookActionsMenu";
 import {
 	MockAmountPopover,
 	MockPrivacyField,
 	type MockAdminSession
 } from "#studio/features/handbook/components/AdminHandbookRowParts";
-import { AdminSessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
+import { AdminSessionServiceCell } from "#studio/features/admin/components/AdminSessionServiceCell";
 
 export {
 	INITIAL_MOCK_ADMIN_SESSIONS,

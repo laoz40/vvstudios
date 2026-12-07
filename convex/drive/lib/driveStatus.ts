@@ -1,12 +1,16 @@
 import type { Doc } from "#convex/_generated/dataModel";
-import type { DriveSetupInfo } from "#convex/drive/lib/driveLookup";
 import { exhaustiveCheck } from "#/lib/result";
 import type { QueryCtx } from "#convex/_generated/server";
 import { bookingRequiresClientAssetsEmail } from "#convex/booking/lib/addonQuantities";
+import { loadDriveSessionRowByBookingId } from "#convex/drive/lib/driveBookingDriveClient";
 import { isClientFolderSharingDismissed } from "#convex/drive/lib/driveClientAccess";
-import { resolveDriveClientForBooking } from "#convex/drive/lib/driveLookup";
-import { loadPackageBookings } from "#convex/drive/lib/driveLookup";
-import { packageFolderFromOtherPackageBookings } from "#convex/drive/lib/driveSetupLoad";
+import { resolveDriveClientForBooking, type DriveSetupInfo } from "#convex/drive/lib/driveLookup";
+import {
+	loadDriveClientForSetupBooking,
+	loadDriveSetupPackageRecord,
+	loadSharedFolderPackageBookings,
+	packageFolderFromOtherPackageBookings
+} from "#convex/drive/lib/driveSetupLoad";
 import type { DriveChildFolderName } from "#convex/drive/lib/googleDrive";
 import {
 	formatDriveClientFolderName,
@@ -425,48 +429,29 @@ export function buildDriveStatusFromSetup(
 
 // Admin session lists only need the failure flag, not the full Drive status payload.
 export async function getDriveWorkflowFailureForBooking(ctx: QueryCtx, booking: Doc<"bookings">) {
-	const [driveClientFromBooking, driveSession, packageRecord] = await Promise.all([
-		booking.driveClientId !== undefined ? ctx.db.get("driveClients", booking.driveClientId) : null,
-		ctx.db
-			.query("driveSessions")
-			.withIndex("by_bookingId", (query) => query.eq("bookingId", booking._id))
-			.unique(),
-		booking.packageId !== undefined ? ctx.db.get("packages", booking.packageId) : null
-	]);
-
-	const driveClientResult = await resolveDriveClientForBooking(
-		ctx,
-		driveSession,
-		driveClientFromBooking
+	const [driveClientFromBookingResult, driveSessionResult, packageRecordResult] = await Promise.all(
+		[
+			loadDriveClientForSetupBooking(ctx, booking),
+			loadDriveSessionRowByBookingId(ctx, booking._id),
+			loadDriveSetupPackageRecord(ctx, booking.packageId)
+		]
 	);
 
-	if (driveClientResult.isErr()) {
-		throw new Error("resolveDriveClientForBooking failed");
-	}
+	const driveClientFromBooking = driveClientFromBookingResult.unwrapOr(null);
+	const driveSession = driveSessionResult.unwrapOr(null);
+	const packageRecord = packageRecordResult.unwrapOr(null);
 
-	const driveClient = driveClientResult.value;
+	const driveClient = (
+		await resolveDriveClientForBooking(ctx, driveSession, driveClientFromBooking)
+	).unwrapOr(null);
 
-	let sharedPackageFolder: Doc<"driveSessions">["packageFolder"] | undefined;
+	const packageBookings = (
+		await loadSharedFolderPackageBookings(ctx, booking, driveSession)
+	).unwrapOr([]);
 
-	if (driveSession?.packageFolder === undefined && booking.packageId !== undefined) {
-		const packageBookingsResult = await loadPackageBookings(ctx, booking.packageId);
-
-		if (packageBookingsResult.isErr()) {
-			throw new Error("loadPackageBookings failed");
-		}
-
-		const sharedFolderResult = await packageFolderFromOtherPackageBookings(
-			ctx,
-			packageBookingsResult.value,
-			booking._id
-		);
-
-		if (sharedFolderResult.isErr()) {
-			throw new Error("packageFolderFromOtherPackageBookings failed");
-		}
-
-		sharedPackageFolder = sharedFolderResult.value;
-	}
+	const sharedPackageFolder = (
+		await packageFolderFromOtherPackageBookings(ctx, packageBookings, booking._id)
+	).unwrapOr(undefined);
 
 	return computeHasDriveWorkflowFailure({
 		booking,

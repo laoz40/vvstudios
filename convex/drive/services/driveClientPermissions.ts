@@ -1,7 +1,5 @@
 "use node";
 
-import { syncBookingDriveClientIdForRetryOperation } from "#convex/drive/lib/driveClientPermissionsIo";
-
 import type { ResultAsync } from "neverthrow";
 import { ok, safeTry } from "neverthrow";
 
@@ -36,11 +34,4 @@ function checkAndRecordClientDrivePermissions(
 	return requireClientDrivePermissions(ctx, setup).orElse((error) =>
 		recordClientDrivePermissionsFailure(ctx, setup, error)
 	);
-}
-
-export function syncBookingDriveClientIdForRetry(
-	ctx: ActionCtx,
-	bookingId: Id<"bookings">
-): ResultAsync<null, DriveClientPermissionsError> {
-	return syncBookingDriveClientIdForRetryOperation(ctx, bookingId);
 }

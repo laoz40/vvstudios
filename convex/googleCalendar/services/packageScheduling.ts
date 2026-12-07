@@ -3,15 +3,18 @@
 import { ok, safeTry, type ResultAsync } from "neverthrow";
 import { loadGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
 import type { GoogleCalendarWriteError } from "#convex/googleCalendar/lib/googleCalendarErrors";
-import type { PackageCalendarDetails } from "#convex/googleCalendar/lib/packageDetails";
 import {
 	loadPackageBusyWindows,
 	packageCalendarIdPatchFromUpdate,
-	packageCalendarEventDetails,
-	packageSlotAvailabilityResult
+	packageSlotAvailabilityResult,
+	type PackageCalendarDetails,
+	type PackageCalendarWriteError
 } from "#convex/googleCalendar/lib/packageScheduling";
 import type { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
-import type { SessionCalendarEventRecord as PackageSessionCalendarEventRecord } from "#convex/sessions/lib/calendarEventPayload";
+import {
+	toSessionCalendarEventDetails,
+	type SessionCalendarEventRecord as PackageSessionCalendarEventRecord
+} from "#convex/sessions/lib/calendarEventPayload";
 import {
 	deleteSessionCalendarEvent,
 	updateSessionCalendarEventTiming
@@ -23,10 +26,6 @@ type PackageCalendarClient = Pick<
 	ReturnType<typeof getGoogleCalendarClient>,
 	"calendar" | "calendarId" | "calendarIds" | "timeZone"
 >;
-
-export type PackageCalendarWriteError =
-	| { reason: "BOOKING_TIME_UNAVAILABLE" }
-	| GoogleCalendarWriteError;
 
 function openPackageCalendarSlot(
 	args: { session: SessionCalendarEventRecord | null; details: PackageCalendarDetails },
@@ -62,7 +61,7 @@ export function writePackageSessionGoogleCalendarEvent(
 			client,
 			createMissingEvent: true,
 			date: args.details.date,
-			details: packageCalendarEventDetails(args.details),
+			details: toSessionCalendarEventDetails(args.details),
 			time: args.details.time
 		});
 

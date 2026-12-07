@@ -1,6 +1,6 @@
 import StripeSdk from "stripe";
 
-export type StripeApiFailure = { reason: string };
+export type StripeApiFailure = { reason: `STRIPE_${string}` };
 
 export function isExpectedStripeError(cause: unknown) {
 	return cause instanceof StripeSdk.errors.StripeCardError;

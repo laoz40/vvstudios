@@ -9,12 +9,7 @@ type DriveSchedulingError = { reason: "BOOKING_INVALID_DURATION" };
 
 export function scheduleDriveSetup(
 	ctx: MutationCtx,
-	booking: {
-		bookingId: Id<"bookings">;
-		sessionStartAt: number;
-		duration: string;
-		packageId?: Id<"packages">;
-	}
+	booking: { bookingId: Id<"bookings">; sessionStartAt: number; duration: string }
 ): ResultAsync<null, DriveSchedulingError> {
 	const durationResult = parseDurationMinutes(booking.duration);
 

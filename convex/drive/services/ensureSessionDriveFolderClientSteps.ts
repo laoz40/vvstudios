@@ -3,7 +3,11 @@
 import { ok, safeTry } from "neverthrow";
 import type { ActionCtx } from "#convex/_generated/server";
 import { env } from "#convex/env";
-import type { DriveSetupInfo, SetupError } from "#convex/drive/lib/sessionFolders/driveSetupInfo";
+import type {
+	ClientFolderSetup,
+	DriveSetupInfo,
+	SetupError
+} from "#convex/drive/lib/sessionFolders/driveSetupInfo";
 import {
 	clearMissingClientAssetsFolder,
 	clearMissingClientFolder
@@ -22,10 +26,7 @@ import {
 } from "#convex/drive/lib/driveFolderMutations";
 import type { DriveClient } from "#convex/drive/lib/googleDrive";
 import { verifyDriveFolderIfPresent } from "#convex/drive/services/googleDriveOperations";
-import {
-	createFolderOrFindCreatedFolder,
-	type ClientFolderSetup
-} from "#convex/drive/services/ensureSessionDriveFolderHelpers";
+import { createFolderOrFindCreatedFolder } from "#convex/drive/services/ensureSessionDriveFolderHelpers";
 
 export function getOrCreateClientFolder(
 	ctx: ActionCtx,

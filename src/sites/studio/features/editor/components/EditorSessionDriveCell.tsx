@@ -1,7 +1,7 @@
 import { Button } from "#/components/ui/button";
 import BrandGoogleDriveIcon from "#/components/ui/brand-google-drive-icon";
 import { EditorDriveFoldersDialog } from "#studio/features/editor/components/EditorDriveFoldersDialog";
-import type { EditorSession } from "#studio/features/editor/lib/editor-sessions";
+import type { EditorSession } from "#studio/features/sessions/lib/editor-sessions";
 
 export function EditorSessionDriveCell({
 	session,

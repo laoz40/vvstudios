@@ -6,7 +6,7 @@ import {
 	queryFailedEditorRemoval,
 	writeEditorPermission,
 	claimEditorEmail,
-	queryOptionalEditorSetup,
+	editorPermissionCleanupFolder,
 	selectBookingsForEditorAccessSetup,
 	requireEditorFolder,
 	requireEditorFolders,
@@ -19,6 +19,7 @@ import {
 	clearFailedEditorDriveAccess,
 	loadEditorDriveSetup
 } from "#convex/drive/lib/editorDrivePermissionsSteps";
+import { queryDriveSetup } from "#convex/drive/lib/driveSetupLoad";
 
 import { err, ok, ResultAsync, safeTry } from "neverthrow";
 
@@ -29,11 +30,6 @@ import {
 	type EditorDriveSetupRecord,
 	type FailedEditorRemoval
 } from "#convex/drive/lib/driveEditor";
-import {
-	editorPermissionCleanupFolder,
-	loadEditorDriveClientForRemoval,
-	loadEditorDriveClientForUnsavedPermission
-} from "#convex/drive/lib/editorDrivePermissionIo";
 import { sendEditorAssignmentEmail } from "#convex/email/services/templateEmails";
 import {
 	createDrivePermissionIfMissingRequest,
@@ -41,6 +37,7 @@ import {
 	findDrivePermissionRequest,
 	ignoreMissingDrivePermission,
 	loadDriveClient,
+	loadDriveClientIfNeeded,
 	normalizeDriveEmail,
 	parseDrivePermissionResponse,
 	parseDrivePermissionListForRemoval,
@@ -148,35 +145,14 @@ function applyEditorDrivePermissionsForDrive(
 	drive: DriveClient
 ) {
 	return safeTry(async function* () {
-		const sessionRequirement = yield* requireEditorFolder(setup, "Session");
+		for (const name of ["Session", "Assets", "Deliverables"] as const) {
+			const requirement = yield* requireEditorFolder(setup, name);
+			const permission = yield* requireEditorPermission(drive, setup.editor.email, requirement);
 
-		const sessionPermission = yield* requireEditorPermission(
-			drive,
-			setup.editor.email,
-			sessionRequirement
-		);
+			yield* saveEditorPermission(ctx, setup, name, permission);
+		}
 
-		yield* saveEditorPermission(ctx, setup, "Session", sessionPermission);
-
-		const assetsRequirement = yield* requireEditorFolder(setup, "Assets");
-
-		const assetsPermission = yield* requireEditorPermission(
-			drive,
-			setup.editor.email,
-			assetsRequirement
-		);
-
-		yield* saveEditorPermission(ctx, setup, "Assets", assetsPermission);
-
-		const deliverablesRequirement = yield* requireEditorFolder(setup, "Deliverables");
-
-		const deliverablesPermission = yield* requireEditorPermission(
-			drive,
-			setup.editor.email,
-			deliverablesRequirement
-		);
-
-		return ok(yield* saveEditorPermission(ctx, setup, "Deliverables", deliverablesPermission));
+		return ok(null);
 	});
 }
 
@@ -283,7 +259,7 @@ export function setupEditorAccessIfAssigned(
 	args: { bookingId: Id<"bookings"> }
 ): ResultAsync<null, DriveEditorPermissionsError> {
 	return safeTry(async function* () {
-		const setup = yield* queryOptionalEditorSetup(ctx, args);
+		const setup = yield* queryDriveSetup(ctx, args.bookingId);
 		const bookingIds = yield* selectBookingsForEditorAccessSetup(setup);
 		yield* ResultAsync.combine(
 			bookingIds.map((bookingId) => setupEditorAccess(ctx, { bookingId }))
@@ -335,7 +311,7 @@ export function removePreviousEditorDriveAccess(
 	args: { access: EditorDriveAccessToRemove | null; previousEditorTokenIdentifier: string }
 ): ResultAsync<null, DriveEditorPermissionsError> {
 	return safeTry(async function* () {
-		const drive = yield* loadEditorDriveClientForRemoval(args.access);
+		const drive = yield* loadDriveClientIfNeeded(args.access !== null);
 		yield* revokePreviousEditorDrivePermissions(drive, args.access);
 
 		return ok(
@@ -382,7 +358,7 @@ export function removeFailedEditorDriveAccess(
 	removal: FailedEditorRemoval | null
 ): ResultAsync<null, DriveEditorPermissionsError> {
 	return safeTry(async function* () {
-		const drive = yield* loadEditorDriveClientForRemoval(removal);
+		const drive = yield* loadDriveClientIfNeeded(removal !== null);
 		yield* revokeFailedEditorDrivePermissions(drive, removal);
 
 		return ok(yield* clearFailedEditorDriveAccess(ctx, removal));
@@ -436,7 +412,7 @@ function cleanupUnsavedEditorPermission(
 
 function deleteUnsavedEditorPermission(fileId: string | null, permission: SavedDrivePermission) {
 	return safeTry(async function* () {
-		const drive = yield* loadEditorDriveClientForUnsavedPermission(fileId);
+		const drive = yield* loadDriveClientIfNeeded(fileId !== null);
 
 		return ok(
 			yield* deleteDrivePermissionRequest(

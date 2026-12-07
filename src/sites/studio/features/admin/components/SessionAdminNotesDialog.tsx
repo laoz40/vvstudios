@@ -1,7 +1,7 @@
 import { useMutation } from "convex/react";
 import { api } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
-import { SessionNotesDialog } from "#studio/features/session-notes/components/SessionNotesDialog";
+import { SessionNotesDialog } from "#studio/features/sessions/components/SessionNotesDialog";
 
 type SessionAdminNotesDialogProps = {
 	bookingId: Id<"bookings">;

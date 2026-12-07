@@ -227,10 +227,14 @@ export function claimEditorEmail(ctx: ActionCtx, setup: EditorDriveSetupRecord) 
 	);
 }
 
-export function queryOptionalEditorSetup(ctx: ActionCtx, args: { bookingId: Id<"bookings"> }) {
-	return fromConvexTuple(
-		ctx.runQuery(internal.sessions.drive.getDriveSetup, { bookingId: args.bookingId })
-	);
+export function editorPermissionCleanupFolder(
+	setup: EditorDriveSetupRecord,
+	name: "Assets" | "Deliverables" | "Session",
+	error: { reason: string }
+) {
+	const permissionFolder = getEditorPermissionFolder(setup, name);
+
+	return error.reason === "EDITOR_NOT_ACTIVE" ? (permissionFolder?.id ?? null) : null;
 }
 
 export function selectBookingsForEditorAccessSetup(

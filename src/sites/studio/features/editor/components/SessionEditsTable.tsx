@@ -1,17 +1,19 @@
+import {
+	EditRevisionColumnHeaders,
+	EditRevisionColumns
+} from "#studio/features/sessions/components/EditRevisionColumns";
 import { useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { ArrowRight, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "#/components/ui/button";
-import { TableCell, TableHead, TableRow } from "#/components/ui/table";
+import { TableCell, TableRow } from "#/components/ui/table";
 import type { EditWorkStatus } from "#/domain/booking/edit-status";
 import { hasPermission } from "#/lib/permissions";
 import { tryCatch } from "#/lib/result";
 import { api } from "#convex/_generated/api";
 import {
 	EditDueCell,
-	EditFeedbackViewer,
-	EditRevisionDots,
 	OpenRevisionWindowIndicator
 } from "#studio/features/sessions/components/SessionEditCells";
 import { SessionEditsTableLayout } from "#studio/features/sessions/components/SessionEditsTableLayout";
@@ -24,12 +26,12 @@ import {
 } from "#studio/features/sessions/lib/edit-revisions";
 import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
 import { EditorSendForReviewDialog } from "#studio/features/editor/components/EditorSendForReviewDialog";
-import { deliverablesEmailErrorToast } from "#studio/features/editor/lib/deliverables-email-errors";
+import { deliverablesEmailErrorToast } from "#studio/features/sessions/lib/deliverables-email-errors";
 import {
 	getEditStatusActions,
 	type Edit,
 	type EditorSession
-} from "#studio/features/editor/lib/editor-sessions";
+} from "#studio/features/sessions/lib/editor-sessions";
 
 type EditAction =
 	| { kind: "idle" }
@@ -230,12 +232,7 @@ export function SessionEditsTable({
 	return (
 		<SessionEditsTableLayout
 			sessionName={session.name}
-			afterDue={
-				<>
-					<TableHead className="w-44">Client revisions</TableHead>
-					<TableHead>Revision requests</TableHead>
-				</>
-			}>
+			afterDue={<EditRevisionColumnHeaders />}>
 			{edits.map((edit) => {
 				const summary = editSummaries.get(edit._id);
 				const editDueAt = summary?.dueAt ?? null;
@@ -259,19 +256,11 @@ export function SessionEditsTable({
 								view={view}
 							/>
 						</TableCell>
-						<TableCell>
-							<EditRevisionDots
-								dots={summary?.roundDots ?? null}
-								editLabel={edit.label}
-							/>
-						</TableCell>
-						<TableCell>
-							<EditFeedbackViewer
-								edit={edit}
-								requiresClipNumber={summary?.requiresClipNumber ?? false}
-								roundStatusVariant="editor"
-							/>
-						</TableCell>
+						<EditRevisionColumns
+							edit={edit}
+							summary={summary}
+							variant="editor"
+						/>
 					</TableRow>
 				);
 			})}

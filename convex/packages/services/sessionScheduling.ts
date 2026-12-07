@@ -1,7 +1,6 @@
 import {
 	createdPackageSessionSaveArgs,
-	checkRateLimitForPackageSession,
-	reservationFromPackageSessionSlot
+	checkRateLimitForPackageSession
 } from "#convex/packages/lib/sessionSchedulingSteps";
 
 import { err, ok, safeTry } from "neverthrow";
@@ -10,23 +9,36 @@ import type { ActionCtx } from "#convex/_generated/server";
 import {
 	cancelPackageSessionBooking,
 	cleanupCancelledPackageSessionDrive,
-	clearPackageSessionReservation,
-	createPackageSessionCalendarEvent,
 	deletePackageSessionCalendarEvent,
 	deleteOrphanPackageSessionCalendarEvent,
 	loadPackageRescheduleRequest,
 	loadPackageSessionRequest,
 	loadPackageUnscheduleRequest,
-	reservePackageSessionSlot,
 	saveCreatedPackageSession,
-	savePackageSessionReschedule,
-	updatePackageSessionCalendarEvent
+	syncPackageSessionCalendarEvent
 } from "#convex/packages/lib/schedulingActionBoundaries";
-import type { ReschedulePackageSessionError } from "#convex/packages/lib/scheduling";
+import {
+	clearSessionReservation,
+	requireAvailableReservation,
+	reserveSessionReservation,
+	saveClientSessionReschedule
+} from "#convex/sessions/lib/slotReservationAction";
+import type {
+	CreatePackageSessionError as LibCreatePackageSessionError,
+	ReschedulePackageSessionError as LibReschedulePackageSessionError,
+	UnschedulePackageSessionError as LibUnschedulePackageSessionError
+} from "#convex/packages/lib/scheduling";
 import {
 	toPackageCalendarDetails,
 	toPackageCalendarSession
 } from "#convex/packages/lib/scheduling";
+
+export type CreatePackageSessionError = LibCreatePackageSessionError;
+
+export type ReschedulePackageSessionError = LibReschedulePackageSessionError;
+
+export type UnschedulePackageSessionError = LibUnschedulePackageSessionError;
+
 import type {
 	PackageRescheduleRequestDetails,
 	PackageSessionRequestDetails,
@@ -75,9 +87,15 @@ export function syncNewPackageSessionCalendar(
 	details: PackageSessionRequestDetails
 ) {
 	return safeTry(async function* () {
-		const calendar = yield* createPackageSessionCalendarEvent(ctx, {
+		const calendarDetails = yield* toPackageCalendarDetails(
+			args,
+			details.packageRecord,
+			details.eventBufferMinutes
+		);
+
+		const calendar = yield* syncPackageSessionCalendarEvent(ctx, {
 			session: null,
-			details: toPackageCalendarDetails(args, details.packageRecord, details.eventBufferMinutes)
+			details: calendarDetails
 		});
 
 		return ok({ calendar, details });
@@ -140,30 +158,29 @@ export function reservePackageRescheduleSlot(
 	details: PackageRescheduleRequestDetails
 ) {
 	return safeTry(async function* () {
-		const slot = yield* reservePackageSessionSlot(ctx, {
+		const slot = yield* reserveSessionReservation(ctx, {
 			bookingId: args.bookingId,
 			duration: details.packageRecord.duration,
 			eventBufferMinutes: details.eventBufferMinutes,
 			sessionStartAt: details.sessionStartAt
 		});
 
-		const reservation = yield* reservationFromPackageSessionSlot(slot);
+		const reservation = yield* requireAvailableReservation(slot);
 
 		return ok(reservation);
 	});
 }
 
-function releaseReservationAfterCalendarFailure(
+function releaseReservationAndFail(
 	ctx: ActionCtx,
-	args: ReschedulePackageSessionArgs,
+	bookingId: Id<"bookings">,
 	reservation: SessionReservation,
-
-	calendarError: ReschedulePackageSessionError
+	error: ReschedulePackageSessionError
 ) {
 	return safeTry(async function* () {
-		yield* clearPackageSessionReservation(ctx, { bookingId: args.bookingId, reservation });
+		yield* clearSessionReservation(ctx, { bookingId, reservation });
 
-		return err(calendarError);
+		return err(error);
 	});
 }
 
@@ -174,29 +191,21 @@ export function syncPackageRescheduleCalendar(
 	reservation: SessionReservation
 ) {
 	return safeTry(async function* () {
-		const calendar = yield* updatePackageSessionCalendarEvent(ctx, {
+		const calendarDetails = yield* toPackageCalendarDetails(
+			args,
+			details.packageRecord,
+			details.eventBufferMinutes
+		);
+
+		const calendar = yield* syncPackageSessionCalendarEvent(ctx, {
 			session: toPackageCalendarSession(details.session),
-			details: toPackageCalendarDetails(args, details.packageRecord, details.eventBufferMinutes)
+			details: calendarDetails
 		});
 
 		return ok({ calendar, details, reservation });
 	}).orElse((calendarError) =>
-		releaseReservationAfterCalendarFailure(ctx, args, reservation, calendarError)
+		releaseReservationAndFail(ctx, args.bookingId, reservation, calendarError)
 	);
-}
-
-function releaseReservationAfterRescheduleSaveFailure(
-	ctx: ActionCtx,
-	args: ReschedulePackageSessionArgs,
-	reservation: SessionReservation,
-
-	saveError: ReschedulePackageSessionError
-) {
-	return safeTry(async function* () {
-		yield* clearPackageSessionReservation(ctx, { bookingId: args.bookingId, reservation });
-
-		return err(saveError);
-	});
 }
 
 export function savePackageSessionRescheduleAfterCalendar(
@@ -207,7 +216,7 @@ export function savePackageSessionRescheduleAfterCalendar(
 	reservation: SessionReservation
 ) {
 	return safeTry(async function* () {
-		yield* savePackageSessionReschedule(ctx, {
+		yield* saveClientSessionReschedule(ctx, {
 			bookingId: args.bookingId,
 			date: args.date,
 			time: args.time,
@@ -222,9 +231,7 @@ export function savePackageSessionRescheduleAfterCalendar(
 		});
 
 		return ok({ bookingId: args.bookingId });
-	}).orElse((saveError) =>
-		releaseReservationAfterRescheduleSaveFailure(ctx, args, reservation, saveError)
-	);
+	}).orElse((saveError) => releaseReservationAndFail(ctx, args.bookingId, reservation, saveError));
 }
 
 export function loadPackageUnscheduleTarget(

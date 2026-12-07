@@ -3,7 +3,11 @@
 import { ok, safeTry } from "neverthrow";
 import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
-import type { DriveSetupInfo, SetupError } from "#convex/drive/lib/sessionFolders/driveSetupInfo";
+import type {
+	ClientFolderSetup,
+	DriveSetupInfo,
+	SetupError
+} from "#convex/drive/lib/sessionFolders/driveSetupInfo";
 import {
 	allocateSessionFolderNumberRow,
 	clearDriveChildFolderRow,
@@ -23,8 +27,7 @@ import {
 	selectChildFolderRequests,
 	selectSessionFolderRequests,
 	selectSessionParentRequests,
-	sessionFolderSaveArgs,
-	shouldReplaceMissingDriveFolder
+	sessionFolderSaveArgs
 } from "#convex/drive/lib/sessionFolderServiceDecisions";
 import {
 	GOOGLE_DRIVE_CHILD_FOLDER_NAMES,
@@ -32,11 +35,13 @@ import {
 	type DriveClient
 } from "#convex/drive/lib/googleDrive";
 import { verifyDriveFolderIfPresent } from "#convex/drive/services/googleDriveOperations";
-import { requireSavedDriveFolder } from "#convex/drive/lib/folderSetupDecisions";
+import {
+	requireSavedDriveFolder,
+	shouldReplaceMissingFolder
+} from "#convex/drive/lib/folderSetupDecisions";
 import {
 	createFolderOrFindCreatedFolder,
-	verifyAndRenameDriveFolder,
-	type ClientFolderSetup
+	verifyAndRenameDriveFolder
 } from "#convex/drive/services/ensureSessionDriveFolderHelpers";
 
 export function getOrCreateSessionFolder(
@@ -83,7 +88,7 @@ function resetMissingSessionFolder(
 	error: SetupError
 ) {
 	return safeTry(async function* () {
-		yield* shouldReplaceMissingDriveFolder(error, replaceMissingFolders);
+		yield* shouldReplaceMissingFolder(error, replaceMissingFolders);
 		yield* clearDriveSessionFolderRow(ctx, { bookingId: setupInfo.booking._id });
 		clearSessionFolderState(setupInfo);
 
@@ -133,7 +138,7 @@ function resetMissingChildFolder(
 	error: SetupError
 ) {
 	return safeTry(async function* () {
-		yield* shouldReplaceMissingDriveFolder(error, replaceMissingFolders);
+		yield* shouldReplaceMissingFolder(error, replaceMissingFolders);
 		yield* clearDriveChildFolderRow(ctx, { bookingId: setupInfo.booking._id, name });
 		clearChildFolderState(setupInfo, name);
 
@@ -219,7 +224,7 @@ function resetMissingSessionParentFolder(
 	error: SetupError
 ) {
 	return safeTry(async function* () {
-		yield* shouldReplaceMissingDriveFolder(error, replaceMissingFolders);
+		yield* shouldReplaceMissingFolder(error, replaceMissingFolders);
 		yield* clearDrivePackageFolderRow(
 			ctx,
 			requests.clearPackageFolderBookingId === null

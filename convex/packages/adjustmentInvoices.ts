@@ -6,7 +6,7 @@ import type { ResultAsync } from "neverthrow";
 import { tupleErr, tupleOk } from "#/lib/result";
 import type { Id } from "#convex/_generated/dataModel";
 import { action, internalAction, type ActionCtx } from "#convex/_generated/server";
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import {
 	claimPackageAdjustmentInvoiceEmailForSend,
 	createPackageAdjustmentInvoiceDraft,

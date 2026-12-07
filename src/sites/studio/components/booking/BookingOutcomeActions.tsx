@@ -12,15 +12,12 @@ type BookAgainHomeActionsProps = {
 };
 
 type FailedBookingActionsProps = {
-	canCreateRescheduleLink: boolean;
 	className?: string;
-	isCreatingRescheduleLink: boolean;
-	onReschedule: () => void;
 	outcome: "failed";
-	stripeSessionId?: string | null;
+	reschedule?: { isCreatingLink: boolean; onClick: () => void };
 };
 
-export type BookingOutcomeActionsProps = BookAgainHomeActionsProps | FailedBookingActionsProps;
+type BookingOutcomeActionsProps = BookAgainHomeActionsProps | FailedBookingActionsProps;
 
 export function BookingOutcomeActions(props: BookingOutcomeActionsProps): ReactElement {
 	return (
@@ -51,26 +48,20 @@ function BookAgainHomeActions({ primaryLabel }: { primaryLabel: string }): React
 	);
 }
 
-function FailedBookingActions({
-	canCreateRescheduleLink,
-	isCreatingRescheduleLink,
-	onReschedule,
-	stripeSessionId
-}: FailedBookingActionsProps): ReactElement {
-	const canReschedule = canCreateRescheduleLink && Boolean(stripeSessionId);
-	const rescheduleLabel = isCreatingRescheduleLink ? "Creating link" : "Reschedule booking";
+function FailedBookingActions({ reschedule }: FailedBookingActionsProps): ReactElement {
+	const rescheduleLabel = reschedule?.isCreatingLink ? "Creating link" : "Reschedule booking";
 
 	return (
 		<>
-			{canReschedule ? (
+			{reschedule ? (
 				<BookingActionButton
 					emphasis="primary"
 					icon="arrow"
-					disabled={isCreatingRescheduleLink}>
+					disabled={reschedule.isCreatingLink}>
 					<button
 						type="button"
-						onClick={onReschedule}>
-						{isCreatingRescheduleLink && (
+						onClick={reschedule.onClick}>
+						{reschedule.isCreatingLink && (
 							<LoaderCircle
 								data-icon="inline-start"
 								className="animate-spin"
@@ -81,7 +72,7 @@ function FailedBookingActions({
 				</BookingActionButton>
 			) : null}
 			<BookingActionButton
-				emphasis={canReschedule ? "secondary" : "primary"}
+				emphasis={reschedule ? "secondary" : "primary"}
 				icon="phone">
 				<a
 					href={studioSite.routes.contact}

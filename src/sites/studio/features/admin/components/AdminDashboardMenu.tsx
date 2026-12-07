@@ -11,7 +11,7 @@ import {
 } from "#/components/ui/sheet";
 import { AdminAvailabilitySettings } from "#studio/features/admin/components/AdminAvailabilitySettings";
 import { AdminPrivacyToggle } from "#studio/features/admin/components/AdminPrivacyToggle";
-import { DashboardHandbookButton } from "#studio/features/handbook/components/DashboardHandbookButton";
+import { DashboardHandbookButton } from "#studio/components/DashboardHandbookButton";
 
 type AdminDashboardMenuProps = { email: string | null };
 

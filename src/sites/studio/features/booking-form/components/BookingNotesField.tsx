@@ -1,15 +1,13 @@
+import { BOOKING_NOTES_MAX_LENGTH } from "#studio/features/booking-form/lib/booking-form-model";
 import type { ReactNode } from "react";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "#/components/ui/field";
 import { Textarea } from "#/components/ui/textarea";
-import { sectionHeadingClassName } from "#studio/features/booking-form/lib/booking-form-styles";
-
-const fieldSetClassName = "gap-5 md:gap-6";
-
-const fieldStackClassName = "gap-1 md:gap-2";
-
-const sectionLegendClassName = `${sectionHeadingClassName} mb-2 md:mb-3`;
-
-const formControlShadowClassName = "shadow-lg shadow-background/25";
+import {
+	fieldSetClassName,
+	fieldStackClassName,
+	sectionLegendClassName,
+	formControlShadowClassName
+} from "#studio/features/booking-form/lib/booking-form-styles";
 
 interface BookingNotesFieldProps {
 	children?: ReactNode;
@@ -45,7 +43,7 @@ export function BookingNotesField({
 					disabled={disabled}
 					placeholder="Number of people, remote guest details, or session questions..."
 					className={formControlShadowClassName}
-					maxLength={200}
+					maxLength={BOOKING_NOTES_MAX_LENGTH}
 					onChange={(event) => onChange(event.target.value)}
 					onBlur={onBlur}
 					rows={2}

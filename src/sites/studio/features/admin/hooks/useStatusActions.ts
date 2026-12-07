@@ -7,7 +7,7 @@ import {
 	deliverableStatusLabelMap,
 	getDeliverableStatus,
 	type DeliverableStatus
-} from "#studio/features/admin/lib/session-edit-status";
+} from "#studio/features/sessions/lib/edit-status-display";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 
 export function useStatusActions(session: SessionRecord) {

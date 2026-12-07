@@ -25,7 +25,7 @@ export function unarchiveAfterNewBookingInvoice(
 		yield* unarchiveSessionForNewUnpaidInvoice(ctx, booking);
 
 		return ok(insertResult);
-	}).orElse(() => ok(insertResult));
+	});
 }
 
 export function unarchiveAfterNewPackageInvoice(
@@ -38,7 +38,7 @@ export function unarchiveAfterNewPackageInvoice(
 		yield* unarchivePackageForNewUnpaidInvoice(ctx, packageRecord);
 
 		return ok(insertResult);
-	}).orElse(() => ok(insertResult));
+	});
 }
 
 export function archiveBookingWhenStripeInvoicePaid(

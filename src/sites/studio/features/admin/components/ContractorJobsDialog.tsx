@@ -22,7 +22,7 @@ import {
 	deliverableStatusBadgeVariantMap,
 	deliverableStatusLabelMap,
 	type DeliverableStatus
-} from "#studio/features/admin/lib/session-edit-status";
+} from "#studio/features/sessions/lib/edit-status-display";
 import { SessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
 import {
 	formatBookingDateMedium,

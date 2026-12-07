@@ -1,7 +1,7 @@
 "use node";
 
 import { createHash } from "node:crypto";
-import { err, ok, type Result } from "neverthrow";
+import { err, ok } from "neverthrow";
 import type { EditInvoiceDraft } from "#convex/stripe/editInvoiceValidators";
 import type { EditInvoiceContext, EditInvoiceQuote } from "#convex/stripe/lib/editInvoiceBilling";
 
@@ -40,32 +40,32 @@ export function getConfirmedEditAction(
 	args: ConfirmEditInvoiceArgs,
 	context: EditInvoiceContext,
 	now: number
-): Result<"complete" | "save" | "send", { reason: string; invoiceSent?: boolean }> {
+) {
 	const timestamp = Number(args.requestId.split(":")[0]);
 
 	if (!Number.isFinite(timestamp) || timestamp > now)
-		return err({ reason: "BILLING_QUOTE_CHANGED" });
+		return err({ reason: "BILLING_QUOTE_CHANGED" as const });
 
 	if (args.requestId !== buildInvoiceRequestId(args.draft, args, timestamp)) {
-		return err({ reason: "BILLING_QUOTE_CHANGED" });
+		return err({ reason: "BILLING_QUOTE_CHANGED" as const });
 	}
 
 	const existing = context.invoices.find((invoice) => invoice.requestId === args.requestId);
 
 	if (existing && existing.totalAmount === args.amount && context.alreadySaved)
-		return ok("complete");
+		return ok("complete" as const);
 
 	if (context.revision !== args.revision || context.total !== args.total) {
-		return err({ reason: "BILLING_QUOTE_CHANGED", invoiceSent: !!existing });
+		return err({ reason: "BILLING_QUOTE_CHANGED" as const, invoiceSent: !!existing });
 	}
 
-	if (existing) return ok("save");
+	if (existing) return ok("save" as const);
 
 	// Stripe only retains idempotency keys for 24 hours. Never recreate an uncertain old request.
 	if (now - timestamp >= 23 * 60 * 60 * 1000)
-		return err({ reason: "INVOICE_RETRY_REQUIRES_REVIEW" });
+		return err({ reason: "INVOICE_RETRY_REQUIRES_REVIEW" as const });
 
-	return ok("send");
+	return ok("send" as const);
 }
 
 export function selectConfirmedEditSaveDrafts(

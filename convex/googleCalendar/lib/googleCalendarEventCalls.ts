@@ -1,9 +1,10 @@
 import type { calendar_v3 } from "googleapis/build/src/apis/calendar/v3";
 import type { Id } from "#convex/_generated/dataModel";
 import {
-	calendarErrorSchema,
-	isCalendarEventNotFound,
-	mapCalendarErrorCode
+	isCalendarEventNotFoundCause,
+	logAndMapCalendarError,
+	parseCalendarErrorReason,
+	type GoogleCalendarLogContext
 } from "#convex/googleCalendar/lib/googleCalendarErrors";
 import { logError } from "#convex/shared/lib/logger";
 import { tryPromise } from "#convex/shared/lib/result";
@@ -39,21 +40,15 @@ export function removeOrphanedSessionCalendarEvent({
 	return tryPromise({
 		try: () => calendar.events.delete({ calendarId, eventId: googleEventId, sendUpdates: "all" }),
 		catch: (error) => {
-			const parsedError = calendarErrorSchema.safeParse(error);
+			const failure = { reason: parseCalendarErrorReason(error, "GOOGLE_CALENDAR_DELETE_FAILED") };
 
-			const failure = {
-				reason: parsedError.success
-					? mapCalendarErrorCode(parsedError.data, "GOOGLE_CALENDAR_DELETE_FAILED")
-					: "GOOGLE_CALENDAR_DELETE_FAILED"
-			};
-
-			if (!parsedError.success || !isCalendarEventNotFound(parsedError.data)) {
+			if (!isCalendarEventNotFoundCause(error)) {
 				logError(
 					{
 						operation: "googleCalendar.event.removeOrphaned",
-						...failure,
 						bookingId,
-						googleEventId
+						googleEventId,
+						...failure
 					},
 					error
 				);
@@ -74,9 +69,7 @@ async function deleteCalendarEventIfFound(
 
 		return true;
 	} catch (error) {
-		const parsedError = calendarErrorSchema.safeParse(error);
-
-		if (parsedError.success && isCalendarEventNotFound(parsedError.data)) {
+		if (isCalendarEventNotFoundCause(error)) {
 			return false;
 		}
 
@@ -91,26 +84,13 @@ export function deleteGoogleCalendarEventIfFound(
 ) {
 	return tryPromise({
 		try: () => deleteCalendarEventIfFound(calendar, calendarId, eventId),
-		catch: (cause) => {
-			const parsedError = calendarErrorSchema.safeParse(cause);
-
-			if (parsedError.success && isCalendarEventNotFound(parsedError.data)) {
-				return { reason: "GOOGLE_CALENDAR_DELETE_FAILED" as const };
-			}
-
-			const failure = {
-				reason: parsedError.success
-					? mapCalendarErrorCode(parsedError.data, "GOOGLE_CALENDAR_DELETE_FAILED")
-					: "GOOGLE_CALENDAR_DELETE_FAILED"
-			};
-
-			logError(
-				{ operation: "googleCalendar.event.deleteIfFound", ...failure, calendarId, eventId },
-				cause
-			);
-
-			return failure;
-		}
+		catch: (cause) =>
+			logAndMapCalendarError(
+				cause,
+				"GOOGLE_CALENDAR_DELETE_FAILED",
+				"googleCalendar.event.deleteIfFound",
+				{ calendarId, eventId }
+			)
 	});
 }
 
@@ -135,19 +115,10 @@ export function listGoogleCalendarEventsInWindow({
 				timeMax,
 				timeMin
 			}),
-		catch: (error) => {
-			const parsedError = calendarErrorSchema.safeParse(error);
-
-			const failure = {
-				reason: parsedError.success
-					? mapCalendarErrorCode(parsedError.data, "GOOGLE_CALENDAR_DELETE_FAILED")
-					: "GOOGLE_CALENDAR_DELETE_FAILED"
-			};
-
-			logError({ operation: "googleCalendar.events.list", ...failure, calendarId }, error);
-
-			return failure;
-		}
+		catch: (error) =>
+			logAndMapCalendarError(error, "GOOGLE_CALENDAR_DELETE_FAILED", "googleCalendar.events.list", {
+				calendarId
+			})
 	}).map((response) => response.data.items ?? []);
 }
 
@@ -162,27 +133,17 @@ export function getGoogleCalendarEvent({
 	calendarId: string;
 	eventId: string;
 }) {
-	const fallbackReason = "GOOGLE_CALENDAR_UPDATE_FAILED" as const;
-
 	return tryPromise({
 		try: () => calendar.events.get({ calendarId, eventId }),
-		catch: (cause): GoogleCalendarEventMissing | GoogleCalendarTimingMutationError => {
-			const parsedError = calendarErrorSchema.safeParse(cause);
-
-			if (parsedError.success && isCalendarEventNotFound(parsedError.data)) {
-				return { kind: "missing" };
-			}
-
-			const failure = {
-				reason: parsedError.success
-					? mapCalendarErrorCode(parsedError.data, fallbackReason)
-					: fallbackReason
-			};
-
-			logError({ operation: "googleCalendar.event.get", ...failure, calendarId, eventId }, cause);
-
-			return failure;
-		}
+		catch: (cause): GoogleCalendarEventMissing | GoogleCalendarTimingMutationError =>
+			isCalendarEventNotFoundCause(cause)
+				? { kind: "missing" }
+				: logAndMapCalendarError(
+						cause,
+						"GOOGLE_CALENDAR_UPDATE_FAILED",
+						"googleCalendar.event.get",
+						{ calendarId, eventId }
+					)
 	});
 }
 
@@ -199,49 +160,37 @@ export function patchGoogleCalendarEvent({
 }) {
 	return tryPromise({
 		try: () => calendar.events.patch({ calendarId, eventId, sendUpdates: "all", requestBody }),
-		catch: (cause): GoogleCalendarEventMissing | GoogleCalendarTimingMutationError => {
-			const parsedError = calendarErrorSchema.safeParse(cause);
-
-			if (parsedError.success && isCalendarEventNotFound(parsedError.data)) {
-				return { kind: "missing" };
-			}
-
-			const failure = {
-				reason: parsedError.success
-					? mapCalendarErrorCode(parsedError.data, "GOOGLE_CALENDAR_UPDATE_FAILED")
-					: "GOOGLE_CALENDAR_UPDATE_FAILED"
-			};
-
-			logError({ operation: "googleCalendar.event.patch", ...failure, calendarId, eventId }, cause);
-
-			return failure;
-		}
+		catch: (cause): GoogleCalendarEventMissing | GoogleCalendarTimingMutationError =>
+			isCalendarEventNotFoundCause(cause)
+				? { kind: "missing" }
+				: logAndMapCalendarError(
+						cause,
+						"GOOGLE_CALENDAR_UPDATE_FAILED",
+						"googleCalendar.event.patch",
+						{ calendarId, eventId }
+					)
 	});
 }
 
 export function insertGoogleCalendarEvent({
 	calendar,
 	calendarId,
-	requestBody
+	requestBody,
+	operation = "googleCalendar.event.insert",
+	logContext
 }: {
 	calendar: Pick<calendar_v3.Calendar, "events">;
 	calendarId: string;
 	requestBody: calendar_v3.Schema$Event;
+	operation?: string;
+	logContext?: GoogleCalendarLogContext;
 }) {
 	return tryPromise({
 		try: () => calendar.events.insert({ calendarId, sendUpdates: "all", requestBody }),
-		catch: (error) => {
-			const parsedError = calendarErrorSchema.safeParse(error);
-
-			const failure = {
-				reason: parsedError.success
-					? mapCalendarErrorCode(parsedError.data, "GOOGLE_CALENDAR_CREATE_FAILED")
-					: "GOOGLE_CALENDAR_CREATE_FAILED"
-			};
-
-			logError({ operation: "googleCalendar.event.insert", ...failure, calendarId }, error);
-
-			return failure;
-		}
+		catch: (error) =>
+			logAndMapCalendarError(error, "GOOGLE_CALENDAR_CREATE_FAILED", operation, {
+				calendarId,
+				...logContext
+			})
 	});
 }

@@ -14,7 +14,8 @@ import {
 } from "#convex/booking/services/receiptEmails";
 import {
 	recordPackageReceiptEmailAttempt,
-	recordPackageScheduleEmailAttempt
+	recordPackageScheduleEmailAttempt,
+	type PackageReceiptEmailAttempt
 } from "#convex/packages/lib/paidEmailSend";
 
 export type PackagePaidEmailError = { reason: "PACKAGE_NOT_FOUND" } | ReceiptEmailError;
@@ -25,7 +26,10 @@ function recordFailedPackagePaidEmailAndFail(
 	error: PackagePaidEmailError
 ): ResultAsync<never, PackagePaidEmailError> {
 	return safeTry(async function* () {
-		yield* recordPackagePaidEmailAttempt(ctx, packageId, "failed", error.reason);
+		yield* recordPackagePaidEmailAttempt(ctx, packageId, {
+			status: "failed",
+			failureCode: error.reason
+		});
 
 		return err(error);
 	});
@@ -48,7 +52,11 @@ export function sendAndRecordPackagePaidEmail(
 		);
 
 		const { receiptNumber } = receipt;
-		const update = yield* recordPackagePaidEmailAttempt(ctx, packageId, "sent", receiptNumber);
+
+		const update = yield* recordPackagePaidEmailAttempt(ctx, packageId, {
+			status: "sent",
+			receiptNumber
+		});
 
 		return ok(update);
 	}).orElse((error) => recordFailedPackagePaidEmailAndFail(ctx, packageId, error));
@@ -71,12 +79,11 @@ export function sendPackageCheckoutPaidEmails(
 function recordPackagePaidEmailAttempt(
 	ctx: ActionCtx,
 	packageId: Id<"packages">,
-	status: "sent" | "failed",
-	receiptNumberOrFailureCode?: string
+	attempt: PackageReceiptEmailAttempt
 ): ResultAsync<null, { reason: "PACKAGE_NOT_FOUND" }> {
 	return safeTry(async function* () {
-		yield* recordPackageReceiptEmailAttempt(ctx, packageId, status, receiptNumberOrFailureCode);
-		const update = yield* recordPackageScheduleEmailAttempt(ctx, packageId, status);
+		yield* recordPackageReceiptEmailAttempt(ctx, packageId, attempt);
+		const update = yield* recordPackageScheduleEmailAttempt(ctx, packageId, attempt.status);
 
 		return ok(update);
 	});

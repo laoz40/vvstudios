@@ -1,8 +1,5 @@
+import type { Role } from "#/lib/permissions";
 import { exhaustiveCheck } from "#/lib/result";
-
-export const DASHBOARD_PAGE_SIZE = 20;
-
-export type DashboardRole = "admin" | "editor";
 
 export type DashboardLoadingStage =
 	| "scanning-badge"
@@ -10,10 +7,7 @@ export type DashboardLoadingStage =
 	| "preparing-editor-access"
 	| "loading-data";
 
-export function getDashboardLoadingLabel(
-	stage: DashboardLoadingStage,
-	dashboardRole?: DashboardRole
-) {
+export function getDashboardLoadingLabel(stage: DashboardLoadingStage, dashboardRole?: Role) {
 	switch (stage) {
 		case "scanning-badge":
 			return "Scanning security badge";

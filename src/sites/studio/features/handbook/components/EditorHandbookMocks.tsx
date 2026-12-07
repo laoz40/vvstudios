@@ -27,7 +27,7 @@ import { HandbookPreviewPointer } from "#studio/features/handbook/components/Han
 import {
 	SubmittedRevisionsDialog,
 	type SubmittedRevisionRound
-} from "#studio/features/revisions/components/SubmittedRevisionsDialog";
+} from "#studio/features/sessions/components/SubmittedRevisionsDialog";
 import { EditStatusBadge } from "#studio/features/sessions/components/EditStatusBadge";
 import {
 	EditDueCell,
@@ -598,7 +598,8 @@ export function EditorOverviewMock() {
 										_id: "ov-round-2",
 										roundNumber: 2,
 										dueAt: SAMPLE_ROUND_2_DUE_AT,
-										feedbackCount: 1
+										feedbackCount: 1,
+										inAdminReview: false
 									}
 								]
 							: undefined

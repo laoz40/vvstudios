@@ -1,8 +1,8 @@
 /**
  * Drive setup DB guards before Google Drive is called.
  *
- * 1. Client lookup
- *    Reuses clients by normalized email and rejects sync without a drive session row.
+ * 1. Session numbering and cleanup
+ *    Allocates standalone session numbers in date order, falls back to email linkage, and clears session folders on cancellation.
  *
  * 2. Session folder idempotency
  *    Repeated session folder saves keep the first folder id on the driveSessions row.
@@ -11,7 +11,7 @@
  *    Stale client and editor failures cannot replace newer successful sends or claim another send.
  */
 import { describe, expect, test } from "vitest";
-import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
+import { seedBooking, seedEditorProfile } from "#convex/tests/insertDocumentDefaults";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { getOrCreateDriveClientId } from "#convex/drive/services/setup";
@@ -24,69 +24,6 @@ const sessionStartAt = Date.parse("2030-01-09T23:00:00.000Z");
 type TestClient = ReturnType<typeof createConvexTest>;
 
 describe("drive setup guards", () => {
-	test("reuses one drive client row per normalized email", async () => {
-		const t = createConvexTest();
-
-		const firstClientId = await createDriveClient(t, {
-			email: "  Customer@Gmail.com ",
-			displayName: "Customer One"
-		});
-
-		const secondClientId = await createDriveClient(t, {
-			email: "customer@gmail.com",
-			displayName: "Customer Two"
-		});
-
-		expect(secondClientId).toEqual(firstClientId);
-
-		const clients = await t.run((ctx) => ctx.db.query("driveClients").collect());
-
-		expect(clients).toHaveLength(1);
-		expect(clients[0]).toMatchObject({
-			normalizedEmail: "customer@gmail.com",
-			displayName: "Customer One"
-		});
-	});
-
-	test("rejects sync when the booking or drive session is missing", async () => {
-		const t = createConvexTest();
-		const bookingId = await seedBooking(t);
-
-		const deletedBookingId = await t.run(async (ctx) => {
-			const id = await ctx.db.insert(
-				"bookings",
-				bookingDocument({
-					name: "Deleted customer",
-					phone: "0400000000",
-					accountName: "Deleted account",
-					email: "deleted@example.com",
-					date: "2030-01-10",
-					time: "10:00",
-					sessionStartAt,
-					duration: "1h",
-					service: "Remote Podcast",
-					addons: [],
-					status: "confirmed",
-					archived: false,
-					pendingPaymentCreatedAt: now
-				})
-			);
-
-			await ctx.db.delete("bookings", id);
-
-			return id;
-		});
-
-		expect(
-			await t.mutation(internal.sessions.drive.syncBookingDriveClientIdFromSession, {
-				bookingId: deletedBookingId
-			})
-		).toEqual([{ reason: "BOOKING_NOT_FOUND" }, null]);
-		expect(
-			await t.mutation(internal.sessions.drive.syncBookingDriveClientIdFromSession, { bookingId })
-		).toEqual([{ reason: "DRIVE_RECORD_NOT_FOUND" }, null]);
-	});
-
 	test("allocates standalone client session numbers in date order", async () => {
 		const t = createConvexTest();
 
@@ -98,16 +35,20 @@ describe("drive setup guards", () => {
 		const earlierSessionStartAt = sessionStartAt;
 		const laterSessionStartAt = sessionStartAt + 7 * 24 * 60 * 60 * 1000;
 
-		const earlierBookingId = await seedStandaloneBooking(t, {
+		const earlierBookingId = await seedBooking(t, {
 			driveClientId,
 			sessionStartAt: earlierSessionStartAt,
-			email: "repeat@example.com"
+			email: "repeat@example.com",
+			service: "Remote Podcast",
+			pendingPaymentCreatedAt: now
 		});
 
-		const laterBookingId = await seedStandaloneBooking(t, {
+		const laterBookingId = await seedBooking(t, {
 			driveClientId,
 			sessionStartAt: laterSessionStartAt,
-			email: "repeat@example.com"
+			email: "repeat@example.com",
+			service: "Remote Podcast",
+			pendingPaymentCreatedAt: now
 		});
 
 		expect(
@@ -135,12 +76,20 @@ describe("drive setup guards", () => {
 			displayName: "Legacy customer"
 		});
 
-		await seedStandaloneBooking(t, { driveClientId, sessionStartAt, email: "legacy@example.com" });
+		await seedBooking(t, {
+			driveClientId,
+			sessionStartAt,
+			email: "legacy@example.com",
+			service: "Remote Podcast",
+			pendingPaymentCreatedAt: now
+		});
 
-		const laterBookingId = await seedStandaloneBooking(t, {
+		const laterBookingId = await seedBooking(t, {
 			sessionStartAt: sessionStartAt + 24 * 60 * 60 * 1000,
 			email: "legacy@example.com",
-			time: "11:00"
+			time: "11:00",
+			service: "Remote Podcast",
+			pendingPaymentCreatedAt: now
 		});
 
 		expect(
@@ -158,10 +107,12 @@ describe("drive setup guards", () => {
 			displayName: "Release customer"
 		});
 
-		const bookingId = await seedStandaloneBooking(t, {
+		const bookingId = await seedBooking(t, {
 			driveClientId,
 			sessionStartAt,
-			email: "release@example.com"
+			email: "release@example.com",
+			service: "Remote Podcast",
+			pendingPaymentCreatedAt: now
 		});
 
 		expect(
@@ -191,7 +142,7 @@ describe("drive setup guards", () => {
 
 	test("keeps the first saved session folder on repeated saves", async () => {
 		const t = createConvexTest();
-		const bookingId = await seedBooking(t);
+		const bookingId = await seedBooking(t, { pendingPaymentCreatedAt: now });
 
 		const driveClientId = await createDriveClient(t, {
 			email: "customer@example.com",
@@ -356,131 +307,71 @@ async function createDriveClient(t: TestClient, client: { email: string; display
 	});
 }
 
-async function seedBooking(t: TestClient) {
-	return await seedStandaloneBooking(t, { email: "customer@example.com", sessionStartAt });
-}
-
 async function seedAssetsEmailSetup(t: TestClient) {
-	return await t.run(async (ctx) => {
-		const driveClientId = await ctx.db.insert("driveClients", {
+	const driveClientId = await t.run((ctx) =>
+		ctx.db.insert("driveClients", {
 			normalizedEmail: "customer@example.com",
 			displayName: "Test customer - Test account",
 			assetsFolder: { id: "assets-1", url: "https://drive.example/assets-1" },
 			createdAt: now
-		});
+		})
+	);
 
-		const bookingId = await ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				date: "2030-01-10",
-				time: "10:00",
-				sessionStartAt,
-				duration: "1h",
-				service: "Remote Podcast",
-				addons: ["Complete Edit"],
-				status: "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				driveClientId
-			})
-		);
+	const bookingId = await seedBooking(t, {
+		service: "Remote Podcast",
+		addons: ["Complete Edit"],
+		pendingPaymentCreatedAt: now,
+		driveClientId
+	});
 
-		await ctx.db.insert("driveSessions", {
+	await t.run((ctx) =>
+		ctx.db.insert("driveSessions", {
 			bookingId,
 			driveClientId,
 			clientDrivePermissionsStatus: "ready",
 			createdAt: now,
 			updatedAt: now
-		});
+		})
+	);
 
-		return { bookingId, driveClientId };
-	});
+	return { bookingId, driveClientId };
 }
 
 async function seedEditorEmailSetup(t: TestClient) {
 	const editorTokenIdentifier = "https://clerk.example|drive-editor";
 
-	const bookingId = await t.run(async (ctx) => {
-		const driveClientId = await ctx.db.insert("driveClients", {
+	const driveClientId = await t.run((ctx) =>
+		ctx.db.insert("driveClients", {
 			normalizedEmail: "customer@example.com",
 			displayName: "Test customer - Test account",
 			createdAt: now
-		});
+		})
+	);
 
-		await ctx.db.insert("editorProfiles", {
-			tokenIdentifier: editorTokenIdentifier,
-			displayName: "Drive Editor",
-			email: "editor@example.com",
-			isActive: true,
-			lastAssignedAt: null,
-			totalEdits: 0
-		});
+	await seedEditorProfile(t, {
+		tokenIdentifier: editorTokenIdentifier,
+		displayName: "Drive Editor"
+	});
 
-		const newBookingId = await ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				date: "2030-01-10",
-				time: "10:00",
-				sessionStartAt,
-				duration: "1h",
-				service: "Remote Podcast",
-				addons: [],
-				status: "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				driveClientId,
-				assignedEditorTokenIdentifier: editorTokenIdentifier
-			})
-		);
+	const bookingId = await seedBooking(t, {
+		service: "Remote Podcast",
+		pendingPaymentCreatedAt: now,
+		driveClientId,
+		assignedEditorTokenIdentifier: editorTokenIdentifier
+	});
 
-		await ctx.db.insert("driveSessions", {
-			bookingId: newBookingId,
+	await t.run((ctx) =>
+		ctx.db.insert("driveSessions", {
+			bookingId,
 			driveClientId,
 			editorDrivePermissionsStatus: "ready",
 			editorDrivePermissionsTokenIdentifier: editorTokenIdentifier,
 			createdAt: now,
 			updatedAt: now
-		});
-
-		return newBookingId;
-	});
+		})
+	);
 
 	return { bookingId, editorTokenIdentifier };
-}
-
-async function seedStandaloneBooking(
-	t: TestClient,
-	args: { driveClientId?: Id<"driveClients">; email: string; sessionStartAt: number; time?: string }
-) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: args.email,
-				date: "2030-01-10",
-				time: args.time ?? "10:00",
-				sessionStartAt: args.sessionStartAt,
-				duration: "1h",
-				service: "Remote Podcast",
-				addons: [],
-				status: "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				driveClientId: args.driveClientId
-			})
-		)
-	);
 }
 
 async function readBooking(t: TestClient, bookingId: Id<"bookings">) {

@@ -32,12 +32,38 @@ export type GoogleCalendarAvailabilityError = {
 	reason: GoogleCalendarErrorCode<"GOOGLE_CALENDAR_AVAILABILITY_FAILED">;
 };
 
-export function googleCalendarAvailabilityErrorFromCause(
-	cause: CalendarApiError
-): GoogleCalendarAvailabilityError {
-	return {
-		reason: mapCalendarErrorCode(cause, "GOOGLE_CALENDAR_AVAILABILITY_FAILED")
-	} satisfies GoogleCalendarAvailabilityError;
+export function parseCalendarErrorReason<T extends CalendarFallbackCode>(
+	cause: unknown,
+	fallbackCode: T
+): GoogleCalendarErrorCode<T> {
+	const parsedError = calendarErrorSchema.safeParse(cause);
+
+	return parsedError.success ? mapCalendarErrorCode(parsedError.data, fallbackCode) : fallbackCode;
+}
+
+export function isCalendarEventNotFoundCause(cause: unknown): boolean {
+	const parsedError = calendarErrorSchema.safeParse(cause);
+
+	return parsedError.success && isCalendarEventNotFound(parsedError.data);
+}
+
+export type GoogleCalendarLogContext = {
+	bookingId?: string;
+	calendarId?: string;
+	eventId?: string;
+};
+
+export function logAndMapCalendarError<T extends CalendarFallbackCode>(
+	cause: unknown,
+	fallbackCode: T,
+	operation: string,
+	context?: GoogleCalendarLogContext
+) {
+	const failure = { reason: parseCalendarErrorReason(cause, fallbackCode) };
+
+	logError({ ...context, operation, ...failure }, cause);
+
+	return failure;
 }
 
 export function tryGoogleCalendarAvailability<T>(
@@ -45,17 +71,12 @@ export function tryGoogleCalendarAvailability<T>(
 ): ResultAsync<T, GoogleCalendarAvailabilityError> {
 	return tryPromise({
 		try: tryFn,
-		catch: (cause) => {
-			const parsedError = calendarErrorSchema.safeParse(cause);
-
-			const failure = parsedError.success
-				? googleCalendarAvailabilityErrorFromCause(parsedError.data)
-				: { reason: "GOOGLE_CALENDAR_AVAILABILITY_FAILED" as const };
-
-			logError({ operation: "googleCalendar.availability.load", reason: failure.reason }, cause);
-
-			return failure;
-		}
+		catch: (cause) =>
+			logAndMapCalendarError(
+				cause,
+				"GOOGLE_CALENDAR_AVAILABILITY_FAILED",
+				"googleCalendar.availability.load"
+			)
 	});
 }
 

@@ -1,6 +1,9 @@
 import { v } from "convex/values";
 import { tupleErr, tupleOk } from "#/lib/result";
 import { internalMutation, internalQuery } from "#convex/_generated/server";
+import * as clientAccess from "#convex/drive/services/clientAccess";
+import { getDriveSetup as getDriveSetupService } from "#convex/drive/services/driveSetupQuery";
+import * as editorPermissions from "#convex/drive/services/editorPermissions";
 import * as driveSetup from "#convex/drive/services/setup";
 import { drivePermissionValidator } from "#convex/shared/lib/driveValidators";
 
@@ -12,7 +15,7 @@ const savedDriveFolderValidator = v.object({
 
 export const getDriveSetup = internalQuery({
 	args: { bookingId: v.id("bookings") },
-	handler: (ctx, args) => driveSetup.getDriveSetup(ctx, args.bookingId).match(tupleOk, tupleErr)
+	handler: (ctx, args) => getDriveSetupService(ctx, args.bookingId).match(tupleOk, tupleErr)
 });
 
 export const saveDriveClientFolder = internalMutation({
@@ -117,7 +120,7 @@ export const saveClientDrivePermission = internalMutation({
 		name: v.union(v.literal("Client folder"), v.literal("Assets")),
 		permission: drivePermissionValidator
 	},
-	handler: (ctx, args) => driveSetup.saveClientDrivePermission(ctx, args).match(tupleOk, tupleErr)
+	handler: (ctx, args) => clientAccess.saveClientDrivePermission(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const saveClientDrivePermissionsStatus = internalMutation({
@@ -126,7 +129,7 @@ export const saveClientDrivePermissionsStatus = internalMutation({
 		status: v.union(v.literal("failed"), v.literal("ready"), v.literal("skipped"))
 	},
 	handler: (ctx, args) =>
-		driveSetup.saveClientDrivePermissionsStatus(ctx, args).match(tupleOk, tupleErr)
+		clientAccess.saveClientDrivePermissionsStatus(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const claimClientAssetsEmail = internalMutation({
@@ -135,7 +138,7 @@ export const claimClientAssetsEmail = internalMutation({
 		attempt: v.union(v.literal("automatic"), v.literal("retry")),
 		now: v.number()
 	},
-	handler: (ctx, args) => driveSetup.claimClientAssetsEmail(ctx, args).match(tupleOk, tupleErr)
+	handler: (ctx, args) => clientAccess.claimClientAssetsEmail(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const saveClientAssetsEmailResult = internalMutation({
@@ -145,42 +148,48 @@ export const saveClientAssetsEmailResult = internalMutation({
 		claimedAt: v.number(),
 		status: v.union(v.literal("sent"), v.literal("failed"))
 	},
-	handler: (ctx, args) => driveSetup.saveClientAssetsEmailResult(ctx, args).match(tupleOk, tupleErr)
+	handler: (ctx, args) =>
+		clientAccess.saveClientAssetsEmailResult(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const getEditorDriveSetup = internalQuery({
 	args: { bookingId: v.id("bookings") },
 	handler: (ctx, args) =>
-		driveSetup.getEditorDriveSetup(ctx, args.bookingId).match(tupleOk, tupleErr)
+		editorPermissions.getEditorDriveSetup(ctx, args.bookingId).match(tupleOk, tupleErr)
 });
 
 export const getEditorDriveAccessToRemove = internalQuery({
 	args: { bookingId: v.id("bookings"), editorTokenIdentifier: v.string() },
 	handler: (ctx, args) =>
-		driveSetup.getEditorDriveAccessToRemove(ctx, args).match(tupleOk, tupleErr)
+		editorPermissions.getEditorDriveAccessToRemove(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const getEditorRetirementSessions = internalQuery({
 	args: { editorTokenIdentifier: v.string() },
 	handler: (ctx, args) =>
-		driveSetup.getEditorRetirementSessions(ctx, args.editorTokenIdentifier).match(tupleOk, tupleErr)
+		editorPermissions
+			.getEditorRetirementSessions(ctx, args.editorTokenIdentifier)
+			.match(tupleOk, tupleErr)
 });
 
 export const getEditorRetirementAssets = internalQuery({
 	args: { editorTokenIdentifier: v.string() },
 	handler: (ctx, args) =>
-		driveSetup.getEditorRetirementAssets(ctx, args.editorTokenIdentifier).match(tupleOk, tupleErr)
+		editorPermissions
+			.getEditorRetirementAssets(ctx, args.editorTokenIdentifier)
+			.match(tupleOk, tupleErr)
 });
 
 export const clearEditorAssetPermission = internalMutation({
 	args: { permissionId: v.id("driveClientEditorPermissions"), editorTokenIdentifier: v.string() },
-	handler: (ctx, args) => driveSetup.clearEditorAssetPermission(ctx, args).match(tupleOk, tupleErr)
+	handler: (ctx, args) =>
+		editorPermissions.clearEditorAssetPermission(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const markEditorDriveAccessRevoked = internalMutation({
 	args: { driveSessionId: v.id("driveSessions"), editorTokenIdentifier: v.string() },
 	handler: (ctx, args) =>
-		driveSetup.markEditorDriveAccessRevoked(ctx, args).match(tupleOk, tupleErr)
+		editorPermissions.markEditorDriveAccessRevoked(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const clearPreviousEditorDriveAccess = internalMutation({
@@ -191,19 +200,19 @@ export const clearPreviousEditorDriveAccess = internalMutation({
 		retired: v.boolean()
 	},
 	handler: (ctx, args) =>
-		driveSetup.clearPreviousEditorDriveAccess(ctx, args).match(tupleOk, tupleErr)
+		editorPermissions.clearPreviousEditorDriveAccess(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const markPreviousEditorRemovalFailed = internalMutation({
 	args: { bookingId: v.id("bookings"), editorTokenIdentifier: v.string() },
 	handler: (ctx, args) =>
-		driveSetup.markPreviousEditorRemovalFailed(ctx, args).match(tupleOk, tupleErr)
+		editorPermissions.markPreviousEditorRemovalFailed(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const getFailedEditorRemoval = internalQuery({
 	args: { bookingId: v.id("bookings") },
 	handler: (ctx, args) =>
-		driveSetup.getFailedEditorRemoval(ctx, args.bookingId).match(tupleOk, tupleErr)
+		editorPermissions.getFailedEditorRemoval(ctx, args.bookingId).match(tupleOk, tupleErr)
 });
 
 export const saveEditorDrivePermission = internalMutation({
@@ -213,7 +222,8 @@ export const saveEditorDrivePermission = internalMutation({
 		name: v.union(v.literal("Assets"), v.literal("Deliverables"), v.literal("Session")),
 		permission: drivePermissionValidator
 	},
-	handler: (ctx, args) => driveSetup.saveEditorDrivePermission(ctx, args).match(tupleOk, tupleErr)
+	handler: (ctx, args) =>
+		editorPermissions.saveEditorDrivePermission(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const saveEditorDrivePermissionsStatus = internalMutation({
@@ -223,12 +233,13 @@ export const saveEditorDrivePermissionsStatus = internalMutation({
 		status: v.union(v.literal("failed"), v.literal("ready"))
 	},
 	handler: (ctx, args) =>
-		driveSetup.saveEditorDrivePermissionsStatus(ctx, args).match(tupleOk, tupleErr)
+		editorPermissions.saveEditorDrivePermissionsStatus(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const claimEditorAssignmentEmail = internalMutation({
 	args: { bookingId: v.id("bookings"), editorTokenIdentifier: v.string(), now: v.number() },
-	handler: (ctx, args) => driveSetup.claimEditorAssignmentEmail(ctx, args).match(tupleOk, tupleErr)
+	handler: (ctx, args) =>
+		editorPermissions.claimEditorAssignmentEmail(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const saveEditorAssignmentEmailResult = internalMutation({
@@ -239,7 +250,7 @@ export const saveEditorAssignmentEmailResult = internalMutation({
 		status: v.union(v.literal("failed"), v.literal("sent"))
 	},
 	handler: (ctx, args) =>
-		driveSetup.saveEditorAssignmentEmailResult(ctx, args).match(tupleOk, tupleErr)
+		editorPermissions.saveEditorAssignmentEmailResult(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const clearSessionDriveDb = internalMutation({

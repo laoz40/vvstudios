@@ -1,8 +1,16 @@
 import { err, ok } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
-import type { DriveError, SavedDrivePermission } from "#convex/drive/lib/googleDrive";
+import type { DriveClient, DriveError, SavedDrivePermission } from "#convex/drive/lib/googleDrive";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
-type SavedFolder = { id: string; url: string };
+export type SavedFolder = { id: string; url: string };
+
+export type ClientFolderSetup = {
+	drive: DriveClient;
+	clientFolderId: string;
+	driveClientId: Id<"driveClients">;
+	assetsFolder?: SavedFolder;
+};
 
 type SetupPackage = {
 	_id: Id<"packages">;
@@ -127,7 +135,7 @@ export function validateDriveSetup(
 ) {
 	if (setupInfo === null) return err({ reason: "BOOKING_NOT_FOUND" as const });
 
-	if (setupInfo.booking.status !== "confirmed" && setupInfo.booking.status !== "email_failed") {
+	if (!isConfirmedSessionStatus(setupInfo.booking.status)) {
 		return err({ reason: "BOOKING_NOT_ELIGIBLE" as const });
 	}
 

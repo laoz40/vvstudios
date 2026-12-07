@@ -1,4 +1,4 @@
-import { err, errAsync, ok, okAsync, type ResultAsync } from "neverthrow";
+import { err, errAsync, ok, okAsync, ResultAsync } from "neverthrow";
 import {
 	canClaimEditorAssignmentEmail,
 	type ClaimEditorAssignmentEmailArgs
@@ -7,6 +7,7 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { type DriveSetupInfo } from "#convex/drive/lib/driveLookup";
 import type { SavedDrivePermission } from "#convex/drive/lib/googleDrive";
+import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import { okOrThrow } from "#convex/shared/lib/result";
 
 export type EditorDriveSetupRecord = {
@@ -110,14 +111,7 @@ export function loadEditorProfileByToken(
 		return okAsync(null);
 	}
 
-	return okOrThrow(
-		ctx.db
-			.query("editorProfiles")
-			.withIndex("by_tokenIdentifier", (query) =>
-				query.eq("tokenIdentifier", editorTokenIdentifier)
-			)
-			.unique()
-	);
+	return lookupEditorProfileByToken(ctx, editorTokenIdentifier);
 }
 
 export function loadEditorClientDriveData(
@@ -125,9 +119,9 @@ export function loadEditorClientDriveData(
 	driveSession: Doc<"driveSessions">,
 	editorTokenIdentifier: string
 ): ResultAsync<EditorClientDriveData, never> {
-	return okOrThrow(
-		Promise.all([
-			ctx.db.get("driveClients", driveSession.driveClientId),
+	return ResultAsync.combine([
+		okOrThrow(ctx.db.get("driveClients", driveSession.driveClientId)),
+		okOrThrow(
 			ctx.db
 				.query("driveClientEditorPermissions")
 				.withIndex("by_driveClientId_and_editorTokenIdentifier", (query) =>
@@ -135,7 +129,9 @@ export function loadEditorClientDriveData(
 						.eq("driveClientId", driveSession.driveClientId)
 						.eq("editorTokenIdentifier", editorTokenIdentifier)
 				)
-				.unique(),
+				.unique()
+		),
+		okOrThrow(
 			ctx.db
 				.query("bookings")
 				.withIndex("by_assignedEditorTokenIdentifier_and_driveClientId", (query) =>
@@ -143,15 +139,10 @@ export function loadEditorClientDriveData(
 						.eq("assignedEditorTokenIdentifier", editorTokenIdentifier)
 						.eq("driveClientId", driveSession.driveClientId)
 				)
-				.collect(),
-			ctx.db
-				.query("editorProfiles")
-				.withIndex("by_tokenIdentifier", (query) =>
-					query.eq("tokenIdentifier", editorTokenIdentifier)
-				)
-				.unique()
-		])
-	);
+				.collect()
+		),
+		lookupEditorProfileByToken(ctx, editorTokenIdentifier)
+	]);
 }
 
 export function loadEditorClientDriveDataWhenAvailable(

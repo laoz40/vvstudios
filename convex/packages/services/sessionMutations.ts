@@ -5,11 +5,12 @@ import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { getOrCreateDriveClientId } from "#convex/drive/services/setup";
 import { insertPackageSessionBookingRow as persistPackageSessionBookingRow } from "#convex/packages/lib/sessionBookings";
 
-import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/lib/adjustmentScheduling";
+import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/lib/adjustmentJobs";
 import {
 	getCapacityConsumingPackageSessions,
 	rejectLockedEditablePackageSession,
-	rejectWhenPackageCapacityFull
+	rejectWhenPackageCapacityFull,
+	requireRemainingPackageCapacity
 } from "#convex/packages/lib/scheduling";
 import { type ValidPackage } from "#convex/packages/lib/lookup";
 import { getValidPackageByToken } from "#convex/packages/services/tokenScheduling";
@@ -22,7 +23,6 @@ import {
 	type PackageUnscheduleRequestDetails as LibPackageUnscheduleRequestDetails,
 	type SaveCreatedPackageSessionArgs as LibSaveCreatedPackageSessionArgs,
 	packageSessionAvailabilityArgs,
-	validateRemainingPackageCapacity,
 	packageDriveClientArgs,
 	buildPackageBookingFields,
 	clearPendingPackageReminder,
@@ -193,7 +193,7 @@ export function rejectFullPackageAndParseSessionStartTime(
 	packageSessions: Doc<"bookings">[]
 ) {
 	return safeTry(function* () {
-		yield* validateRemainingPackageCapacity(packageFromDb, packageSessions);
+		yield* requireRemainingPackageCapacity(packageFromDb, packageSessions);
 		const startTime = yield* parseCreatedSessionStartTime(args, packageFromDb);
 
 		return ok(startTime);

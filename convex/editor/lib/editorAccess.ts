@@ -4,6 +4,7 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
 import { listActiveEditorJobs } from "#convex/editor/lib/activeJobs";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
 export function assertEditorProfileFound(editor: Doc<"editorProfiles"> | null) {
 	if (editor === null) {
@@ -34,7 +35,7 @@ function isCurrentAssignedSession(booking: Doc<"bookings">) {
 		return false;
 	}
 
-	return booking.status === "confirmed" || booking.status === "email_failed";
+	return isConfirmedSessionStatus(booking.status);
 }
 
 export function getEditorWorkStatus(

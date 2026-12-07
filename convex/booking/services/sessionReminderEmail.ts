@@ -1,5 +1,6 @@
 "use node";
 
+import { logError } from "#convex/shared/lib/logger";
 import { ok, okAsync, ResultAsync, safeTry } from "neverthrow";
 
 import type { Doc, Id } from "#convex/_generated/dataModel";
@@ -15,12 +16,16 @@ import {
 
 type ReminderClaim = { session: Doc<"bookings"> };
 
-export function claimSessionReminderSend(
+function claimSessionReminderSend(
 	ctx: ActionCtx,
 	bookingId: Id<"bookings">,
 	now: number
 ): ResultAsync<ReminderClaim | null, never> {
-	return claimReminderMutation(ctx, bookingId, now).orElse(() => okAsync(null));
+	return claimReminderMutation(ctx, bookingId, now).orElse((error) => {
+		logError({ operation: "reminders.claimSession", bookingId, reason: error.reason });
+
+		return okAsync(null);
+	});
 }
 
 export function deliverClaimedSessionReminderEmail(
@@ -38,7 +43,7 @@ export function deliverClaimedSessionReminderEmail(
 	);
 }
 
-export function sendSessionReminderWhenClaimed(
+function sendSessionReminderWhenClaimed(
 	ctx: ActionCtx,
 	bookingId: Id<"bookings">,
 	claim: ReminderClaim | null
@@ -51,5 +56,18 @@ export function sendSessionReminderWhenClaimed(
 		);
 
 		return ok(null);
+	});
+}
+
+export function sendSessionReminderEmailService(
+	ctx: ActionCtx,
+	bookingId: Id<"bookings">,
+	now: number
+): ResultAsync<null, never> {
+	return safeTry(async function* () {
+		const claim = yield* claimSessionReminderSend(ctx, bookingId, now);
+		const result = yield* sendSessionReminderWhenClaimed(ctx, bookingId, claim);
+
+		return ok(result);
 	});
 }

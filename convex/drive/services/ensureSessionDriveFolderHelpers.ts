@@ -5,7 +5,6 @@ import {
 	createDriveFolderIfAbsent,
 	recoverCreatedDriveFolder
 } from "#convex/drive/lib/folderRecovery";
-import type { Id } from "#convex/_generated/dataModel";
 import type { SetupError } from "#convex/drive/lib/sessionFolders/driveSetupInfo";
 import { type ResultAsync } from "neverthrow";
 import { ok, safeTry } from "neverthrow";
@@ -18,15 +17,6 @@ import {
 	verifyDriveFolderIfPresent,
 	findDriveFolderByMarker
 } from "#convex/drive/services/googleDriveOperations";
-
-export type SavedFolder = { id: string; url: string };
-
-export type ClientFolderSetup = {
-	drive: DriveClient;
-	clientFolderId: string;
-	driveClientId: Id<"driveClients">;
-	assetsFolder?: SavedFolder;
-};
 
 export type SessionFolderSetup = { drive: DriveClient; sessionFolderId: string };
 

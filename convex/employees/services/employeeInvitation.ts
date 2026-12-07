@@ -2,9 +2,9 @@
 
 import { ok, safeTry } from "neverthrow";
 
-import { inviteEmployeeAfterDomainCheck } from "#convex/shared/services/clerkInvitations";
+import { inviteEmployeeAfterDomainCheck } from "#convex/employees/services/clerkInvitations";
 
-import { parseInviteEmail } from "#convex/shared/lib/clerkInvitations";
+import { parseInviteEmail } from "#convex/employees/lib/clerkInvitations";
 import {
 	emailDomainCanReceiveMailAsync,
 	rejectUninvitableEmailDomain

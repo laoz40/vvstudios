@@ -1,3 +1,7 @@
+import {
+	EditRevisionColumnHeaders,
+	EditRevisionColumns
+} from "#studio/features/sessions/components/EditRevisionColumns";
 import { useState } from "react";
 import { useAction, useQuery } from "convex/react";
 import { toast } from "sonner";
@@ -7,11 +11,9 @@ import { tryCatch } from "#/lib/result";
 import { api } from "#convex/_generated/api";
 import { DeliverablesEmailDialog } from "#studio/features/admin/components/DeliverablesEmailDialog";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
-import { deliverablesEmailErrorToast } from "#studio/features/editor/lib/deliverables-email-errors";
+import { deliverablesEmailErrorToast } from "#studio/features/sessions/lib/deliverables-email-errors";
 import {
 	EditDueCell,
-	EditFeedbackViewer,
-	EditRevisionDots,
 	OpenRevisionWindowIndicator
 } from "#studio/features/sessions/components/SessionEditCells";
 import { SessionEditsTableLayout } from "#studio/features/sessions/components/SessionEditsTableLayout";
@@ -156,8 +158,7 @@ export function AdminSessionEditsTable({
 				sessionName={session.name}
 				afterDue={
 					<>
-						<TableHead className="w-44">Client revisions</TableHead>
-						<TableHead>Revision requests</TableHead>
+						<EditRevisionColumnHeaders />
 						{canSend ? (
 							<TableHead className="w-40">
 								<span className="sr-only">Actions</span>
@@ -191,19 +192,11 @@ export function AdminSessionEditsTable({
 									view="edits"
 								/>
 							</TableCell>
-							<TableCell>
-								<EditRevisionDots
-									dots={summary?.roundDots ?? null}
-									editLabel={edit.label}
-								/>
-							</TableCell>
-							<TableCell>
-								<EditFeedbackViewer
-									edit={edit}
-									requiresClipNumber={summary?.requiresClipNumber ?? false}
-									roundStatusVariant="admin"
-								/>
-							</TableCell>
+							<EditRevisionColumns
+								edit={edit}
+								summary={summary}
+								variant="admin"
+							/>
 							{canSend ? (
 								<TableCell className="text-right">
 									<Button

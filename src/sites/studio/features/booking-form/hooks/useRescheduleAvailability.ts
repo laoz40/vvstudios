@@ -1,24 +1,17 @@
-import { useEffect, useReducer } from "react";
-import type { DevRescheduleScenario } from "#studio/components/booking/RescheduleDevScenarioPanel";
+import { useReducer } from "react";
 import { useBookingCalendar } from "#studio/features/booking-form/hooks/useBookingCalendar";
 import { getBookingTimeSelectionMessage } from "#studio/features/booking-form/lib/booking-form-model";
 import {
 	initialRescheduleSelectionState,
 	reduceRescheduleSelection
 } from "#studio/features/booking-form/lib/reschedule-selection-machine";
-import { formatDateValue, startOfToday } from "#/domain/time/studio-time";
 
 interface UseRescheduleAvailabilityOptions {
-	activeDevScenario: DevRescheduleScenario | undefined;
 	duration: string;
 	token: string;
 }
 
-export function useRescheduleAvailability({
-	activeDevScenario,
-	duration,
-	token
-}: UseRescheduleAvailabilityOptions) {
+export function useRescheduleAvailability({ duration, token }: UseRescheduleAvailabilityOptions) {
 	const [selection, dispatch] = useReducer(
 		reduceRescheduleSelection,
 		initialRescheduleSelectionState
@@ -26,15 +19,8 @@ export function useRescheduleAvailability({
 
 	const { selectedDateValue, selectedTime } = selection;
 
-	// Reset the selected slot when switching dev scenarios.
-	useEffect(() => {
-		if (activeDevScenario) {
-			dispatch({ type: "dateChanged", dateValue: formatDateValue(startOfToday()) });
-		}
-	}, [activeDevScenario]);
-
 	const availability = useBookingCalendar({
-		source: { kind: "reschedule", token, devScenario: activeDevScenario },
+		source: { kind: "reschedule", token },
 		selection: {
 			date: selectedDateValue,
 			time: selectedTime,
