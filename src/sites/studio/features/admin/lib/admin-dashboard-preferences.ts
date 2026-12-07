@@ -43,7 +43,6 @@ const storedSessionsTablePreferencesSchema = z.object({
 	sorting: z.array(sessionSortingItemSchema).optional(),
 	sessionsView: storedSessionsViewSchema.optional(),
 	showArchived: z.boolean().optional(),
-	showStaleBookings: z.boolean().optional(),
 	showStaleSessions: z.boolean().optional()
 });
 
@@ -151,9 +150,7 @@ export function readStoredSessionsTablePreferences(): SessionsTablePreferences {
 			DEFAULT_SESSIONS_TABLE_PREFERENCES.sorting,
 		sessionsView: storedPreferences.sessionsView ?? DEFAULT_SESSIONS_TABLE_PREFERENCES.sessionsView,
 		showStaleSessions:
-			storedPreferences.showStaleSessions ??
-			storedPreferences.showStaleBookings ??
-			DEFAULT_SESSIONS_TABLE_PREFERENCES.showStaleSessions
+			storedPreferences.showStaleSessions ?? DEFAULT_SESSIONS_TABLE_PREFERENCES.showStaleSessions
 	};
 }
 
