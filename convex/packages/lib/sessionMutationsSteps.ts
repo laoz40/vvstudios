@@ -141,8 +141,7 @@ export function scheduleDriveSetupAfterPackageSessionInsert(
 	return scheduleDriveSetup(ctx, {
 		bookingId,
 		sessionStartAt,
-		duration: packageFromDb.duration,
-		packageId: packageFromDb._id
+		duration: packageFromDb.duration
 	}).map(() => ({ bookingId, packageFromDb }));
 }
 

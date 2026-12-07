@@ -25,7 +25,11 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { api, internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
-import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
+import {
+	adminIdentity,
+	seedBooking as seedDefaultBooking,
+	seedEditorProfile
+} from "#convex/tests/insertDocumentDefaults";
 import { mswServer } from "#/tests/mswServer";
 import { createConvexTest } from "#convex/test.setup";
 
@@ -51,8 +55,6 @@ let nextFolder = 0;
 function nextCreatedFolder(name: string) {
 	return folder(`created-${++nextFolder}`, name);
 }
-
-const adminIdentity = { publicMetadata: { role: "admin" } };
 
 const editorTokenIdentifier = "https://clerk.example|drive-editor";
 
@@ -105,37 +107,20 @@ beforeEach(() => {
 });
 
 async function seedBooking(t: TestClient, withEditor = false) {
-	return await t.run(async (ctx) => {
-		if (withEditor) {
-			await ctx.db.insert("editorProfiles", {
-				tokenIdentifier: editorTokenIdentifier,
-				displayName: "Drive Editor",
-				email: "editor@example.com",
-				isActive: true,
-				lastAssignedAt: null,
-				totalEdits: 0
-			});
-		}
+	if (withEditor) {
+		await seedEditorProfile(t, {
+			tokenIdentifier: editorTokenIdentifier,
+			displayName: "Drive Editor"
+		});
+	}
 
-		return await ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Drive Customer",
-				phone: "0400000000",
-				accountName: "Drive account",
-				email: "customer@example.com",
-				date: "2030-01-10",
-				time: "10:00",
-				sessionStartAt,
-				duration: "1h",
-				service: "Table Setup",
-				addons: ["Complete Edit"],
-				status: "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: sessionStartAt - 86400000,
-				assignedEditorTokenIdentifier: withEditor ? editorTokenIdentifier : undefined
-			})
-		);
+	return await seedDefaultBooking(t, {
+		name: "Drive Customer",
+		accountName: "Drive account",
+		sessionStartAt,
+		addons: ["Complete Edit"],
+		pendingPaymentCreatedAt: sessionStartAt - 86400000,
+		assignedEditorTokenIdentifier: withEditor ? editorTokenIdentifier : undefined
 	});
 }
 
@@ -316,7 +301,7 @@ describe("Drive action recovery", () => {
 		expect(
 			await t
 				.withIdentity(adminIdentity)
-				.action(api.googleCalendar.calendar.retryDriveSetup, { bookingId })
+				.action(api.googleCalendar.calendar.setupDrive, { bookingId })
 		).toEqual([null, null]);
 		const recovered = await readStatus(t, bookingId);
 		expect(recovered.driveSetupFailureCode).toBeUndefined();
@@ -340,7 +325,7 @@ describe("Drive action recovery", () => {
 		expect(
 			await t
 				.withIdentity(adminIdentity)
-				.action(api.googleCalendar.calendar.retryDriveSetup, { bookingId })
+				.action(api.googleCalendar.calendar.setupDrive, { bookingId })
 		).toEqual([null, null]);
 		expect(await readStatus(t, bookingId)).toMatchObject({
 			status: "ready",

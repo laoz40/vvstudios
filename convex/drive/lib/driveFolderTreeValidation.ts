@@ -1,7 +1,9 @@
 import type { DriveClient, ListedDriveChild } from "#convex/drive/lib/googleDrive";
 
+export const GOOGLE_DRIVE_FOLDER_MIME_TYPE = "application/vnd.google-apps.folder";
+
 export function isListedDriveFolder(child: ListedDriveChild) {
-	return child.mimeType === "application/vnd.google-apps.folder";
+	return child.mimeType === GOOGLE_DRIVE_FOLDER_MIME_TYPE;
 }
 
 export function driveTreeEmptyCheckPlan(children: ListedDriveChild[]) {

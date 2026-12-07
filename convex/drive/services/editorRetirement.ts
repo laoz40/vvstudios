@@ -3,7 +3,11 @@
 import { err, ok, okAsync, ResultAsync, safeTry } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
-import { type DriveClient, type DriveError } from "#convex/drive/lib/googleDrive";
+import {
+	loadDriveClientIfNeeded,
+	type DriveClient,
+	type DriveError
+} from "#convex/drive/lib/googleDrive";
 import {
 	writeRetiredAssetPermissionRemoval,
 	queryEditorRetirementAssets,
@@ -16,7 +20,6 @@ import {
 	planEditorRetirementSession,
 	type RetiredAssetPermission
 } from "#convex/drive/lib/editorRetirement";
-import { loadDriveClientForRetirementAssets } from "#convex/drive/lib/editorDrivePermissionIo";
 import { deleteDrivePermission } from "#convex/drive/services/googleDriveOperations";
 import {
 	loadEditorDriveAccessToRemove,
@@ -70,7 +73,7 @@ function removeRetirementAssetRows(
 	assets: RetiredAssetPermission[]
 ): ResultAsync<null, EditorRetirementError> {
 	const removal = safeTry<null, EditorRetirementError>(async function* () {
-		const drive = yield* loadDriveClientForRetirementAssets(assets).orElse((error) =>
+		const drive = yield* loadDriveClientIfNeeded(assets.length > 0).orElse((error) =>
 			recordRetirementAssetsDriveFailure(ctx, assets, editorTokenIdentifier, error)
 		);
 
