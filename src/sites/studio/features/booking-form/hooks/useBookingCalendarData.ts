@@ -7,13 +7,13 @@ import { tryCatch } from "#/lib/result";
 import { getBookableDateRange } from "#studio/features/booking-form/lib/availability-picker-machine";
 import {
 	getCalendarAvailability,
+	getAvailabilityRateLimitKey,
 	type BookingCalendarSource
 } from "#studio/features/booking-form/lib/booking-calendar-source";
 import {
 	getBookableMonthKeys,
 	mergeBookableRangeBusyWindows
 } from "#studio/features/booking-form/lib/monthly-availability";
-import { getAvailabilityRateLimitKey } from "#studio/features/booking-form/lib/saved-booking-info";
 import { DEFAULT_BOOKING_AVAILABILITY_SETTINGS } from "#/domain/booking/availability";
 
 export function useBookingCalendarData({
@@ -56,7 +56,7 @@ export function useBookingCalendarData({
 				throw error;
 			}
 
-			return mergeBookableRangeBusyWindows({ bookableMonthKeys, current: {}, result });
+			return mergeBookableRangeBusyWindows({ bookableMonthKeys, result });
 		},
 		staleTime: source.kind === "booking" ? 60_000 : 0
 	});

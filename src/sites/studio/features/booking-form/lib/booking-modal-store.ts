@@ -1,26 +1,13 @@
 import { create } from "zustand";
 
-import type { Id } from "#convex/_generated/dataModel";
+import type { ValidatedBookingValues } from "#studio/features/booking-form/lib/booking-form-model";
 import type { EmbeddedCheckoutSession } from "#studio/features/booking-form/lib/checkout-session";
 
 export type BookingModalState =
 	| { modal: "none" }
 	| { modal: "clipsPackageRequirement"; reason: "clipsDeselected" | "selectionBlocked" }
 	| { modal: "payment"; checkoutSession: EmbeddedCheckoutSession }
-	| {
-			bookingId: Id<"bookings">;
-			dateSummary: string;
-			modal: "packageUnscheduleConfirmation";
-			type: "unschedule";
-	  }
-	| {
-			modal: "rescheduleConfirmation";
-			date: string;
-			dateSummary: string;
-			time: string;
-			timeSummary: string;
-	  }
-	| { modal: "terms" };
+	| { modal: "terms"; pendingValues: ValidatedBookingValues };
 
 const initialState: BookingModalState = { modal: "none" };
 
@@ -47,20 +34,8 @@ export function openPaymentModal(checkoutSession: EmbeddedCheckoutSession) {
 	useBookingModalStore.setState({ modal: "payment", checkoutSession }, true);
 }
 
-export function openPackageUnscheduleConfirmationModal(
-	confirmation: Extract<BookingModalState, { modal: "packageUnscheduleConfirmation" }>
-) {
-	useBookingModalStore.setState(confirmation, true);
-}
-
-export function openRescheduleConfirmationModal(
-	confirmation: Extract<BookingModalState, { modal: "rescheduleConfirmation" }>
-) {
-	useBookingModalStore.setState(confirmation, true);
-}
-
-export function openTermsModal() {
-	useBookingModalStore.setState({ modal: "terms" }, true);
+export function openTermsModal(pendingValues: ValidatedBookingValues) {
+	useBookingModalStore.setState({ modal: "terms", pendingValues }, true);
 }
 
 export function closeBookingModal() {

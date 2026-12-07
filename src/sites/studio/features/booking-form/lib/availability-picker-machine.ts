@@ -3,7 +3,6 @@ import { exhaustiveCheck } from "#/lib/result";
 import type { RescheduleLinkInvalidContent } from "#studio/features/booking-form/lib/reschedule-errors";
 import {
 	getBookableAvailableTimes,
-	getNextAvailableBookingDate,
 	getSelectedBusyDay,
 	isBookingDateDisabled,
 	isBookingDateUnavailable,
@@ -149,7 +148,6 @@ function getSelectedSlot({ availability, calendar, selection }: AvailabilityPick
 	const selectedDateTimes = getBookableAvailableTimes({
 		currentTimestamp,
 		duration: selection.duration,
-		isViewingSelectedMonth: true,
 		lastBookableDate,
 		monthlyBusyWindowsByMonth,
 		selectedBusyDay,
@@ -195,14 +193,6 @@ export function getAvailabilityPicker(input: AvailabilityPickerInput) {
 				today
 			}),
 		isLoadingMonthAvailability: availability.kind === "loading",
-		nextAvailableDate: getNextAvailableBookingDate({
-			currentTimestamp,
-			duration: selection.duration,
-			lastBookableDate,
-			monthlyBusyWindowsByMonth,
-			selectedDate: slot.selectedDate,
-			settings
-		}),
 		unavailableDates: (date: Date) =>
 			isBookingDateUnavailable({
 				currentTimestamp,

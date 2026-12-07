@@ -58,11 +58,11 @@ export const Route = createRootRoute({
 
 function filterPrivateTelemetryEvent<T extends { url: string }>(event: T): T | null {
 	try {
-		if (new URL(event.url).pathname.startsWith("/revisions/")) {
+		if (new URL(event.url).pathname.startsWith(studioSite.privateRoutePrefixes.revisions)) {
 			return null;
 		}
 	} catch {
-		if (event.url.includes("/revisions/")) {
+		if (event.url.includes(studioSite.privateRoutePrefixes.revisions)) {
 			return null;
 		}
 	}
@@ -73,7 +73,7 @@ function filterPrivateTelemetryEvent<T extends { url: string }>(event: T): T | n
 function RootDocument({ children }: { children: ReactNode }) {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const isDashboardPage = pathname === studioSite.routes.dashboard;
-	const isPrivateRevisionRoute = pathname.startsWith("/revisions/");
+	const isPrivateRevisionRoute = pathname.startsWith(studioSite.privateRoutePrefixes.revisions);
 
 	return (
 		<html

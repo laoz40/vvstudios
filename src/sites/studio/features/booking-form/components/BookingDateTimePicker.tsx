@@ -14,12 +14,9 @@ import {
 import { BookingSelectionCheck } from "#studio/features/booking-form/components/BookingSelectionCheck";
 import type { BookingTimeSelectionMessage } from "#studio/features/booking-form/lib/booking-form-model";
 import type { AvailabilityPickerState } from "#studio/features/booking-form/hooks/useBookingCalendar";
+import { formatBookingTimeRange, formatTimeValue } from "#/domain/time/studio-time";
 import { getTimeValueMinutes, startOfMonth, toOptionId } from "#studio/lib/bookingdatetime";
-import {
-	formatBookingTimeRange,
-	formatDateValue,
-	formatTimeValue
-} from "#/domain/time/studio-time";
+import { formatDateValue } from "#/domain/time/studio-time";
 import { cn } from "#/lib/utils";
 
 const copy = {

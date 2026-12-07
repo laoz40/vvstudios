@@ -4,7 +4,6 @@ import { exhaustiveCheck } from "#/lib/result";
 
 export interface BookingResultContent {
 	description: string;
-	descriptionHeading?: string;
 	isBookingCompletionFailure: boolean;
 	title: string;
 }

@@ -1,16 +1,20 @@
 import { type ReactNode } from "react";
 import { Navigate } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
+import type { BookingCompleteSearch } from "#studio/features/booking-complete/lib/booking-complete-search";
 import { StudioLoadingState } from "#studio/components/StudioLoadingState";
 import { BookingResult } from "#studio/features/booking-complete/components/BookingResult";
 import { BookingStatusLayout } from "#studio/features/booking-complete/components/BookingStatusLayout";
-import { PackageCompleteStatus } from "#studio/features/booking-complete/components/PackageCompleteStatus";
-import type { BookingCompleteSearch } from "#studio/features/booking-complete/lib/booking-complete-search";
+import { exhaustiveCheck } from "#/lib/result";
 import {
 	canCreateFailedBookingRescheduleLink,
-	getBookingResultContent
+	closedCheckoutContent,
+	getBookingResultContent,
+	getPackagePaidResultContent,
+	getPackageScheduleEmailFailedResultContent
 } from "#studio/features/booking-complete/lib/booking-result-content";
 import { api } from "#convex/_generated/api";
+import type { Doc } from "#convex/_generated/dataModel";
 import { studioSite } from "#/config/sites";
 
 function getUsableStripeSessionId(sessionId: string | undefined) {
@@ -140,12 +144,75 @@ export function BookingCompletePage({ search }: { search: BookingCompleteSearch 
 			<BookingResult
 				booking={booking.status === "abandoned" ? null : booking}
 				content={resultContent}
-				invoiceDownloadTarget={
-					booking.status !== "abandoned" && usableStripeSessionId
+				receiptTarget={
+					usableStripeSessionId &&
+					(booking.status === "confirmed" || booking.status === "email_failed")
 						? { kind: "booking", stripeSessionId: usableStripeSessionId }
 						: undefined
 				}
 			/>
 		</BookingStatusLayout>
 	);
+}
+
+type PackageCompleteStatusRecord = Pick<Doc<"packages">, "_id" | "status" | "packageSize">;
+
+function PackageCompleteStatus({
+	packageRecord,
+	usableStripeSessionId
+}: {
+	packageRecord: PackageCompleteStatusRecord;
+	usableStripeSessionId: string | null;
+}): ReactNode {
+	const packageStatus = packageRecord.status;
+
+	switch (packageStatus) {
+		case "pending_payment":
+			return (
+				<BookingStatusLayout showActions={false}>
+					<StudioLoadingState label="Confirming your package..." />
+				</BookingStatusLayout>
+			);
+		case "paid":
+		case "schedule_email_failed": {
+			const emailFailed = packageStatus === "schedule_email_failed";
+
+			const packageTarget = { kind: "package", packageId: packageRecord._id } as const;
+
+			return (
+				<BookingStatusLayout
+					bookingStatus={emailFailed ? "failed" : "confirmed"}
+					instagramPromptTarget={packageTarget}>
+					<BookingResult
+						booking={null}
+						content={
+							emailFailed
+								? getPackageScheduleEmailFailedResultContent(packageRecord.packageSize)
+								: getPackagePaidResultContent(packageRecord.packageSize)
+						}
+						receiptTarget={packageTarget}
+					/>
+				</BookingStatusLayout>
+			);
+		}
+
+		case "expired":
+			return (
+				<Navigate
+					to={studioSite.routes.bookingExpired}
+					search={{ session_id: usableStripeSessionId ?? undefined }}
+				/>
+			);
+		case "abandoned":
+			return (
+				<BookingStatusLayout>
+					<BookingResult
+						booking={null}
+						content={closedCheckoutContent}
+					/>
+				</BookingStatusLayout>
+			);
+		default:
+			return exhaustiveCheck(packageStatus);
+	}
 }

@@ -1,10 +1,7 @@
+import type { ValidatedBookingValues } from "#studio/features/booking-form/lib/booking-form-model";
 import { Suspense, lazy } from "react";
 import { exhaustiveCheck } from "#/lib/result";
 
-import {
-	PackageUnscheduleConfirmation,
-	RescheduleConfirmation
-} from "#studio/features/booking-form/components/BookingConfirmationDialogs";
 import { ClipsPackageRequirementDialog } from "#studio/features/booking-form/components/ClipsPackageRequirementDialog";
 import { TermsDialog } from "#studio/features/booking-form/components/TermsDialog";
 import type { EmbeddedCheckoutSession } from "#studio/features/booking-form/lib/checkout-session";
@@ -13,26 +10,19 @@ import {
 	useBookingModalStore
 } from "#studio/features/booking-form/lib/booking-modal-store";
 
-export const loadBookingPaymentModal = () =>
-	import("#studio/features/booking-form/components/PaymentModal").then((module) => ({
-		default: module.BookingPaymentModal
-	}));
+import { loadBookingPaymentModal } from "#studio/components/booking/load-booking-payment-modal";
 
 const BookingPaymentModal = lazy(loadBookingPaymentModal);
 
 interface BookingModalHostProps {
 	isSubmitting: boolean;
-	onPackageUnscheduleConfirm?: () => void;
-	onPaymentClose: (checkoutSession: EmbeddedCheckoutSession) => void;
-	onRescheduleConfirm?: () => void;
-	onTermsConfirm: () => void;
+	onPaymentClose: (checkoutSession: EmbeddedCheckoutSession) => Promise<void>;
+	onTermsConfirm: (values: ValidatedBookingValues) => Promise<void>;
 }
 
 export function BookingModalHost({
 	isSubmitting,
-	onPackageUnscheduleConfirm,
 	onPaymentClose,
-	onRescheduleConfirm,
 	onTermsConfirm
 }: BookingModalHostProps) {
 	const bookingModalState = useBookingModalStore((state) => state);
@@ -51,28 +41,10 @@ export function BookingModalHost({
 						onClose={() => {
 							const activeCheckoutSession = bookingModalState.checkoutSession;
 							closeBookingModal();
-							onPaymentClose(activeCheckoutSession);
+							void onPaymentClose(activeCheckoutSession);
 						}}
 					/>
 				</Suspense>
-			);
-
-		case "packageUnscheduleConfirmation":
-			return (
-				<PackageUnscheduleConfirmation
-					isSubmitting={isSubmitting}
-					modalState={bookingModalState}
-					onConfirm={onPackageUnscheduleConfirm}
-				/>
-			);
-
-		case "rescheduleConfirmation":
-			return (
-				<RescheduleConfirmation
-					isSubmitting={isSubmitting}
-					modalState={bookingModalState}
-					onConfirm={onRescheduleConfirm}
-				/>
 			);
 
 		case "terms":
@@ -80,7 +52,7 @@ export function BookingModalHost({
 				<TermsDialog
 					open
 					isSubmitting={isSubmitting}
-					onConfirm={onTermsConfirm}
+					onConfirm={() => void onTermsConfirm(bookingModalState.pendingValues)}
 					onOpenChange={(open) => {
 						if (!open) {
 							closeBookingModal();
