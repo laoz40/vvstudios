@@ -1,3 +1,6 @@
+import { formatBookingPrice } from "#/domain/booking/money";
+import { ADDON_PRICES } from "#/domain/booking/price-constants";
+
 type ContactFaqAnswerPart = { heading?: string; value: string };
 
 type ContactFaqItem = { question: string; answerParts: readonly ContactFaqAnswerPart[] };
@@ -73,22 +76,22 @@ export const faqSectionCopy: FaqSectionCopy = {
 			question: "Do you offer editing and post-production?",
 			answerParts: [
 				{
-					heading: "Rough Cut ($100) - ",
+					heading: `Rough Cut (${formatBookingPrice(ADDON_PRICES["Essential Edit"])}) - `,
 					value:
 						"The minimum needed to make it postable. Mistakes removed, clean cuts between camera angles, no hook, no B-roll, no graphics."
 				},
 				{
-					heading: "Complete Edit ($249) - ",
+					heading: `Complete Edit (${formatBookingPrice(ADDON_PRICES["Complete Edit"])}) - `,
 					value:
 						"Opens strong and keeps people watching. Intro snippet with animated subtitles and B-roll, lower third graphics, and every filler word and silence cut for tight pacing."
 				},
 				{
-					heading: "Clip Volume Pack ($80) - ",
+					heading: `Clip Volume Pack (${formatBookingPrice(ADDON_PRICES["Clip Volume Pack"])}) - `,
 					value:
 						"Quick, ready-to-post clips, nothing fancy. 10 clips from your session with basic subtitles and vertical cropping. No B-roll, no animated subtitles, no custom graphics."
 				},
 				{
-					heading: "Handcrafted Clips ($199) - ",
+					heading: `Handcrafted Clips (${formatBookingPrice(ADDON_PRICES["Handcrafted Clips"])}) - `,
 					value:
 						"Five clips cut to stand out in the feed. Edited one at a time with animated subtitles, B-roll, and custom graphics."
 				}

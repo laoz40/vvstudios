@@ -20,7 +20,8 @@ import {
 	useImageViewer
 } from "#studio/components/photos/ImageViewer";
 import { manAndWomanPhoto, timelinePhoto, type PhotoGalleryImage } from "#studio/content/photos";
-import { ADDON_PRICES } from "#/domain/booking/price-constants";
+import { DURATION_MINUTES, type BookingDuration } from "#/domain/booking/catalog";
+import { ADDON_PRICES, DURATION_PRICES } from "#/domain/booking/price-constants";
 import { formatBookingPrice } from "#/domain/booking/money";
 import {
 	landingSectionHeadingClassName,
@@ -28,15 +29,6 @@ import {
 	marketingPageHorizontalPaddingClassName
 } from "#studio/lib/landing-styles";
 import { useFadeInAnimation } from "#studio/hooks/useFadeInAnimation";
-
-type PricingSession = {
-	label: string;
-	price: string;
-	baseRatePrice: string;
-	savings?: string;
-	description: string;
-	isMostPopular?: boolean;
-};
 
 type PricingAddOn = {
 	label: string;
@@ -53,30 +45,43 @@ const pricingPageCopy = {
 	bookSessionLabel: "Book session"
 } as const;
 
-const pricingSessions: readonly PricingSession[] = [
-	{
-		label: "1 Hour",
-		price: "$200",
-		baseRatePrice: "$200",
-		description:
-			"Quick focused recording window. Best for solo episodes, voiceovers or short interviews."
-	},
-	{
-		label: "2 Hours",
-		price: "$299",
-		baseRatePrice: "$400",
-		savings: "Save $101",
-		description: "Balanced session for interviews, business podcasts and longer conversations.",
-		isMostPopular: true
-	},
-	{
-		label: "3 Hours",
-		price: "$399",
-		baseRatePrice: "$600",
-		savings: "Save $201",
-		description: "Extended time for deeper interviews, multiple guests or content batching."
-	}
-];
+const pricingSessions = (
+	[
+		{
+			label: "1 Hour",
+			duration: "1h",
+			description:
+				"Quick focused recording window. Best for solo episodes, voiceovers or short interviews."
+		},
+		{
+			label: "2 Hours",
+			duration: "2h",
+			description: "Balanced session for interviews, business podcasts and longer conversations.",
+			isMostPopular: true
+		},
+		{
+			label: "3 Hours",
+			duration: "3h",
+			description: "Extended time for deeper interviews, multiple guests or content batching."
+		}
+	] satisfies {
+		label: string;
+		duration: BookingDuration;
+		description: string;
+		isMostPopular?: boolean;
+	}[]
+).map((session) => {
+	const baseRate = DURATION_PRICES["1h"] * (DURATION_MINUTES[session.duration] / 60);
+	const price = DURATION_PRICES[session.duration];
+	const savings = baseRate - price;
+
+	return {
+		...session,
+		price: formatBookingPrice(price),
+		baseRatePrice: formatBookingPrice(baseRate),
+		savings: savings > 0 ? `Save ${formatBookingPrice(savings)}` : undefined
+	};
+});
 
 const productionAddOns: readonly PricingAddOn[] = [
 	{
