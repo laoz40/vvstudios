@@ -189,7 +189,8 @@ export function RevisionRequestDialog({
 														id={noteId}
 														rows={1}
 														disabled={isSubmitting}
-														className="min-h-9 resize-none py-1.5"
+														size="compact"
+														className="min-h-9 resize-none"
 														value={row.note}
 														onChange={(event) =>
 															dispatch({

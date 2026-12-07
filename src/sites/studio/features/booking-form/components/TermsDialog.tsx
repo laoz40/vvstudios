@@ -33,8 +33,9 @@ export function TermsDialog({ isSubmitting, onConfirm, open, onOpenChange }: Ter
 			description={dialogDescription}
 			closeLabel="Close terms dialog"
 			preventClose={isSubmitting}
+			maxHeight="viewport"
 			size="2xl"
-			className="max-h-[calc(100vh-2rem)] overflow-y-auto"
+			className="overflow-y-auto"
 			footer={
 				<>
 					<Button

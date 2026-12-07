@@ -255,7 +255,7 @@ function PackageSessionActions({
 					role="button"
 					tabIndex={0}
 					className={cn(
-						"peer/unschedule hidden min-h-8 min-w-16 items-center justify-center px-3 py-1 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:inline-flex",
+						"peer/unschedule hidden min-h-8 min-w-16 items-center justify-center px-3 py-1 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:inline-flex",
 						selectablePillButtonClassName
 					)}
 					onClick={(event) => {
@@ -279,7 +279,7 @@ function PackageSessionActions({
 				role="button"
 				tabIndex={0}
 				className={cn(
-					"min-h-8 min-w-16 cursor-pointer items-center justify-center px-3 py-1 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+					"min-h-8 min-w-16 cursor-pointer items-center justify-center px-3 py-1 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
 					booking ? "hidden md:inline-flex" : "inline-flex",
 					!booking && !isActive
 						? "rounded-lg border border-primary bg-primary text-sm font-medium text-primary-foreground shadow-md transition-all duration-200 ease-in hover:darker-bg-primary"

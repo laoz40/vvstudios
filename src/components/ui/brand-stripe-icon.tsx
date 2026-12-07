@@ -9,11 +9,11 @@ const BrandStripeIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
 		const clipId = `fillClip-${id.replace(/:/g, "")}`;
 
 		const start = useCallback(() => {
-			void animate(".fill-rect", { y: [-2, 26] }, { duration: 1.4, ease: "easeInOut" });
+			void animate("[data-stripe-fill]", { y: [-2, 26] }, { duration: 1.4, ease: "easeInOut" });
 		}, [animate]);
 
 		const stop = useCallback(() => {
-			void animate(".fill-rect", { y: -2 }, { duration: 0.3, ease: "easeOut" });
+			void animate("[data-stripe-fill]", { y: -2 }, { duration: 0.3, ease: "easeOut" });
 		}, [animate]);
 
 		useImperativeHandle(ref, () => ({ startAnimation: start, stopAnimation: stop }));
@@ -35,7 +35,7 @@ const BrandStripeIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
 				<defs>
 					<clipPath id={clipId}>
 						<motion.rect
-							className="fill-rect"
+							data-stripe-fill=""
 							x="0"
 							y="-2"
 							width="24"

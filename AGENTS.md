@@ -42,7 +42,6 @@ Read [GLOSSARY.md](./GLOSSARY.md) before naming domain concepts or writing custo
 - Keep components focused on rendering and interactions; extract data fetching, reusable stateful logic, and external sync into hooks or modules.
 - Prefer `useReducer` (passing `dispatch` directly) and explicit discriminated-union state machines over implicit boolean/optional flags.
 - Prefer derived state and event handlers over `useEffect`; use effects only to synchronize with external systems.
-- Avoid Tailwind arbitrary values (`clamp`, `min(...)`, custom pixel brackets, custom breakpoints) and use theme-token colors instead of standard palette colors.
 - Loading states use an animated spinner icon and a concise label (`Saving`) without trailing ellipses.
 - Parse boundary data once with Zod.
 

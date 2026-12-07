@@ -90,7 +90,7 @@ export function SessionsTable({
 			colClassName: "w-24 md:w-24 lg:w-18",
 			header: renderSortButton("Created", "createdAt")
 		},
-		{ key: "actions", colClassName: "w-6", header: null }
+		{ key: "actions", colClassName: "w-12", header: null }
 	];
 
 	let emptySessionRows = (

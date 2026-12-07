@@ -17,6 +17,10 @@ import {
 import { AdminContractorsMock } from "#studio/features/handbook/components/AdminContractorsHandbookMock";
 import { AdminPackagesMock } from "#studio/features/handbook/components/AdminPackagesHandbookMock";
 import { HandbookReferenceTable } from "#studio/features/handbook/components/HandbookSections";
+import {
+	deliverableStatusBadgeClassNameMap,
+	deliverableStatusLabelMap
+} from "#studio/features/sessions/lib/edit-status-display";
 
 function PrefixChip({ children }: { children: string }) {
 	return (
@@ -226,6 +230,24 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 							"deliverables",
 							"Deliverables tabs",
 							"Switch between Not Started and Editing (or Uploading for sessions without editing add-ons). Choose Deliver to email the client their Deliverables folder. Delivered edits show Sent."
+						],
+						[
+							"unassigned-deliverables",
+							<Badge
+								key="unassigned-deliverables"
+								className={deliverableStatusBadgeClassNameMap.unassigned}>
+								{deliverableStatusLabelMap.unassigned}
+							</Badge>,
+							"Assign an editor to the session."
+						],
+						[
+							"not-started-deliverables",
+							<Badge
+								key="not-started-deliverables"
+								className={deliverableStatusBadgeClassNameMap.to_edit}>
+								{deliverableStatusLabelMap.to_edit}
+							</Badge>,
+							"An editor is assigned and work has yet to start."
 						],
 						["editor", "Editor selector", "Assign or change the editor for the session."],
 						[

@@ -105,7 +105,7 @@ export function AdminTableFilters({
 							id={staleId}
 							checked={showStale}
 							onCheckedChange={(checked) => onShowStaleChange(checked === true)}
-							className="size-4 rounded-sm"
+							variant="compact"
 						/>
 						<Label
 							htmlFor={staleId}

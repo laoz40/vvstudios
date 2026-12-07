@@ -35,7 +35,7 @@ export function EditorSessionNotesPreview({
 			<p
 				ref={previewRef}
 				aria-hidden
-				className="pointer-events-none invisible absolute inset-x-0 top-0 line-clamp-1 [overflow-wrap:anywhere] whitespace-pre-wrap">
+				className="pointer-events-none invisible absolute inset-x-0 top-0 line-clamp-1 wrap-anywhere whitespace-pre-wrap">
 				{text}
 			</p>
 			<p className="min-w-0 truncate">{text}</p>
@@ -49,12 +49,12 @@ export function EditorSessionNotesPreview({
 							View more
 						</button>
 					</DialogTrigger>
-					<DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-3xl">
+					<DialogContent className="flex flex-col sm:max-w-3xl">
 						<DialogHeader>
 							<DialogTitle>{label}</DialogTitle>
 							<DialogDescription>Notes for {bookingName}&apos;s session.</DialogDescription>
 						</DialogHeader>
-						<div className="min-h-0 min-w-0 overflow-y-auto text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap select-text">
+						<div className="min-h-0 min-w-0 flex-1 overflow-y-auto text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap select-text">
 							{text}
 						</div>
 						<DialogFooter>

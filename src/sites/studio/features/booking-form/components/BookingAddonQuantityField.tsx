@@ -92,7 +92,7 @@ export function BookingAddonQuantityField({
 												<FieldLabel
 													key={count}
 													htmlFor={`${fieldName}-${count}`}
-													className="relative min-h-9 w-full cursor-pointer items-center justify-center rounded-md border border-transparent bg-input/40 px-3 py-2 font-normal shadow-md shadow-background/40 transition-[background-color,border-color,box-shadow] hover:border-primary/40 hover:bg-primary/10 hover:shadow-lg has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background has-data-[state=checked]:border-primary/40 has-data-[state=checked]:bg-primary/10">
+													className="relative min-h-9 w-full cursor-pointer items-center justify-center rounded-md border border-transparent bg-input/40 px-3 py-2 font-normal shadow-md shadow-background/40 transition-booking-addon hover:border-primary/40 hover:bg-primary/10 hover:shadow-lg has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background has-data-[state=checked]:border-primary/40 has-data-[state=checked]:bg-primary/10">
 													<RadioGroupItem
 														id={`${fieldName}-${count}`}
 														value={count}

@@ -16,7 +16,7 @@ export function BookingSavedInfoControls({
 			<Checkbox
 				id="save-booking-info"
 				checked={checked}
-				className="size-5 rounded-full data-[state=checked]:border-transparent"
+				variant="round"
 				onCheckedChange={(value) => onCheckedChange(value === true)}
 			/>
 			<FieldContent className="justify-center gap-0">

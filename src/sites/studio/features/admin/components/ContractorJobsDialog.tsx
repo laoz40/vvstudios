@@ -70,9 +70,9 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 	}
 
 	return (
-		<div className="max-h-[min(65vh,36rem)] overflow-auto rounded-md border">
+		<div className="min-h-0 flex-1 overflow-auto rounded-md border">
 			<FixedDataTable
-				minWidthClassName="min-w-[80rem]"
+				minWidthClassName="min-w-7xl"
 				columns={[
 					{
 						key: "status",
@@ -106,13 +106,13 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 					},
 					{
 						key: "admin-notes",
-						colClassName: "w-[16.5rem]",
+						colClassName: "w-66",
 						header: "Admin notes",
 						headerClassName: "sticky top-0 z-10 bg-background"
 					},
 					{
 						key: "editor-notes",
-						colClassName: "w-[16.5rem]",
+						colClassName: "w-66",
 						header: "Editor notes",
 						headerClassName: "sticky top-0 z-10 bg-background"
 					}
@@ -175,10 +175,10 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 									hideOverdueLabel={status === "review"}
 								/>
 							</TableCell>
-							<TableCell className="align-top [overflow-wrap:anywhere] whitespace-pre-wrap text-muted-foreground">
+							<TableCell className="align-top wrap-anywhere whitespace-pre-wrap text-muted-foreground">
 								{job.adminNotes?.trim() || "-"}
 							</TableCell>
-							<TableCell className="align-top [overflow-wrap:anywhere] whitespace-pre-wrap text-muted-foreground">
+							<TableCell className="align-top wrap-anywhere whitespace-pre-wrap text-muted-foreground">
 								{job.editorNotes?.trim() || "-"}
 							</TableCell>
 						</TableRow>
@@ -194,7 +194,7 @@ export function ContractorJobsDialog({ editor, onOpenChange, open }: ContractorJ
 		<Dialog
 			open={open}
 			onOpenChange={onOpenChange}>
-			<DialogContent className="grid-rows-[auto_minmax(0,1fr)] gap-4 sm:max-w-7xl">
+			<DialogContent className="flex flex-col gap-4">
 				<DialogHeader className="pr-8">
 					<DialogTitle>Active jobs</DialogTitle>
 					<DialogDescription>

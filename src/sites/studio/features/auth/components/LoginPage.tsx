@@ -71,7 +71,7 @@ export function LoginPage() {
 							<>
 								Authorised access only. If you want to create a booking, please go to the{" "}
 								<Link
-									className="accent-link"
+									className="studio-accent-link"
 									to={studioSite.routes.book}>
 									booking page
 								</Link>

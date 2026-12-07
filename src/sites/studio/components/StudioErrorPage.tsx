@@ -15,7 +15,7 @@ export function StudioErrorPage({ actions, description, title }: StudioErrorPage
 					height={200}
 					layout="fixed"
 					loading="eager"
-					className="size-[50vh] shrink-0"
+					className="size-52 shrink-0 sm:size-64"
 				/>
 
 				<div className="space-y-4">

@@ -33,9 +33,10 @@ export function BookingPaymentModal({
 			closeLabel={closeButtonLabel}
 			hideHeader
 			initialFocus="content"
+			maxHeight="viewport"
 			size="6xl"
-			className="max-h-[calc(100dvh-2rem)] overflow-hidden p-0"
-			bodyClassName="overflow-y-auto overflow-x-hidden rounded-xl [-webkit-overflow-scrolling:touch] [&>*]:w-full">
+			className="overflow-hidden p-0"
+			bodyClassName="overflow-y-auto overflow-x-hidden rounded-xl [&>*]:w-full">
 			<EmbeddedCheckoutProvider
 				stripe={stripePromise}
 				options={{ clientSecret, onComplete }}>

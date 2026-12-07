@@ -102,7 +102,7 @@ export function RecordingSpaceField({
 												height={option.photo.height}
 												className={cn(
 													"h-auto w-full transition-transform duration-300 group-hover:scale-105",
-													value === option.value && "scale-[1.02]"
+													value === option.value && "scale-102"
 												)}
 											/>
 										</div>
