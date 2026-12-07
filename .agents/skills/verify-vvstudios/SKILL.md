@@ -68,10 +68,10 @@ Read [features/README.md](./features/README.md), then the feature file for the f
 | CI-safe smoke | `bun run test:e2e` | Always runs `home.spec.ts` and `book.spec.ts`; extra CLI args are appended, not a filter |
 | Home title only | `bunx playwright test e2e/home.spec.ts --workers=1` | Document title on `/` |
 | Single session pay + confirm | `bun run test:e2e:session-payment --headed` | Local only; Stripe test card, hCaptcha |
-| Package pay + schedule session 1 | `bun run test:e2e:package-payment --headed` | Needs `E2E_RESEND_API_KEY` or `RESEND_API_KEY` in `.env.local` |
-| Book, pay, reschedule | `bun run test:e2e:session-reschedule --headed` | Same Resend key; Convex `STRIPE_CHECKOUT_RETURN_URL` origin must be `http://localhost:3000` |
+| Package pay + schedule session 1 | `bun run test:e2e:package-payment --headed` | Needs `E2E_RESEND_API_KEY` or `RESEND_API_KEY` in `.env.local`; Convex `STRIPE_CHECKOUT_RETURN_URL` origin must be `http://localhost:3000` |
+| Book, pay, reschedule | `bun run test:e2e:session-reschedule --headed` | Same Resend key and `STRIPE_CHECKOUT_RETURN_URL` origin |
 | Clerk login + admin dashboard | `bun .agents/skills/verify-vvstudios/drive-auth.ts` | Needs `E2E_ADMIN_EMAIL` and `E2E_CLERK_SECRET_KEY` or `CLERK_SECRET_KEY`. Admin role only. |
-| Editor dashboard | `bun .agents/skills/verify-vvstudios/drive-editor.ts` | Creates a temp Clerk editor (`+clerk_test` email), assigns a confirmed session as admin, asserts the customer on **Edits**, restores assignment, retires the profile, deletes the Clerk user |
+| Editor dashboard | `bun .agents/skills/verify-vvstudios/drive-editor.ts` | Creates a temp Clerk editor (`+clerk_test` email), assigns a past confirmed session as admin, asserts the customer on **Edits** / **History**, restores assignment, retires the profile, deletes the Clerk user |
 
 Playwright uses `baseURL` `http://localhost:3000`, starts `bun run dev` via `webServer` when CI or when no server is reused. When you use this skill's launch helper, run doctor first so Playwright `reuseExistingServer` hits **our** pid file.
 
@@ -80,15 +80,15 @@ Playwright uses `baseURL` `http://localhost:3000`, starts `bun run dev` via `web
 - Nav: `aria-label` **Primary navigation**; links **Gallery**, **Pricing**, **FAQ**, **Contact**; **Book session**; home link **VV Studios home**.
 - Home title: `Podcast Studio Hire Sydney | VV Studios`.
 - Book (`/book`): heading **Studio Hire Booking**; button **COMPLETE BOOKING**; terms dialog **Terms & Conditions**; **Agree & Book**; **Close payment modal**; labels **Full Name \***, **Mobile Number \***, **Account Name \***, **Email \***; calendar `[data-slot="calendar"]`; fields `[data-field-name="time"]`, `duration`, `service`, `bookingMode`, `packageSize`; radios `#duration-2h`, `#service-table-setup`, `#booking-mode-package`.
-- Stripe iframe (in payment dialog): text **TEST MODE**; fields **Card number**, **Expiration**, CVC; button **Pay**; card `4242 4242 4242 4242`.
+- Stripe iframe (in payment dialog): text **TEST MODE**; fields **Card number**, **Expiration**, **Credit or debit card CVC/CVV**; button **Pay**; card `4242 4242 4242 4242`.
 - Confirm: heading **Your booking is confirmed!** (single session) or `{N}-Session Package confirmed`; URL `/booking-complete` with `session_id=`.
 - Package schedule page: heading **Schedule your package sessions**; **SAVE SESSION**; success copy **Calendar event created. Check your email for the invitation.**
-- Reschedule: heading **Reschedule your booking**; **UPDATE BOOKING**; confirm dialog **Update Booking**; complete page heading **Booking updated** on `/reschedule-complete`.
+- Reschedule: heading **Reschedule your booking**; **UPDATE BOOKING**; confirm dialog **Selected Session** → **Update Booking**; complete page heading **Booking updated** on `/reschedule-complete?booking_id=...`.
 - Login (`/login`): heading **Administrator login**; link **booking page**; title `Login | VV Studios`. Sign-in via `initClerkTesting` + `signInAsAdmin` (`e2e/helpers/admin-auth.ts`), not typed passwords.
-- Admin dashboard (`/dashboard`): tabs **Sessions**, **Packages**, **Contractors**; **Sign out**; search `Search sessions...`. Fail on **Dashboard access required.** or **Backend connection failed.** Editor UI (**Edits** / **History**) is a separate feature (`drive-editor.ts`).
+- Admin dashboard (`/dashboard`): tabs **Sessions**, **Packages**, **Contractors**; header controls **Handbook**, **Privacy off** / **Privacy on**, **Availability settings**, **Sign out**; search `Search sessions...`. Fail on **Dashboard access required.** or **Backend connection failed.** Editor UI (**Edits** / **History**) is a separate feature (`drive-editor.ts`).
 - Editor dashboard (`/dashboard` as editor): a **named assigned session** on **Edits** or **History** after admin assignment. Empty **Nothing in your queue** is not proof.
 
-**Do not** use as proof: Convex mutations or `convex run` to fake bookings; `/booking-complete?dev_scenario=...`; minting reschedule tokens outside the email link flow; completing Stripe Pay in CI; `pkill` by process name; `convex:seed-dev` for customer booking proofs. Seed is allowed only to fill an empty admin table for a screenshot, never as the auth proof.
+**Do not** use as proof: Convex mutations or `convex run` to fake bookings; minting reschedule tokens outside the email link flow; completing Stripe Pay in CI; `pkill` by process name; `convex:seed-dev` for customer booking proofs. Seed is allowed only to fill an empty admin table for a screenshot, never as the auth proof.
 
 ## CI failures
 

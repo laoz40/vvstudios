@@ -8,7 +8,7 @@ The `bookings` table stores [sessions](../GLOSSARY.md#sessions-and-packages) and
 
 ### Package slots
 
-A package stores the number of slots the customer buys. Linked bookings track which slots are in use. This lets a customer cancel an upcoming session and reuse its slot while staff keep the cancelled booking in the session history. A confirmed session still uses a slot if its confirmation email fails. See the [capacity rules](../convex/packages/lib/sessionCapacity.ts).
+A package stores the number of slots the customer buys. Linked bookings track which slots are in use. This lets a customer cancel an upcoming session and reuse its slot while staff keep the cancelled booking in the session history. A confirmed session still uses a slot if its confirmation email fails. See the [capacity rules](../src/domain/booking/package-capacity.ts).
 
 ### Checkout confirmation
 

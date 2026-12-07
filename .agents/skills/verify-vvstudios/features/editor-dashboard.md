@@ -1,14 +1,14 @@
 # Editor dashboard
 
-An editor signs in and sees **only the confirmed or email-failed sessions assigned to them**: customer name, session date, service, notes, deliverable status, and Drive when editing has started. Empty **Nothing in your queue** is not proof.
+An editor signs in and sees **only the confirmed or email-failed sessions assigned to them**: **Deliverables**, **Next Edit Due**, **Customer**, **Session**, **Service**, **Admin notes**, **Editor notes**, and **Drive** (always visible for per-edit sessions; hidden before editing starts only on legacy session-level rows). Empty **Nothing in your queue** is not proof.
 
-The drive helper creates a throwaway Clerk user (Backend API, `+clerk_test` email, no admin metadata), signs them in so Convex enrolls an editor profile, assigns a confirmed session from the admin UI, asserts the customer row, then restores the original assignment, retires the temporary profile, and deletes the Clerk user.
+The drive helper creates a throwaway Clerk user (Backend API, `+clerk_test` email, no admin metadata), signs them in so Convex enrolls an editor profile, assigns a **past** confirmed session from the admin UI, asserts the customer row, then restores the original assignment, retires the temporary profile, and deletes the Clerk user.
 
 ## Sub-features
 
 - `temp-clerk-editor` creates and later deletes a Clerk user. No `E2E_EDITOR_EMAIL` required.
 - `editor-enroll` first sign-in runs `createEditorUser` so they appear in the admin assign list.
-- `admin-assign` assigns a **confirmed** session to that editor.
+- `admin-assign` assigns a **past** confirmed session to that editor.
 - `editor-assigned-row` shows that customer on **Edits** (or **History** if completed).
 
 ## How to get to it (user POV)
@@ -22,7 +22,7 @@ Preconditions:
 
 - Launch + doctor.
 - `E2E_ADMIN_EMAIL` plus `E2E_CLERK_SECRET_KEY` or `CLERK_SECRET_KEY` (Clerk Backend create/delete + testing sign-in).
-- At least one confirmed session on the admin inbox.
+- At least one **past** confirmed (or `email_failed`) session on the admin inbox (`DeliverablesControls` only renders editor assignment for past sessions).
 - Desktop viewport. **Privacy off**.
 
 - **Assigned-session drive.** `bun .agents/skills/verify-vvstudios/drive-editor.ts`. Exit 0 only when the editor table shows the assigned customer name.
