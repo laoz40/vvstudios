@@ -7,7 +7,7 @@ import CheckedIcon from "#/components/ui/checked-icon";
 import { exhaustiveCheck, tryCatch } from "#/lib/result";
 import { api } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
-import type { BookingStatus } from "#studio/components/booking/BookingCompleteDevScenarioPanel";
+import type { BookingStatus } from "#studio/features/booking-complete/lib/booking-status";
 import { BookingDetails } from "#studio/features/booking-complete/components/BookingDetails";
 import type { BookingResultContent } from "#studio/features/booking-complete/lib/booking-result-content";
 import { downloadBlob } from "#studio/features/booking-invoice/pdf/download-blob";

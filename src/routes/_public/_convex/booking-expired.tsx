@@ -1,3 +1,4 @@
+import { CenteredStatusPageShell } from "#studio/components/booking/CenteredStatusPageShell";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { z } from "zod";
@@ -35,7 +36,7 @@ function BookingExpiredPage() {
 	}
 
 	return (
-		<main className="mx-auto flex min-h-screen w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-4 py-8 sm:gap-8 sm:px-6 sm:py-10">
+		<CenteredStatusPageShell>
 			<section className="flex flex-col gap-8">
 				<div className="space-y-4">
 					<h1 className="text-2xl leading-tight font-semibold sm:text-3xl md:text-4xl">
@@ -57,6 +58,6 @@ function BookingExpiredPage() {
 					primaryLabel="Try again"
 				/>
 			</section>
-		</main>
+		</CenteredStatusPageShell>
 	);
 }

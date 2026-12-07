@@ -16,11 +16,9 @@ type PackageCompleteStatusRecord = Pick<Doc<"packages">, "_id" | "status" | "pac
 
 export function PackageCompleteStatus({
 	packageRecord,
-	previewStripeSessionId,
 	usableStripeSessionId
 }: {
 	packageRecord: PackageCompleteStatusRecord;
-	previewStripeSessionId: string | null;
 	usableStripeSessionId: string | null;
 }): ReactNode {
 	const packageStatus = packageRecord.status;
@@ -37,7 +35,7 @@ export function PackageCompleteStatus({
 				<BookingStatusLayout
 					bookingStatus="confirmed"
 					instagramPromptTarget={{ kind: "package", packageId: packageRecord._id }}
-					stripeSessionId={previewStripeSessionId}>
+					stripeSessionId={usableStripeSessionId}>
 					<BookingResult
 						booking={null}
 						content={getPackagePaidResultContent(packageRecord.packageSize)}
@@ -51,7 +49,7 @@ export function PackageCompleteStatus({
 				<BookingStatusLayout
 					bookingStatus="failed"
 					instagramPromptTarget={{ kind: "package", packageId: packageRecord._id }}
-					stripeSessionId={previewStripeSessionId}>
+					stripeSessionId={usableStripeSessionId}>
 					<BookingResult
 						booking={null}
 						content={getPackageScheduleEmailFailedResultContent(packageRecord.packageSize)}

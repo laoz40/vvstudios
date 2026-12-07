@@ -1,4 +1,17 @@
-import { CONTACT_EMAIL, INSTAGRAM_URL } from "#/config/contact";
+import { DEFAULT_BOOKING_AVAILABILITY_SETTINGS } from "#/domain/booking/availability";
+import { DURATION_OPTIONS } from "#/domain/booking/catalog";
+import { formatBookingPrice } from "#/domain/booking/money";
+import {
+	ADDON_PRICES,
+	BOOKING_INVOICE_CURRENCY,
+	DURATION_PRICES
+} from "#/domain/booking/price-constants";
+import {
+	CONTACT_EMAIL,
+	CONTACT_PHONE,
+	INSTAGRAM_URL,
+	STUDIO_POSTAL_ADDRESS
+} from "#/config/contact";
 import { studioSite } from "#/config/sites";
 
 const siteUrl = "https://vertigovisuals.au";
@@ -109,6 +122,41 @@ export function buildWebSiteJsonLd() {
 	};
 }
 
+const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function buildOpeningHours() {
+	const schedules = new Map<string, { days: string[]; opens: string; closes: string }>();
+
+	for (const [index, day] of weekdays.entries()) {
+		const hours = DEFAULT_BOOKING_AVAILABILITY_SETTINGS.weekSchedule[index];
+
+		if (!hours) {
+			continue;
+		}
+
+		const { startTime, endTime } = hours;
+		const key = `${startTime}-${endTime}`;
+		const schedule = schedules.get(key);
+
+		if (schedule) {
+			schedule.days.push(day);
+		} else {
+			schedules.set(key, { days: [day], opens: startTime, closes: endTime });
+		}
+	}
+
+	return Array.from(schedules.values(), ({ days, opens, closes }) => ({
+		"@type": "OpeningHoursSpecification",
+		dayOfWeek: days.length === 1 ? days[0] : days,
+		opens,
+		closes
+	}));
+}
+
+function buildOffer(name: string, price: number) {
+	return { "@type": "Offer", name, price: String(price), priceCurrency: BOOKING_INVOICE_CURRENCY };
+}
+
 export function buildLocalBusinessJsonLd() {
 	return {
 		"@context": "https://schema.org",
@@ -117,67 +165,26 @@ export function buildLocalBusinessJsonLd() {
 		description: seoMetadata.home.description,
 		url: siteUrl,
 		image: buildAbsoluteUrl(defaultOgImage),
-		telephone: "+61434367184",
+		telephone: `+61${CONTACT_PHONE.slice(1)}`,
 		email: CONTACT_EMAIL,
-		priceRange: "$200/1h, $299/2h, $399/3h",
+		priceRange: DURATION_OPTIONS.map(
+			(duration) => `${formatBookingPrice(DURATION_PRICES[duration])}/${duration}`
+		).join(", "),
 		areaServed: "South West Sydney, NSW, Australia",
-		address: {
-			"@type": "PostalAddress",
-			streetAddress: "23 Fields Rd",
-			addressLocality: "Macquarie Fields",
-			addressRegion: "NSW",
-			postalCode: "2564",
-			addressCountry: "AU"
-		},
-		openingHoursSpecification: [
-			{
-				"@type": "OpeningHoursSpecification",
-				dayOfWeek: "Sunday",
-				opens: "10:00",
-				closes: "21:00"
-			},
-			{
-				"@type": "OpeningHoursSpecification",
-				dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-				opens: "08:00",
-				closes: "22:00"
-			},
-			{
-				"@type": "OpeningHoursSpecification",
-				dayOfWeek: "Saturday",
-				opens: "08:00",
-				closes: "21:00"
-			}
-		],
+		address: { "@type": "PostalAddress", ...STUDIO_POSTAL_ADDRESS },
+		openingHoursSpecification: buildOpeningHours(),
 		sameAs: [siteUrl, INSTAGRAM_URL],
 		offers: [
-			{
-				"@type": "Offer",
-				name: "1 hour podcast studio session",
-				price: "200",
-				priceCurrency: "AUD"
-			},
-			{
-				"@type": "Offer",
-				name: "2 hour podcast studio session",
-				price: "299",
-				priceCurrency: "AUD"
-			},
-			{
-				"@type": "Offer",
-				name: "3 hour podcast studio session",
-				price: "399",
-				priceCurrency: "AUD"
-			},
-			{ "@type": "Offer", name: "4K recording add-on", price: "49", priceCurrency: "AUD" },
-			{ "@type": "Offer", name: "Video editing add-on", price: "100", priceCurrency: "AUD" },
-			{
-				"@type": "Offer",
-				name: "Edited social media clips add-on",
-				price: "80",
-				priceCurrency: "AUD"
-			},
-			{ "@type": "Offer", name: "Remote podcast add-on", price: "59", priceCurrency: "AUD" }
+			...DURATION_OPTIONS.map((duration) =>
+				buildOffer(
+					`${duration.slice(0, -1)} hour podcast studio session`,
+					DURATION_PRICES[duration]
+				)
+			),
+			buildOffer("4K recording add-on", ADDON_PRICES["4K UHD Recording"]),
+			buildOffer("Video editing add-on", ADDON_PRICES["Essential Edit"]),
+			buildOffer("Edited social media clips add-on", ADDON_PRICES["Clip Volume Pack"]),
+			buildOffer("Remote podcast add-on", ADDON_PRICES["Remote Podcast"])
 		]
 	};
 }

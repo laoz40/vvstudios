@@ -16,7 +16,7 @@ import { formatBookingTimeRange, formatSessionDateLong } from "#/domain/time/stu
 import { getHostEmails, sendEmail } from "#convex/shared/lib/email/emailSend";
 import { logError } from "#convex/shared/lib/logger";
 import { fromConvexTuple, tryPromise } from "#convex/shared/lib/result";
-import { RevisionRequestedEmail } from "#studio/features/revision-requested-email/RevisionRequestedEmail";
+import { RevisionRequestedEmail } from "#studio/emails/RevisionRequestedEmail";
 
 export interface RevisionRequestedEmailData {
 	roundId: Id<"revisionRounds">;

@@ -56,9 +56,7 @@
 			// local oxlint plugin tooling
 			"tools/oxlint/**",
 			// email templates repeat layout/copy by design
-			"src/sites/studio/features/**/*email*/**",
-			"src/sites/studio/features/**/email/**",
-			"src/sites/studio/components/email/**",
+			"src/sites/studio/emails/**",
 			"scripts/preview-*-email.tsx"
 		]
 	}
