@@ -190,6 +190,8 @@
 		{
 			"files": ["src/**"],
 			"rules": {
+				"project/no-direct-env": "error",
+				"project/no-barrel-files": "error",
 				"no-restricted-imports": [
 					"error",
 					{
@@ -200,6 +202,7 @@
 				]
 			}
 		},
+		{ "files": ["src/env.ts"], "rules": { "project/no-direct-env": "off" } },
 		{
 			"files": ["convex/**"],
 			"rules": {
@@ -301,9 +304,11 @@
 				"@convex-dev/no-top-of-hour-crons": "error",
 				"@convex-dev/no-schema-import-cycle": "error",
 				"@convex-dev/no-duplicate-indexes": "error",
-				"@convex-dev/no-process-env": "error"
+				"@convex-dev/no-process-env": "error",
+				"project/no-barrel-files": "error"
 			}
 		},
+		{ "files": ["convex/env.ts"], "rules": { "@convex-dev/no-process-env": "off" } },
 		{
 			"files": ["src/components/ui/**"],
 			"plugins": ["jsx-a11y"],
