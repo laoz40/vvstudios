@@ -31,7 +31,8 @@ import { listSessionRevisionRounds } from "#convex/revisions/lib/feedbackLinks";
 import { listEditRevisionRounds } from "#convex/revisions/lib/submitRevision";
 import { archiveSessionWhenFullyDone } from "#convex/sessions/services/archive";
 import { getSessionFromDb } from "#convex/sessions/services/lookup";
-import { getEditorByToken, requirePermission } from "#convex/shared/services/auth";
+import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
+import { requirePermission } from "#convex/shared/services/auth";
 
 type EditIdentity = { bookingId: Id<"bookings">; editId: Id<"edits"> };
 
@@ -67,7 +68,7 @@ export function authorizeAndLockDeliverablesEmail(
 ) {
 	return safeTry(async function* () {
 		const [editor, allEditRounds] = yield* ResultAsync.combine([
-			getEditorByToken(ctx, access.identity.tokenIdentifier),
+			lookupEditorProfileByToken(ctx, access.identity.tokenIdentifier),
 			listEditRevisionRounds(ctx, access.edit._id)
 		]);
 

@@ -1,4 +1,5 @@
 import { err, ok, type Result } from "neverthrow";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 import {
 	formatEditingAddonItemLabel,
 	QUANTITY_TRACKED_ADDONS,
@@ -48,10 +49,7 @@ export function requireEligibleFeedbackSession(
 		return err({ reason: "FEEDBACK_LINK_INVALID" });
 	}
 
-	if (
-		(session.status !== "confirmed" && session.status !== "email_failed") ||
-		!isSessionRevisionEligible(session)
-	) {
+	if (!isConfirmedSessionStatus(session.status) || !isSessionRevisionEligible(session)) {
 		return err({ reason: "REVISIONS_NOT_ELIGIBLE" });
 	}
 
