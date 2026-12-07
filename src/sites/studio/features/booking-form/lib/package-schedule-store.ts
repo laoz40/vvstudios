@@ -29,6 +29,17 @@ const initialState: PackageScheduleState = {
 	highlightedBookingId: null
 };
 
+const PACKAGE_SESSION_HIGHLIGHT_MS = 1_000;
+
+let highlightTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearHighlightTimer() {
+	if (highlightTimer !== null) {
+		clearTimeout(highlightTimer);
+		highlightTimer = null;
+	}
+}
+
 export const usePackageScheduleStore = create<PackageScheduleState>(() => initialState);
 
 export function openPackageSessionEditor(
@@ -40,6 +51,7 @@ export function openPackageSessionEditor(
 		return;
 	}
 
+	clearHighlightTimer();
 	const service = recordingSpaceSchema.safeParse(booking?.service ?? defaultSpace).data ?? "";
 	usePackageScheduleStore.setState({
 		modal: {
@@ -106,11 +118,19 @@ export function finishPackageScheduleOperation(
 	}
 
 	if (outcome.kind === "succeeded") {
+		clearHighlightTimer();
 		usePackageScheduleStore.setState({
 			operation: initialState.operation,
 			modal: initialState.modal,
 			highlightedBookingId: outcome.highlightedBookingId
 		});
+
+		if (outcome.highlightedBookingId !== null) {
+			highlightTimer = setTimeout(() => {
+				highlightTimer = null;
+				usePackageScheduleStore.setState({ highlightedBookingId: null });
+			}, PACKAGE_SESSION_HIGHLIGHT_MS);
+		}
 
 		return;
 	}
@@ -118,10 +138,7 @@ export function finishPackageScheduleOperation(
 	usePackageScheduleStore.setState({ operation: initialState.operation });
 }
 
-export function clearPackageSessionHighlight() {
-	usePackageScheduleStore.setState({ highlightedBookingId: null });
-}
-
 export function resetPackageSchedule() {
+	clearHighlightTimer();
 	usePackageScheduleStore.setState(initialState);
 }

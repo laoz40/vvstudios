@@ -1,9 +1,9 @@
-import { useEffect, useReducer } from "react";
+import { useState } from "react";
+import { useMinuteClock } from "#/lib/use-minute-clock";
+import { startOfMonth } from "#studio/lib/bookingdatetime";
 import { useBookingCalendarData } from "#studio/features/booking-form/hooks/useBookingCalendarData";
 import {
-	createAvailabilityCalendar,
 	getAvailabilityPicker,
-	reduceAvailabilityCalendar,
 	type CalendarSelection
 } from "#studio/features/booking-form/lib/availability-picker-machine";
 import type { BookingCalendarSource } from "#studio/features/booking-form/lib/booking-calendar-source";
@@ -18,44 +18,27 @@ export function useBookingCalendar({
 	selection
 }: {
 	source: BookingCalendarSource;
-	selection: CalendarSelection & { onTimeInvalidated: () => void };
+	selection: CalendarSelection;
 }) {
-	const [state, dispatch] = useReducer(reduceAvailabilityCalendar, undefined, () =>
-		createAvailabilityCalendar(Date.now())
-	);
+	const currentTimestamp = useMinuteClock();
+	const [calendarMonth, setCalendarMonth] = useState(() => startOfMonth(new Date()));
 
-	const data = useBookingCalendarData({ source, currentTimestamp: state.currentTimestamp });
-
-	useEffect(() => {
-		const interval = window.setInterval(() => {
-			dispatch({ type: "clockAdvanced", timestamp: Date.now() });
-		}, 60_000);
-
-		return () => window.clearInterval(interval);
-	}, []);
+	const data = useBookingCalendarData({ source, currentTimestamp });
 
 	const picker = getAvailabilityPicker({
 		availability: data.availability,
-		calendar: { month: state.month, dateRange: data.dateRange },
+		calendar: { month: calendarMonth, dateRange: data.dateRange },
 		selection
 	});
-
-	const { onTimeInvalidated } = selection;
 
 	const invalidSelection =
 		picker.validity.kind === "invalid" ? `${selection.date}:${selection.time}` : null;
 
-	// The form owns the selection. Availability and clock changes can invalidate it.
-	useEffect(() => {
-		if (invalidSelection !== null) {
-			onTimeInvalidated();
-		}
-	}, [invalidSelection, onTimeInvalidated]);
-
 	return {
 		...picker,
-		calendarMonth: state.month,
+		calendarMonth,
 		invalidLinkMessage: data.availability.kind === "invalidLink" ? data.availability.content : null,
-		setCalendarMonth: (month: Date) => dispatch({ type: "monthChanged", month })
+		invalidSelection,
+		setCalendarMonth
 	};
 }

@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode, type RefObject } from "react";
 import { X } from "lucide-react";
 import { Button } from "#/components/ui/button";
+import { useMountEffect } from "#/lib/use-mount-effect";
 import { cn } from "#/lib/utils";
 
 export type ModalSize = "md" | "2xl" | "3xl" | "4xl" | "5xl" | "6xl";
@@ -38,6 +39,50 @@ function getFocusableElements(container: HTMLElement) {
 	).filter((element) => !element.hasAttribute("disabled") && !element.getAttribute("aria-hidden"));
 }
 
+function OpenModalSync({
+	closeButtonRef,
+	dialogRef,
+	initialFocus
+}: {
+	closeButtonRef: RefObject<HTMLButtonElement | null>;
+	dialogRef: RefObject<HTMLDialogElement | null>;
+	initialFocus: "close" | "content";
+}) {
+	useMountEffect(() => {
+		const dialog = dialogRef.current;
+
+		if (dialog && !dialog.open) {
+			dialog.showModal();
+			requestAnimationFrame(() => {
+				if (initialFocus === "close") {
+					closeButtonRef.current?.focus();
+
+					return;
+				}
+
+				const firstContentElement = getFocusableElements(dialog).find(
+					(element) => element !== closeButtonRef.current
+				);
+
+				firstContentElement?.focus();
+			});
+		}
+
+		const previousOverflow = document.body.style.overflow;
+		document.body.style.overflow = "hidden";
+
+		return () => {
+			document.body.style.overflow = previousOverflow;
+
+			if (dialog?.open) {
+				dialog.close();
+			}
+		};
+	});
+
+	return null;
+}
+
 export function Modal({
 	bodyClassName,
 	children,
@@ -58,50 +103,6 @@ export function Modal({
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const closeButtonRef = useRef<HTMLButtonElement>(null);
 	const contentRef = useRef<HTMLDivElement>(null);
-
-	useEffect(() => {
-		const dialog = dialogRef.current;
-
-		if (!dialog) {
-			return;
-		}
-
-		if (open && !dialog.open) {
-			dialog.showModal();
-			requestAnimationFrame(() => {
-				if (initialFocus === "close") {
-					closeButtonRef.current?.focus();
-
-					return;
-				}
-
-				const firstContentElement = getFocusableElements(dialog).find(
-					(element) => element !== closeButtonRef.current
-				);
-
-				firstContentElement?.focus();
-			});
-
-			return;
-		}
-
-		if (!open && dialog.open) {
-			dialog.close();
-		}
-	}, [initialFocus, open]);
-
-	useEffect(() => {
-		if (!open) {
-			return undefined;
-		}
-
-		const previousOverflow = document.body.style.overflow;
-		document.body.style.overflow = "hidden";
-
-		return () => {
-			document.body.style.overflow = previousOverflow;
-		};
-	}, [open]);
 
 	return (
 		<dialog
@@ -153,6 +154,13 @@ export function Modal({
 			onWheel={(event) => {
 				event.stopPropagation();
 			}}>
+			{open ? (
+				<OpenModalSync
+					closeButtonRef={closeButtonRef}
+					dialogRef={dialogRef}
+					initialFocus={initialFocus}
+				/>
+			) : null}
 			<div className="flex min-h-full items-center justify-center overscroll-contain">
 				<div
 					ref={contentRef}

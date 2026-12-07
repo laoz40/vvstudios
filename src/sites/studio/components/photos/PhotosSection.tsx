@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { motion } from "motion/react";
+import { useMediaQuery } from "#/lib/use-media-query";
 import { cn } from "#/lib/utils";
 import { ContactActions } from "#studio/components/contact/ContactActions";
 import {
@@ -34,19 +34,9 @@ export function PhotosSection({
 	fadeIn = false,
 	layout = "masonry"
 }: PhotosSectionProps) {
-	const [isMobile, setIsMobile] = useState(false);
+	const isMobile = useMediaQuery("(max-width: 767px)");
 	const { selectImage, viewerProps } = useImageViewer();
 	const fadeInAnimation = useFadeInAnimation(fadeIn);
-
-	useEffect(() => {
-		const mediaQuery = window.matchMedia("(max-width: 767px)");
-		const updateIsMobile = () => setIsMobile(mediaQuery.matches);
-
-		updateIsMobile();
-		mediaQuery.addEventListener("change", updateIsMobile);
-
-		return () => mediaQuery.removeEventListener("change", updateIsMobile);
-	}, []);
 
 	const galleryImages = isMobile && mobileImages ? mobileImages : images;
 

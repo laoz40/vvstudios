@@ -8,7 +8,7 @@ import {
 	isBookingDateUnavailable,
 	type BusyWindowsByMonth
 } from "#studio/features/booking-form/lib/monthly-availability";
-import { formatMonthKey, startOfMonth } from "#studio/lib/bookingdatetime";
+import { formatMonthKey } from "#studio/lib/bookingdatetime";
 import { type BookingAvailabilitySettings } from "#/domain/booking/availability";
 
 export type AvailabilityState =
@@ -32,33 +32,6 @@ type SelectionValidity =
 	| { kind: "pending" }
 	| { kind: "valid" }
 	| { kind: "invalid"; reason: "date" | "unavailable" };
-
-interface AvailabilityCalendarState {
-	currentTimestamp: number;
-	month: Date;
-}
-
-type AvailabilityCalendarEvent =
-	| { type: "clockAdvanced"; timestamp: number }
-	| { type: "monthChanged"; month: Date };
-
-export function createAvailabilityCalendar(timestamp: number): AvailabilityCalendarState {
-	return { currentTimestamp: timestamp, month: startOfMonth(new Date(timestamp)) };
-}
-
-export function reduceAvailabilityCalendar(
-	state: AvailabilityCalendarState,
-	event: AvailabilityCalendarEvent
-): AvailabilityCalendarState {
-	switch (event.type) {
-		case "clockAdvanced":
-			return { ...state, currentTimestamp: event.timestamp };
-		case "monthChanged":
-			return { ...state, month: event.month };
-		default:
-			return exhaustiveCheck(event);
-	}
-}
 
 export function getBookableDateRange({
 	currentTimestamp,

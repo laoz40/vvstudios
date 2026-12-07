@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
+import { useMountEffect } from "#/lib/use-mount-effect";
 import { Image } from "@unpic/react";
 import { MousePointerClick, X } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
@@ -37,6 +38,31 @@ type DashboardHandbookDialogProps = {
 	allowRoleSwitch?: boolean;
 };
 
+function HandbookMatchHighlighter({
+	contentRef,
+	pattern,
+	resultsRef,
+	sectionId
+}: {
+	contentRef: RefObject<HTMLElement | null>;
+	pattern: string;
+	resultsRef: RefObject<HTMLElement | null>;
+	sectionId: string;
+}) {
+	useMountEffect(() => {
+		const content = contentRef.current;
+		const results = resultsRef.current;
+
+		if (!content || !results) {
+			return undefined;
+		}
+
+		return highlightHandbookMatches({ content, results, sectionId, pattern });
+	});
+
+	return null;
+}
+
 export function DashboardHandbookDialog({
 	open,
 	onOpenChange,
@@ -55,15 +81,6 @@ export function DashboardHandbookDialog({
 	const pattern = handbookSearchPattern(query);
 	const matchingSections = filterHandbookSections({ sections, pattern, guideText });
 	const noMatches = matchingSections.length === 0;
-
-	useLayoutEffect(() => {
-		const content = contentRef.current;
-		const results = resultsRef.current;
-
-		if (!open || !pattern || noMatches || !content || !results) return undefined;
-
-		return highlightHandbookMatches({ content, results, sectionId: activeSection.id, pattern });
-	}, [open, pattern, noMatches, activeSection, contentRef, resultsRef]);
 
 	function openSection(sectionId: string) {
 		setActiveSectionId(sectionId);
@@ -248,6 +265,15 @@ export function DashboardHandbookDialog({
 						</div>
 					</section>
 				</div>
+				{open && pattern && !noMatches ? (
+					<HandbookMatchHighlighter
+						key={`${activeSection.id}:${pattern}`}
+						contentRef={contentRef}
+						pattern={pattern}
+						resultsRef={resultsRef}
+						sectionId={activeSection.id}
+					/>
+				) : null}
 			</DialogContent>
 		</Dialog>
 	);

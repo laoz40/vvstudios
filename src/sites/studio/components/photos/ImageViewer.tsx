@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState, type RefObject } from "react";
 import { Image } from "@unpic/react";
 import { Maximize2, X } from "lucide-react";
 import { Button } from "#/components/ui/button";
+import { useMountEffect } from "#/lib/use-mount-effect";
 import { cn } from "#/lib/utils";
 import type { PhotoGalleryImage } from "#studio/content/photos";
 
@@ -91,49 +92,48 @@ export function useImageViewer() {
 	return { selectImage, viewerProps: { image, onClose: () => selectImage(null) } };
 }
 
-export function ImageViewer({ image, onClose }: ImageViewerProps) {
-	const titleId = useId();
-	const dialogRef = useRef<HTMLDialogElement>(null);
-	const closeButtonRef = useRef<HTMLButtonElement>(null);
-	const previousFocusRef = useRef<HTMLElement | null>(null);
-
-	// Open the native dialog and focus its close control when an image is selected.
-	useEffect(() => {
+function OpenImageViewerSync({
+	closeButtonRef,
+	dialogRef,
+	previousFocusRef
+}: {
+	closeButtonRef: RefObject<HTMLButtonElement | null>;
+	dialogRef: RefObject<HTMLDialogElement | null>;
+	previousFocusRef: RefObject<HTMLElement | null>;
+}) {
+	useMountEffect(() => {
 		const dialog = dialogRef.current;
 
-		if (!dialog) {
-			return;
-		}
-
-		if (image && !dialog.open) {
+		if (dialog && !dialog.open) {
 			previousFocusRef.current =
 				document.activeElement instanceof HTMLElement ? document.activeElement : null;
 			dialog.showModal();
 			requestAnimationFrame(() => {
 				closeButtonRef.current?.focus();
 			});
-
-			return;
 		}
 
-		if (!image && dialog.open) {
-			dialog.close();
-		}
-	}, [image]);
-
-	// Stop the page and Lenis from scrolling behind the image viewer.
-	useEffect(() => {
-		if (!image) {
-			return undefined;
-		}
-
+		// Stop the page and Lenis from scrolling behind the image viewer.
 		const previousOverflow = document.body.style.overflow;
 		document.body.style.overflow = "hidden";
 
 		return () => {
 			document.body.style.overflow = previousOverflow;
+
+			if (dialog?.open) {
+				dialog.close();
+			}
 		};
-	}, [image]);
+	});
+
+	return null;
+}
+
+export function ImageViewer({ image, onClose }: ImageViewerProps) {
+	const titleId = useId();
+	const dialogRef = useRef<HTMLDialogElement>(null);
+	const closeButtonRef = useRef<HTMLButtonElement>(null);
+	const previousFocusRef = useRef<HTMLElement | null>(null);
 
 	return (
 		<dialog
@@ -160,6 +160,13 @@ export function ImageViewer({ image, onClose }: ImageViewerProps) {
 			onWheel={(event) => {
 				event.stopPropagation();
 			}}>
+			{image ? (
+				<OpenImageViewerSync
+					closeButtonRef={closeButtonRef}
+					dialogRef={dialogRef}
+					previousFocusRef={previousFocusRef}
+				/>
+			) : null}
 			<div
 				className="relative flex h-dvh w-dvw items-center justify-center p-0"
 				data-image-viewer-background>

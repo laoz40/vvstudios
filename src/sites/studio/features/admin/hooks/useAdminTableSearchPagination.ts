@@ -1,10 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { PaginationStatus } from "convex/react";
-import { useDebouncedValue } from "#/lib/use-debounced-value";
-import { DASHBOARD_PAGE_SIZE } from "#studio/features/sessions/lib/pagination";
 import { useAdminDashboardStore } from "#studio/features/admin/lib/admin-dashboard-store";
-
-const ADMIN_TABLE_SEARCH_DEBOUNCE_MS = 300;
 
 type SearchBatchState =
 	| { kind: "awaitingConfirmation"; searchKey: string }
@@ -12,22 +8,18 @@ type SearchBatchState =
 	| { kind: "paused"; searchKey: string };
 
 export function useAdminTableQuerySearch(entity: "sessions" | "packages") {
-	const search = useAdminDashboardStore((state) =>
-		entity === "sessions" ? state.sessionSearch : state.packageSearch
-	);
-
-	return useDebouncedValue(search, ADMIN_TABLE_SEARCH_DEBOUNCE_MS).trim();
+	return useAdminDashboardStore((state) =>
+		entity === "sessions" ? state.debouncedSessionSearch : state.debouncedPackageSearch
+	).trim();
 }
 
 export function useAdminTableSearchPagination({
 	searchKey,
 	status,
-	loadMore,
 	resultCount
 }: {
 	searchKey: string;
 	status: PaginationStatus;
-	loadMore: (pageSize: number) => void;
 	resultCount: number;
 }) {
 	const [batch, setBatch] = useState<SearchBatchState>({ kind: "awaitingConfirmation", searchKey });
@@ -52,10 +44,6 @@ export function useAdminTableSearchPagination({
 
 	const isSearchQueryLoading = hasActiveSearch && (status === "LoadingFirstPage" || isLoadingMore);
 
-	useEffect(() => {
-		if (shouldAutoBatchLoad) loadMore(DASHBOARD_PAGE_SIZE);
-	}, [loadMore, shouldAutoBatchLoad]);
-
 	function loadAllMatches() {
 		setBatch({ kind: "loading", searchKey });
 	}
@@ -68,6 +56,7 @@ export function useAdminTableSearchPagination({
 		loadAllMatches,
 		isSearchBatchPaused,
 		loadedMatchCount: resultCount,
+		shouldAutoBatchLoad,
 		showRefineSearchBanner,
 		showSearchLoadingControls: isSearchQueryLoading || isSearchBatchLoading || isSearchBatchPaused,
 		showSearchLoadingStop: isSearchBatchLoading,
