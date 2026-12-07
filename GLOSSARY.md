@@ -85,6 +85,10 @@ The dashboard view of unarchived sessions or packages that staff can work throug
 **Archived**:
 A session or package removed from the Inbox and retained in the corresponding All view.
 
+**Contractor**:
+A person who takes on studio editing work, managed under the Contractors view in the admin dashboard.
+_Avoid_: Employee
+
 **Editor assignment**:
 Assigning one editor to a session's post-production, including all of its edits.
 

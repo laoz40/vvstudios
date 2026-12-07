@@ -37,7 +37,7 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 	const [referenceDate] = useState(() => new Date());
 
 	const result = useQuery(
-		api.employees.admin.listActiveJobs,
+		api.contractors.admin.listActiveJobs,
 		open ? { tokenIdentifier: editor.tokenIdentifier } : "skip"
 	);
 

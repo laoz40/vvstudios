@@ -7,7 +7,7 @@ import {
 	storeSessionsTableFilters
 } from "#studio/features/admin/lib/admin-dashboard-preferences";
 
-export type AdminDashboardView = "sessions" | "packages" | "employees";
+export type AdminDashboardView = "sessions" | "packages" | "contractors";
 
 type SessionsTablePreferences = ReturnType<typeof readStoredSessionsTablePreferences>;
 

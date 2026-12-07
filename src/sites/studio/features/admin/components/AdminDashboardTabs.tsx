@@ -9,7 +9,7 @@ type AdminDashboardTabsProps = {
 
 export function AdminDashboardTabs({ activeView, onActiveViewChange }: AdminDashboardTabsProps) {
 	function handleValueChange(value: string) {
-		if (value === "sessions" || value === "packages" || value === "employees") {
+		if (value === "sessions" || value === "packages" || value === "contractors") {
 			onActiveViewChange(value);
 		}
 	}
@@ -21,7 +21,7 @@ export function AdminDashboardTabs({ activeView, onActiveViewChange }: AdminDash
 			<TabsList variant="line">
 				<TabsTrigger value="sessions">Sessions</TabsTrigger>
 				<TabsTrigger value="packages">Packages</TabsTrigger>
-				<TabsTrigger value="employees">Contractors</TabsTrigger>
+				<TabsTrigger value="contractors">Contractors</TabsTrigger>
 			</TabsList>
 		</Tabs>
 	);

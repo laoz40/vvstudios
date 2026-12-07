@@ -15,10 +15,10 @@ import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import { patchBookingEditorAssignment } from "#convex/editor/lib/editorAssignments";
 import {
 	buildUnassignedBookingSearchPatch,
-	loadBookingsForEmployeeAccessChange,
+	loadBookingsForContractorAccessChange,
 	selectIncompleteBookings,
 	scheduleEditorDriveRetirement
-} from "#convex/employees/lib/employeeManagementSteps";
+} from "#convex/contractors/lib/contractorManagementSteps";
 
 function combineEditorWorkStatuses(ctx: QueryCtx, editors: Doc<"editorProfiles">[]) {
 	return ResultAsync.combine(
@@ -43,7 +43,7 @@ export function loadEditorActiveJobs(ctx: QueryCtx, tokenIdentifier: string) {
 	return getEditorWorkload(ctx, tokenIdentifier).map(({ activeJobs }) => activeJobs);
 }
 
-export function loadEmployeeRoster(
+export function loadContractorRoster(
 	ctx: QueryCtx,
 	args: { isActive: boolean; paginationOpts: PaginationOptions }
 ) {
@@ -90,7 +90,7 @@ function unassignIncompleteBookingRows(ctx: MutationCtx, bookings: Doc<"bookings
 	});
 }
 
-export function saveEmployeeAccess(
+export function saveContractorAccess(
 	ctx: MutationCtx,
 	tokenIdentifier: string,
 	isActive: boolean
@@ -98,15 +98,19 @@ export function saveEmployeeAccess(
 	return safeTry(async function* () {
 		const editor = yield* requireEditorProfileByToken(ctx, tokenIdentifier);
 		yield* patchEditorAccess(ctx, editor._id, isActive);
-		const result = yield* finishEmployeeAccessChange(ctx, tokenIdentifier, isActive);
+		const result = yield* finishContractorAccessChange(ctx, tokenIdentifier, isActive);
 
 		return ok(result);
 	});
 }
 
-function finishEmployeeAccessChange(ctx: MutationCtx, tokenIdentifier: string, isActive: boolean) {
+function finishContractorAccessChange(
+	ctx: MutationCtx,
+	tokenIdentifier: string,
+	isActive: boolean
+) {
 	return safeTry(async function* () {
-		const retiredBookings = yield* loadBookingsForEmployeeAccessChange(
+		const retiredBookings = yield* loadBookingsForContractorAccessChange(
 			ctx,
 			tokenIdentifier,
 			isActive
@@ -119,7 +123,7 @@ function finishEmployeeAccessChange(ctx: MutationCtx, tokenIdentifier: string, i
 	});
 }
 
-export function saveEmployeeNotes(ctx: MutationCtx, tokenIdentifier: string, notes: string) {
+export function saveContractorNotes(ctx: MutationCtx, tokenIdentifier: string, notes: string) {
 	return safeTry(async function* () {
 		const editor = yield* requireEditorProfileByToken(ctx, tokenIdentifier);
 		const result = yield* patchEditorNotes(ctx, editor._id, notes);
@@ -128,7 +132,7 @@ export function saveEmployeeNotes(ctx: MutationCtx, tokenIdentifier: string, not
 	});
 }
 
-export function saveEmployeeDeliveryPermission(
+export function saveContractorDeliveryPermission(
 	ctx: MutationCtx,
 	tokenIdentifier: string,
 	canSendDeliverables: boolean

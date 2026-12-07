@@ -5,19 +5,19 @@ import { tupleErr, tupleOk } from "#/lib/result";
 import { mutation, query } from "#convex/_generated/server";
 import { requirePermission } from "#convex/shared/services/auth";
 import {
+	loadContractorRoster,
 	loadEditorActiveJobs,
-	loadEmployeeRoster,
-	saveEmployeeAccess,
-	saveEmployeeDeliveryPermission,
-	saveEmployeeNotes
-} from "#convex/employees/services/employeeManagement";
+	saveContractorAccess,
+	saveContractorDeliveryPermission,
+	saveContractorNotes
+} from "#convex/contractors/services/contractorManagement";
 
-export const listEmployees = query({
+export const listContractors = query({
 	args: { isActive: v.boolean(), paginationOpts: paginationOptsValidator },
 	handler: async (ctx, args) => {
 		const result = await safeTry(async function* () {
 			yield* requirePermission(ctx, "update:editor-access");
-			const roster = yield* loadEmployeeRoster(ctx, args);
+			const roster = yield* loadContractorRoster(ctx, args);
 
 			return ok(roster);
 		});
@@ -39,35 +39,35 @@ export const listActiveJobs = query({
 		}).match(tupleOk, tupleErr)
 });
 
-export const updateEmployeeNotes = mutation({
+export const updateContractorNotes = mutation({
 	args: { tokenIdentifier: v.string(), notes: v.string() },
 	handler: (ctx, args) =>
 		safeTry(async function* () {
 			yield* requirePermission(ctx, "update:editor-access");
-			const notes = yield* saveEmployeeNotes(ctx, args.tokenIdentifier, args.notes);
+			const notes = yield* saveContractorNotes(ctx, args.tokenIdentifier, args.notes);
 
 			return ok(notes);
 		}).match(tupleOk, tupleErr)
 });
 
-export const updateEmployeeAccess = mutation({
+export const updateContractorAccess = mutation({
 	args: { tokenIdentifier: v.string(), isActive: v.boolean() },
 	handler: (ctx, args) =>
 		safeTry(async function* () {
 			yield* requirePermission(ctx, "update:editor-access");
-			const access = yield* saveEmployeeAccess(ctx, args.tokenIdentifier, args.isActive);
+			const access = yield* saveContractorAccess(ctx, args.tokenIdentifier, args.isActive);
 
 			return ok(access);
 		}).match(tupleOk, tupleErr)
 });
 
-export const updateEmployeeDeliveryPermission = mutation({
+export const updateContractorDeliveryPermission = mutation({
 	args: { tokenIdentifier: v.string(), canSendDeliverables: v.boolean() },
 	handler: (ctx, args) =>
 		safeTry(async function* () {
 			yield* requirePermission(ctx, "update:editor-access");
 
-			const result = yield* saveEmployeeDeliveryPermission(
+			const result = yield* saveContractorDeliveryPermission(
 				ctx,
 				args.tokenIdentifier,
 				args.canSendDeliverables
