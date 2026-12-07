@@ -1,4 +1,4 @@
-import { HostBookingDetailsEmail } from "#studio/features/host-booking-details-email/HostBookingDetailsEmail";
+import { HostBookingDetailsEmail } from "#studio/emails/HostBookingDetailsEmail";
 
 const previewProps = {
 	quoteIndex: 0,

@@ -3,26 +3,23 @@ import { env } from "#convex/env";
 import { createElement } from "react";
 import { render } from "@react-email/render";
 import { BOOKING_INVOICE_BUSINESS } from "#studio/features/booking-invoice/lib/constants";
-import { DeliverablesReviewReadyEmail } from "#studio/features/deliverables-review-ready-email/DeliverablesReviewReadyEmail";
-import {
-	hostBookingQuotes,
-	HostBookingDetailsEmail
-} from "#studio/features/host-booking-details-email/HostBookingDetailsEmail";
-import { PackageExpiryReminderEmail } from "#studio/features/package-reminder-email/PackageExpiryReminderEmail";
-import { ReminderEmail } from "#studio/features/reminder-email/ReminderEmail";
-import { RescheduledBookingEmail } from "#studio/features/rescheduled-booking-email/RescheduledBookingEmail";
-import { ClientAssetsEmail } from "#studio/features/client-assets-email/ClientAssetsEmail";
+import { DeliverablesReviewReadyEmail } from "#studio/emails/DeliverablesReviewReadyEmail";
+import { HostBookingDetailsEmail } from "#studio/emails/HostBookingDetailsEmail";
+import { hostBookingQuotes } from "#studio/emails/host-booking-quotes";
+import { PackageExpiryReminderEmail } from "#studio/emails/PackageExpiryReminderEmail";
+import { ReminderEmail } from "#studio/emails/ReminderEmail";
+import { RescheduledBookingEmail } from "#studio/emails/RescheduledBookingEmail";
+import { ClientAssetsEmail } from "#studio/emails/ClientAssetsEmail";
 import {
 	formatStaffReviewEditDescription,
 	type DeliverablesRevisionInfo
 } from "#/domain/revisions/rules";
-import { DeliverablesEmail } from "#studio/features/deliverables-email/DeliverablesEmail";
-import { EditorAssignmentEmail } from "#studio/features/editor-assignment-email/EditorAssignmentEmail";
-import { SessionNotesEmail } from "#studio/features/session-notes-email/SessionNotesEmail";
-import type { DeliverablesEmailVariant } from "#studio/features/deliverables-email/lib/constants";
-import { formatEditorEditDueEmailLabel } from "#studio/lib/bookingdatetime";
+import { DeliverablesEmail } from "#studio/emails/DeliverablesEmail";
+import { EditorAssignmentEmail } from "#studio/emails/EditorAssignmentEmail";
+import { SessionNotesEmail } from "#studio/emails/SessionNotesEmail";
+import type { DeliverablesEmailVariant } from "#studio/emails/deliverables-constants";
 import { formatDriveSessionMediaFolderName } from "#/domain/drive/folder-names";
-import { getEditorEditDueAt } from "#/domain/booking/editor-due";
+import { formatEditorEditDueEmailLabel, getEditorEditDueAt } from "#/domain/booking/editor-due";
 import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { type BookingAddon } from "#/domain/booking/catalog";
@@ -294,17 +291,29 @@ export function renderDeliverablesReviewReadyHostEmailHtml(
 	return tryPromise({
 		try: () =>
 			render(
-				createElement(DeliverablesReviewReadyEmail, {
-					quoteIndex:
-						args.editLabel === undefined ? Math.floor(Math.random() * hostBookingQuotes.length) : 0,
-					clientName: args.clientName,
-					deliverablesFolderUrl: args.deliverablesFolderUrl,
-					editLabel: args.editLabel,
-					editorName: args.editorName,
-					editorNotes: args.editorNotes?.trim() || undefined,
-					revisionRoundNumbers: args.revisionRoundNumbers,
-					sessionDateLabel
-				})
+				createElement(
+					DeliverablesReviewReadyEmail,
+					args.editLabel !== undefined
+						? {
+								kind: "edit",
+								clientName: args.clientName,
+								deliverablesFolderUrl: args.deliverablesFolderUrl,
+								editLabel: args.editLabel,
+								editorName: args.editorName,
+								editorNotes: args.editorNotes?.trim() || undefined,
+								revisionRoundNumbers: args.revisionRoundNumbers,
+								sessionDateLabel
+							}
+						: {
+								kind: "session",
+								quoteIndex: Math.floor(Math.random() * hostBookingQuotes.length),
+								clientName: args.clientName,
+								deliverablesFolderUrl: args.deliverablesFolderUrl,
+								editorName: args.editorName,
+								editorNotes: args.editorNotes?.trim() || undefined,
+								sessionDateLabel
+							}
+				)
 			).then((html) => ({ html, recipients })),
 		catch: (cause) => {
 			const failure = { reason: "EMAIL_RENDER_FAILED" } as const;
