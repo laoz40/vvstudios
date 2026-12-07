@@ -18,19 +18,6 @@ import {
 	markReceiptResendSent
 } from "#convex/booking/lib/receiptResendSteps";
 
-function recordReceiptNumberBeforeResendSent(
-	ctx: ActionCtx,
-	session: Doc<"bookings">,
-	receiptNumber: string
-) {
-	return safeTry(async function* () {
-		yield* recordReceiptNumberMutation(ctx, session, receiptNumber);
-		const result = yield* markReceiptResendSent(ctx, session);
-
-		return ok(result);
-	});
-}
-
 export function loadConfirmedSessionForReceiptResend(
 	ctx: ActionCtx,
 	args: { bookingId: Id<"bookings"> }
@@ -74,9 +61,14 @@ export function sendBookingReceiptEmailToCustomer(
 	});
 }
 
-export function recordBookingReceiptResendOutcome(
+export function recordReceiptNumberBeforeResendSent(
 	ctx: ActionCtx,
 	args: { receiptNumber: string; session: Doc<"bookings"> }
 ): ResultAsync<null, { reason: string }> {
-	return recordReceiptNumberBeforeResendSent(ctx, args.session, args.receiptNumber);
+	return safeTry(async function* () {
+		yield* recordReceiptNumberMutation(ctx, args.session, args.receiptNumber);
+		const result = yield* markReceiptResendSent(ctx, args.session);
+
+		return ok(result);
+	});
 }

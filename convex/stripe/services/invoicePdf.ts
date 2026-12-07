@@ -9,7 +9,7 @@ import {
 	createBookingReceiptArtifactsForBooking,
 	createBookingInvoiceArtifactsForBooking,
 	createPackageReceiptArtifacts
-} from "#studio/features/booking-invoice/lib/booking-artifacts";
+} from "#convex/booking/lib/bookingArtifacts";
 import { getPackageForAction } from "#convex/packages/services/lookup";
 import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo";
 

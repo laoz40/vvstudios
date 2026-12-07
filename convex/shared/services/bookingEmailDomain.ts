@@ -1,8 +1,10 @@
 "use node";
 
 import { ok, safeTry } from "neverthrow";
-import { emailDomainCanReceiveMailAsync } from "#convex/shared/lib/email/emailDomain";
-import { validateBookingEmailDomain } from "#convex/shared/lib/bookingEmailDomainSteps";
+import {
+	emailDomainCanReceiveMailAsync,
+	validateBookingEmailDomain
+} from "#convex/shared/lib/email/emailDomain";
 
 export function requireBookingEmailDomain(email: string) {
 	return safeTry(async function* () {

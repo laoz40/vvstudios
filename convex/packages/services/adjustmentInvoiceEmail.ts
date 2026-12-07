@@ -1,5 +1,5 @@
 import { okAsync, ResultAsync, type ResultAsync as ResultAsyncType, ok, safeTry } from "neverthrow";
-import type { PackageAdjustmentInvoiceInput } from "#studio/features/booking-invoice/lib/booking-artifacts";
+import type { PackageAdjustmentInvoiceInput } from "#convex/booking/lib/bookingArtifacts";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
 import {

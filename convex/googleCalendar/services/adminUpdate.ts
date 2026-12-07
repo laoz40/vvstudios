@@ -15,7 +15,6 @@ import { saveAdminSessionUpdate } from "#convex/sessions/lib/calendarActionBound
 import { insertGoogleCalendarEvent } from "#convex/googleCalendar/lib/googleCalendarEventCalls";
 import { toSessionCalendarEventDetails } from "#convex/sessions/lib/calendarEventPayload";
 import { updateSessionTimingWithGoogleCalendar } from "#convex/googleCalendar/services/calendarTimingSync";
-import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import {
 	getSessionStartAt,
@@ -255,20 +254,13 @@ export function notifyHostIfNeeded(
 	ctx: ActionCtx,
 	args: AdminSessionUpdateArgs,
 	session: Doc<"bookings">,
-	settings: BookingAvailabilitySettings,
 	result: AdminSessionUpdateResult
 ) {
 	return ResultAsync.combine(
-		selectAdminSessionsNeedingHostNotification(args, session, settings, result).map(
-			({
-				args: eligibleArgs,
-				session: eligibleSession,
-				settings: eligibleSettings,
-				result: eligibleResult
-			}) =>
+		selectAdminSessionsNeedingHostNotification(args, session, result).map(
+			({ args: eligibleArgs, session: eligibleSession, result: eligibleResult }) =>
 				notifyHostOfAdminSessionReschedule(ctx, {
 					bookingId: eligibleArgs.bookingId,
-					leadTimeMinutes: eligibleSettings.leadTimeMinutes,
 					originalDate: eligibleSession.date,
 					originalTime: eligibleSession.time,
 					result: eligibleResult

@@ -2,6 +2,7 @@ import { ok, safeTry } from "neverthrow";
 import {
 	renderBookingRescheduledCustomerEmailHtml,
 	renderSessionReminderEmailHtml,
+	type SendBookingReminderEmailForBookingArgs,
 	type SendBookingRescheduledCustomerEmailArgs
 } from "#convex/shared/lib/email/emailRenders";
 
@@ -19,9 +20,7 @@ export function sendBookingRescheduledCustomerEmail(args: SendBookingRescheduled
 	});
 }
 
-export function sendSessionReminderEmail(
-	args: Parameters<typeof renderSessionReminderEmailHtml>[0]
-) {
+export function sendSessionReminderEmail(args: SendBookingReminderEmailForBookingArgs) {
 	return safeTry(async function* () {
 		const html = yield* renderSessionReminderEmailHtml(args);
 		const result = yield* sendSessionReminderEmailWithHtml(args, html);

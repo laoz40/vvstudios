@@ -142,7 +142,7 @@ export function usePackagePaymentActions(
 					break;
 
 				case "INVALID_BOOKING_DATA":
-				case "RECEIPT_EMAIL_RENDER_FAILED":
+				case "EMAIL_RENDER_FAILED":
 				case "RECEIPT_PDF_RENDER_FAILED":
 					toast.error("Could not generate the package receipt email.");
 					break;

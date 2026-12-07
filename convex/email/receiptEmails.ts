@@ -6,7 +6,7 @@ import { tupleErr, tupleOk } from "#/lib/result";
 import { action } from "#convex/_generated/server";
 import {
 	loadConfirmedSessionForReceiptResend,
-	recordBookingReceiptResendOutcome,
+	recordReceiptNumberBeforeResendSent,
 	sendBookingReceiptEmailToCustomer,
 	writeStandaloneBookingReceiptNumber
 } from "#convex/booking/services/receiptResend";
@@ -18,7 +18,7 @@ export const resendBookingReceipt = action({
 			const session = yield* loadConfirmedSessionForReceiptResend(ctx, args);
 			const numberedSession = yield* writeStandaloneBookingReceiptNumber(ctx, session);
 			const sendResult = yield* sendBookingReceiptEmailToCustomer(ctx, numberedSession);
-			const result = yield* recordBookingReceiptResendOutcome(ctx, sendResult);
+			const result = yield* recordReceiptNumberBeforeResendSent(ctx, sendResult);
 
 			return ok(result);
 		}).match(tupleOk, tupleErr)

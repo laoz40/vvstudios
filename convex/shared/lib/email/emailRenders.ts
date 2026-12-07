@@ -1,7 +1,8 @@
 import { type PackageSize } from "#/domain/booking/price-constants";
 import { env } from "#convex/env";
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { render } from "@react-email/render";
+import { getOwnerFirstName } from "#studio/emails/email-styles";
 import { BOOKING_INVOICE_BUSINESS } from "#studio/features/booking-invoice/lib/constants";
 import { DeliverablesReviewReadyEmail } from "#studio/emails/DeliverablesReviewReadyEmail";
 import { HostBookingDetailsEmail } from "#studio/emails/HostBookingDetailsEmail";
@@ -34,8 +35,21 @@ import {
 } from "#/domain/time/studio-time";
 import { okAsync } from "neverthrow";
 import { tryPromise } from "#convex/shared/lib/result";
-import { logError } from "#convex/shared/lib/logger";
+import { logError, type LogContext } from "#convex/shared/lib/logger";
 import type { Id } from "#convex/_generated/dataModel";
+
+export function renderEmailHtml(element: ReactElement, logContext: LogContext) {
+	return tryPromise({
+		try: () => render(element),
+		catch: (cause) => {
+			const failure = { reason: "EMAIL_RENDER_FAILED" as const };
+
+			logError({ ...logContext, ...failure }, cause);
+
+			return failure;
+		}
+	});
+}
 
 export function renderSessionNotesEmailHtml(args: {
 	kind: "admin" | "editor";
@@ -44,34 +58,18 @@ export function renderSessionNotesEmailHtml(args: {
 	notes: string;
 	idempotencyKey: string;
 }) {
-	return tryPromise({
-		try: () =>
-			render(
-				createElement(SessionNotesEmail, {
-					kind: args.kind,
-					clientName: args.clientName,
-					sessionDateLabel: formatSessionDateLong(args.sessionDate),
-					notes: args.notes
-				})
-			),
-		catch: (cause) => {
-			const failure = { reason: "EMAIL_RENDER_FAILED" } as const;
-			logError(
-				{
-					...failure,
-					operation: "email.renderSessionNotes",
-					kind: args.kind,
-					notificationKey: args.idempotencyKey
-				},
-				cause
-			);
-
-			return failure;
-		}
-	});
+	return renderEmailHtml(
+		createElement(SessionNotesEmail, {
+			kind: args.kind,
+			clientName: args.clientName,
+			sessionDateLabel: formatSessionDateLong(args.sessionDate),
+			notes: args.notes
+		}),
+		{ operation: "email.renderSessionNotes", kind: args.kind, notificationKey: args.idempotencyKey }
+	);
 }
 
-type SendBookingReminderEmailForBookingArgs = {
+export type SendBookingReminderEmailForBookingArgs = {
 	bookingId: Id<"bookings">;
 	name: string;
 	email: string;
@@ -183,9 +181,7 @@ export type SendSessionDeliverablesEmailArgs = {
 	revisionInfo?: DeliverablesRevisionInfo;
 };
 
-function signoffName() {
-	return BOOKING_INVOICE_BUSINESS.ownerName.split(" ")[0] ?? BOOKING_INVOICE_BUSINESS.ownerName;
-}
+const ownerFirstName = getOwnerFirstName(BOOKING_INVOICE_BUSINESS.ownerName);
 
 export function renderSessionHostDetailsEmailHtml(args: SendSessionHostDetailsEmailArgs) {
 	const addonsLine = formatAddonsLine({ addons: args.addons, ...pickBookingAddonQuantities(args) });
@@ -215,67 +211,40 @@ export function renderSessionHostDetailsEmailHtml(args: SendSessionHostDetailsEm
 			})
 		: createElement(HostBookingDetailsEmail, bookingDetails);
 
-	return tryPromise({
-		try: () => render(emailElement),
-		catch: (cause) => {
-			const failure = { reason: "EMAIL_RENDER_FAILED" } as const;
-			logError(
-				{
-					...failure,
-					operation: "email.renderSessionHostDetails",
-					bookingId: args.bookingId,
-					invoiceNumber: args.invoiceNumber
-				},
-				cause
-			);
-
-			return failure;
-		}
+	return renderEmailHtml(emailElement, {
+		operation: "email.renderSessionHostDetails",
+		bookingId: args.bookingId,
+		invoiceNumber: args.invoiceNumber
 	});
 }
 
 export function renderPackageHostDetailsEmailHtml(args: SendPackageHostDetailsEmailArgs) {
-	return tryPromise({
-		try: () =>
-			render(
-				createElement(HostBookingDetailsEmail, {
-					quoteIndex: Math.floor(Math.random() * hostBookingQuotes.length),
-					kind: "package",
-					invoiceNumber: args.invoiceNumber,
-					name: args.name,
-					email: args.email,
-					phone: args.phone,
-					accountName: args.accountName,
-					abn: args.abn,
-					duration: args.duration,
-					addonsLine: formatAddonsLine({
-						addons: args.addons,
-						...pickBookingAddonQuantities(args)
-					}),
-					notes: args.notes,
-					packageSize: args.packageSize,
-					invoiceDueAtLabel: formatTimestampDateLong(
-						args.invoiceDueAt,
-						env.GOOGLE_CALENDAR_TIMEZONE,
-						"long"
-					)
-				})
-			),
-		catch: (cause) => {
-			const failure = { reason: "EMAIL_RENDER_FAILED" } as const;
-			logError(
-				{
-					...failure,
-					operation: "email.renderPackageHostDetails",
-					packageId: args.packageId,
-					invoiceNumber: args.invoiceNumber
-				},
-				cause
-			);
-
-			return failure;
+	return renderEmailHtml(
+		createElement(HostBookingDetailsEmail, {
+			quoteIndex: Math.floor(Math.random() * hostBookingQuotes.length),
+			kind: "package",
+			invoiceNumber: args.invoiceNumber,
+			name: args.name,
+			email: args.email,
+			phone: args.phone,
+			accountName: args.accountName,
+			abn: args.abn,
+			duration: args.duration,
+			addonsLine: formatAddonsLine({ addons: args.addons, ...pickBookingAddonQuantities(args) }),
+			notes: args.notes,
+			packageSize: args.packageSize,
+			invoiceDueAtLabel: formatTimestampDateLong(
+				args.invoiceDueAt,
+				env.GOOGLE_CALENDAR_TIMEZONE,
+				"long"
+			)
+		}),
+		{
+			operation: "email.renderPackageHostDetails",
+			packageId: args.packageId,
+			invoiceNumber: args.invoiceNumber
 		}
-	});
+	);
 }
 
 export function renderDeliverablesReviewReadyHostEmailHtml(
@@ -288,48 +257,30 @@ export function renderDeliverablesReviewReadyHostEmailHtml(
 
 	const sessionDateLabel = formatSessionDateLong(args.sessionDate);
 
-	return tryPromise({
-		try: () =>
-			render(
-				createElement(
-					DeliverablesReviewReadyEmail,
-					args.editLabel !== undefined
-						? {
-								kind: "edit",
-								clientName: args.clientName,
-								deliverablesFolderUrl: args.deliverablesFolderUrl,
-								editLabel: args.editLabel,
-								editorName: args.editorName,
-								editorNotes: args.editorNotes?.trim() || undefined,
-								revisionRoundNumbers: args.revisionRoundNumbers,
-								sessionDateLabel
-							}
-						: {
-								kind: "session",
-								quoteIndex: Math.floor(Math.random() * hostBookingQuotes.length),
-								clientName: args.clientName,
-								deliverablesFolderUrl: args.deliverablesFolderUrl,
-								editorName: args.editorName,
-								editorNotes: args.editorNotes?.trim() || undefined,
-								sessionDateLabel
-							}
-				)
-			).then((html) => ({ html, recipients })),
-		catch: (cause) => {
-			const failure = { reason: "EMAIL_RENDER_FAILED" } as const;
-			logError(
-				{
-					...failure,
-					operation: "email.renderDeliverablesReviewReady",
-					notificationKey: args.idempotencyKey,
-					clientName: args.clientName
-				},
-				cause
-			);
-
-			return failure;
+	return renderEmailHtml(
+		createElement(DeliverablesReviewReadyEmail, {
+			...(args.editLabel === undefined
+				? ({
+						kind: "session",
+						quoteIndex: Math.floor(Math.random() * hostBookingQuotes.length)
+					} as const)
+				: ({
+						kind: "edit",
+						editLabel: args.editLabel,
+						revisionRoundNumbers: args.revisionRoundNumbers
+					} as const)),
+			clientName: args.clientName,
+			deliverablesFolderUrl: args.deliverablesFolderUrl,
+			editorName: args.editorName,
+			editorNotes: args.editorNotes?.trim() || undefined,
+			sessionDateLabel
+		}),
+		{
+			operation: "email.renderDeliverablesReviewReady",
+			notificationKey: args.idempotencyKey,
+			clientName: args.clientName
 		}
-	});
+	).map((html) => ({ html, recipients }));
 }
 
 export function renderBookingRescheduledCustomerEmailHtml(
@@ -337,69 +288,40 @@ export function renderBookingRescheduledCustomerEmailHtml(
 ) {
 	const addonsLine = formatAddonsLine({ addons: args.addons, ...pickBookingAddonQuantities(args) });
 
-	return tryPromise({
-		try: () =>
-			render(
-				createElement(RescheduledBookingEmail, {
-					addonsLine,
-					bookingDate: formatSessionDateLong(args.date),
-					bookingTime: formatBookingTimeRange(args.time, args.duration),
-					duration: args.duration,
-					name: args.name,
-					originalBookingDate: formatSessionDateLong(args.originalDate),
-					originalBookingTime: formatBookingTimeRange(args.originalTime, args.duration),
-					rescheduleUrl: args.rescheduleUrl,
-					service: args.service,
-					signoffName: signoffName()
-				})
-			),
-		catch: (cause) => {
-			const failure = { reason: "EMAIL_RENDER_FAILED" } as const;
-			logError(
-				{
-					...failure,
-					operation: "email.renderBookingRescheduledCustomer",
-					bookingId: args.bookingId
-				},
-				cause
-			);
-
-			return failure;
-		}
-	});
+	return renderEmailHtml(
+		createElement(RescheduledBookingEmail, {
+			addonsLine,
+			bookingDate: formatSessionDateLong(args.date),
+			bookingTime: formatBookingTimeRange(args.time, args.duration),
+			duration: args.duration,
+			name: args.name,
+			originalBookingDate: formatSessionDateLong(args.originalDate),
+			originalBookingTime: formatBookingTimeRange(args.originalTime, args.duration),
+			rescheduleUrl: args.rescheduleUrl,
+			service: args.service,
+			signoffName: ownerFirstName
+		}),
+		{ operation: "email.renderBookingRescheduledCustomer", bookingId: args.bookingId }
+	);
 }
 
 export function renderPackageExpiryReminderEmailHtml(args: SendPackageExpiryReminderEmailArgs) {
-	return tryPromise({
-		try: () =>
-			render(
-				createElement(PackageExpiryReminderEmail, {
-					expiresAtLabel: formatTimestampDateLong(
-						args.expiresAt,
-						env.GOOGLE_CALENDAR_TIMEZONE,
-						"long"
-					),
-					name: args.name,
-					remainingSessions: args.remainingSessions,
-					signoffName: signoffName()
-				})
-			),
-		catch: (cause) => {
-			const failure = { reason: "EMAIL_RENDER_FAILED" } as const;
-			logError(
-				{ ...failure, operation: "email.renderPackageExpiryReminder", packageId: args.packageId },
-				cause
-			);
-
-			return failure;
-		}
-	});
+	return renderEmailHtml(
+		createElement(PackageExpiryReminderEmail, {
+			expiresAtLabel: formatTimestampDateLong(args.expiresAt, env.GOOGLE_CALENDAR_TIMEZONE, "long"),
+			name: args.name,
+			remainingSessions: args.remainingSessions,
+			signoffName: ownerFirstName
+		}),
+		{ operation: "email.renderPackageExpiryReminder", packageId: args.packageId }
+	);
 }
 
-export function renderSessionReminderEmailHtml(args: SendBookingReminderEmailForBookingArgs) {
+export function renderSessionReminderEmailHtml(
+	args: Omit<SendBookingReminderEmailForBookingArgs, "date">
+) {
 	const {
 		name,
-		date: _date,
 		startDateTime,
 		time,
 		timeZone,
@@ -415,53 +337,31 @@ export function renderSessionReminderEmailHtml(args: SendBookingReminderEmailFor
 	const bookingDate = formatCalendarEventDate(startDateTime, timeZone);
 	const bookingTime = formatBookingTimeRange(time, duration);
 
-	return tryPromise({
-		try: () =>
-			render(
-				createElement(ReminderEmail, {
-					addonsLine,
-					bookingDate,
-					bookingTime,
-					duration,
-					name,
-					service,
-					rescheduleUrl,
-					isPackageSession,
-					signoffName: signoffName()
-				})
-			),
-		catch: (cause) => {
-			const failure = { reason: "EMAIL_RENDER_FAILED" } as const;
-			logError(
-				{ ...failure, operation: "email.renderSessionReminder", bookingId: args.bookingId },
-				cause
-			);
-
-			return failure;
-		}
-	});
+	return renderEmailHtml(
+		createElement(ReminderEmail, {
+			addonsLine,
+			bookingDate,
+			bookingTime,
+			duration,
+			name,
+			service,
+			rescheduleUrl,
+			isPackageSession,
+			signoffName: ownerFirstName
+		}),
+		{ operation: "email.renderSessionReminder", bookingId: args.bookingId }
+	);
 }
 
 export function renderClientAssetsEmailHtml(args: SendClientAssetsEmailArgs) {
-	return tryPromise({
-		try: () =>
-			render(
-				createElement(ClientAssetsEmail, {
-					assetsUrl: args.assetsUrl,
-					name: args.name,
-					signoffName: signoffName()
-				})
-			),
-		catch: (cause) => {
-			const failure = { reason: "EMAIL_RENDER_FAILED" } as const;
-			logError(
-				{ ...failure, operation: "email.renderClientAssets", bookingId: args.bookingId },
-				cause
-			);
-
-			return failure;
-		}
-	});
+	return renderEmailHtml(
+		createElement(ClientAssetsEmail, {
+			assetsUrl: args.assetsUrl,
+			name: args.name,
+			signoffName: ownerFirstName
+		}),
+		{ operation: "email.renderClientAssets", bookingId: args.bookingId }
+	);
 }
 
 export function renderEditorAssignmentEmailHtml(args: SendEditorAssignmentEmailArgs) {
@@ -475,60 +375,38 @@ export function renderEditorAssignmentEmailHtml(args: SendEditorAssignmentEmailA
 		getEditorEditDueAt(args.sessionStartAt, args.editorDueDate)
 	);
 
-	return tryPromise({
-		try: () =>
-			render(
-				createElement(EditorAssignmentEmail, {
-					clientName: args.sessionName,
-					deliverablesFolderName: formatDriveSessionMediaFolderName(
-						"Deliverables",
-						args.sessionStartAt
-					),
-					dueDateLabel,
-					editorName: args.editorName,
-					rawMediaFolderName: formatDriveSessionMediaFolderName("Raw Media", args.sessionStartAt),
-					sessionDateLabel: sessionDate,
-					signoffName: signoffName()
-				})
+	return renderEmailHtml(
+		createElement(EditorAssignmentEmail, {
+			clientName: args.sessionName,
+			deliverablesFolderName: formatDriveSessionMediaFolderName(
+				"Deliverables",
+				args.sessionStartAt
 			),
-		catch: (cause) => {
-			const failure = { reason: "EMAIL_RENDER_FAILED" } as const;
-			logError(
-				{ ...failure, operation: "email.renderEditorAssignment", bookingId: args.bookingId },
-				cause
-			);
-
-			return failure;
-		}
-	});
+			dueDateLabel,
+			editorName: args.editorName,
+			rawMediaFolderName: formatDriveSessionMediaFolderName("Raw Media", args.sessionStartAt),
+			sessionDateLabel: sessionDate,
+			signoffName: ownerFirstName
+		}),
+		{ operation: "email.renderEditorAssignment", bookingId: args.bookingId }
+	);
 }
 
 export function renderSessionDeliverablesEmailHtml(args: SendSessionDeliverablesEmailArgs) {
-	return tryPromise({
-		try: () =>
-			render(
-				createElement(DeliverablesEmail, {
-					bookingDate: formatSessionDateWithoutYear(args.date),
-					driveLink: args.driveLink,
-					editLabel: args.editLabel,
-					editorNotes: args.editorNotes?.trim() || undefined,
-					emailVariant: args.emailVariant,
-					isRevision: args.isRevision,
-					name: args.name,
-					revisionInfo: args.revisionInfo,
-					signoffName: signoffName()
-				})
-			),
-		catch: (cause) => {
-			const failure = { reason: "EMAIL_RENDER_FAILED" } as const;
-			logError(
-				{ ...failure, operation: "email.renderSessionDeliverables", bookingId: args.bookingId },
-				cause
-			);
-
-			return failure;
-		}
-	});
+	return renderEmailHtml(
+		createElement(DeliverablesEmail, {
+			bookingDate: formatSessionDateWithoutYear(args.date),
+			driveLink: args.driveLink,
+			editLabel: args.editLabel,
+			editorNotes: args.editorNotes?.trim() || undefined,
+			emailVariant: args.emailVariant,
+			isRevision: args.isRevision,
+			name: args.name,
+			revisionInfo: args.revisionInfo,
+			signoffName: ownerFirstName
+		}),
+		{ operation: "email.renderSessionDeliverables", bookingId: args.bookingId }
+	);
 }
 
 export function sessionHostDetailsEmailSubject(args: SendSessionHostDetailsEmailArgs) {

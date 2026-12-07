@@ -15,7 +15,7 @@ import {
 
 import { requireBookingEmailDomain } from "#convex/shared/services/bookingEmailDomain";
 import { getStripeClient } from "#convex/stripe/lib/client";
-import type { PackageInvoiceInput } from "#studio/features/booking-invoice/lib/booking-artifacts";
+import type { PackageInvoiceInput } from "#convex/booking/lib/bookingArtifacts";
 import { type PackageCheckoutLineItems } from "#studio/features/booking-invoice/lib/stripe-checkout-line-items";
 import {
 	closeOpenStripeCheckoutSession,

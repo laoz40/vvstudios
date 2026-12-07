@@ -10,7 +10,7 @@ import {
 } from "#convex/packages/lib/payment";
 import {
 	sendPackageReceiptEmailsForPackage,
-	type PackageReceiptEmailError
+	type ReceiptEmailError
 } from "#convex/booking/services/receiptEmails";
 import {
 	recordPackageReceiptEmailAttempt,
@@ -18,7 +18,7 @@ import {
 	type PackageReceiptEmailAttempt
 } from "#convex/packages/lib/paidEmailSend";
 
-export type PackagePaidEmailError = { reason: "PACKAGE_NOT_FOUND" } | PackageReceiptEmailError;
+export type PackagePaidEmailError = { reason: "PACKAGE_NOT_FOUND" } | ReceiptEmailError;
 
 function recordFailedPackagePaidEmailAndFail(
 	ctx: ActionCtx,

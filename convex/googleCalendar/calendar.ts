@@ -185,13 +185,13 @@ export const rescheduleSession = action({
 			const state = yield* lockAndReserve(ctx, details, sessionStartAt, settings);
 			const calendarState = yield* syncCalendar(ctx, args, state, calendarClient);
 
-			const {
-				session,
-				settings: rescheduleSettings,
-				timingUpdate
-			} = yield* saveClientRescheduleAndUnlockLink(ctx, args, calendarState);
+			const { session, timingUpdate } = yield* saveClientRescheduleAndUnlockLink(
+				ctx,
+				args,
+				calendarState
+			);
 
-			const result = yield* finishReschedule(session, args, timingUpdate, rescheduleSettings);
+			const result = yield* finishReschedule(session, args, timingUpdate);
 
 			return ok(result);
 		}).match(tupleOk, tupleErr)
@@ -226,7 +226,7 @@ export const updateSessionFromAdmin = action({
 				settings
 			});
 
-			const notification = yield* notifyHostIfNeeded(ctx, args, session, settings, result);
+			const notification = yield* notifyHostIfNeeded(ctx, args, session, result);
 
 			return ok(notification);
 		}).match(tupleOk, tupleErr)

@@ -1,4 +1,4 @@
-import { err, ok, safeTry, type Result, type ResultAsync } from "neverthrow";
+import { err, ok, type Result } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import {
 	bookingSchema,
@@ -13,7 +13,9 @@ import {
 	buildBookingReceiptData,
 	buildPackageReceiptData
 } from "#studio/features/booking-invoice/lib/build-booking-receipt-data";
-import { renderBookingReceiptEmail } from "#studio/features/booking-invoice/email/render-booking-receipt-email";
+import { createElement } from "react";
+import { BookingReceiptEmail } from "#studio/emails/BookingReceiptEmail";
+import { renderEmailHtml } from "#convex/shared/lib/email/emailRenders";
 import {
 	bookingReceiptPaidAt,
 	resolveBookingReceiptNumber,
@@ -145,6 +147,17 @@ function getBookingInvoiceParseInput(
 	};
 }
 
+export function parseSessionForBookingDocument(
+	booking: Doc<"bookings">,
+	customInvoice?: Doc<"customInvoices">
+) {
+	const parsed = bookingSchema.safeParse(getBookingInvoiceParseInput(booking, customInvoice));
+
+	return parsed.success
+		? ok(parsed.data)
+		: err({ reason: "INVALID_BOOKING_DATA" as const, cause: parsed.error });
+}
+
 function getBookingInvoiceService(
 	customInvoice: Doc<"customInvoices"> | undefined,
 	service: BookingFormValues["service"]
@@ -167,30 +180,28 @@ export function createBookingInvoiceArtifactsForBooking(
 ) {
 	const customInvoice = options.customInvoice;
 
-	const parsedBooking = bookingSchema.safeParse(
-		getBookingInvoiceParseInput(booking, customInvoice)
-	);
+	const parsedBooking = parseSessionForBookingDocument(booking, customInvoice);
 
-	if (!parsedBooking.success) {
+	if (parsedBooking.isErr()) {
 		return err({ reason: "INVALID_BOOKING_DATA" as const });
 	}
 
 	const data = buildBookingInvoiceData({
 		bookingId: booking._id,
-		name: parsedBooking.data.name,
-		phone: parsedBooking.data.phone,
-		accountName: parsedBooking.data.accountName,
-		abn: parsedBooking.data.abn,
-		email: parsedBooking.data.email,
-		date: parsedBooking.data.date,
-		time: parsedBooking.data.time,
-		duration: parsedBooking.data.duration,
-		service: getBookingInvoiceService(customInvoice, parsedBooking.data.service),
-		addons: parsedBooking.data.addons,
-		essentialEditQuantity: parsedBooking.data.essentialEditQuantity || undefined,
-		completeEditQuantity: parsedBooking.data.completeEditQuantity || undefined,
-		clipsPackageQuantity: parsedBooking.data.clipsPackageQuantity || undefined,
-		handcraftedClipsQuantity: parsedBooking.data.handcraftedClipsQuantity || undefined,
+		name: parsedBooking.value.name,
+		phone: parsedBooking.value.phone,
+		accountName: parsedBooking.value.accountName,
+		abn: parsedBooking.value.abn,
+		email: parsedBooking.value.email,
+		date: parsedBooking.value.date,
+		time: parsedBooking.value.time,
+		duration: parsedBooking.value.duration,
+		service: getBookingInvoiceService(customInvoice, parsedBooking.value.service),
+		addons: parsedBooking.value.addons,
+		essentialEditQuantity: parsedBooking.value.essentialEditQuantity || undefined,
+		completeEditQuantity: parsedBooking.value.completeEditQuantity || undefined,
+		clipsPackageQuantity: parsedBooking.value.clipsPackageQuantity || undefined,
+		handcraftedClipsQuantity: parsedBooking.value.handcraftedClipsQuantity || undefined,
 		createdAt: customInvoice?.createdAt ?? createdAt,
 		dueDate: customInvoice?.dueDate,
 		includeDepositLineItem: customInvoice?.includeDepositLineItem,
@@ -208,7 +219,7 @@ export function createBookingInvoiceArtifactsForBooking(
 				filename: `booking-invoice-${data.invoice.number.toLowerCase()}.pdf`
 			}
 		},
-		booking: parsedBooking.data
+		booking: parsedBooking.value
 	});
 }
 
@@ -217,14 +228,14 @@ export function createBookingReceiptArtifactsForBooking(
 	createdAt: number,
 	options: { leadTimeMinutes: number; rescheduleUrl?: string }
 ) {
-	const parsedBooking = bookingSchema.safeParse(getBookingInvoiceParseInput(booking, undefined));
+	const parsedBooking = parseSessionForBookingDocument(booking);
 
-	if (!parsedBooking.success) {
+	if (parsedBooking.isErr()) {
 		const failure = { reason: "INVALID_BOOKING_DATA" } as const;
 
 		logError(
 			{ operation: "booking.createReceiptArtifacts", bookingId: booking._id, ...failure },
-			parsedBooking.error
+			parsedBooking.error.cause
 		);
 
 		return err(failure);
@@ -237,20 +248,20 @@ export function createBookingReceiptArtifactsForBooking(
 
 	const data = buildBookingReceiptData({
 		bookingId: booking._id,
-		name: parsedBooking.data.name,
-		phone: parsedBooking.data.phone,
-		accountName: parsedBooking.data.accountName,
-		abn: parsedBooking.data.abn,
-		email: parsedBooking.data.email,
-		date: parsedBooking.data.date,
-		time: parsedBooking.data.time,
-		duration: parsedBooking.data.duration,
-		service: parsedBooking.data.service || undefined,
-		addons: parsedBooking.data.addons,
-		essentialEditQuantity: parsedBooking.data.essentialEditQuantity || undefined,
-		completeEditQuantity: parsedBooking.data.completeEditQuantity || undefined,
-		clipsPackageQuantity: parsedBooking.data.clipsPackageQuantity || undefined,
-		handcraftedClipsQuantity: parsedBooking.data.handcraftedClipsQuantity || undefined,
+		name: parsedBooking.value.name,
+		phone: parsedBooking.value.phone,
+		accountName: parsedBooking.value.accountName,
+		abn: parsedBooking.value.abn,
+		email: parsedBooking.value.email,
+		date: parsedBooking.value.date,
+		time: parsedBooking.value.time,
+		duration: parsedBooking.value.duration,
+		service: parsedBooking.value.service || undefined,
+		addons: parsedBooking.value.addons,
+		essentialEditQuantity: parsedBooking.value.essentialEditQuantity || undefined,
+		completeEditQuantity: parsedBooking.value.completeEditQuantity || undefined,
+		clipsPackageQuantity: parsedBooking.value.clipsPackageQuantity || undefined,
+		handcraftedClipsQuantity: parsedBooking.value.handcraftedClipsQuantity || undefined,
 		createdAt,
 		leadTimeMinutes: options.leadTimeMinutes,
 		rescheduleUrl: options.rescheduleUrl,
@@ -265,43 +276,14 @@ export function createBookingReceiptArtifactsForBooking(
 				filename: `booking-receipt-${data.receipt.number.toLowerCase()}.pdf`
 			}
 		},
-		booking: parsedBooking.data
+		booking: parsedBooking.value
 	});
 }
 
-export function createPackageReceiptEmailArtifacts(
-	packageRecord: PackageInvoiceInput,
-	paidAt: number,
-	options: PackageReceiptArtifactOptions
-) {
-	return safeTry(async function* () {
-		const artifactsResult = yield* createPackageReceiptArtifacts(packageRecord, paidAt, options);
-		const emailHtml = yield* renderBookingReceiptEmail(artifactsResult.artifacts.data);
-
-		return ok({ ...artifactsResult, artifacts: { ...artifactsResult.artifacts, emailHtml } });
-	});
-}
-
-export function createBookingReceiptEmailArtifactsForBooking(
-	booking: Doc<"bookings">,
-	createdAt: number,
-	options: { leadTimeMinutes: number; rescheduleUrl?: string }
-): ResultAsync<
-	{
-		artifacts: {
-			data: BookingReceiptData;
-			emailHtml: string;
-			pdf: { contentType: string; filename: string };
-		};
-		booking: BookingFormValues;
-	},
-	{ reason: "INVALID_BOOKING_DATA" | "RECEIPT_EMAIL_RENDER_FAILED" }
-> {
-	return safeTry(async function* () {
-		const value = yield* createBookingReceiptArtifactsForBooking(booking, createdAt, options);
-		const emailHtml = yield* renderBookingReceiptEmail(value.artifacts.data);
-
-		return ok({ ...value, artifacts: { ...value.artifacts, emailHtml } });
+export function renderBookingReceiptEmail(data: BookingReceiptData) {
+	return renderEmailHtml(createElement(BookingReceiptEmail, { data }), {
+		operation: "email.renderReceipt",
+		receiptNumber: data.receipt.number
 	});
 }
 
