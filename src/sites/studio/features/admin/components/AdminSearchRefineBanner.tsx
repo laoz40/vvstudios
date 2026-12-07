@@ -8,17 +8,23 @@ type AdminSearchRefineBannerProps = {
 	onConfirmLoadAll: () => void;
 	onNarrowSearch: (searchQuery: string) => void;
 	searchQuery: string;
+	positioning?: "fixed" | "inline";
 };
 
 export function AdminSearchRefineBanner({
 	narrowFields,
 	onConfirmLoadAll,
 	onNarrowSearch,
-	searchQuery
+	searchQuery,
+	positioning = "fixed"
 }: AdminSearchRefineBannerProps) {
 	return (
 		<div
-			className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center p-3 pb-6 md:p-4"
+			className={
+				positioning === "fixed"
+					? "pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center p-3 pb-6 md:p-4"
+					: "sticky bottom-0 z-10 flex justify-center pt-2"
+			}
 			role="region"
 			aria-label="Search refinement">
 			<div className="pointer-events-auto flex w-full max-w-3xl flex-col gap-2 rounded-lg border bg-surface-subtle p-4 shadow-lg">

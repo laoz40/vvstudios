@@ -62,38 +62,41 @@ export function EditorSessionsTable({
 
 	const DueSortIcon = dueSort === null ? ArrowDownUp : dueSortIcons[dueSort];
 
+	const columns = [
+		{ key: "deliverables", colClassName: "w-40", header: "Deliverables" },
+		{
+			key: "due",
+			colClassName: "w-36",
+			header: (
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					className="-ml-2"
+					aria-label={dueSort ? `Next Edit Due, sorted ${dueSort}` : "Sort by next edit due"}
+					onClick={() => setDueSort(dueSort === "ascending" ? "descending" : "ascending")}>
+					Next Edit Due
+					<DueSortIcon aria-hidden />
+				</Button>
+			)
+		},
+		{ key: "customer", colClassName: "w-56", header: "Customer" },
+		{ key: "session", colClassName: "w-32 md:w-24", header: "Session" },
+		{ key: "service", colClassName: "w-60 md:w-48", header: "Service" },
+		{ key: "admin-notes", colClassName: "w-72", header: "Admin notes" },
+		{ key: "editor-notes", colClassName: "w-72", header: "Editor notes" },
+		{ key: "drive", colClassName: "w-12", header: "Drive", headerClassName: "text-right" }
+	];
+
 	return (
 		<section className="overflow-x-auto border-y">
 			<FixedDataTable
 				minWidthClassName="min-w-6xl"
-				columns={[
-					{ key: "deliverables", colClassName: "w-40", header: "Deliverables" },
-					{
-						key: "due",
-						colClassName: "w-36",
-						header: (
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								className="-ml-2"
-								aria-label={dueSort ? `Next Edit Due, sorted ${dueSort}` : "Sort by next edit due"}
-								onClick={() => setDueSort(dueSort === "ascending" ? "descending" : "ascending")}>
-								Next Edit Due
-								<DueSortIcon aria-hidden />
-							</Button>
-						)
-					},
-					{ key: "customer", colClassName: "w-56", header: "Customer" },
-					{ key: "session", colClassName: "w-32 md:w-24", header: "Session" },
-					{ key: "service", colClassName: "w-60 md:w-48", header: "Service" },
-					{ key: "admin-notes", colClassName: "w-72", header: "Admin notes" },
-					{ key: "editor-notes", colClassName: "w-72", header: "Editor notes" },
-					{ key: "drive", colClassName: "w-12", header: "Drive", headerClassName: "text-right" }
-				]}>
+				columns={columns}>
 				{rows.map(({ session, due }) => (
 					<EditorSessionTableRow
 						key={session._id}
+						columnCount={columns.length}
 						session={session}
 						due={due}
 						view={emptyState}

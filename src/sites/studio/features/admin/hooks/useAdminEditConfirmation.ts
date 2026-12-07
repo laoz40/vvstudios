@@ -11,7 +11,8 @@ import {
 	isAdminEditConfirmationOpen,
 	reduceAdminEdit,
 	type AdminEditConfirmationWarnings,
-	type AdminEditPhase
+	type AdminEditPhase,
+	type AdminEditPendingInvoiceAttempt
 } from "#studio/features/admin/lib/admin-edit-machine";
 
 export type PreparedAdminEdit<TDraft extends EditInvoiceDraft> = {
@@ -30,20 +31,30 @@ export type AdminEditConfirmationController = {
 
 export function useAdminEditConfirmation<TDraft extends EditInvoiceDraft>({
 	target,
-	saveOrdinary
+	saveOrdinary,
+	onClose,
+	pendingAttempts,
+	successMessage,
+	onReplacementEventCreated
 }: {
 	target: EditInvoiceTarget;
 	saveOrdinary: (draft: TDraft) => Promise<boolean>;
+	onClose: () => void;
+	pendingAttempts: Map<string, AdminEditPendingInvoiceAttempt<TDraft>>;
+	successMessage: string;
+	onReplacementEventCreated?: () => void;
 }) {
 	const getQuote = useAction(api.stripe.editInvoicing.getQuote);
 	const sendInvoice = useAction(api.stripe.editInvoicing.saveChangesAndSendInvoice);
 	const saveNonbillableDraft = useAction(api.stripe.editInvoicing.saveNonbillableDraft);
 
-	const [state, dispatch] = useReducer(
-		reduceAdminEdit<TDraft>,
-		undefined,
-		createInitialAdminEditState<TDraft>
-	);
+	const targetId = target.kind === "booking" ? target.bookingId : target.packageId;
+
+	const [state, dispatch] = useReducer(reduceAdminEdit<TDraft>, undefined, () => ({
+		...createInitialAdminEditState<TDraft>(),
+
+		pendingInvoiceAttempt: pendingAttempts.get(targetId) ?? null
+	}));
 
 	async function runInvoiceCheck(draft: TDraft, warnings: AdminEditConfirmationWarnings) {
 		dispatch({ type: "invoiceCheckStarted", draft, warnings });
@@ -104,13 +115,14 @@ export function useAdminEditConfirmation<TDraft extends EditInvoiceDraft>({
 
 			dispatch({ type: "saveSucceeded" });
 
-			if (result.googleOutcome === "replacementCreated") {
-				toast.success("Booking updated. Replacement Calendar event created.");
+			if (result.googleOutcome === "replacementCreated" && onReplacementEventCreated) {
+				onReplacementEventCreated();
 
 				return;
 			}
 
-			toast.success(phase.draft.kind === "package" ? "Package updated." : "Booking updated.");
+			onClose();
+			toast.success(successMessage);
 
 			return;
 		}
@@ -141,7 +153,9 @@ export function useAdminEditConfirmation<TDraft extends EditInvoiceDraft>({
 			return;
 		}
 
+		pendingAttempts.delete(targetId);
 		dispatch({ type: "invoiceSendSucceeded" });
+		onClose();
 		toast.success("Changes saved and Stripe invoice sent.");
 	}
 
@@ -168,8 +182,13 @@ export function useAdminEditConfirmation<TDraft extends EditInvoiceDraft>({
 		}
 	}
 
-	function setIsEditDialogOpen(open: boolean) {
-		dispatch({ type: "editDialogChanged", open });
+	function closeEditDialog() {
+		if (state.phase.kind !== "idle") return;
+
+		// Keep the original invoice request available if the edit dialog is reopened.
+		if (state.pendingInvoiceAttempt) pendingAttempts.set(targetId, state.pendingInvoiceAttempt);
+		else pendingAttempts.delete(targetId);
+		onClose();
 	}
 
 	function dismiss() {
@@ -188,11 +207,5 @@ export function useAdminEditConfirmation<TDraft extends EditInvoiceDraft>({
 		}
 	};
 
-	return {
-		confirmation,
-		isEditDialogOpen: state.isEditDialogOpen,
-		isSaving: state.phase.kind !== "idle",
-		setIsEditDialogOpen,
-		submitEdit
-	};
+	return { confirmation, closeEditDialog, isSaving: state.phase.kind !== "idle", submitEdit };
 }

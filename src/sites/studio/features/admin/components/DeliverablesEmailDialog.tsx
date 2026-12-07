@@ -1,17 +1,10 @@
 import { EditDeliveryDescription } from "#studio/features/sessions/components/EditDeliveryDescription";
-import { ExternalLink, FolderOpen, LoaderCircle, X } from "lucide-react";
+import { BusyDialog } from "#studio/features/admin/components/BusyDialog";
+import { ExternalLink, FolderOpen, LoaderCircle } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "#/components/ui/radio-group";
 import { Input } from "#/components/ui/input";
-import {
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle
-} from "#/components/ui/dialog";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "#/components/ui/dialog";
 import {
 	Field,
 	FieldDescription,
@@ -31,8 +24,6 @@ import {
 } from "#studio/features/sessions/lib/edit-revisions";
 import { EDITOR_EDIT_DUE_DAYS_AFTER_SESSION } from "#/domain/booking/editor-due";
 import type { Doc } from "#convex/_generated/dataModel";
-
-type DeliverablesRecipient = { visibility: "shown"; email: string } | { visibility: "hidden" };
 
 type SessionDeliveryOutcome = {
 	kind: "session";
@@ -67,10 +58,9 @@ type DeliverablesEmailDialogProps = {
 	isSending: boolean;
 	outcome: DeliverablesOutcome;
 	onEditorNotesChange: (editorNotes: string) => void;
-	onOpenChange: (open: boolean) => void;
+	onClose: () => void;
 	onSend: () => void;
-	open: boolean;
-	recipient: DeliverablesRecipient;
+	recipient: string;
 };
 
 function getDialogTitle(outcome: DeliverablesOutcome) {
@@ -128,9 +118,8 @@ export function DeliverablesEmailDialog({
 	isSending,
 	onEditorNotesChange,
 	outcome,
-	onOpenChange,
+	onClose,
 	onSend,
-	open,
 	recipient
 }: DeliverablesEmailDialogProps) {
 	const isStatusRepair = outcome.kind === "session" && outcome.isStatusRepair;
@@ -150,134 +139,103 @@ export function DeliverablesEmailDialog({
 		shouldShowRevisionRoundSelection(outcome.deliverableRounds, activeSelectedRoundIds);
 
 	return (
-		<Dialog
-			open={open}
-			onOpenChange={(nextOpen) => {
-				if (isSending && !nextOpen) {
-					return;
-				}
+		<BusyDialog
+			onClose={onClose}
+			closeLabel="Close deliverables email dialog"
+			className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+			isBusy={isSending}>
+			<DialogHeader className="text-left">
+				<DialogTitle>{getDialogTitle(outcome)}</DialogTitle>
+				<DeliveryDialogDescription outcome={outcome} />
+			</DialogHeader>
 
-				onOpenChange(nextOpen);
-			}}>
-			<DialogContent
-				className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
-				onInteractOutside={(event) => {
-					if (isSending) {
-						event.preventDefault();
-					}
-				}}
-				onEscapeKeyDown={(event) => {
-					if (isSending) {
-						event.preventDefault();
-					}
-				}}>
-				<DialogClose asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						className="absolute top-2 right-2"
-						aria-label="Close deliverables email dialog"
-						disabled={isSending}>
-						<X />
-					</Button>
-				</DialogClose>
+			<SessionCustomerSummary
+				bookingName={bookingName}
+				bookingEmail={recipient}
+			/>
 
-				<DialogHeader className="text-left">
-					<DialogTitle>{getDialogTitle(outcome)}</DialogTitle>
-					<DeliveryDialogDescription outcome={outcome} />
-				</DialogHeader>
-
-				{recipient.visibility === "shown" ? (
-					<SessionCustomerSummary
-						bookingName={bookingName}
-						bookingEmail={recipient.email}
+			<FieldGroup>
+				{showRoundSelection ? (
+					<RevisionRoundSelectionFieldset
+						deliverableRounds={outcome.deliverableRounds}
+						selectedRoundIds={outcome.selectedRoundIds}
+						hasNoSelectedRounds={hasNoSelectedRounds}
+						isSending={isSending}
+						showAdminReviewBadge
+						onToggleRound={outcome.onToggleRound}
 					/>
 				) : null}
 
-				<FieldGroup>
-					{showRoundSelection ? (
-						<RevisionRoundSelectionFieldset
-							deliverableRounds={outcome.deliverableRounds}
-							selectedRoundIds={outcome.selectedRoundIds}
-							hasNoSelectedRounds={hasNoSelectedRounds}
-							isSending={isSending}
-							showAdminReviewBadge
-							onToggleRound={outcome.onToggleRound}
-						/>
-					) : null}
+				<Field>
+					<FieldLabel>Deliverables folder</FieldLabel>
+					{deliverablesFolderUrl ? (
+						<Button
+							variant="outline"
+							className="w-full justify-start"
+							asChild>
+							<a
+								href={deliverablesFolderUrl}
+								target="_blank"
+								rel="noreferrer">
+								<FolderOpen
+									data-icon="inline-start"
+									aria-hidden
+								/>
+								{deliverablesFolderName}
+								<ExternalLink
+									data-icon="inline-end"
+									aria-hidden
+								/>
+							</a>
+						</Button>
+					) : (
+						<p className="text-sm text-muted-foreground">
+							{isFolderStatusLoading
+								? "Loading the Deliverables folder."
+								: "This session has no Deliverables folder yet."}
+						</p>
+					)}
+				</Field>
 
-					<Field>
-						<FieldLabel>Deliverables folder</FieldLabel>
-						{deliverablesFolderUrl ? (
-							<Button
-								variant="outline"
-								className="w-full justify-start"
-								asChild>
-								<a
-									href={deliverablesFolderUrl}
-									target="_blank"
-									rel="noreferrer">
-									<FolderOpen
-										data-icon="inline-start"
-										aria-hidden
-									/>
-									{deliverablesFolderName}
-									<ExternalLink
-										data-icon="inline-end"
-										aria-hidden
-									/>
-								</a>
-							</Button>
-						) : (
-							<p className="text-sm text-muted-foreground">
-								{isFolderStatusLoading
-									? "Loading the Deliverables folder."
-									: "This session has no Deliverables folder yet."}
-							</p>
-						)}
-					</Field>
+				<Field>
+					<FieldLabel htmlFor={`deliverables-editor-notes-${bookingId}`}>
+						Notes to the client (optional)
+					</FieldLabel>
+					<Textarea
+						id={`deliverables-editor-notes-${bookingId}`}
+						placeholder="Add any notes for the customer..."
+						value={editorNotes}
+						onChange={(event) => onEditorNotesChange(event.target.value)}
+						disabled={isSending || isStatusRepair}
+					/>
+				</Field>
 
-					<Field>
-						<FieldLabel htmlFor={`deliverables-editor-notes-${bookingId}`}>
-							Notes to the client (optional)
-						</FieldLabel>
-						<Textarea
-							id={`deliverables-editor-notes-${bookingId}`}
-							placeholder="Add any notes for the customer..."
-							value={editorNotes}
-							onChange={(event) => onEditorNotesChange(event.target.value)}
-							disabled={isSending || isStatusRepair}
-						/>
-					</Field>
+				{outcome.kind === "session" ? (
+					<DeliveryOutcomeFields
+						bookingId={bookingId}
+						isSending={isSending}
+						{...outcome}
+					/>
+				) : null}
+			</FieldGroup>
 
-					{outcome.kind === "session" ? (
-						<DeliveryOutcomeFields
-							bookingId={bookingId}
-							isSending={isSending}
-							{...outcome}
-						/>
-					) : null}
-				</FieldGroup>
-
-				<DialogFooter>
-					<Button
-						type="button"
-						variant="outline"
-						onClick={() => onOpenChange(false)}
-						disabled={isSending}>
-						Cancel
-					</Button>
-					<Button
-						type="button"
-						onClick={onSend}
-						disabled={!canSend}>
-						{isSending ? <LoaderCircle className="size-4 animate-spin" /> : null}
-						{sendButtonLabel}
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+			<DialogFooter>
+				<Button
+					type="button"
+					variant="outline"
+					onClick={onClose}
+					disabled={isSending}>
+					Cancel
+				</Button>
+				<Button
+					type="button"
+					onClick={onSend}
+					disabled={!canSend}>
+					{isSending ? <LoaderCircle className="size-4 animate-spin" /> : null}
+					{sendButtonLabel}
+				</Button>
+			</DialogFooter>
+		</BusyDialog>
 	);
 }
 

@@ -4,22 +4,17 @@ import DownloadIcon from "#/components/ui/download-icon";
 import { DropdownMenuItem } from "#/components/ui/dropdown-menu";
 import { cn } from "#/lib/utils";
 import { AnimatedDropdownMenuItem } from "#studio/features/admin/components/AnimatedDropdownMenuItem";
-import type { Id } from "#convex/_generated/dataModel";
 
 type LegacyInvoicesSubmenuProps = {
-	downloadingLegacyCustomInvoiceId: Id<"customInvoices"> | null;
 	downloadLabel: string;
 	isDownloadingInvoice: boolean;
-	isDisabled?: boolean;
 	onDownloadInvoice: () => void;
 	onOpenCustomInvoices: () => void;
 };
 
 export function LegacyInvoicesSubmenu({
-	downloadingLegacyCustomInvoiceId,
 	downloadLabel,
 	isDownloadingInvoice,
-	isDisabled = false,
 	onDownloadInvoice,
 	onOpenCustomInvoices
 }: LegacyInvoicesSubmenuProps) {
@@ -28,7 +23,6 @@ export function LegacyInvoicesSubmenu({
 	return (
 		<>
 			<DropdownMenuItem
-				disabled={isDisabled}
 				onSelect={(event) => {
 					event.preventDefault();
 					setIsOpen((current) => !current);
@@ -50,7 +44,7 @@ export function LegacyInvoicesSubmenu({
 				<>
 					<AnimatedDropdownMenuItem
 						inset
-						disabled={isDisabled || isDownloadingInvoice}
+						disabled={isDownloadingInvoice}
 						onSelect={onDownloadInvoice}
 						renderIcon={(iconRef) => (
 							<DownloadIcon
@@ -64,7 +58,6 @@ export function LegacyInvoicesSubmenu({
 					</AnimatedDropdownMenuItem>
 					<AnimatedDropdownMenuItem
 						inset
-						disabled={isDisabled || downloadingLegacyCustomInvoiceId !== null}
 						onSelect={onOpenCustomInvoices}
 						renderIcon={(iconRef) => (
 							<DownloadIcon

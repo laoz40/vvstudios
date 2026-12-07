@@ -2,9 +2,12 @@ import { useState } from "react";
 import { useAction } from "convex/react";
 import { toast } from "sonner";
 import { api } from "#convex/_generated/api";
-import type { EditInvoiceDraft } from "#convex/stripe/editInvoiceValidators";
-import type { SessionEditDraft } from "#studio/features/admin/components/SessionEditDialog";
+import type { SessionEditDraft } from "#studio/features/admin/lib/session-edit-draft";
 import { useAdminEditConfirmation } from "#studio/features/admin/hooks/useAdminEditConfirmation";
+import {
+	pendingSessionEditAttempts,
+	type BookingEditInvoiceDraft
+} from "#studio/features/admin/lib/admin-session-modal-store";
 import {
 	buildSessionUpdateInput,
 	parseSessionEditDraft,
@@ -13,13 +16,20 @@ import {
 import { getSessionEditWarningState } from "#studio/features/admin/lib/session-edit-warnings";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 
-type BookingEditInvoiceDraft = Extract<EditInvoiceDraft, { kind: "booking" }>;
-
-export function useEditAction(session: SessionRecord) {
+export function useEditAction(session: SessionRecord, onClose: () => void) {
 	const updateSession = useAction(api.googleCalendar.calendar.updateSessionFromAdmin);
 	const [isReplacementEventDialogOpen, setIsReplacementEventDialogOpen] = useState(false);
 
+	function handleReplacementEventCreated() {
+		setIsReplacementEventDialogOpen(true);
+		toast.success("Booking updated. Replacement Calendar event created.");
+	}
+
 	const edit = useAdminEditConfirmation<BookingEditInvoiceDraft>({
+		onClose,
+		pendingAttempts: pendingSessionEditAttempts,
+		successMessage: "Booking updated.",
+		onReplacementEventCreated: handleReplacementEventCreated,
 		target: { kind: "booking", bookingId: session._id },
 		saveOrdinary: async (draft) => {
 			const outcome = await performSessionEditSave(draft.values, updateSession);
@@ -29,13 +39,13 @@ export function useEditAction(session: SessionRecord) {
 			}
 
 			if (outcome === "replacement-created") {
-				setIsReplacementEventDialogOpen(true);
-				toast.success("Booking updated. Replacement Calendar event created.");
+				handleReplacementEventCreated();
 
 				return true;
 			}
 
 			toast.success("Booking updated.");
+			onClose();
 
 			return true;
 		}
@@ -67,12 +77,10 @@ export function useEditAction(session: SessionRecord) {
 	}
 
 	return {
+		closeEditDialog: edit.closeEditDialog,
 		confirmation: edit.confirmation,
 		handleEditBooking,
-		isEditDialogOpen: edit.isEditDialogOpen,
 		isReplacementEventDialogOpen,
-		isSaving: edit.isSaving,
-		setIsEditDialogOpen: edit.setIsEditDialogOpen,
-		setIsReplacementEventDialogOpen
+		isSaving: edit.isSaving
 	};
 }

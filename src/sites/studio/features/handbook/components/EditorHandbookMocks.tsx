@@ -529,7 +529,7 @@ export function EditorOverviewMock() {
 										duration="1h"
 										session={{
 											service: "Studio A",
-											addons: ["complete_edit"],
+											addons: ["Complete Edit"],
 											completeEditQuantity: "1"
 										}}
 									/>

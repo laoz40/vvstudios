@@ -7,7 +7,7 @@ import {
 } from "#/components/ui/popover";
 import { Separator } from "#/components/ui/separator";
 import { cn } from "#/lib/utils";
-import { copyText } from "#studio/features/admin/components/AdminDashboardTableUtils";
+import { copyText } from "#studio/features/admin/lib/clipboard";
 import {
 	AdminSearchFieldPopover,
 	type AdminSearchFieldPopoverExtraField

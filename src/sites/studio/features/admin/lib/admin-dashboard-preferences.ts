@@ -16,7 +16,7 @@ const DEFAULT_PACKAGES_TABLE_PREFERENCES: PackagesTablePreferences = {
 const DEFAULT_SESSIONS_TABLE_PREFERENCES: SessionsTablePreferences = {
 	sorting: [{ id: "session", desc: false }],
 	sessionsView: "inbox",
-	showStaleBookings: true
+	showStaleSessions: true
 };
 
 const storedSessionSortIdSchema = z.enum(["name", "session", "createdAt"]);
@@ -34,10 +34,7 @@ const storedPackagesTablePreferencesSchema = z.object({
 	sorting: storedPackageSortingSchema.optional(),
 	packagesView: storedPackagesViewSchema.optional(),
 	showArchived: z.boolean().optional(),
-	showDueOnly: z.boolean().optional(),
-	showOverdue: z.boolean().optional(),
-	showStalePackages: z.boolean().optional(),
-	showUpcoming: z.boolean().optional()
+	showStalePackages: z.boolean().optional()
 });
 
 const storedSessionsViewSchema = z.enum(["inbox", "all"]);
@@ -47,7 +44,7 @@ const storedSessionsTablePreferencesSchema = z.object({
 	sessionsView: storedSessionsViewSchema.optional(),
 	showArchived: z.boolean().optional(),
 	showStaleBookings: z.boolean().optional(),
-	showUpcomingOnly: z.boolean().optional()
+	showStaleSessions: z.boolean().optional()
 });
 
 const adminDashboardPreferencesSchema = z.object({
@@ -65,7 +62,7 @@ type PackagesTablePreferences = {
 type SessionsTablePreferences = {
 	sorting: SessionSorting;
 	sessionsView: AdminSessionsView;
-	showStaleBookings: boolean;
+	showStaleSessions: boolean;
 };
 
 type AdminDashboardPreferences = z.infer<typeof adminDashboardPreferencesSchema>;
@@ -75,13 +72,13 @@ function getAdminDashboardStorage() {
 }
 
 function readAdminDashboardPreferences(): AdminDashboardPreferences {
-	const value = getAdminDashboardStorage()?.getItem(ADMIN_DASHBOARD_PREFERENCES_KEY);
-
-	if (!value) {
-		return {};
-	}
-
 	try {
+		const value = getAdminDashboardStorage()?.getItem(ADMIN_DASHBOARD_PREFERENCES_KEY);
+
+		if (!value) {
+			return {};
+		}
+
 		const parsedValue = adminDashboardPreferencesSchema.safeParse(JSON.parse(value));
 
 		return parsedValue.success ? parsedValue.data : {};
@@ -91,7 +88,14 @@ function readAdminDashboardPreferences(): AdminDashboardPreferences {
 }
 
 function storeAdminDashboardPreferences(preferences: AdminDashboardPreferences) {
-	getAdminDashboardStorage()?.setItem(ADMIN_DASHBOARD_PREFERENCES_KEY, JSON.stringify(preferences));
+	try {
+		getAdminDashboardStorage()?.setItem(
+			ADMIN_DASHBOARD_PREFERENCES_KEY,
+			JSON.stringify(preferences)
+		);
+	} catch {
+		// The dashboard can continue without saving preferences.
+	}
 }
 
 function normalizeStoredSorting(
@@ -146,7 +150,10 @@ export function readStoredSessionsTablePreferences(): SessionsTablePreferences {
 			normalizeStoredSorting(storedPreferences.sorting) ??
 			DEFAULT_SESSIONS_TABLE_PREFERENCES.sorting,
 		sessionsView: storedPreferences.sessionsView ?? DEFAULT_SESSIONS_TABLE_PREFERENCES.sessionsView,
-		showStaleBookings: storedPreferences.showStaleBookings ?? true
+		showStaleSessions:
+			storedPreferences.showStaleSessions ??
+			storedPreferences.showStaleBookings ??
+			DEFAULT_SESSIONS_TABLE_PREFERENCES.showStaleSessions
 	};
 }
 

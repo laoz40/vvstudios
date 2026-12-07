@@ -1,12 +1,12 @@
-import { useState } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { EditorDeliverablesPermission } from "#studio/features/editor/lib/editor-deliverables-permission";
+import { useContext, useState } from "react";
+import { useAction, useMutation } from "convex/react";
 import { ArrowRight, CircleX, Download, LoaderCircle, Send, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import KeyframesIcon from "#/components/ui/keyframes-icon";
 import { EDIT_IN_PROGRESS_STATUSES } from "#/domain/booking/edit-status";
-import { hasPermission } from "#/lib/permissions";
 import { cn } from "#/lib/utils";
 import { api } from "#convex/_generated/api";
 import { tryCatch } from "#/lib/result";
@@ -57,12 +57,7 @@ export function EditorDeliverableStatusBadge({
 		api.editor.deliverablesEmail.sendSessionDeliverablesEmail
 	);
 
-	const accessResult = useQuery(api.shared.auth.getCurrentUserAccess, {});
-
-	const canSendToClient =
-		accessResult?.[1] !== undefined &&
-		accessResult[1] !== null &&
-		hasPermission(accessResult[1].permissions, "send:deliverables-email");
+	const canSendToClient = useContext(EditorDeliverablesPermission);
 
 	const [isUpdating, setIsUpdating] = useState(false);
 	const deliverableStatus: DeliverableStatus = session.editStatus ?? "to_edit";
@@ -157,7 +152,7 @@ export function EditorDeliverableStatusBadge({
 					type="button"
 					variant="outline"
 					size="xs"
-					disabled={isUpdating || (nextStatus === "review" && !accessResult?.[1])}
+					disabled={isUpdating}
 					onClick={() =>
 						nextStatus === "review"
 							? setIsReviewDialogOpen(true)

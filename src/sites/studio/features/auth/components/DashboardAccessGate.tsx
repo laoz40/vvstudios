@@ -35,8 +35,12 @@ export function DashboardAccessGate() {
 	}
 
 	if (access.role === "admin") {
-		return <AdminDashboard dashboardRole="admin" />;
+		return <AdminDashboard adminEditorProfile={access.editorProfile} />;
 	}
 
-	return <EditorDashboardShell dashboardRole="editor" />;
+	return (
+		<EditorDashboardShell
+			maySendDeliverables={hasPermission(access.permissions, "send:deliverables-email")}
+		/>
+	);
 }

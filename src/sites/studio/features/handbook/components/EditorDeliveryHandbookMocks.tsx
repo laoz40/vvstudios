@@ -250,15 +250,17 @@ export function EditorNotesMock() {
 							<p className="text-sm text-muted-foreground">10:00 am</p>
 						</div>
 					</TableCell>
-					<TableCell className="py-4">
+					<TableCell className="relative py-4">
 						<EditorSessionNotesPreview
 							bookingName="Alex Rivera"
 							label="Admin notes"
 							notes={
 								"Client wants upbeat intro music, a 16:9 YouTube master, and 3 vertical clips with brand yellow captions.\nUse the logo from _Assets for the end card."
 							}
-							viewMoreDecoration={<HandbookPreviewPointer />}
 						/>
+						<span className="pointer-events-none absolute right-3 bottom-3 hidden in-[td:has(button)]:inline">
+							<HandbookPreviewPointer />
+						</span>
 					</TableCell>
 					<TableCell className="py-4">
 						<div className="flex min-w-0 items-center gap-1">

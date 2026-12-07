@@ -33,7 +33,7 @@ import Stack3Icon from "#/components/ui/stack-3-icon";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import TrashIcon from "#/components/ui/trash-icon";
 import { cn } from "#/lib/utils";
-import { copyText } from "#studio/features/admin/components/AdminDashboardTableUtils";
+import { copyText } from "#studio/features/admin/lib/clipboard";
 import { AdminDropdownReceiptRow } from "#studio/features/admin/components/AdminDropdownReceiptRow";
 import {
 	deliverableStatusIconMap,

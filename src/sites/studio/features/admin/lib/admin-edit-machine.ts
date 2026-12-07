@@ -48,13 +48,11 @@ export type AdminEditPhase<TDraft extends EditInvoiceDraft = EditInvoiceDraft> =
 	  };
 
 export type AdminEditState<TDraft extends EditInvoiceDraft = EditInvoiceDraft> = {
-	isEditDialogOpen: boolean;
 	phase: AdminEditPhase<TDraft>;
 	pendingInvoiceAttempt: AdminEditPendingInvoiceAttempt<TDraft> | null;
 };
 
 export type AdminEditEvent<TDraft extends EditInvoiceDraft = EditInvoiceDraft> =
-	| { type: "editDialogChanged"; open: boolean }
 	| { type: "directSaveStarted" }
 	| { type: "confirmationOpened"; draft: TDraft; warnings: AdminEditConfirmationWarnings }
 	| { type: "invoiceCheckStarted"; draft: TDraft; warnings: AdminEditConfirmationWarnings }
@@ -94,7 +92,7 @@ export function getBillingError(reason: string) {
 export function createInitialAdminEditState<
 	TDraft extends EditInvoiceDraft
 >(): AdminEditState<TDraft> {
-	return { isEditDialogOpen: false, phase: { kind: "idle" }, pendingInvoiceAttempt: null };
+	return { phase: { kind: "idle" }, pendingInvoiceAttempt: null };
 }
 
 export function isAdminEditConfirmationOpen(phase: AdminEditPhase): boolean {
@@ -253,7 +251,6 @@ function isAdminEditInvoiceEvent<TDraft extends EditInvoiceDraft>(
 		case "invoiceSendFailed":
 		case "invoiceSendSucceeded":
 			return true;
-		case "editDialogChanged":
 		case "directSaveStarted":
 		case "confirmationOpened":
 		case "confirmSaveStarted":
@@ -308,12 +305,7 @@ function reduceAdminEditInvoiceEvent<TDraft extends EditInvoiceDraft>(
 		case "invoiceSendFailed":
 			return reduceInvoiceSendFailed(state, event.reason, event.invoiceSent);
 		case "invoiceSendSucceeded":
-			return {
-				...state,
-				isEditDialogOpen: false,
-				phase: { kind: "idle" },
-				pendingInvoiceAttempt: null
-			};
+			return { ...state, phase: { kind: "idle" }, pendingInvoiceAttempt: null };
 		default:
 			return exhaustiveCheck(event);
 	}
@@ -328,10 +320,6 @@ export function reduceAdminEdit<TDraft extends EditInvoiceDraft>(
 	}
 
 	switch (event.type) {
-		case "editDialogChanged":
-			return !event.open && state.phase.kind !== "idle"
-				? state
-				: { ...state, isEditDialogOpen: event.open };
 		case "directSaveStarted":
 			return { ...state, phase: { kind: "savingDirect" } };
 		case "confirmationOpened":
@@ -351,7 +339,7 @@ export function reduceAdminEdit<TDraft extends EditInvoiceDraft>(
 					}
 				: state;
 		case "saveSucceeded":
-			return { ...state, isEditDialogOpen: false, phase: { kind: "idle" } };
+			return { ...state, phase: { kind: "idle" } };
 		case "saveFailed":
 			return { ...state, phase: { kind: "idle" } };
 		case "confirmationDismissed":

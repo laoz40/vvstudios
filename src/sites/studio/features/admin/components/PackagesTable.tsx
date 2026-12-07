@@ -1,4 +1,11 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { AdminPackageModalHost } from "#studio/features/admin/components/AdminPackageModalHost";
+import {
+	setPackageSearch,
+	updatePackagesPreferences,
+	useAdminDashboardStore,
+	viewPackageSessions
+} from "#studio/features/admin/lib/admin-dashboard-store";
+import type { ReactNode } from "react";
 import { TableCell, TableRow } from "#/components/ui/table";
 import { FixedDataTable } from "#studio/components/FixedDataTable";
 import {
@@ -6,70 +13,23 @@ import {
 	AdminTableLoadingRow
 } from "#studio/features/admin/components/AdminDashboardTableUtils";
 import { PackageTableRow } from "#studio/features/admin/components/PackageTableRow";
-import { PackagesTableFilters } from "#studio/features/admin/components/PackagesTableFilters";
 import {
 	mapPackageToAdminRow,
-	type AdminPackageRecord,
-	type AdminPackageSort,
-	type AdminPackagesView
+	type AdminPackageRecord
 } from "#studio/features/admin/lib/admin-packages";
-import { storePackagesTableFilters } from "#studio/features/admin/lib/admin-dashboard-preferences";
-import { InfiniteScrollSentinel } from "#studio/components/InfiniteScrollSentinel";
 
 export function PackagesTable({
-	canLoadMorePackages,
-	isLoadingMorePackages,
-	isLoadingPackages,
-	isSearchBatchPaused,
-	loadedSearchMatchCount,
-	loadMorePackages,
-	onContinueSearchBatchLoading,
-	onPackagesViewChange,
-	onSearchQueryChange,
-	onShowStalePackagesChange,
-	onSortingChange,
-	onStopSearchBatchLoading,
-	onViewPackageSessions,
 	packages,
-	packagesView,
-	searchQuery,
-	showSearchLoadingControls,
-	showSearchLoadingStop,
-	showStalePackages,
-	sorting
+	isLoadingPackages
 }: {
-	canLoadMorePackages: boolean;
-	isLoadingMorePackages: boolean;
-	isLoadingPackages: boolean;
-	isSearchBatchPaused: boolean;
-	loadedSearchMatchCount: number;
-	loadMorePackages: () => void;
-	onContinueSearchBatchLoading: () => void;
-	onPackagesViewChange: (view: AdminPackagesView) => void;
-	onSearchQueryChange: (searchQuery: string) => void;
-	onShowStalePackagesChange: (showStalePackages: boolean) => void;
-	onSortingChange: (sorting: AdminPackageSort) => void;
-	onStopSearchBatchLoading: () => void;
-	onViewPackageSessions: (receiptNumber: string) => void;
 	packages: AdminPackageRecord[];
-	packagesView: AdminPackagesView;
-	searchQuery: string;
-	showSearchLoadingControls: boolean;
-	showSearchLoadingStop: boolean;
-	showStalePackages: boolean;
-	sorting: AdminPackageSort;
+	isLoadingPackages: boolean;
 }) {
-	// Persist table preferences.
-	useEffect(() => {
-		storePackagesTableFilters({ sorting, packagesView, showStalePackages });
-	}, [sorting, packagesView, showStalePackages]);
-
-	const visiblePackages = useMemo(() => {
-		return packages.map(mapPackageToAdminRow);
-	}, [packages]);
+	const sorting = useAdminDashboardStore((state) => state.packages.sorting);
+	const visiblePackages = packages.map(mapPackageToAdminRow);
 
 	function updateCreatedSort() {
-		onSortingChange({ isDescending: !sorting.isDescending });
+		updatePackagesPreferences({ sorting: { isDescending: !sorting.isDescending } });
 		window.scrollTo({ top: 0 });
 	}
 
@@ -96,30 +56,15 @@ export function PackagesTable({
 		packageRows = visiblePackages.map((packageRow) => (
 			<PackageTableRow
 				key={packageRow.id}
-				onReceiptSearch={onSearchQueryChange}
-				onViewPackageSessions={onViewPackageSessions}
+				onReceiptSearch={setPackageSearch}
+				onViewPackageSessions={viewPackageSessions}
 				packageRow={packageRow}
 			/>
 		));
 	}
 
 	return (
-		<section className="flex flex-col gap-4">
-			<PackagesTableFilters
-				isSearchBatchPaused={isSearchBatchPaused}
-				loadedSearchMatchCount={loadedSearchMatchCount}
-				packagesView={packagesView}
-				searchQuery={searchQuery}
-				showSearchLoadingControls={showSearchLoadingControls}
-				showSearchLoadingStop={showSearchLoadingStop}
-				showStalePackages={showStalePackages}
-				onContinueSearchBatchLoading={onContinueSearchBatchLoading}
-				onPackagesViewChange={onPackagesViewChange}
-				onSearchQueryChange={onSearchQueryChange}
-				onShowStalePackagesChange={onShowStalePackagesChange}
-				onStopSearchBatchLoading={onStopSearchBatchLoading}
-			/>
-
+		<>
 			<div className="overflow-x-auto border-y">
 				<FixedDataTable
 					minWidthClassName="min-w-7xl"
@@ -160,11 +105,7 @@ export function PackagesTable({
 				</FixedDataTable>
 			</div>
 
-			<InfiniteScrollSentinel
-				canLoadMore={!isLoadingPackages && canLoadMorePackages}
-				isLoadingMore={isLoadingMorePackages}
-				onLoadMore={loadMorePackages}
-			/>
-		</section>
+			<AdminPackageModalHost packages={visiblePackages} />
+		</>
 	);
 }

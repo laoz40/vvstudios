@@ -14,16 +14,7 @@ import {
 import { EditorOverviewMock } from "#studio/features/handbook/components/EditorHandbookMocks";
 import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
 
-export type HandbookRole = "admin" | "editor";
-
-export type HandbookSection = {
-	id: string;
-	label: string;
-	title: string;
-	tryIt: string;
-	renderGuide: () => ReactNode;
-	renderMock: () => ReactNode;
-};
+import type { HandbookSection } from "#studio/features/handbook/lib/handbook-search";
 
 export function HandbookReferenceTable({
 	headers,
@@ -106,7 +97,7 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 						[
 							"due",
 							"Next Edit Due",
-							"Earliest deadline across a session's open edits. Click the header to sort."
+							"Earliest deadline across a session's open edits. Focus or hover over a deadline to see it in Sydney time. Click the header to sort."
 						],
 						["drive", "Drive icon", "Opens the folders for that session."]
 					]}

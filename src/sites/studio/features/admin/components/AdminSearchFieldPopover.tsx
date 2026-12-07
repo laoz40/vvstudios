@@ -4,7 +4,7 @@ import CopyIcon from "#/components/ui/copy-icon";
 import MagnifierIcon from "#/components/ui/magnifier-icon";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
 import { cn } from "#/lib/utils";
-import { copyText } from "#studio/features/admin/components/AdminDashboardTableUtils";
+import { copyText } from "#studio/features/admin/lib/clipboard";
 import { formatAdminSearchNarrowQuery } from "#studio/features/admin/lib/admin-search-narrow";
 
 export type AdminSearchFieldPopoverExtraField = {

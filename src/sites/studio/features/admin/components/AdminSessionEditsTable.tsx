@@ -111,10 +111,9 @@ function SendEditDialog({
 
 	return (
 		<DeliverablesEmailDialog
-			open
 			bookingId={session._id}
 			bookingName={session.name}
-			recipient={{ visibility: "shown", email: session.email }}
+			recipient={session.email}
 			outcome={outcome}
 			deliverablesFolderName={formatDriveSessionMediaFolderName(
 				"Deliverables",
@@ -125,9 +124,7 @@ function SendEditDialog({
 			isSending={isSending}
 			editorNotes={notes}
 			onEditorNotesChange={setNotes}
-			onOpenChange={(open) => {
-				if (!open) onClose();
-			}}
+			onClose={onClose}
 			onSend={() => void send()}
 		/>
 	);

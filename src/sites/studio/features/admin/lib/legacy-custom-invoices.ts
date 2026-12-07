@@ -1,5 +1,6 @@
-import type { Doc } from "#convex/_generated/dataModel";
-import type { PreviousCustomInvoiceItem } from "#studio/features/admin/components/PreviousCustomInvoices";
+import { mergeInvoiceAddonQuantities } from "#studio/features/admin/lib/admin-edit-draft";
+import type { Doc, Id } from "#convex/_generated/dataModel";
+
 import { toAdminSessionDuration } from "#studio/features/admin/lib/admin-sessions";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 import {
@@ -10,8 +11,14 @@ import {
 	type DownloadAdminBookingInvoiceResult,
 	downloadAdminBookingInvoice
 } from "#studio/features/admin/lib/download-admin-booking-invoice";
-import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { SERVICES, type BookingService } from "#/domain/booking/catalog";
+
+export type PreviousCustomInvoiceItem = {
+	id: Id<"customInvoices">;
+	invoiceNumber: string;
+	description: string;
+	total: string;
+};
 
 type CustomInvoiceRecord = Doc<"customInvoices">;
 
@@ -24,12 +31,7 @@ export function mapSessionCustomInvoicesToListItems(
 	session: SessionRecord
 ): PreviousCustomInvoiceItem[] {
 	return customInvoices.map((invoice) => {
-		const addonQuantities = pickBookingAddonQuantities({
-			clipsPackageQuantity: invoice.clipsPackageQuantity ?? session.clipsPackageQuantity,
-			completeEditQuantity: invoice.completeEditQuantity ?? session.completeEditQuantity,
-			essentialEditQuantity: invoice.essentialEditQuantity ?? session.essentialEditQuantity,
-			handcraftedClipsQuantity: invoice.handcraftedClipsQuantity ?? session.handcraftedClipsQuantity
-		});
+		const addonQuantities = mergeInvoiceAddonQuantities(invoice, session);
 
 		const addonText = formatCustomInvoiceAddonText({ addons: invoice.addons, ...addonQuantities });
 
@@ -58,16 +60,7 @@ export async function downloadSessionCustomInvoice(input: {
 		session: input.session,
 		addons: [...input.customInvoice.addons],
 		createdAt: input.customInvoice.createdAt,
-		...pickBookingAddonQuantities({
-			clipsPackageQuantity:
-				input.customInvoice.clipsPackageQuantity ?? input.session.clipsPackageQuantity,
-			completeEditQuantity:
-				input.customInvoice.completeEditQuantity ?? input.session.completeEditQuantity,
-			essentialEditQuantity:
-				input.customInvoice.essentialEditQuantity ?? input.session.essentialEditQuantity,
-			handcraftedClipsQuantity:
-				input.customInvoice.handcraftedClipsQuantity ?? input.session.handcraftedClipsQuantity
-		}),
+		...mergeInvoiceAddonQuantities(input.customInvoice, input.session),
 		dueDate: input.customInvoice.dueDate,
 		duration: input.customInvoice.duration
 			? toAdminSessionDuration(input.customInvoice.duration)

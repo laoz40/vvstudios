@@ -1,7 +1,7 @@
-import type { ComponentProps } from "react";
 import { ExternalLink, Folder, FolderOpen } from "lucide-react";
 import { Button } from "#/components/ui/button";
-import type { DriveDialogStatus } from "#studio/features/admin/lib/drive-folders-dialog";
+import type { DriveDialogStatus } from "#studio/features/admin/lib/admin-sessions";
+import type { ComponentProps } from "react";
 import { DriveFoldersGrid } from "#studio/features/sessions/components/DriveFoldersGrid";
 
 function toFolderTarget(
