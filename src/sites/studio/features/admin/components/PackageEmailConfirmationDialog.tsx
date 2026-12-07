@@ -57,7 +57,7 @@ function showRetryAdjustmentInvoiceError(reason: RetryAdjustmentInvoiceErrorReas
 				return;
 			}
 
-			toast.error("Something went wrong while retrying the adjustment invoice.");
+			exhaustiveCheck(reason);
 	}
 }
 

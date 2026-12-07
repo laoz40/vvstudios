@@ -10,7 +10,6 @@ import {
 	deleteRevisionRounds,
 	insertPendingPaidRevisionRound,
 	listPendingCheckoutStripeSessionIds,
-	loadOptionalBookingRow,
 	loadRevisionRoundByStripeSessionId,
 	normalizeRevisionRoundId,
 	patchActivatedPaidRevisionRound,
@@ -158,7 +157,7 @@ export function deleteFailedPendingRevisionRound(
 	return safeTry(async function* () {
 		const round = yield* loadRevisionRound(ctx, revisionRoundId);
 		const { bookingId } = yield* deletePendingRoundIfPresent(ctx, round);
-		const session = yield* loadOptionalBookingRow(ctx, bookingId);
+		const session = yield* getBookingRow(ctx, bookingId);
 
 		return ok({ session });
 	});
@@ -171,7 +170,7 @@ export function deleteUnlinkedPendingRevisionRound(
 	return safeTry(async function* () {
 		const round = yield* loadRevisionRound(ctx, revisionRoundId);
 		const { bookingId } = yield* deletePendingRoundIfPresent(ctx, round, { unlinkedOnly: true });
-		const session = yield* loadOptionalBookingRow(ctx, bookingId);
+		const session = yield* getBookingRow(ctx, bookingId);
 
 		return ok({ session });
 	});
@@ -184,7 +183,7 @@ export function expirePendingRevisionRoundByStripeSession(
 	return safeTry(async function* () {
 		const round = yield* loadRevisionRoundByStripeSessionId(ctx, stripeSessionId);
 		const { deleted, bookingId } = yield* deletePendingRoundIfPresent(ctx, round);
-		const session = yield* loadOptionalBookingRow(ctx, bookingId);
+		const session = yield* getBookingRow(ctx, bookingId);
 
 		return ok({ alreadyExpired: !deleted, session });
 	});

@@ -193,14 +193,6 @@ export function loadRevisionRoundByStripeSessionId(ctx: QueryCtx, stripeCheckout
 	);
 }
 
-export function loadOptionalBookingRow(ctx: QueryCtx, bookingId: Id<"bookings"> | null) {
-	if (bookingId === null) {
-		return okAsync<Doc<"bookings"> | null>(null);
-	}
-
-	return okOrThrow(ctx.db.get("bookings", bookingId));
-}
-
 export function deleteRevisionRoundIfPending(
 	ctx: MutationCtx,
 	roundId: Id<"revisionRounds">,

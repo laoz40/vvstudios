@@ -6,6 +6,7 @@ import type { QuantityTrackedAddon } from "#/domain/booking/addon-quantities";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { sendSessionDeliverablesEmail as sendDeliverablesEmail } from "#convex/email/services/templateEmails";
+import { queryDriveSetup } from "#convex/drive/lib/driveSetupLoad";
 import { loadDriveClient } from "#convex/drive/lib/googleDrive";
 import { listDriveFolderChildren } from "#convex/drive/services/googleDriveOperations";
 import { grantAnyoneReaderPermission } from "#convex/drive/services/googleDrivePermissions";
@@ -14,7 +15,6 @@ import { buildDeliverablesRevisionInfo } from "#convex/revisions/lib/feedbackLin
 import {
 	buildDeliverablesIdempotencyKey,
 	parseSavedDeliverablesFolderFromSetup,
-	queryDeliverablesSetup,
 	queryDeliverablesCustomerType,
 	requireNonEmptyDeliverablesFolder,
 	requestDeliverablesEmailLock,
@@ -28,7 +28,7 @@ export type SendDeliverablesError = LibSendDeliverablesError;
 
 function loadDeliverablesFolderAndDrive(ctx: ActionCtx, bookingId: Id<"bookings">) {
 	return safeTry(async function* () {
-		const setup = yield* queryDeliverablesSetup(ctx, bookingId);
+		const setup = yield* queryDriveSetup(ctx, bookingId);
 		const folder = yield* parseSavedDeliverablesFolderFromSetup(setup);
 		const drive = yield* loadDriveClient();
 		const children = yield* listDriveFolderChildren(drive, folder.id);

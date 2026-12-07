@@ -88,15 +88,6 @@ function getEditorWorkStatusFromBookings(bookings: Doc<"bookings">[]): EditorWor
 	return hasAssignedSession ? "assigned" : "unassigned";
 }
 
-export function lookupEditorProfileByToken(ctx: MutationCtx, tokenIdentifier: string) {
-	return okOrThrow(
-		ctx.db
-			.query("editorProfiles")
-			.withIndex("by_tokenIdentifier", (query) => query.eq("tokenIdentifier", tokenIdentifier))
-			.unique()
-	);
-}
-
 export function patchEditorAccess(
 	ctx: MutationCtx,
 	editorId: Id<"editorProfiles">,

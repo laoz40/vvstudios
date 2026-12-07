@@ -2,9 +2,9 @@ import { err, ok, okAsync, ResultAsync, type Result } from "neverthrow";
 import { tryPromise } from "#convex/shared/lib/result";
 import {
 	formatEditingAddonList,
-	pickBookingAddonQuantities
+	pickBookingAddonQuantities,
+	type BookingAddonQuantities
 } from "#/domain/booking/addon-quantities";
-import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
 import { env } from "#convex/env";
 import { logError, type LogContext } from "#convex/shared/lib/logger";
 
@@ -23,7 +23,7 @@ export function escapeHtml(value: string) {
 		.replaceAll("'", "&#39;");
 }
 
-export function formatAddonsLine(args: { addons: string[] } & BookingAddonQuantitiesArgs) {
+export function formatAddonsLine(args: { addons: string[] } & BookingAddonQuantities) {
 	if (args.addons.length === 0) {
 		return "None";
 	}

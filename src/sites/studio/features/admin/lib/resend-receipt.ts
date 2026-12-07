@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { tryCatch, type UnexpectedError } from "#/lib/result";
+import { exhaustiveCheck, tryCatch, type UnexpectedError } from "#/lib/result";
 
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "#convex/_generated/api";
@@ -46,6 +46,6 @@ function getResendReceiptError(
 		case "RECEIPT_PDF_RENDER_FAILED":
 			return "Unable to resend receipt.";
 		default:
-			return "Unable to resend receipt.";
+			return exhaustiveCheck(reason);
 	}
 }

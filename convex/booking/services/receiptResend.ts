@@ -1,6 +1,6 @@
 "use node";
 
-import { ok, safeTry, type ResultAsync } from "neverthrow";
+import { ok, safeTry } from "neverthrow";
 
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
@@ -21,7 +21,7 @@ import {
 export function loadConfirmedSessionForReceiptResend(
 	ctx: ActionCtx,
 	args: { bookingId: Id<"bookings"> }
-): ResultAsync<Doc<"bookings">, { reason: string }> {
+) {
 	return safeTry(async function* () {
 		yield* requirePermissionActions(ctx, "send:receipt-emails");
 		const session = yield* getSessionFromQuery(ctx, args.bookingId);
@@ -31,10 +31,7 @@ export function loadConfirmedSessionForReceiptResend(
 	});
 }
 
-export function writeStandaloneBookingReceiptNumber(
-	ctx: ActionCtx,
-	session: Doc<"bookings">
-): ResultAsync<Doc<"bookings">, { reason: string }> {
+export function writeStandaloneBookingReceiptNumber(ctx: ActionCtx, session: Doc<"bookings">) {
 	return safeTry(async function* () {
 		yield* assignReceiptNumberMutation(ctx, session);
 
@@ -42,10 +39,7 @@ export function writeStandaloneBookingReceiptNumber(
 	});
 }
 
-export function sendBookingReceiptEmailToCustomer(
-	ctx: ActionCtx,
-	session: Doc<"bookings">
-): ResultAsync<{ receiptNumber: string; session: Doc<"bookings"> }, { reason: string }> {
+export function sendBookingReceiptEmailToCustomer(ctx: ActionCtx, session: Doc<"bookings">) {
 	return safeTry(async function* () {
 		const settings: BookingAvailabilitySettings = yield* queryBookingAvailabilitySettings(ctx);
 		const sessionFromDb = yield* getSessionFromQuery(ctx, session._id);
@@ -64,7 +58,7 @@ export function sendBookingReceiptEmailToCustomer(
 export function recordReceiptNumberBeforeResendSent(
 	ctx: ActionCtx,
 	args: { receiptNumber: string; session: Doc<"bookings"> }
-): ResultAsync<null, { reason: string }> {
+) {
 	return safeTry(async function* () {
 		yield* recordReceiptNumberMutation(ctx, args.session, args.receiptNumber);
 		const result = yield* markReceiptResendSent(ctx, args.session);

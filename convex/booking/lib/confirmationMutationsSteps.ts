@@ -12,7 +12,7 @@ import { getBookingRow } from "#convex/sessions/lib/lookup";
 import { searchBlobPatchForBookingAsync } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 import {
 	bookingReceiptPaidAt,
-	resolveBookingReceiptNumber
+	resolveReceiptNumber
 } from "#studio/features/booking-invoice/lib/receipt-number";
 import { sessionHasReservation, type SessionReservation } from "#convex/sessions/lib/reservations";
 import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
@@ -136,7 +136,7 @@ export function selectMissingStandaloneReceiptRequest(
 
 	return {
 		bookingId: request.bookingId,
-		receiptNumber: resolveBookingReceiptNumber(
+		receiptNumber: resolveReceiptNumber(
 			session,
 			bookingReceiptPaidAt(session, session.bookingConfirmedAt ?? Date.now())
 		)

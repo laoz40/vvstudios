@@ -40,7 +40,7 @@ export function sendBookingReceiptEmailsForBooking(
 	return safeTry(async function* () {
 		const receipt = yield* createBookingReceiptArtifactsForBooking(
 			booking,
-			bookingReceiptPaidAt(booking, booking.pendingPaymentCreatedAt),
+			bookingReceiptPaidAt(booking),
 			options
 		);
 

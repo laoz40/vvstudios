@@ -5,19 +5,22 @@ import { v } from "convex/values";
 import { drivePermissionValidator } from "#convex/shared/lib/driveValidators";
 import { ADDON_OPTIONS, SERVICES } from "#/domain/booking/catalog";
 import { QUANTITY_TRACKED_ADDONS } from "#/domain/booking/addon-quantities";
-import { EDIT_IN_PROGRESS_STATUSES, EDIT_WORK_STATUSES } from "#/domain/booking/edit-status";
+import { EDIT_IN_PROGRESS_STATUSES } from "#/domain/booking/edit-status";
 
 const bookingAddonValidator = v.union(...ADDON_OPTIONS.map((addon) => v.literal(addon)));
 
 export const bookingAddonsValidator = v.array(bookingAddonValidator);
 
+const editInProgressStatusLiterals = EDIT_IN_PROGRESS_STATUSES.map((status) => v.literal(status));
+
 export const editWorkStatusValidator = v.union(
-	...EDIT_WORK_STATUSES.map((status) => v.literal(status))
+	v.literal("not_started"),
+	...editInProgressStatusLiterals
 );
 
 export const sessionEditStatusValidator = v.union(
 	v.literal("to_edit"),
-	...EDIT_IN_PROGRESS_STATUSES.map((status) => v.literal(status)),
+	...editInProgressStatusLiterals,
 	v.literal("review"),
 	v.literal("completed")
 );

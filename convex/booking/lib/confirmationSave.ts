@@ -6,7 +6,7 @@ import { scheduleDriveSetup } from "#convex/drive/lib/driveScheduling";
 import { okOrThrow } from "#convex/shared/lib/result";
 import {
 	bookingReceiptPaidAt,
-	resolveBookingReceiptNumber
+	resolveReceiptNumber
 } from "#studio/features/booking-invoice/lib/receipt-number";
 import {
 	clearedSessionReservationPatch,
@@ -66,10 +66,7 @@ export function buildConfirmedBookingPatch(
 		return okAsync(confirmedPatch);
 	}
 
-	const receiptNumber = resolveBookingReceiptNumber(
-		session,
-		bookingReceiptPaidAt(session, confirmedAt)
-	);
+	const receiptNumber = resolveReceiptNumber(session, bookingReceiptPaidAt(session, confirmedAt));
 
 	return searchBlobPatchForBookingAsync(ctx, session, { receiptNumber }).map((searchBlobPatch) => ({
 		...confirmedPatch,

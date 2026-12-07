@@ -19,20 +19,19 @@ import { DeliverablesEmail } from "#studio/emails/DeliverablesEmail";
 import { EditorAssignmentEmail } from "#studio/emails/EditorAssignmentEmail";
 import { SessionNotesEmail } from "#studio/emails/SessionNotesEmail";
 import type { DeliverablesEmailVariant } from "#studio/emails/deliverables-constants";
-import { formatDriveSessionMediaFolderName } from "#/domain/drive/folder-names";
+import { formatBookingTimeRange, formatTimestampDateLong } from "#/domain/time/studio-time";
 import { formatEditorEditDueEmailLabel, getEditorEditDueAt } from "#/domain/booking/editor-due";
-import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
+import { formatDriveSessionMediaFolderName } from "#/domain/drive/folder-names";
+import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { type BookingAddon } from "#/domain/booking/catalog";
-import { formatAddonsLine } from "#convex/shared/lib/email/emailSend";
 import {
-	formatBookingTimeRange,
-	formatCalendarEventDate,
 	formatSessionDateLong,
 	formatSessionDateShort,
 	formatSessionDateWithoutYear,
-	formatTimestampDateLong
+	formatCalendarEventDate
 } from "#/domain/time/studio-time";
+import { formatAddonsLine } from "#convex/shared/lib/email/emailSend";
 import { okAsync } from "neverthrow";
 import { tryPromise } from "#convex/shared/lib/result";
 import { logError, type LogContext } from "#convex/shared/lib/logger";
@@ -82,7 +81,7 @@ export type SendBookingReminderEmailForBookingArgs = {
 	service: string;
 	duration: string;
 	addons: BookingAddon[];
-} & BookingAddonQuantitiesArgs;
+} & BookingAddonQuantities;
 
 interface SessionHostRescheduleDetails {
 	originalDate: string;
@@ -101,7 +100,7 @@ export type SendBookingRescheduledCustomerEmailArgs = {
 	rescheduleUrl?: string;
 	service: string;
 	time: string;
-} & BookingAddonQuantitiesArgs;
+} & BookingAddonQuantities;
 
 export type SendSessionHostDetailsEmailArgs = {
 	bookingId: Id<"bookings">;
@@ -118,7 +117,7 @@ export type SendSessionHostDetailsEmailArgs = {
 	addons: BookingAddon[];
 	notes?: string;
 	reschedule?: SessionHostRescheduleDetails;
-} & BookingAddonQuantitiesArgs;
+} & BookingAddonQuantities;
 
 export type SendPackageHostDetailsEmailArgs = {
 	packageId: Id<"packages">;
@@ -133,7 +132,7 @@ export type SendPackageHostDetailsEmailArgs = {
 	notes?: string;
 	packageSize: PackageSize;
 	invoiceDueAt: number;
-} & BookingAddonQuantitiesArgs;
+} & BookingAddonQuantities;
 
 export type SendDeliverablesReviewReadyHostEmailArgs = {
 	clientName: string;

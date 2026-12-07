@@ -18,8 +18,7 @@ import { BookingReceiptEmail } from "#studio/emails/BookingReceiptEmail";
 import { renderEmailHtml } from "#convex/shared/lib/email/emailRenders";
 import {
 	bookingReceiptPaidAt,
-	resolveBookingReceiptNumber,
-	resolvePackageReceiptNumber
+	resolveReceiptNumber
 } from "#studio/features/booking-invoice/lib/receipt-number";
 import type {
 	BookingInvoiceLineItem,
@@ -241,10 +240,7 @@ export function createBookingReceiptArtifactsForBooking(
 		return err(failure);
 	}
 
-	const receiptNumber = resolveBookingReceiptNumber(
-		booking,
-		bookingReceiptPaidAt(booking, createdAt)
-	);
+	const receiptNumber = resolveReceiptNumber(booking, bookingReceiptPaidAt(booking, createdAt));
 
 	const data = buildBookingReceiptData({
 		bookingId: booking._id,
@@ -315,7 +311,7 @@ export function createPackageReceiptArtifacts(
 		return err({ reason: "INVALID_BOOKING_DATA" as const });
 	}
 
-	const receiptNumber = resolvePackageReceiptNumber(packageRecord, paidAt);
+	const receiptNumber = resolveReceiptNumber(packageRecord, paidAt);
 
 	const packageFormData = parsedPackage.data;
 

@@ -6,12 +6,12 @@ import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import {
 	assertEditorProfileFound,
 	listEditorProfiles,
-	lookupEditorProfileByToken,
 	getEditorWorkload,
 	patchEditorAccess,
 	patchEditorDeliveryPermission,
 	patchEditorNotes
 } from "#convex/editor/lib/editorAccess";
+import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import { patchBookingEditorAssignment } from "#convex/editor/lib/editorAssignments";
 import {
 	buildUnassignedBookingSearchPatch,
