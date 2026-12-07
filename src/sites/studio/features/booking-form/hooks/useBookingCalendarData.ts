@@ -7,13 +7,13 @@ import { tryCatch } from "#/lib/result";
 import { getBookableDateRange } from "#studio/features/booking-form/lib/availability-picker-machine";
 import {
 	getCalendarAvailability,
+	getAvailabilityRateLimitKey,
 	type BookingCalendarSource
 } from "#studio/features/booking-form/lib/booking-calendar-source";
 import {
 	getBookableMonthKeys,
 	mergeBookableRangeBusyWindows
 } from "#studio/features/booking-form/lib/monthly-availability";
-import { getAvailabilityRateLimitKey } from "#studio/features/booking-form/lib/saved-booking-info";
 import { DEFAULT_BOOKING_AVAILABILITY_SETTINGS } from "#/domain/booking/availability";
 
 export function useBookingCalendarData({
@@ -37,10 +37,9 @@ export function useBookingCalendarData({
 
 	const bookableMonthKeys = getBookableMonthKeys(dateRange.today, dateRange.lastBookableDate);
 	const rescheduleToken = source.kind === "reschedule" ? source.token : null;
-	const isPreview = source.kind === "reschedule" && Boolean(source.devScenario);
 
 	const query = useQuery({
-		enabled: typeof window !== "undefined" && !isPreview,
+		enabled: typeof window !== "undefined",
 		queryKey: ["booking-calendar", source.kind, rescheduleToken, bookableMonthKeys],
 		queryFn: async () => {
 			// This browser identifier controls quota, not the contents of the cached calendar.
@@ -57,7 +56,7 @@ export function useBookingCalendarData({
 				throw error;
 			}
 
-			return mergeBookableRangeBusyWindows({ bookableMonthKeys, current: {}, result });
+			return mergeBookableRangeBusyWindows({ bookableMonthKeys, result });
 		},
 		staleTime: source.kind === "booking" ? 60_000 : 0
 	});

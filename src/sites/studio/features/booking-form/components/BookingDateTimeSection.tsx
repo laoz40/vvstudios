@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { type RefObject } from "react";
 import { useSelector } from "@tanstack/react-store";
 import { FieldError } from "#/components/ui/field";
 import { BookingDateTimePicker } from "#studio/features/booking-form/components/BookingDateTimePicker";
@@ -10,15 +10,9 @@ import {
 	toFieldErrorObjects
 } from "#studio/features/booking-form/lib/booking-form-model";
 
-type BookingDateTimeSectionProps = {
-	dateTimeSectionRef: RefObject<HTMLDivElement | null>;
-	setAvailabilityErrorRef?: RefObject<((message: string) => void) | null>;
-};
+type BookingDateTimeSectionProps = { dateTimeSectionRef: RefObject<HTMLDivElement | null> };
 
-export function BookingDateTimeSection({
-	dateTimeSectionRef,
-	setAvailabilityErrorRef
-}: BookingDateTimeSectionProps) {
+export function BookingDateTimeSection({ dateTimeSectionRef }: BookingDateTimeSectionProps) {
 	const formApi = useBookingFormContext();
 	const bookingMode = useSelector(formApi.store, (state) => state.values.bookingMode);
 	const date = useSelector(formApi.store, (state) => state.values.date);
@@ -35,13 +29,6 @@ export function BookingDateTimeSection({
 		source: { kind: "booking" },
 		selection: { date, time, duration, onTimeInvalidated: handleSelectedTimeInvalidated }
 	});
-
-	// Wire dev tooling without rerendering the page shell.
-	useEffect(() => {
-		if (setAvailabilityErrorRef) {
-			setAvailabilityErrorRef.current = availability.setAvailabilityError;
-		}
-	}, [availability, setAvailabilityErrorRef]);
 
 	const timeSelectionMessage = getBookingTimeSelectionMessage({
 		hasDate: Boolean(date),

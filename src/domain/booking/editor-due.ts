@@ -49,3 +49,19 @@ export function getEditorEditDueAt(sessionStartAt: number, editorDueDate?: strin
 		() => sessionStartAt + EDITOR_EDIT_DUE_DAYS_AFTER_SESSION * DAY_MS
 	);
 }
+
+const editorEditDueEmailFormatter = new Intl.DateTimeFormat("en-AU", {
+	day: "numeric",
+	hour: "numeric",
+	hour12: true,
+	minute: "2-digit",
+	month: "long",
+	timeZone: STUDIO_TIME_ZONE,
+	timeZoneName: "short",
+	weekday: "long",
+	year: "numeric"
+});
+
+export function formatEditorEditDueEmailLabel(dueAt: number) {
+	return editorEditDueEmailFormatter.format(dueAt);
+}
