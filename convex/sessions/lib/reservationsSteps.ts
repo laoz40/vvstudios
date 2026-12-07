@@ -3,19 +3,71 @@ import { okAsync, type ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
 import { doSessionWindowsOverlap } from "#convex/sessions/lib/calendarTime";
-
+import { okOrThrow } from "#convex/shared/lib/result";
 import {
-	collectActiveReservationBookings,
-	collectConfirmedBookingsInWindow,
-	clearBookingReservationFields,
-	writeBookingReservationFields
-} from "#convex/sessions/lib/reservationDb";
-import {
+	clearedSessionReservationPatch,
 	getReservedTarget,
 	sessionHasReservation,
 	SLOT_RESERVATION_TTL_MS,
 	type SessionReservation
 } from "#convex/sessions/lib/reservations";
+
+function writeBookingReservationFields(
+	ctx: MutationCtx,
+	bookingId: Id<"bookings">,
+	fields: {
+		reservationCreatedAt: number;
+		reservationSessionStartAt: number;
+		reservationDuration: string;
+	}
+) {
+	return okOrThrow(ctx.db.patch("bookings", bookingId, fields).then(() => null));
+}
+
+function clearBookingReservationFields(ctx: MutationCtx, bookingId: Id<"bookings">) {
+	return okOrThrow(
+		ctx.db.patch("bookings", bookingId, clearedSessionReservationPatch).then(() => null)
+	);
+}
+
+function collectConfirmedBookingsInWindow(
+	ctx: MutationCtx,
+	args: { searchStartAt: number; searchEndAt: number }
+) {
+	return okOrThrow(
+		Promise.all([
+			ctx.db
+				.query("bookings")
+				.withIndex("by_status_and_sessionStartAt", (query) =>
+					query
+						.eq("status", "confirmed")
+						.gte("sessionStartAt", args.searchStartAt)
+						.lte("sessionStartAt", args.searchEndAt)
+				)
+				.collect(),
+			ctx.db
+				.query("bookings")
+				.withIndex("by_status_and_sessionStartAt", (query) =>
+					query
+						.eq("status", "email_failed")
+						.gte("sessionStartAt", args.searchStartAt)
+						.lte("sessionStartAt", args.searchEndAt)
+				)
+				.collect()
+		])
+	).map((rows) => rows.flat());
+}
+
+function collectActiveReservationBookings(ctx: MutationCtx, reservationCreatedAfter: number) {
+	return okOrThrow(
+		ctx.db
+			.query("bookings")
+			.withIndex("by_reservationCreatedAt", (query) =>
+				query.gt("reservationCreatedAt", reservationCreatedAfter)
+			)
+			.collect()
+	);
+}
 
 export function reservationConflictsWithSlot(args: {
 	session: Doc<"bookings">;

@@ -1,4 +1,4 @@
-import { err, ok, okAsync, type Result } from "neverthrow";
+import { err, okAsync, type Result } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { getBookingAvailabilitySettings } from "#convex/booking/lib/settings";
@@ -7,11 +7,11 @@ import { patchPackageExpiryReminderStateCleared } from "#convex/packages/lib/upd
 import { scheduleDriveSetup } from "#convex/drive/lib/driveScheduling";
 import { formatDriveClientFolderName } from "#/domain/drive/folder-names";
 
-import { sessionConsumesPackageCapacity } from "#/domain/booking/package-capacity";
 import {
 	getCapacityConsumingPackageSessions,
 	getPackageSessionForToken
 } from "#convex/packages/lib/scheduling";
+import { sessionConsumesPackageCapacity } from "#/domain/booking/package-capacity";
 import { type ValidPackage } from "#convex/packages/lib/lookup";
 
 import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
@@ -212,15 +212,6 @@ export function packageSessionAvailabilityArgs(
 		time: args.time,
 		timeZone: env.GOOGLE_CALENDAR_TIMEZONE
 	};
-}
-
-export function validateRemainingPackageCapacity(
-	record: ValidPackage,
-	sessions: Doc<"bookings">[]
-): Result<null, { reason: "PACKAGE_CAPACITY_EXCEEDED" }> {
-	return sessions.length >= record.packageSize
-		? err({ reason: "PACKAGE_CAPACITY_EXCEEDED" as const })
-		: ok(null);
 }
 
 export function packageDriveClientArgs(record: ValidPackage) {

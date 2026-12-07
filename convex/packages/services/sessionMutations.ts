@@ -9,7 +9,8 @@ import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/
 import {
 	getCapacityConsumingPackageSessions,
 	rejectLockedEditablePackageSession,
-	rejectWhenPackageCapacityFull
+	rejectWhenPackageCapacityFull,
+	requireRemainingPackageCapacity
 } from "#convex/packages/lib/scheduling";
 import { type ValidPackage } from "#convex/packages/lib/lookup";
 import { getValidPackageByToken } from "#convex/packages/services/tokenScheduling";
@@ -22,7 +23,6 @@ import {
 	type PackageUnscheduleRequestDetails as LibPackageUnscheduleRequestDetails,
 	type SaveCreatedPackageSessionArgs as LibSaveCreatedPackageSessionArgs,
 	packageSessionAvailabilityArgs,
-	validateRemainingPackageCapacity,
 	packageDriveClientArgs,
 	buildPackageBookingFields,
 	clearPendingPackageReminder,
@@ -193,7 +193,7 @@ export function rejectFullPackageAndParseSessionStartTime(
 	packageSessions: Doc<"bookings">[]
 ) {
 	return safeTry(function* () {
-		yield* validateRemainingPackageCapacity(packageFromDb, packageSessions);
+		yield* requireRemainingPackageCapacity(packageFromDb, packageSessions);
 		const startTime = yield* parseCreatedSessionStartTime(args, packageFromDb);
 
 		return ok(startTime);

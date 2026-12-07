@@ -10,9 +10,9 @@ import type {
 	SaveAdminSessionUpdateArgs,
 	SaveClientSessionRescheduleArgs
 } from "#convex/sessions/lib/schedulingArgs";
+import { patchBookingFields } from "#convex/sessions/lib/archive";
 import {
 	requirePackageSessionForReschedule,
-	patchSessionBooking,
 	scheduleDriveSetupWhenConfirmed,
 	type SessionDriveSetupArgs
 } from "#convex/sessions/lib/schedulingSave";
@@ -56,7 +56,7 @@ function writeSessionBookingPatchWithDriveSetup(args: {
 			args.searchOverrides
 		);
 
-		yield* patchSessionBooking(args.ctx, args.bookingId, { ...args.patch, ...searchBlobPatch });
+		yield* patchBookingFields(args.ctx, args.bookingId, { ...args.patch, ...searchBlobPatch });
 
 		return ok(yield* scheduleDriveSetupWhenConfirmed(args.ctx, args.driveSetup));
 	});

@@ -1,5 +1,5 @@
 import type { PackageSize } from "#/domain/booking/price-constants";
-import { err, ok, ResultAsync } from "neverthrow";
+import { err, ok, ResultAsync, type Result } from "neverthrow";
 import { okOrThrow } from "#convex/shared/lib/result";
 import { generateOpaqueToken, hashTokenAsync } from "#convex/shared/lib/crypto/tokens";
 import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
@@ -49,16 +49,26 @@ export function rejectLockedEditablePackageSession(
 	return ok(details);
 }
 
+export function requireRemainingPackageCapacity(
+	packageRecord: ValidPackage,
+	bookings: Doc<"bookings">[]
+): Result<null, { reason: "PACKAGE_CAPACITY_EXCEEDED" }> {
+	if (bookings.length >= packageRecord.packageSize) {
+		return err({ reason: "PACKAGE_CAPACITY_EXCEEDED" as const });
+	}
+
+	return ok(null);
+}
+
 export function rejectWhenPackageCapacityFull(
 	packageRecord: ValidPackage,
 	settings: BookingAvailabilitySettings,
 	bookings: Doc<"bookings">[]
 ) {
-	if (bookings.length >= packageRecord.packageSize) {
-		return err({ reason: "PACKAGE_CAPACITY_EXCEEDED" as const });
-	}
-
-	return ok({ packageRecord, settings });
+	return requireRemainingPackageCapacity(packageRecord, bookings).map(() => ({
+		packageRecord,
+		settings
+	}));
 }
 
 export type { ValidPackage, ValidPackageByTokenError } from "#convex/packages/lib/lookup";
@@ -209,10 +219,10 @@ export function toPackageCalendarDetails(
 	eventBufferMinutes: number
 ) {
 	if (!isDurationOption(packageRecord.duration)) {
-		throw new Error("Package duration is invalid");
+		return err({ reason: "BOOKING_INVALID_DURATION" as const });
 	}
 
-	return {
+	return ok({
 		addons: getPackageSessionAddons(packageRecord.addons, args.remotePodcast),
 		date: args.date,
 		duration: packageRecord.duration,
@@ -222,5 +232,5 @@ export function toPackageCalendarDetails(
 		service: args.service,
 		time: args.time,
 		...pickBookingAddonQuantities(packageRecord)
-	};
+	});
 }

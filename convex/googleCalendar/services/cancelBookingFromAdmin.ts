@@ -11,7 +11,6 @@ import { markBookingSessionCalendarDeleted as markBookingSessionCalendarDeletedS
 import { deleteSessionCalendarEvent } from "#convex/googleCalendar/services/calendarEvent";
 import type { GoogleCalendarEventClient } from "#convex/sessions/lib/calendarEventPayload";
 import { getSessionFromQuery } from "#convex/sessions/services/lookup";
-import type { CancelBookingFromAdminError } from "#convex/googleCalendar/services/calendar";
 
 export function requireCancelSessionsPermission(ctx: ActionCtx) {
 	return requirePermissionActions(ctx, "cancel:sessions");
@@ -56,4 +55,12 @@ export function cleanupAdminCancelledBookingDrive(ctx: ActionCtx, bookingId: Id<
 	});
 }
 
-export type { CancelBookingFromAdminError };
+export type CancelBookingFromAdminError = {
+	reason:
+		| "NOT_AUTHENTICATED"
+		| "NOT_AUTHORIZED"
+		| "BOOKING_NOT_FOUND"
+		| "GOOGLE_CALENDAR_AUTH_FAILED"
+		| "GOOGLE_CALENDAR_DELETE_FAILED"
+		| "GOOGLE_CALENDAR_RATE_LIMITED";
+};
