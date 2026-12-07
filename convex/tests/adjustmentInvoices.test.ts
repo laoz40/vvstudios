@@ -28,7 +28,7 @@
  *    Completion and expiry racing create one invoice and schedule one automatic delivery.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { adminIdentity, seedBooking, seedPackage } from "#convex/tests/insertDocumentDefaults";
 import { api, internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import type { BookingAddon } from "#/domain/booking/catalog";
@@ -42,8 +42,6 @@ import { createConvexTest } from "#convex/test.setup";
 const now = Date.parse("2030-01-10T00:00:00.000Z");
 
 const completedSessionStartAt = now - 2 * 60 * 60 * 1000;
-
-const adminIdentity = { publicMetadata: { role: "admin" } };
 
 type TestClient = ReturnType<typeof createConvexTest>;
 
@@ -529,32 +527,18 @@ describe("package adjustment invoice delivery", () => {
 });
 
 async function seedPaidPackage(t: TestClient) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				duration: "1h",
-				addons: [],
-				packageSize: 4,
-				singleSessionAmount: 100,
-				packageSubtotalAmount: 400,
-				discountPercent: 0,
-				discountAmount: 0,
-				totalDueAmount: 400,
-				status: "paid",
-				archived: false,
-				createdAt: now - 30 * 24 * 60 * 60 * 1000,
-				receiptEmailStatus: "sent",
-				paidAt: now - 20 * 24 * 60 * 60 * 1000,
-				expiresAt: now,
-				stripeCustomerId: "cus_test_package"
-			})
-		)
-	);
+	return await seedPackage(t, {
+		singleSessionAmount: 100,
+		packageSubtotalAmount: 400,
+		discountPercent: 0,
+		discountAmount: 0,
+		totalDueAmount: 400,
+		createdAt: now - 30 * 24 * 60 * 60 * 1000,
+		receiptEmailStatus: "sent",
+		paidAt: now - 20 * 24 * 60 * 60 * 1000,
+		expiresAt: now,
+		stripeCustomerId: "cus_test_package"
+	});
 }
 
 async function seedPackageSession(
@@ -563,27 +547,14 @@ async function seedPackageSession(
 	addons: BookingAddon[],
 	overrides: { sessionStartAt?: number; status?: "confirmed" | "cancelled" } = {}
 ) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				date: "2030-01-09",
-				time: "10:00",
-				sessionStartAt: overrides.sessionStartAt ?? completedSessionStartAt,
-				duration: "1h",
-				service: "Table Setup",
-				addons,
-				status: overrides.status ?? "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				packageId: packageId
-			})
-		)
-	);
+	return await seedBooking(t, {
+		date: "2030-01-09",
+		sessionStartAt: overrides.sessionStartAt ?? completedSessionStartAt,
+		addons,
+		status: overrides.status ?? "confirmed",
+		pendingPaymentCreatedAt: now,
+		packageId
+	});
 }
 
 async function triggerExpiredPackageAdjustment(t: TestClient, packageId: Id<"packages">) {

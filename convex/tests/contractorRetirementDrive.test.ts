@@ -22,11 +22,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { api } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
-import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
+import {
+	adminIdentity,
+	bookingDocument,
+	seedEditorProfile
+} from "#convex/tests/insertDocumentDefaults";
 import { mswServer } from "#/tests/mswServer";
 import { createConvexTest } from "#convex/test.setup";
-
-const adminIdentity = { publicMetadata: { role: "admin" } };
 
 const editorTokenIdentifier = "https://clerk.example|retiring-drive-editor";
 
@@ -153,16 +155,13 @@ async function finishScheduledFunctions(t: TestClient) {
 }
 
 async function seedRetirementData(t: TestClient) {
-	return await t.run(async (ctx) => {
-		await ctx.db.insert("editorProfiles", {
-			tokenIdentifier: editorTokenIdentifier,
-			displayName: "Retiring Drive Editor",
-			email: editorEmail,
-			isActive: true,
-			lastAssignedAt: null,
-			totalEdits: 0
-		});
+	await seedEditorProfile(t, {
+		tokenIdentifier: editorTokenIdentifier,
+		displayName: "Retiring Drive Editor",
+		email: editorEmail
+	});
 
+	return await t.run(async (ctx) => {
 		const driveClientId = await ctx.db.insert("driveClients", {
 			normalizedEmail: "customer@example.com",
 			displayName: "Customer",
@@ -557,16 +556,11 @@ describe("contractor retirement Drive cleanup", () => {
 		const admin = t.withIdentity(adminIdentity);
 		const { bookings } = await seedRetirementData(t);
 		seedRemoteGrants();
-		await t.run((ctx) =>
-			ctx.db.insert("editorProfiles", {
-				tokenIdentifier: replacementEditorTokenIdentifier,
-				displayName: "Replacement Drive Editor",
-				email: replacementEditorEmail,
-				isActive: true,
-				lastAssignedAt: null,
-				totalEdits: 0
-			})
-		);
+		await seedEditorProfile(t, {
+			tokenIdentifier: replacementEditorTokenIdentifier,
+			displayName: "Replacement Drive Editor",
+			email: replacementEditorEmail
+		});
 
 		expect(
 			await admin.mutation(api.contractors.admin.updateContractorAccess, {

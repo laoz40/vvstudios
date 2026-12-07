@@ -9,7 +9,10 @@
  */
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { packageDocument } from "#convex/tests/insertDocumentDefaults";
+import {
+	seedBookingSettings,
+	seedPackage as seedDefaultPackage
+} from "#convex/tests/insertDocumentDefaults";
 import { mswServer } from "#/tests/mswServer";
 import { api } from "#convex/_generated/api";
 import { hashToken } from "#convex/shared/lib/crypto/tokens";
@@ -101,7 +104,7 @@ describe("package session creation validation", () => {
 	test("creates a session for a valid paid scheduling token", async () => {
 		const t = createConvexTest();
 		const validPackage = await seedPackage(t, {}, "valid-schedule-token");
-		await seedSettings(t);
+		await seedBookingSettings(t);
 
 		const validResult = await t.action(api.packages.scheduling.createPackageSession, {
 			token: validPackage.token,
@@ -131,50 +134,25 @@ async function seedPackage(
 ) {
 	const scheduleTokenHash = await hashToken(token);
 
-	const packageId = await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				duration: "1h",
-				addons: ["4K UHD Recording"],
-				packageSize: 4,
-				singleSessionAmount: 100,
-				packageSubtotalAmount: 400,
-				discountPercent: 10,
-				discountAmount: 40,
-				totalDueAmount: 360,
-				status: overrides.status ?? "paid",
-				archived: false,
-				createdAt: now - 1_000,
-				paidAt: now - 100,
-				expiresAt: overrides.expiresAt ?? Date.parse("2030-01-20T00:00:00.000Z"),
-				receiptEmailStatus: "sent",
-				scheduleTokenHash,
-				scheduleLinkStatus: overrides.scheduleLinkStatus ?? "active"
-			})
-		)
-	);
+	const packageId = await seedDefaultPackage(t, {
+		addons: ["4K UHD Recording"],
+		singleSessionAmount: 100,
+		packageSubtotalAmount: 400,
+		discountPercent: 10,
+		discountAmount: 40,
+		totalDueAmount: 360,
+		status: overrides.status ?? "paid",
+		createdAt: now - 1_000,
+		paidAt: now - 100,
+		expiresAt: overrides.expiresAt ?? Date.parse("2030-01-20T00:00:00.000Z"),
+		receiptEmailStatus: "sent",
+		scheduleTokenHash,
+		scheduleLinkStatus: overrides.scheduleLinkStatus ?? "active"
+	});
 
 	return { packageId, token };
 }
 
 async function readBookings(t: TestClient) {
 	return await t.run((ctx) => ctx.db.query("bookings").collect());
-}
-
-async function seedSettings(t: TestClient) {
-	await t.run((ctx) =>
-		ctx.db.insert("bookingSettings", {
-			key: "main",
-			leadTimeMinutes: 60,
-			eventBufferMinutes: 15,
-			maxDaysAhead: 30,
-			weekSchedule: Array.from({ length: 7 }, () => ({ startTime: "09:00", endTime: "17:00" })),
-			updatedAt: now
-		})
-	);
 }

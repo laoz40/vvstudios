@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Matches `sendBookingReceiptEmailsForBooking` in convex/lib/bookingDocumentEmails.ts.
+// Matches `sendBookingReceiptEmailsForBooking` in convex/booking/services/receiptEmails.ts.
 const BOOKING_RECEIPT_SUBJECT_PREFIX = "Studio booking confirmed - ";
 
 const PACKAGE_PAID_EMAIL_SUBJECT_PREFIX = "Your ";

@@ -139,3 +139,11 @@ Check for an equivalent proposal before adding an entry. Keep unapproved entries
 - Risk: 9/10. A client could pay without receiving an actionable revision request, be charged twice for the same round, or have staff work on unpaid requests.
 - Gap: booking payment E2E covers studio session and package checkouts only; no existing E2E or Convex integration tests cover paid revision Checkout creation, modal-close/expiry cleanup, webhook idempotency, or `awaiting_payment` session-completion guards.
 - Level: E2E in Stripe test mode through `/revisions/$token` and the editor dashboard for the happy-path payment and modal-close flows, supplemented by Convex integration checks for duplicate `checkout.session.completed` deliveries, `checkout.session.expired` auto-completion rechecks, and stale-checkout replacement where racing real Stripe webhooks in the browser is impractical.
+
+### Show the replacement Calendar event dialog after a no-charge edit
+
+- Behavior: An admin confirms a session edit that changes pricing inputs without raising the price. If the save replaces the Calendar event, the replacement event dialog opens.
+- Regression: The confirmation flow shows only a toast and skips the dialog that gives the admin the next steps.
+- Risk: 5 of 10. The admin can miss confirmation that the session has a new calendar event and repeat the edit.
+- Gap: Session rescheduling coverage exercises the customer flow. It does not exercise the admin confirmation flow for a no-charge edit.
+- Level: E2E. Confirm the change from the dashboard and assert that the replacement event dialog opens.

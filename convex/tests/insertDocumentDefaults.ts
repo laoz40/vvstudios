@@ -11,6 +11,8 @@ type BookingInsert = Omit<Doc<"bookings">, "_id" | "_creationTime">;
 
 type PackageInsert = Omit<Doc<"packages">, "_id" | "_creationTime">;
 
+type BookingSettingsInsert = Omit<Doc<"bookingSettings">, "_id" | "_creationTime">;
+
 type EditorProfileInsert = Omit<Doc<"editorProfiles">, "_id" | "_creationTime">;
 
 type TestClient = ReturnType<typeof createConvexTest>;
@@ -46,7 +48,7 @@ export function bookingDocument(
 	return { ...merged, searchBlob };
 }
 
-export function packageDocument(
+function packageDocument(
 	fields: Omit<PackageInsert, "searchBlob" | "phone"> &
 		Partial<Pick<PackageInsert, "searchBlob">> & { phone: string }
 ): PackageInsert {
@@ -81,6 +83,64 @@ export async function seedBooking(t: TestClient, overrides: Partial<BookingInser
 			})
 		)
 	);
+}
+
+export async function seedPackage(t: TestClient, overrides: Partial<PackageInsert> = {}) {
+	const createdAt = overrides.createdAt ?? Date.parse("2030-01-01T00:00:00.000Z");
+
+	return await t.run((ctx) =>
+		ctx.db.insert(
+			"packages",
+			packageDocument({
+				name: "Test customer",
+				phone: "0400000000",
+				accountName: "Test account",
+				email: "customer@example.com",
+				duration: "1h",
+				addons: [],
+				packageSize: 4,
+				singleSessionAmount: 200,
+				packageSubtotalAmount: 800,
+				discountPercent: 10,
+				discountAmount: 80,
+				totalDueAmount: 720,
+				status: "paid",
+				archived: false,
+				createdAt,
+				paidAt:
+					overrides.status === "pending_payment"
+						? overrides.paidAt
+						: (overrides.paidAt ?? createdAt),
+				...overrides
+			})
+		)
+	);
+}
+
+export async function seedBookingSettings(
+	t: TestClient,
+	overrides: Partial<BookingSettingsInsert> = {}
+) {
+	const key = overrides.key ?? "main";
+
+	return await t.run(async (ctx) => {
+		const existing = await ctx.db
+			.query("bookingSettings")
+			.withIndex("by_key", (query) => query.eq("key", key))
+			.unique();
+
+		if (existing) return existing._id;
+
+		return await ctx.db.insert("bookingSettings", {
+			key,
+			leadTimeMinutes: 60,
+			eventBufferMinutes: 15,
+			maxDaysAhead: 30,
+			weekSchedule: Array.from({ length: 7 }, () => ({ startTime: "09:00", endTime: "17:00" })),
+			updatedAt: Date.now(),
+			...overrides
+		});
+	});
 }
 
 export async function seedEditorProfile(

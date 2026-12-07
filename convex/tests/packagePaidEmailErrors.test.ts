@@ -11,7 +11,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, test } from "vitest";
 import { api } from "#convex/_generated/api";
 import { createConvexTest } from "#convex/test.setup";
-import { packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { adminIdentity, seedPackage } from "#convex/tests/insertDocumentDefaults";
 import { mswServer } from "#/tests/mswServer";
 
 describe("package receipt email errors", () => {
@@ -26,36 +26,21 @@ describe("package receipt email errors", () => {
 		async ({ reason, respond }) => {
 			const t = createConvexTest();
 
-			const staff = t.withIdentity({
-				email: "admin@vvstudios.com.au",
-				publicMetadata: { role: "admin" }
-			});
+			const staff = t.withIdentity(adminIdentity);
 
-			const packageId = await t.run((ctx) =>
-				ctx.db.insert(
-					"packages",
-					packageDocument({
-						name: "Package customer",
-						phone: "0400000000",
-						accountName: "Package account",
-						email: "customer@example.com",
-						duration: "1h",
-						addons: [],
-						packageSize: 4,
-						singleSessionAmount: 100,
-						packageSubtotalAmount: 400,
-						discountPercent: 10,
-						discountAmount: 40,
-						totalDueAmount: 360,
-						status: "paid",
-						archived: false,
-						createdAt: Date.parse("2030-01-01T00:00:00.000Z"),
-						paidAt: Date.parse("2030-01-01T00:00:00.000Z"),
-						expiresAt: Date.parse("2030-04-01T00:00:00.000Z"),
-						receiptEmailStatus: "pending"
-					})
-				)
-			);
+			const packageId = await seedPackage(t, {
+				name: "Package customer",
+				accountName: "Package account",
+				singleSessionAmount: 100,
+				packageSubtotalAmount: 400,
+				discountPercent: 10,
+				discountAmount: 40,
+				totalDueAmount: 360,
+				createdAt: Date.parse("2030-01-01T00:00:00.000Z"),
+				paidAt: Date.parse("2030-01-01T00:00:00.000Z"),
+				expiresAt: Date.parse("2030-04-01T00:00:00.000Z"),
+				receiptEmailStatus: "pending"
+			});
 
 			mswServer.use(http.post("https://api.resend.com/emails", respond));
 

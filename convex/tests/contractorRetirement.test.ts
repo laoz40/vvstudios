@@ -7,10 +7,12 @@
  */
 import { describe, expect, test } from "vitest";
 import { api } from "#convex/_generated/api";
-import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
+import {
+	adminIdentity,
+	seedBooking,
+	seedEditorProfile
+} from "#convex/tests/insertDocumentDefaults";
 import { createConvexTest } from "#convex/test.setup";
-
-const adminIdentity = { publicMetadata: { role: "admin" } };
 
 const editorTokenIdentifier = "https://clerk.example|retiring-editor";
 
@@ -19,47 +21,33 @@ describe("contractor retirement", () => {
 		const t = createConvexTest();
 		const admin = t.withIdentity(adminIdentity);
 
-		const bookingIds = await t.run(async (ctx) => {
-			await ctx.db.insert("editorProfiles", {
-				tokenIdentifier: editorTokenIdentifier,
-				displayName: "Retiring Editor",
-				email: "retiring@example.com",
-				isActive: true,
-				lastAssignedAt: null,
-				totalEdits: 4,
-				notes: "Keep these contractor notes"
-			});
-
-			const statuses = ["to_edit", "editing", "review", "completed"] as const;
-
-			return await Promise.all(
-				statuses.map((editStatus, index) =>
-					ctx.db.insert(
-						"bookings",
-						bookingDocument({
-							name: `Retirement customer ${index}`,
-							phone: `040000000${index}`,
-							accountName: `Retirement account ${index}`,
-							email: `customer-${index}@example.com`,
-							date: "2030-01-10",
-							time: "10:00",
-							sessionStartAt: Date.parse("2030-01-10T00:00:00.000Z") + index * 60_000,
-							duration: "1h",
-							service: "Remote Podcast",
-							addons: [],
-							status: "confirmed",
-							archived: false,
-							pendingPaymentCreatedAt: Date.parse("2030-01-01T00:00:00.000Z"),
-							assignedEditorTokenIdentifier: editorTokenIdentifier,
-							assignedEditorDisplayName: "Retiring Editor",
-							adminNotes: "Admin handoff note",
-							editorNotes: "Session-specific editor note",
-							editStatus
-						})
-					)
-				)
-			);
+		await seedEditorProfile(t, {
+			tokenIdentifier: editorTokenIdentifier,
+			displayName: "Retiring Editor",
+			email: "retiring@example.com",
+			totalEdits: 4,
+			notes: "Keep these contractor notes"
 		});
+
+		const statuses = ["to_edit", "editing", "review", "completed"] as const;
+
+		const bookingIds = await Promise.all(
+			statuses.map((editStatus, index) =>
+				seedBooking(t, {
+					name: `Retirement customer ${index}`,
+					phone: `040000000${index}`,
+					accountName: `Retirement account ${index}`,
+					email: `customer-${index}@example.com`,
+					sessionStartAt: Date.parse("2030-01-10T00:00:00.000Z") + index * 60_000,
+					service: "Remote Podcast",
+					assignedEditorTokenIdentifier: editorTokenIdentifier,
+					assignedEditorDisplayName: "Retiring Editor",
+					adminNotes: "Admin handoff note",
+					editorNotes: "Session-specific editor note",
+					editStatus
+				})
+			)
+		);
 
 		await admin.mutation(api.contractors.admin.updateContractorAccess, {
 			tokenIdentifier: editorTokenIdentifier,

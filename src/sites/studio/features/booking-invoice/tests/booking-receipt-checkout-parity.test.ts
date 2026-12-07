@@ -1,19 +1,24 @@
 /**
- * Upfront payment totals must match between Stripe checkout and booking receipts.
+ * Upfront payment totals must match between Stripe checkout and booking receipts, and session invoices must balance.
  *
  * 1. Single session parity
  *    Receipt total paid must equal the Stripe checkout total for the same booking.
  *
  * 2. Session with quantity add-ons
- *    Essential edit quantity must charge the same amount at checkout and on the receipt.
+ *    Essential edit quantity must charge the same amount at checkout and on the receipt, and zero-quantity add-ons are omitted.
  *
  * 3. Package checkout parity
  *    Package checkout totals must match stored package pricing for the same configuration.
+ *
+ * 4. Balanced session invoice
+ *    Duration, add-ons, editing quantities, deposit, and a manual override produce a balanced invoice.
  */
 import { ok } from "neverthrow";
 import { describe, expect, test } from "vitest";
 import { calculatePackageAmounts } from "#/domain/booking/pricing";
 import type { BookingAddon } from "#/domain/booking/catalog";
+import { buildBookingInvoiceData } from "#studio/features/booking-invoice/lib/build-booking-invoice-data";
+import { SAMPLE_BOOKING_INVOICE_INPUT } from "#studio/features/booking-invoice/lib/sample-booking-invoice-input";
 import {
 	buildPackageCheckoutLineItems,
 	buildSessionCheckoutLineItems,
@@ -71,6 +76,17 @@ describe("session receipt and checkout totals", () => {
 
 		expect(receipt.totalPaidAmount).toBe(SESSION_1H_WITH_ESSENTIAL_EDIT_TOTAL_DOLLARS);
 	});
+
+	test("omits add-ons with zero quantity", () => {
+		const result = buildSessionCheckoutLineItems({
+			duration: "1h",
+			addons: ["Essential Edit", "Teleprompter"]
+		});
+
+		expect(result.map((items) => items.map((item) => item.price_data.product_data.name))).toEqual(
+			ok(["Studio Hire (1h)", "Teleprompter"])
+		);
+	});
 });
 
 describe("package checkout and stored pricing totals", () => {
@@ -87,5 +103,46 @@ describe("package checkout and stored pricing totals", () => {
 		expect(checkout.map(packageCheckoutTotalDollars)).toEqual(ok(PACKAGE_8_SESSION_TOTAL_DOLLARS));
 
 		expect(packageAmounts.totalDueAmount).toBe(PACKAGE_8_SESSION_TOTAL_DOLLARS);
+	});
+});
+
+describe("session invoice balancing", () => {
+	test("builds a balanced session invoice from quantities, deposit, and an admin override", () => {
+		const data = buildBookingInvoiceData({
+			bookingId: SAMPLE_BOOKING_INVOICE_INPUT.bookingId,
+			name: "Test customer",
+			phone: "0400000000",
+			accountName: "Test account",
+			email: "customer@example.com",
+			date: "2030-01-20",
+			time: "10:00",
+			duration: "2h",
+			service: "Table Setup",
+			addons: ["Teleprompter", "Essential Edit", "Clip Volume Pack"],
+			essentialEditQuantity: "2",
+			clipsPackageQuantity: "3",
+			leadTimeMinutes: 60,
+			createdAt: Date.parse("2030-01-10T00:00:00.000Z"),
+			customTotalDueAmount: 700
+		});
+
+		expect(data.amounts).toMatchObject({
+			baseAmount: 299,
+			addonsAmount: 469,
+			depositAmount: 50,
+			subtotalAmount: 750,
+			totalDueAmount: 700
+		});
+		expect(data.lineItems).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ description: "Rough Cut", quantity: 2, amount: 200 }),
+				expect.objectContaining({ description: "Clip Volume Pack", quantity: 3, amount: 240 }),
+				expect.objectContaining({ description: "Deposit paid", amount: -50 }),
+				expect.objectContaining({ description: "Manual price adjustment", amount: -18 })
+			])
+		);
+		expect(data.lineItems.reduce((total, item) => total + item.amount, 0)).toBe(
+			data.amounts.totalDueAmount
+		);
 	});
 });

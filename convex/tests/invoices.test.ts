@@ -1,32 +1,27 @@
 /**
- * These tests protect invoice totals, stored package pricing, custom invoice creation, and downloads.
+ * These tests protect custom invoice creation and invoice/receipt PDF downloads.
  *
- * 1. Session invoice totals
- *    Duration, add-ons, editing quantities, deposit, and a manual override must create a
- *    coherent, nonnegative invoice whose line items match independently calculated literal totals.
+ * 1. Custom invoice creation
+ *    Rejects negative or non-finite totals without creating an invoice, and stores final numbered invoices for valid bookings.
  *
- * 2. Custom invoice creation
- *    Only an admin with an existing session and a finite nonnegative total may create an invoice.
- *    Rejected requests leave no invoice, and each rejection is paired with stored valid output.
- *
- * 3. Invoice downloads
+ * 2. Invoice downloads
  *    Public session and package receipt downloads enforce record existence, lifecycle state, and
- *    the one-hour access window. Successful downloads return PDF bytes, and admin package receipt
- *    downloads remain available after that window.
+ *    the one-hour access window. Successful downloads return PDF bytes, and admin downloads
+ *    remain available after that window.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
+import {
+	adminIdentity,
+	seedBooking as seedDefaultBooking,
+	seedPackage as seedDefaultPackage
+} from "#convex/tests/insertDocumentDefaults";
 import { api } from "#convex/_generated/api";
 import type { BookingAddon } from "#/domain/booking/catalog";
-import { createBookingInvoiceArtifactsForBooking } from "#convex/booking/lib/bookingArtifacts";
 import { createConvexTest } from "#convex/test.setup";
-import { buildBookingInvoiceData } from "#studio/features/booking-invoice/lib/build-booking-invoice-data";
 
 const now = Date.parse("2030-01-10T00:00:00.000Z");
 
 const oneHour = 60 * 60 * 1000;
-
-const adminIdentity = { email: "admin@example.com", publicMetadata: { role: "admin" } };
 
 type TestClient = ReturnType<typeof createConvexTest>;
 
@@ -39,162 +34,7 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-describe("invoice financial integrity", () => {
-	test("keeps line item totals equal to the invoice total after addon quantity edits", async () => {
-		const bookingId = await seedBooking(createConvexTest());
-
-		const data = buildBookingInvoiceData({
-			bookingId,
-			name: "Test customer",
-			phone: "0400000000",
-			accountName: "Test account",
-			email: "customer@example.com",
-			date: "2030-01-20",
-			time: "10:00",
-			duration: "2h",
-			service: "Table Setup",
-			addons: ["Essential Edit", "Clip Volume Pack"],
-			essentialEditQuantity: "3",
-			clipsPackageQuantity: "2",
-			leadTimeMinutes: 60,
-			createdAt: now
-		});
-
-		expect(data.lineItems.reduce((total, item) => total + item.amount, 0)).toBe(709);
-		expect(data.amounts.totalDueAmount).toBe(709);
-		expect(data.lineItems).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({ description: "Rough Cut", quantity: 3, amount: 300 }),
-				expect.objectContaining({ description: "Clip Volume Pack", quantity: 2, amount: 160 })
-			])
-		);
-	});
-
-	test("builds a balanced session invoice from quantities, deposit, and an admin override", async () => {
-		const bookingId = await seedBooking(createConvexTest());
-
-		const data = buildBookingInvoiceData({
-			bookingId,
-			name: "Test customer",
-			phone: "0400000000",
-			accountName: "Test account",
-			email: "customer@example.com",
-			date: "2030-01-20",
-			time: "10:00",
-			duration: "2h",
-			service: "Table Setup",
-			addons: ["Teleprompter", "Essential Edit", "Clip Volume Pack"],
-			essentialEditQuantity: "2",
-			clipsPackageQuantity: "3",
-			leadTimeMinutes: 60,
-			createdAt: now,
-			customTotalDueAmount: 700
-		});
-
-		expect(data.amounts).toMatchObject({
-			baseAmount: 299,
-			addonsAmount: 469,
-			depositAmount: 50,
-			subtotalAmount: 750,
-			totalDueAmount: 700
-		});
-		expect(data.lineItems).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({ description: "Rough Cut", quantity: 2, amount: 200 }),
-				expect.objectContaining({ description: "Clip Volume Pack", quantity: 3, amount: 240 }),
-				expect.objectContaining({ description: "Deposit paid", amount: -50 }),
-				expect.objectContaining({ description: "Manual price adjustment", amount: -18 })
-			])
-		);
-		expect(data.lineItems.reduce((total, item) => total + item.amount, 0)).toBe(
-			data.amounts.totalDueAmount
-		);
-	});
-
-	test("clamps an ordinary session invoice total at zero", async () => {
-		const bookingId = await seedBooking(createConvexTest());
-
-		const data = buildBookingInvoiceData({
-			bookingId,
-			name: "Test customer",
-			phone: "0400000000",
-			accountName: "Test account",
-			email: "customer@example.com",
-			date: "2030-01-20",
-			time: "10:00",
-			duration: "1h",
-			addons: [],
-			leadTimeMinutes: 60
-		});
-
-		expect(data.amounts.totalDueAmount).toBe(0);
-		expect(data.amounts.totalDueAmount).toBeGreaterThanOrEqual(0);
-	});
-
-	test("builds a selected custom invoice from its stored number and total", async () => {
-		const t = createConvexTest();
-		const bookingId = await seedBooking(t);
-
-		const { booking, customInvoice } = await t.run(async (ctx) => {
-			const customInvoiceId = await ctx.db.insert("customInvoices", {
-				bookingId,
-				invoiceNumber: "VV-CUSTOM-001",
-				duration: "1h",
-				addons: ["Teleprompter"],
-				includeDepositLineItem: false,
-				customTotalDueAmount: 321,
-				createdAt: now,
-				createdBy: "admin@example.com"
-			});
-
-			return {
-				booking: await ctx.db.get("bookings", bookingId),
-				customInvoice: await ctx.db.get("customInvoices", customInvoiceId)
-			};
-		});
-
-		if (!booking || !customInvoice) throw new Error("Expected invoice input records");
-
-		const result = createBookingInvoiceArtifactsForBooking(booking, now, {
-			customInvoice,
-			leadTimeMinutes: 60
-		});
-
-		if (result.isErr()) throw new Error(`Expected invoice artifacts: ${result.error.reason}`);
-		expect(result.value.artifacts.data.invoice.number).toBe("VV-CUSTOM-001");
-		expect(result.value.artifacts.data.amounts.totalDueAmount).toBe(321);
-		expect(result.value.artifacts.data.lineItems).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({ description: "Manual price adjustment", amount: 292 })
-			])
-		);
-	});
-});
-
 describe("custom invoice creation", () => {
-	test.each([
-		{ label: "anonymous user", identity: null, reason: "NOT_AUTHENTICATED" },
-		{
-			label: "non-admin user",
-			identity: { publicMetadata: { role: "customer" } },
-			reason: "NOT_AUTHORIZED"
-		}
-	] as const)("rejects an $label without creating an invoice", async ({ identity, reason }) => {
-		const t = createConvexTest();
-		const bookingId = await seedBooking(t);
-		const client = identity ? t.withIdentity(identity) : t;
-
-		const result = await client.mutation(api.stripe.customInvoices.createCustomInvoice, {
-			bookingId,
-			addons: [],
-			includeDepositLineItem: true,
-			customTotalDueAmount: 250
-		});
-
-		expect(result).toEqual([{ reason }, null]);
-		expect(await readCustomInvoices(t)).toEqual([]);
-	});
-
 	test.each([-1, Number.POSITIVE_INFINITY, Number.NaN])(
 		"rejects invalid custom total %s without creating an invoice",
 		async (customTotalDueAmount) => {
@@ -214,22 +54,6 @@ describe("custom invoice creation", () => {
 			expect(await readCustomInvoices(t)).toEqual([]);
 		}
 	);
-
-	test("rejects missing session source without creating an invoice", async () => {
-		const t = createConvexTest();
-		const bookingId = await seedBooking(t);
-		await t.run((ctx) => ctx.db.delete("bookings", bookingId));
-		const admin = t.withIdentity(adminIdentity);
-
-		const bookingResult = await admin.mutation(api.stripe.customInvoices.createCustomInvoice, {
-			bookingId,
-			addons: [],
-			includeDepositLineItem: true
-		});
-
-		expect(bookingResult).toEqual([{ reason: "BOOKING_NOT_FOUND" }, null]);
-		expect(await readCustomInvoices(t)).toEqual([]);
-	});
 
 	test("stores final numbered custom invoices for valid session sources", async () => {
 		const t = createConvexTest();
@@ -414,29 +238,17 @@ async function seedBooking(
 ) {
 	const status = overrides.status ?? "confirmed";
 
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: overrides.email ?? "customer@example.com",
-				date: "2030-01-20",
-				time: "10:00",
-				sessionStartAt: Date.parse("2030-01-19T23:00:00.000Z"),
-				duration: "1h",
-				service: "Table Setup",
-				addons: [],
-				status,
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				paymentCompletedAt: overrides.paymentCompletedAt ?? now,
-				stripeSessionId: overrides.stripeSessionId,
-				receiptNumber: status === "pending_payment" ? undefined : "VV-TEST-BOOK-001"
-			})
-		)
-	);
+	return await seedDefaultBooking(t, {
+		email: overrides.email ?? "customer@example.com",
+		date: "2030-01-20",
+		time: "10:00",
+		sessionStartAt: Date.parse("2030-01-19T23:00:00.000Z"),
+		status,
+		pendingPaymentCreatedAt: now,
+		paymentCompletedAt: overrides.paymentCompletedAt ?? now,
+		stripeSessionId: overrides.stripeSessionId,
+		receiptNumber: status === "pending_payment" ? undefined : "VV-TEST-BOOK-001"
+	});
 }
 
 function packageFields(createdAt: number) {
@@ -473,16 +285,11 @@ async function seedPackage(
 		status?: "pending_payment" | "paid" | "schedule_email_failed";
 	}
 ) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				...packageFields(options.createdAt),
-				status: options.status ?? "pending_payment",
-				paidAt: options.paidAt
-			})
-		)
-	);
+	return await seedDefaultPackage(t, {
+		...packageFields(options.createdAt),
+		status: options.status ?? "pending_payment",
+		paidAt: options.paidAt
+	});
 }
 
 async function readCustomInvoices(t: TestClient) {

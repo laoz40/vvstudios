@@ -1,8 +1,8 @@
 /**
- * These tests cover persisting Stripe invoices and marking them paid.
+ * These tests cover persisting Stripe invoices, sending admin Stripe invoices, and marking them paid.
  *
- * 1. Record booking invoice
- *    Sending an ad-hoc booking invoice stores one unpaid stripeInvoices row.
+ * 1. Credits
+ *    Credit lines must leave a positive invoice total in whole cents.
  *
  * 2. Idempotent record
  *    Re-recording the same requestId or stripeInvoiceId must not create duplicates.
@@ -12,19 +12,18 @@
  *
  * 4. Adjustment invoice record
  *    Marking a package adjustment invoice sent also stores one stripeInvoices row.
- * 5. Credits
- *    Credit lines must leave a positive invoice total in whole cents.
+ *
+ * 5. Admin Stripe invoicing
+ *    Missing booking or package Stripe customers are rejected; valid customers persist sent invoices.
  */
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { adminIdentity, seedBooking, seedPackage } from "#convex/tests/insertDocumentDefaults";
 import { api, internal } from "#convex/_generated/api";
 import { createConvexTest } from "#convex/test.setup";
+import { mswServer } from "#/tests/mswServer";
 
 const now = Date.parse("2030-01-10T00:00:00.000Z");
-
-const adminIdentity = { publicMetadata: { role: "admin" } };
-
-type TestClient = ReturnType<typeof createConvexTest>;
 
 beforeEach(() => {
 	vi.useFakeTimers();
@@ -40,7 +39,7 @@ describe("stripe invoice persistence", () => {
 		"rejects credits that leave a nonpositive invoice total (%s)",
 		async (credit) => {
 			const t = createConvexTest();
-			const bookingId = await seedBooking(t);
+			const bookingId = await seedBooking(t, { stripeCustomerId: "cus_test_booking" });
 
 			const result = await t
 				.withIdentity(adminIdentity)
@@ -58,45 +57,9 @@ describe("stripe invoice persistence", () => {
 		}
 	);
 
-	test("stores one unpaid booking invoice record", async () => {
-		const t = createConvexTest();
-		const bookingId = await seedBooking(t);
-
-		const recordResult = await t.mutation(
-			internal.stripe.invoiceRecords.recordBookingStripeInvoice,
-			{
-				bookingId,
-				stripeInvoiceId: "in_test_booking",
-				lineItems: [{ description: "Extra editing", amount: 120 }],
-				requestId: "req_booking_1",
-				createdBy: "admin@example.com"
-			}
-		);
-
-		expect(recordResult[0]).toBeNull();
-		expect(recordResult[1]).toMatchObject({ created: true });
-		expect(recordResult[1]?.stripeInvoiceRecordId).toBeDefined();
-
-		const [error, invoices] = await t
-			.withIdentity(adminIdentity)
-			.query(api.stripe.invoiceRecords.listStripeInvoicesForBooking, { bookingId });
-
-		expect(error).toBeNull();
-		expect(invoices).toHaveLength(1);
-		expect(invoices?.[0]).toMatchObject({
-			kind: "booking",
-			bookingId,
-			stripeInvoiceId: "in_test_booking",
-			totalAmount: 120,
-			paymentStatus: "unpaid",
-			requestId: "req_booking_1",
-			createdBy: "admin@example.com"
-		});
-	});
-
 	test("reuses a booking invoice record when its requestId already exists", async () => {
 		const t = createConvexTest();
-		const bookingId = await seedBooking(t);
+		const bookingId = await seedBooking(t, { stripeCustomerId: "cus_test_booking" });
 
 		const firstRecord = await t.mutation(
 			internal.stripe.invoiceRecords.recordBookingStripeInvoice,
@@ -142,7 +105,7 @@ describe("stripe invoice persistence", () => {
 
 	test("reuses a booking invoice record when its Stripe invoice ID already exists", async () => {
 		const t = createConvexTest();
-		const bookingId = await seedBooking(t);
+		const bookingId = await seedBooking(t, { stripeCustomerId: "cus_test_booking" });
 
 		const firstRecord = await t.mutation(
 			internal.stripe.invoiceRecords.recordBookingStripeInvoice,
@@ -188,7 +151,7 @@ describe("stripe invoice persistence", () => {
 
 	test("marks a stored invoice paid once and ignores unknown ids", async () => {
 		const t = createConvexTest();
-		const bookingId = await seedBooking(t);
+		const bookingId = await seedBooking(t, { stripeCustomerId: "cus_test_booking" });
 		const paidAt = now + 60 * 60 * 1000;
 
 		await t.mutation(internal.stripe.invoiceRecords.recordBookingStripeInvoice, {
@@ -220,7 +183,11 @@ describe("stripe invoice persistence", () => {
 
 	test("stores one stripe invoice when a package adjustment invoice is sent", async () => {
 		const t = createConvexTest();
-		const packageId = await seedPaidPackage(t);
+
+		const packageId = await seedPackage(t, {
+			stripeCustomerId: "cus_test_package",
+			expiresAt: now
+		});
 
 		const adjustmentId = await t.run((ctx) =>
 			ctx.db.insert("packageAdjustments", {
@@ -265,55 +232,113 @@ describe("stripe invoice persistence", () => {
 	});
 });
 
-async function seedBooking(t: TestClient) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				date: "2030-01-09",
-				time: "10:00",
-				sessionStartAt: now,
-				duration: "1h",
-				service: "Table Setup",
-				addons: [],
-				status: "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				stripeCustomerId: "cus_test_booking"
-			})
-		)
-	);
-}
+describe("sendStripeInvoice without stripeCustomerId", () => {
+	beforeEach(() => {
+		mswServer.use(
+			http.post("https://api.stripe.com/v1/invoices", () =>
+				HttpResponse.json({ id: "in_admin_draft" })
+			),
+			http.post("https://api.stripe.com/v1/invoiceitems", () =>
+				HttpResponse.json({ id: "ii_admin_1" })
+			),
+			http.post("https://api.stripe.com/v1/invoices/in_admin_draft/finalize", () =>
+				HttpResponse.json({ id: "in_admin_finalized" })
+			),
+			http.post("https://api.stripe.com/v1/invoices/in_admin_finalized/send", () =>
+				HttpResponse.json({ id: "in_admin_finalized" })
+			)
+		);
+	});
 
-async function seedPaidPackage(t: TestClient) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				duration: "1h",
-				addons: [],
-				packageSize: 4,
-				singleSessionAmount: 100,
-				packageSubtotalAmount: 400,
-				discountPercent: 0,
-				discountAmount: 0,
-				totalDueAmount: 400,
-				status: "paid",
-				archived: false,
-				createdAt: now - 30 * 24 * 60 * 60 * 1000,
-				receiptEmailStatus: "sent",
-				paidAt: now - 20 * 24 * 60 * 60 * 1000,
-				expiresAt: now,
-				stripeCustomerId: "cus_test_package"
-			})
-		)
-	);
-}
+	test("rejects a booking invoice when the booking has no Stripe customer", async () => {
+		const t = createConvexTest();
+		const bookingId = await seedBooking(t);
+		const admin = t.withIdentity(adminIdentity);
+
+		const result = await admin.action(api.stripe.invoicing.sendBookingStripeInvoice, {
+			bookingId,
+			lineItems: [{ description: "Extra editing", amount: 120 }],
+			requestId: "req_booking_missing_customer"
+		});
+
+		expect(result).toEqual([{ reason: "STRIPE_CUSTOMER_NOT_FOUND" }, null]);
+
+		const [error, invoices] = await admin.query(
+			api.stripe.invoiceRecords.listStripeInvoicesForBooking,
+			{ bookingId }
+		);
+
+		expect(error).toBeNull();
+		expect(invoices).toEqual([]);
+
+		const validBookingId = await seedBooking(t, { stripeCustomerId: "cus_booking_valid" });
+
+		const validResult = await admin.action(api.stripe.invoicing.sendBookingStripeInvoice, {
+			bookingId: validBookingId,
+			lineItems: [{ description: "Extra editing", amount: 120 }],
+			requestId: "req_booking_valid"
+		});
+
+		expect(validResult).toEqual([null, { stripeInvoiceId: "in_admin_finalized" }]);
+
+		const [validError, validInvoices] = await admin.query(
+			api.stripe.invoiceRecords.listStripeInvoicesForBooking,
+			{ bookingId: validBookingId }
+		);
+
+		expect(validError).toBeNull();
+		expect(validInvoices).toMatchObject([
+			{
+				kind: "booking",
+				bookingId: validBookingId,
+				stripeInvoiceId: "in_admin_finalized",
+				totalAmount: 120,
+				paymentStatus: "unpaid",
+				requestId: "req_booking_valid",
+				createdBy: "admin@example.com"
+			}
+		]);
+	});
+
+	test("rejects a package invoice when the package has no Stripe customer", async () => {
+		const t = createConvexTest();
+		const packageId = await seedPackage(t);
+		const admin = t.withIdentity(adminIdentity);
+
+		const result = await admin.action(api.stripe.invoicing.sendPackageStripeInvoice, {
+			packageId,
+			lineItems: [{ description: "Extra package charge", amount: 80 }],
+			requestId: "req_package_missing_customer"
+		});
+
+		expect(result).toEqual([{ reason: "STRIPE_CUSTOMER_NOT_FOUND" }, null]);
+
+		const [error, invoices] = await admin.query(
+			api.stripe.invoiceRecords.listStripeInvoicesForPackage,
+			{ packageId }
+		);
+
+		expect(error).toBeNull();
+		expect(invoices).toEqual([]);
+
+		const validPackageId = await seedPackage(t, { stripeCustomerId: "cus_package_valid" });
+
+		const validResult = await admin.action(api.stripe.invoicing.sendPackageStripeInvoice, {
+			packageId: validPackageId,
+			lineItems: [{ description: "Extra package charge", amount: 80 }],
+			requestId: "req_package_valid"
+		});
+
+		expect(validResult).toEqual([null, { stripeInvoiceId: "in_admin_finalized" }]);
+
+		const [validError, validInvoices] = await admin.query(
+			api.stripe.invoiceRecords.listStripeInvoicesForPackage,
+			{ packageId: validPackageId }
+		);
+
+		expect(validError).toBeNull();
+		expect(validInvoices).toMatchObject([
+			{ stripeInvoiceId: "in_admin_finalized", totalAmount: 80, paymentStatus: "unpaid" }
+		]);
+	});
+});
