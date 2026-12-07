@@ -1,3 +1,8 @@
+import {
+	adminTableActionsCellClassName,
+	adminTableActionsColumnClassName,
+	adminTableRowClassName
+} from "#studio/features/admin/lib/admin-table-styles";
 import { useState } from "react";
 import {
 	CheckIcon,
@@ -146,23 +151,24 @@ export function AdminContractorsMock() {
 				<FixedDataTable
 					minWidthClassName="min-w-0"
 					columns={[
-						{ key: "status", colClassName: "w-28", header: "Work status" },
-						{ key: "name", colClassName: "w-40", header: "Name" },
+						{ key: "status", colClassName: "w-7/51", header: "Work status" },
+						{ key: "name", colClassName: "w-10/51", header: "Name" },
 						{
 							key: "active-jobs",
-							colClassName: "w-24",
+							colClassName: "w-2/17",
 							header: "Active jobs",
 							headerClassName: "font-bold"
 						},
-						{ key: "total-jobs", colClassName: "w-24", header: "Total jobs" },
-						{ key: "last-assigned", colClassName: "w-36", header: "Last assigned" },
-						{ key: "notes", colClassName: "w-52", header: "Notes" },
-						{ key: "actions", colClassName: "w-12", header: "" }
+						{ key: "total-jobs", colClassName: "w-2/17", header: "Total jobs" },
+						{ key: "last-assigned", colClassName: "w-3/17", header: "Last assigned" },
+						{ key: "notes", colClassName: "w-13/51", header: "Notes" },
+						{ key: "actions", colClassName: adminTableActionsColumnClassName, header: "" }
 					]}>
 					{visibleContractors.map((contractor) => (
 						<TableRow
 							key={contractor.id}
 							className={cn(
+								adminTableRowClassName,
 								"bg-background hover:bg-background",
 								!contractor.isActive && "opacity-65"
 							)}>
@@ -202,7 +208,7 @@ export function AdminContractorsMock() {
 							<TableCell className="truncate text-sm text-muted-foreground">
 								{contractor.notes}
 							</TableCell>
-							<TableCell>
+							<TableCell className={adminTableActionsCellClassName}>
 								<DropdownMenu modal={false}>
 									<DropdownMenuTrigger asChild>
 										<Button

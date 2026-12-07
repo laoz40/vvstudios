@@ -1,3 +1,4 @@
+import { adminTableActionsColumnClassName } from "#studio/features/admin/lib/admin-table-styles";
 import { AdminSessionModalHost } from "#studio/features/admin/components/AdminSessionModalHost";
 import {
 	setSessionSearch,
@@ -54,43 +55,43 @@ export function SessionsTable({
 	const columns = [
 		{
 			key: "status",
-			colClassName: "w-12 md:w-8",
+			colClassName: "w-12/374 md:w-8/310 lg:w-8/296",
 			header: "Status",
 			headerClassName: "text-center"
 		},
-		{ key: "customer", colClassName: "w-56 md:w-40", header: "Customer" },
+		{ key: "customer", colClassName: "w-56/374 md:w-40/310 lg:w-40/296", header: "Customer" },
 		{
 			key: "session",
-			colClassName: "w-24 md:w-28 lg:w-20",
+			colClassName: "w-24/374 md:w-28/310 lg:w-20/296",
 			header: renderSortButton("Session", "session")
 		},
-		{ key: "service", colClassName: "w-56 md:w-40", header: "Service" },
-		{ key: "contact", colClassName: "w-56 md:w-48", header: "Contact" },
+		{ key: "service", colClassName: "w-56/374 md:w-40/310 lg:w-40/296", header: "Service" },
+		{ key: "contact", colClassName: "w-56/374 md:w-48/310 lg:w-48/296", header: "Contact" },
 		{
 			key: "package",
-			colClassName: "w-16 md:w-14",
+			colClassName: "w-16/374 md:w-14/310 lg:w-14/296",
 			header: "Package",
 			headerClassName: "text-center"
 		},
-		{ key: "notes", colClassName: "w-86 md:w-72", header: "Notes" },
+		{ key: "notes", colClassName: "w-86/374 md:w-72/310 lg:w-72/296", header: "Notes" },
 		{
 			key: "amount",
-			colClassName: "w-16 md:w-14",
+			colClassName: "w-16/374 md:w-14/310 lg:w-14/296",
 			header: "Amount",
 			headerClassName: "text-right"
 		},
 		{
 			key: "deliverables",
-			colClassName: "w-28 md:w-22",
+			colClassName: "w-28/374 md:w-22/310 lg:w-22/296",
 			header: "Deliverables",
 			headerClassName: "text-center"
 		},
 		{
 			key: "created",
-			colClassName: "w-24 md:w-24 lg:w-18",
+			colClassName: "w-24/374 md:w-24/310 lg:w-18/296",
 			header: renderSortButton("Created", "createdAt")
 		},
-		{ key: "actions", colClassName: "w-12", header: null }
+		{ key: "actions", colClassName: adminTableActionsColumnClassName, header: null }
 	];
 
 	let emptySessionRows = (

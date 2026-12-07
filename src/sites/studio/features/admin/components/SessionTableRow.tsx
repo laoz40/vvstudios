@@ -1,4 +1,8 @@
 import {
+	adminTableActionsCellClassName,
+	adminTableRowClassName
+} from "#studio/features/admin/lib/admin-table-styles";
+import {
 	AdminCustomerCell,
 	AdminContactCell,
 	AdminCreatedCell
@@ -383,6 +387,7 @@ export function SessionTableRow({ columnCount, onReceiptSearch, session }: Sessi
 			<TableRow
 				data-expanded={editsExpanded}
 				className={cn(
+					adminTableRowClassName,
 					"bg-background hover:bg-background data-[expanded=true]:bg-muted/15 data-[expanded=true]:hover:bg-muted/15",
 					isPastSession && "text-muted-foreground",
 					edits &&
@@ -395,7 +400,7 @@ export function SessionTableRow({ columnCount, onReceiptSearch, session }: Sessi
 							}
 						: undefined
 				}>
-				<TableCell className={cn("py-4 text-center", pastCellClassName)}>
+				<TableCell className={cn("text-center", pastCellClassName)}>
 					<div className="flex justify-center">
 						<StatusIcon
 							icon={sessionStatusIconMap[session.status]}
@@ -404,14 +409,14 @@ export function SessionTableRow({ columnCount, onReceiptSearch, session }: Sessi
 						/>
 					</div>
 				</TableCell>
-				<TableCell className={cn("py-4", pastCellClassName)}>
+				<TableCell className={pastCellClassName}>
 					<AdminCustomerCell
 						onSearch={onReceiptSearch}
 						rowId={session._id}
 						session={session}
 					/>
 				</TableCell>
-				<TableCell className={cn("py-4", pastCellClassName)}>
+				<TableCell className={pastCellClassName}>
 					<AdminTableInfoPopover
 						content={relativeDateLabel}
 						className="flex w-full flex-col gap-1 whitespace-normal">
@@ -423,36 +428,36 @@ export function SessionTableRow({ columnCount, onReceiptSearch, session }: Sessi
 						</p>
 					</AdminTableInfoPopover>
 				</TableCell>
-				<TableCell className={cn("py-4", pastCellClassName)}>
+				<TableCell className={pastCellClassName}>
 					<AdminSessionServiceCell session={session} />
 				</TableCell>
-				<TableCell className={cn("py-4", pastCellClassName)}>
+				<TableCell className={pastCellClassName}>
 					<AdminContactCell
 						onSearch={onReceiptSearch}
 						rowId={session._id}
 						session={session}
 					/>
 				</TableCell>
-				<TableCell className={cn("py-4 text-center", pastCellClassName)}>
+				<TableCell className={cn("text-center", pastCellClassName)}>
 					<PackageSessionProgress
 						label={packageSessionProgressLabel}
 						onReceiptSearch={onReceiptSearch}
 						receiptNumber={packageReceiptNumber}
 					/>
 				</TableCell>
-				<TableCell className={cn("py-4", pastCellClassName)}>
+				<TableCell className={pastCellClassName}>
 					<SessionNotesCell
 						session={session}
 						isPastSession={isPastSession}
 					/>
 				</TableCell>
-				<TableCell className={cn("py-4 text-right tabular-nums", pastCellClassName)}>
+				<TableCell className={cn("text-right tabular-nums", pastCellClassName)}>
 					<SessionAmountCell
 						rowId={session._id}
 						session={session}
 					/>
 				</TableCell>
-				<TableCell className="py-4">
+				<TableCell>
 					<div className="flex flex-col gap-1">
 						<div className="flex justify-center">
 							{editsSummary ? (
@@ -474,10 +479,10 @@ export function SessionTableRow({ columnCount, onReceiptSearch, session }: Sessi
 						{assignedEditorContent}
 					</div>
 				</TableCell>
-				<TableCell className={cn("py-4", pastCellClassName)}>
+				<TableCell className={pastCellClassName}>
 					<AdminCreatedCell timestamp={session.pendingPaymentCreatedAt} />
 				</TableCell>
-				<TableCell className="py-4">
+				<TableCell className={adminTableActionsCellClassName}>
 					<SessionActionsMenu
 						onReceiptSearch={onReceiptSearch}
 						session={session}

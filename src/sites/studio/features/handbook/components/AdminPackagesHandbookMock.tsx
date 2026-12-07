@@ -1,3 +1,9 @@
+import { cn } from "#/lib/utils";
+import {
+	adminTableActionsCellClassName,
+	adminTableActionsColumnClassName,
+	adminTableRowClassName
+} from "#studio/features/admin/lib/admin-table-styles";
 import { useState } from "react";
 import { toast } from "sonner";
 import BrandStripeIcon from "#/components/ui/brand-stripe-icon";
@@ -105,13 +111,13 @@ export function AdminPackagesMock() {
 		<div className="overflow-x-auto border-y">
 			<Table className="w-full table-fixed">
 				<colgroup>
-					<col className="w-14" />
-					<col className="w-40" />
-					<col className="w-36" />
-					<col className="w-44" />
-					<col className="w-36" />
-					<col className="w-24" />
-					<col className="w-12" />
+					<col className="w-7/97" />
+					<col className="w-20/97" />
+					<col className="w-18/97" />
+					<col className="w-22/97" />
+					<col className="w-18/97" />
+					<col className="w-12/97" />
+					<col className={adminTableActionsColumnClassName} />
 				</colgroup>
 				<TableHeader>
 					<TableRow>
@@ -146,7 +152,7 @@ export function AdminPackagesMock() {
 						return (
 							<TableRow
 								key={pkg.id}
-								className="bg-background hover:bg-background">
+								className={cn(adminTableRowClassName, "bg-background hover:bg-background")}>
 								<TableCell className="text-center">
 									<div className="flex justify-center">
 										<StatusIcon {...status} />
@@ -206,7 +212,7 @@ export function AdminPackagesMock() {
 										) : null}
 									</div>
 								</TableCell>
-								<TableCell>
+								<TableCell className={adminTableActionsCellClassName}>
 									<DropdownMenu modal={false}>
 										<DropdownMenuTrigger asChild>
 											<Button

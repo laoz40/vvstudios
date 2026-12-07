@@ -1,3 +1,9 @@
+import { cn } from "#/lib/utils";
+import {
+	adminTableActionsCellClassName,
+	adminTableActionsColumnClassName,
+	adminTableRowClassName
+} from "#studio/features/admin/lib/admin-table-styles";
 import { useState, type ReactNode } from "react";
 import { Badge } from "#/components/ui/badge";
 import {
@@ -58,15 +64,15 @@ const DEFAULT_COLUMNS: MockAdminTableColumn[] = [
 
 const EMPTY_REVEALED_IDS: string[] = [];
 
-const COLUMN_WIDTHS: Record<MockAdminTableColumn, string> = {
-	status: "w-14",
-	customer: "w-40",
-	session: "w-36",
-	service: "w-44",
-	contact: "w-52",
-	amount: "w-24",
-	deliverables: "w-32",
-	actions: "w-12"
+const COLUMN_WEIGHTS: Record<MockAdminTableColumn, number> = {
+	status: 14,
+	customer: 40,
+	session: 36,
+	service: 44,
+	contact: 52,
+	amount: 24,
+	deliverables: 32,
+	actions: 0
 };
 
 function MockAdminSessionRow({
@@ -90,7 +96,7 @@ function MockAdminSessionRow({
 		status: (
 			<TableCell
 				key="status"
-				className="py-4 text-center">
+				className="text-center">
 				<div className="flex justify-center">
 					<StatusIcon
 						icon={sessionStatusIconMap.confirmed}
@@ -101,9 +107,7 @@ function MockAdminSessionRow({
 			</TableCell>
 		),
 		customer: (
-			<TableCell
-				key="customer"
-				className="py-4">
+			<TableCell key="customer">
 				<div className="flex min-w-0 flex-col gap-1 whitespace-normal">
 					<p className="min-w-0 truncate font-medium">
 						<MockPrivacyField
@@ -130,9 +134,7 @@ function MockAdminSessionRow({
 			</TableCell>
 		),
 		session: (
-			<TableCell
-				key="session"
-				className="py-4">
+			<TableCell key="session">
 				<AdminTableInfoPopover
 					content={session.relativeDate}
 					className="flex w-full flex-col gap-1 whitespace-normal">
@@ -142,16 +144,12 @@ function MockAdminSessionRow({
 			</TableCell>
 		),
 		service: (
-			<TableCell
-				key="service"
-				className="py-4">
+			<TableCell key="service">
 				<AdminSessionServiceCell session={session} />
 			</TableCell>
 		),
 		contact: (
-			<TableCell
-				key="contact"
-				className="py-4">
+			<TableCell key="contact">
 				<div className="flex min-w-0 flex-col gap-1 whitespace-normal">
 					<p className="min-w-0 truncate font-medium">
 						<MockPrivacyField
@@ -192,7 +190,7 @@ function MockAdminSessionRow({
 		amount: (
 			<TableCell
 				key="amount"
-				className="py-4 text-right tabular-nums">
+				className="text-right tabular-nums">
 				<MockAmountPopover
 					session={session}
 					isBlurred={isBlurred}
@@ -201,9 +199,7 @@ function MockAdminSessionRow({
 			</TableCell>
 		),
 		deliverables: (
-			<TableCell
-				key="deliverables"
-				className="py-4">
+			<TableCell key="deliverables">
 				<div className="flex flex-col gap-1">
 					<div className="flex justify-center">
 						<Badge className={deliverableStatusBadgeClassNameMap[session.deliverableStatus]}>
@@ -229,7 +225,7 @@ function MockAdminSessionRow({
 		actions: (
 			<TableCell
 				key="actions"
-				className="py-4">
+				className={adminTableActionsCellClassName}>
 				<MockSessionActionsMenu
 					session={session}
 					onSearch={onSearchQueryChange}
@@ -241,7 +237,7 @@ function MockAdminSessionRow({
 	};
 
 	return (
-		<TableRow className="bg-background hover:bg-background">
+		<TableRow className={cn(adminTableRowClassName, "bg-background hover:bg-background")}>
 			{columns.map((col) => cellMap[col])}
 		</TableRow>
 	);
@@ -276,6 +272,8 @@ export function AdminMockSessionsTable({
 }) {
 	const [showUnconfirmed, setShowUnconfirmed] = useState(false);
 	const [sortDesc, setSortDesc] = useState(false);
+
+	const totalColumnWeight = columns.reduce((total, col) => total + COLUMN_WEIGHTS[col], 0);
 
 	const sorted = sessions.toSorted((a, b) => {
 		const diff = a.date.localeCompare(b.date);
@@ -342,7 +340,12 @@ export function AdminMockSessionsTable({
 						{columns.map((col) => (
 							<col
 								key={col}
-								className={COLUMN_WIDTHS[col]}
+								className={col === "actions" ? adminTableActionsColumnClassName : undefined}
+								style={
+									col === "actions"
+										? undefined
+										: { width: `${(COLUMN_WEIGHTS[col] / totalColumnWeight) * 100}%` }
+								}
 							/>
 						))}
 					</colgroup>

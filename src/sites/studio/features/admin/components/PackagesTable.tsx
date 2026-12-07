@@ -1,3 +1,4 @@
+import { adminTableActionsColumnClassName } from "#studio/features/admin/lib/admin-table-styles";
 import { AdminPackageModalHost } from "#studio/features/admin/components/AdminPackageModalHost";
 import {
 	setPackageSearch,
@@ -71,24 +72,24 @@ export function PackagesTable({
 					columns={[
 						{
 							key: "status",
-							colClassName: "w-8 md:w-6",
+							colClassName: "w-8/210 md:w-6/166",
 							header: "Status",
 							headerClassName: "text-center"
 						},
-						{ key: "customer", colClassName: "w-42 md:w-36", header: "Customer" },
-						{ key: "package", colClassName: "w-20 md:w-16", header: "Package" },
-						{ key: "addons", colClassName: "w-36 md:w-28", header: "Addons" },
-						{ key: "contact", colClassName: "w-48", header: "Contact" },
-						{ key: "due", colClassName: "w-16 md:w-12", header: "Due / Expiry" },
+						{ key: "customer", colClassName: "w-42/210 md:w-36/166", header: "Customer" },
+						{ key: "package", colClassName: "w-20/210 md:w-16/166", header: "Package" },
+						{ key: "addons", colClassName: "w-36/210 md:w-28/166", header: "Addons" },
+						{ key: "contact", colClassName: "w-48/210 md:w-48/166", header: "Contact" },
+						{ key: "due", colClassName: "w-16/210 md:w-12/166", header: "Due / Expiry" },
 						{
 							key: "amount",
-							colClassName: "w-20 md:w-8",
+							colClassName: "w-20/210 md:w-8/166",
 							header: "Amount",
 							headerClassName: "text-right"
 						},
 						{
 							key: "created",
-							colClassName: "w-20 md:w-12",
+							colClassName: "w-20/210 md:w-12/166",
 							header: (
 								<SortHeaderButton
 									label="Created"
@@ -99,7 +100,7 @@ export function PackagesTable({
 								/>
 							)
 						},
-						{ key: "actions", colClassName: "w-6", header: null }
+						{ key: "actions", colClassName: adminTableActionsColumnClassName, header: null }
 					]}>
 					{packageRows}
 				</FixedDataTable>
