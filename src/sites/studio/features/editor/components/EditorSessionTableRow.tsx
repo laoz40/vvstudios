@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { ChevronRight, Pencil } from "lucide-react";
-import { OpenRevisionWindowIndicator } from "#studio/features/sessions/components/SessionEditCells";
+import {
+	EditDueCell,
+	OpenRevisionWindowIndicator
+} from "#studio/features/sessions/components/SessionEditCells";
 import {
 	isEditsRowClick,
 	SessionEditsInsetRow
@@ -9,7 +12,6 @@ import { SessionServiceCell } from "#studio/features/sessions/components/Session
 import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
 import { Button } from "#/components/ui/button";
 import { TableCell, TableRow } from "#/components/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { cn } from "#/lib/utils";
 import { EditorDeliverableStatusBadge } from "#studio/features/editor/components/EditorDeliverableStatusBadge";
 import { SessionEditsTable } from "#studio/features/editor/components/SessionEditsTable";
@@ -19,16 +21,12 @@ import { SessionEditorNotesDialog } from "#studio/features/editor/components/Ses
 import type {
 	EditorSession,
 	getEditorSessionDue
-} from "#studio/features/editor/lib/editor-sessions";
+} from "#studio/features/sessions/lib/editor-sessions";
 import {
 	formatBookingDateMedium,
 	formatBookingTimeLabel,
-	formatEditorEditDueDateTime,
-	formatEditorEditDueDateTimeSydney,
-	formatEditorEditDueLabel,
 	isUpcomingBooking
 } from "#studio/lib/bookingdatetime";
-import { getEditorEditDueSubtitleClassName } from "#studio/features/sessions/lib/editor-due-display";
 
 type EditorSessionsView = "edits" | "history";
 
@@ -98,17 +96,10 @@ function SessionDueCell({
 }) {
 	if (due.showDue) {
 		return (
-			<Tooltip>
-				<TooltipTrigger asChild>
-					<div className="flex w-fit cursor-pointer flex-col gap-1">
-						<p className="font-medium">{formatEditorEditDueDateTime(due.dueAt)}</p>
-						<p className={cn("text-sm", getEditorEditDueSubtitleClassName(due.dueAt, view))}>
-							{formatEditorEditDueLabel(due.dueAt)}
-						</p>
-					</div>
-				</TooltipTrigger>
-				<TooltipContent>{formatEditorEditDueDateTimeSydney(due.dueAt)}</TooltipContent>
-			</Tooltip>
+			<EditDueCell
+				dueAt={due.dueAt}
+				view={view}
+			/>
 		);
 	}
 

@@ -3,19 +3,16 @@ import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "#/componen
 import { Input } from "#/components/ui/input";
 import { BookingNotesField } from "#studio/features/booking-form/components/BookingNotesField";
 import { useBookingFormContext } from "#studio/features/booking-form/lib/booking-form-context";
-import { sectionHeadingClassName } from "#studio/features/booking-form/lib/booking-form-styles";
+import {
+	fieldSetClassName,
+	fieldStackClassName,
+	sectionLegendClassName,
+	formControlShadowClassName
+} from "#studio/features/booking-form/lib/booking-form-styles";
 import {
 	bookingFieldBlurValidator,
 	toFieldErrorObjects
 } from "#studio/features/booking-form/lib/booking-form-model";
-
-const fieldSetClassName = "gap-5 md:gap-6";
-
-const fieldStackClassName = "gap-1 md:gap-2";
-
-const sectionLegendClassName = `${sectionHeadingClassName} mb-2 md:mb-3`;
-
-const formControlShadowClassName = "shadow-lg shadow-background/25";
 
 const sectionCopy = {
 	contactDetailsLegend: "Contact Details",

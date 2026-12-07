@@ -7,7 +7,6 @@ import { emailAdminsForDeliverablesReview } from "#convex/editor/services/delive
 
 export const sendDeliverablesReviewReadyEmail = internalAction({
 	args: {
-		bookingId: v.id("bookings"),
 		clientName: v.string(),
 		deliverablesFolderUrl: v.optional(v.string()),
 		editorName: v.string(),

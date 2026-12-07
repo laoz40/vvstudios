@@ -2,7 +2,7 @@ import { DashboardSignOutButton } from "#studio/components/DashboardSignOutButto
 import { AdminAvailabilitySettings } from "#studio/features/admin/components/AdminAvailabilitySettings";
 import { AdminPrivacyToggle } from "#studio/features/admin/components/AdminPrivacyToggle";
 import { AdminDashboardMenu } from "#studio/features/admin/components/AdminDashboardMenu";
-import { DashboardHandbookButton } from "#studio/features/handbook/components/DashboardHandbookButton";
+import { DashboardHandbookButton } from "#studio/components/DashboardHandbookButton";
 import {
 	AdminDashboardTabs,
 	type AdminDashboardView

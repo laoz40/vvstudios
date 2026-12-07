@@ -2,14 +2,12 @@ import { ok, ResultAsync, safeTry } from "neverthrow";
 import { getRevisionWindowEndsAt, type RevisionFeedbackRowInput } from "#/domain/revisions/rules";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
-import { loadBookingRow } from "#convex/drive/lib/driveBookingDriveClient";
+import { getBookingRow } from "#convex/sessions/lib/lookup";
 import { loadEdit, requireSessionEdit } from "#convex/editor/lib/editDelivery";
 import {
 	deletePendingRoundIfPresent,
 	deleteRevisionRoundIfPending,
 	deleteRevisionRounds,
-	deleteUnlinkedPendingRoundIfPresent,
-	getNextActionableRoundNumber,
 	insertPendingPaidRevisionRound,
 	listPendingCheckoutStripeSessionIds,
 	loadOptionalBookingRow,
@@ -22,6 +20,7 @@ import {
 	requireSubmittablePaidRevisionEdit,
 	scheduleUnlinkedRevisionCheckoutCleanup,
 	selectStalePendingRevisionRounds,
+	summarizeEditRevisionRounds,
 	validatePaidRevisionActivation,
 	validateRevisionCheckoutOwnership
 } from "#convex/revisions/lib/paidCheckout";
@@ -171,7 +170,7 @@ export function deleteUnlinkedPendingRevisionRound(
 ) {
 	return safeTry(async function* () {
 		const round = yield* loadRevisionRound(ctx, revisionRoundId);
-		const { bookingId } = yield* deleteUnlinkedPendingRoundIfPresent(ctx, round);
+		const { bookingId } = yield* deletePendingRoundIfPresent(ctx, round, { unlinkedOnly: true });
 		const session = yield* loadOptionalBookingRow(ctx, bookingId);
 
 		return ok({ session });
@@ -211,13 +210,13 @@ export function recordPaidRevisionActivation(
 ) {
 	return safeTry(async function* () {
 		const [rawSession, rawEdit, editRounds] = yield* ResultAsync.combine([
-			loadBookingRow(ctx, round.bookingId),
+			getBookingRow(ctx, round.bookingId),
 			loadEdit(ctx, round.editId),
 			listEditRevisionRounds(ctx, round.editId)
 		]);
 
 		const { session, edit } = yield* requirePaidRevisionSessionAndEdit(rawSession, rawEdit);
-		const roundNumber = getNextActionableRoundNumber(editRounds);
+		const { nextRoundNumber: roundNumber } = summarizeEditRevisionRounds(editRounds);
 		const dueAt = getRevisionWindowEndsAt(now);
 
 		yield* patchActivatedPaidRevisionRound(ctx, round._id, {

@@ -6,13 +6,22 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger
 } from "#/components/ui/dropdown-menu";
-import type { Id } from "#convex/_generated/dataModel";
-import type { FunctionReturnType } from "convex/server";
-import { api } from "#convex/_generated/api";
+import type {
+	PackageData,
+	PackageSession
+} from "#studio/features/booking-form/lib/package-scheduling-types";
+import type { PackageScheduleRow } from "#studio/features/booking-form/lib/package-scheduling-rules";
+import {
+	closePackageScheduleModal,
+	openPackageSessionEditor,
+	openPackageUnscheduleConfirmation,
+	usePackageScheduleStore
+} from "#studio/features/booking-form/lib/package-schedule-store";
 import { isPackageSessionLocked } from "#/domain/booking/availability";
 import { selectablePillButtonClassName } from "#studio/features/booking-form/lib/booking-form-styles";
+import { formatBookingTimeRange } from "#/domain/time/studio-time";
 import { formatBookingDateCompact } from "#studio/lib/bookingdatetime";
-import { formatBookingTimeRange, formatTimestampDateLong } from "#/domain/time/studio-time";
+import { formatTimestampDateLong } from "#/domain/time/studio-time";
 import { cn } from "#/lib/utils";
 
 const SESSION_STATUS_DETAILS = {
@@ -21,39 +30,19 @@ const SESSION_STATUS_DETAILS = {
 	completed: { label: "Completed", textClassName: "text-foreground" }
 } as const;
 
-type PackageData = NonNullable<
-	FunctionReturnType<typeof api.packages.scheduling.getPackageByToken>[1]
->;
-
-type PackageBooking = PackageData["sessions"][number];
-
-type PackageSession =
-	| { booking: PackageBooking; key: string; status: "completed" | "upcoming" }
-	| { booking: null; key: string; status: "dateRequired" };
-
-interface PackageSessionActionHandlers {
-	onRequestUnschedule: (bookingId: Id<"bookings">, date: string) => void;
-	onSessionClose: () => void;
-	onSessionSelect: (sessionKey: string, dateValue?: string, time?: string) => void;
-}
-
 interface PackageSessionListItemProps {
-	actions: PackageSessionActionHandlers;
-	activeSessionKey: string | null;
 	currentTimestamp: number;
+	defaultSpace: PackageData["defaultSpace"];
 	duration: PackageData["duration"];
-	highlightedBookingId: Id<"bookings"> | null;
 	leadTimeMinutes: number;
-	session: PackageSession;
+	session: PackageScheduleRow;
 	sessionNumber: number;
 }
 
 export function PackageSessionListItem({
-	actions,
-	activeSessionKey,
 	currentTimestamp,
+	defaultSpace,
 	duration,
-	highlightedBookingId,
 	leadTimeMinutes,
 	session,
 	sessionNumber
@@ -64,9 +53,15 @@ export function PackageSessionListItem({
 		booking !== null &&
 		isPackageSessionLocked(booking.sessionStartAt, leadTimeMinutes, currentTimestamp);
 
-	const isActive = activeSessionKey === session.key;
+	const isActive = usePackageScheduleStore(
+		({ modal }) => modal.kind === "editor" && modal.sessionKey === session.key
+	);
+
+	const isHighlighted = usePackageScheduleStore(
+		({ highlightedBookingId }) => highlightedBookingId === booking?._id
+	);
+
 	const canEdit = !isSessionLocked;
-	const isHighlighted = highlightedBookingId === booking?._id;
 	const statusDetails = SESSION_STATUS_DETAILS[session.status];
 
 	function handleOpenSession() {
@@ -75,12 +70,12 @@ export function PackageSessionListItem({
 		}
 
 		if (isActive) {
-			actions.onSessionClose();
+			closePackageScheduleModal();
 
 			return;
 		}
 
-		actions.onSessionSelect(session.key, booking?.date, booking?.time);
+		openPackageSessionEditor(session.key, booking, defaultSpace);
 	}
 
 	return (
@@ -112,11 +107,9 @@ export function PackageSessionListItem({
 					) : null}
 					{canEdit ? (
 						<PackageSessionActions
-							actions={actions}
 							booking={booking}
 							isActive={isActive}
 							onToggleSession={handleOpenSession}
-							sessionKey={session.key}
 							sessionNumber={sessionNumber}
 						/>
 					) : null}
@@ -126,7 +119,7 @@ export function PackageSessionListItem({
 	);
 }
 
-function RecordingSpaceServiceIcon({ service }: { service: PackageBooking["service"] }) {
+function RecordingSpaceServiceIcon({ service }: { service: PackageSession["service"] }) {
 	if (service === "Table Setup") {
 		return (
 			<svg
@@ -165,7 +158,7 @@ function PackageSessionBookingDetails({
 	booking,
 	duration
 }: {
-	booking: PackageBooking | null;
+	booking: PackageSession | null;
 	duration: PackageData["duration"];
 }) {
 	if (!booking) {
@@ -202,20 +195,16 @@ function PackageSessionBookingDetails({
 }
 
 interface PackageSessionActionsProps {
-	actions: PackageSessionActionHandlers;
-	booking: PackageBooking | null;
+	booking: PackageSession | null;
 	isActive: boolean;
 	onToggleSession: () => void;
-	sessionKey: string;
 	sessionNumber: number;
 }
 
 function PackageSessionActions({
-	actions,
 	booking,
 	isActive,
 	onToggleSession,
-	sessionKey,
 	sessionNumber
 }: PackageSessionActionsProps) {
 	let editButtonLabel = "Schedule";
@@ -248,22 +237,13 @@ function PackageSessionActions({
 						</span>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
-						<DropdownMenuItem
-							onSelect={() => {
-								if (isActive) {
-									actions.onSessionClose();
-
-									return;
-								}
-
-								actions.onSessionSelect(sessionKey, booking.date, booking.time);
-							}}>
+						<DropdownMenuItem onSelect={onToggleSession}>
 							{isActive ? "Close" : "Edit"}
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							variant="destructive"
 							onSelect={() => {
-								actions.onRequestUnschedule(booking._id, booking.date);
+								openPackageUnscheduleConfirmation(booking._id, booking.date);
 							}}>
 							Unschedule
 						</DropdownMenuItem>
@@ -281,7 +261,7 @@ function PackageSessionActions({
 					onClick={(event) => {
 						event.preventDefault();
 						event.stopPropagation();
-						actions.onRequestUnschedule(booking._id, booking.date);
+						openPackageUnscheduleConfirmation(booking._id, booking.date);
 					}}
 					onKeyDown={(event) => {
 						if (event.key !== "Enter" && event.key !== " ") {
@@ -290,7 +270,7 @@ function PackageSessionActions({
 
 						event.preventDefault();
 						event.stopPropagation();
-						actions.onRequestUnschedule(booking._id, booking.date);
+						openPackageUnscheduleConfirmation(booking._id, booking.date);
 					}}>
 					Unschedule
 				</span>

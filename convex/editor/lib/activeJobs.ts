@@ -1,11 +1,9 @@
 import type { Doc } from "#convex/_generated/dataModel";
 import { parseDurationMinutes } from "#convex/sessions/lib/calendarTime";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
 export function isActiveEditorJob(booking: Doc<"bookings">, now: number) {
-	if (
-		(booking.status !== "confirmed" && booking.status !== "email_failed") ||
-		booking.editStatus === "completed"
-	) {
+	if (!isConfirmedSessionStatus(booking.status) || booking.editStatus === "completed") {
 		return false;
 	}
 

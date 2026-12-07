@@ -1,7 +1,7 @@
 import type { UserIdentity } from "convex/server";
 import { okAsync, type ResultAsync } from "neverthrow";
 import { internal } from "#convex/_generated/api";
-import type { Doc, Id } from "#convex/_generated/dataModel";
+import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
 import { isAdminIdentity } from "#convex/shared/lib/auth";
 import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
@@ -17,7 +17,6 @@ function buildDeliverablesReviewHostEmailArgs(
 	const editorName = editor?.displayName ?? identity.name ?? "An editor";
 
 	return {
-		bookingId: session._id,
 		clientName: session.name,
 		editorName,
 		sessionDate: session.date,
@@ -45,7 +44,6 @@ export function loadDeliverablesReviewHostEmailArgs(
 export function scheduleDeliverablesReviewHostEmail(
 	ctx: MutationCtx,
 	args: {
-		bookingId: Id<"bookings">;
 		deliverablesFolderUrl?: string;
 		clientName: string;
 		editorName: string;

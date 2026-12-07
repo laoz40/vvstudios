@@ -1,9 +1,5 @@
 import { err, ok, okAsync, type Result, type ResultAsync } from "neverthrow";
-import {
-	formatEditingAddonItemLabel,
-	getEditingAddonQuantity
-} from "#/domain/booking/addon-quantities";
-import { getCustomerAddonDisplayLabel } from "#/domain/booking/catalog";
+import { getEditingAddonQuantity } from "#/domain/booking/addon-quantities";
 import {
 	getEditRevisionState,
 	getRevisionAddonRule,
@@ -16,7 +12,10 @@ import { exhaustiveCheck } from "#/lib/result";
 import { internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
+import { formatEditingAddonLabel } from "#convex/editor/lib/edits";
+import { summarizeEditRevisionRounds } from "#convex/revisions/lib/paidCheckout";
 import { setBookingArchived } from "#convex/shared/lib/archiveState";
+import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import { okOrThrow } from "#convex/shared/lib/result";
 
 export type SubmitFreeRevisionError =
@@ -49,23 +48,9 @@ export function requireSubmittableFreeRevisionEdit(input: {
 		return err({ reason: "EDIT_NOT_FOUND" });
 	}
 
-	let freeRoundsUsed = 0;
-	let paidRoundsUsed = 0;
-	let highestRoundNumber = 0;
-
-	for (const round of input.rounds) {
-		if (round.roundNumber > highestRoundNumber) {
-			highestRoundNumber = round.roundNumber;
-		}
-
-		if (round.status === "awaiting_payment") continue;
-
-		if (round.billingKind === "free") {
-			freeRoundsUsed += 1;
-		} else {
-			paidRoundsUsed += 1;
-		}
-	}
+	const { freeRoundsUsed, paidRoundsUsed, nextRoundNumber } = summarizeEditRevisionRounds(
+		input.rounds
+	);
 
 	const revisionState = getEditRevisionState({
 		addOn: input.edit.addOn,
@@ -91,10 +76,7 @@ export function requireSubmittableFreeRevisionEdit(input: {
 						: "REVISION_WINDOW_CLOSED"
 			});
 		case "open_free":
-			return ok({
-				nextRoundNumber: highestRoundNumber + 1,
-				dueAt: getRevisionWindowEndsAt(input.now)
-			});
+			return ok({ nextRoundNumber, dueAt: getRevisionWindowEndsAt(input.now) });
 		default:
 			return exhaustiveCheck(state);
 	}
@@ -190,21 +172,15 @@ export function loadOptionalEditorByToken(ctx: QueryCtx, tokenIdentifier: string
 		return okAsync<Doc<"editorProfiles"> | null>(null);
 	}
 
-	return okOrThrow(
-		ctx.db
-			.query("editorProfiles")
-			.withIndex("by_tokenIdentifier", (q) => q.eq("tokenIdentifier", tokenIdentifier))
-			.unique()
-	);
+	return lookupEditorProfileByToken(ctx, tokenIdentifier);
 }
 
 export function formatRevisionEditLabel(session: Doc<"bookings">, edit: Doc<"edits">): string {
-	const addOnDisplayName = getCustomerAddonDisplayLabel(edit.addOn);
-	const addOnQuantity = getEditingAddonQuantity(edit.addOn, session, 1);
-
-	return addOnQuantity > 1
-		? `${addOnDisplayName} (${formatEditingAddonItemLabel(edit.addOn, edit.addOnItemNumber)})`
-		: addOnDisplayName;
+	return formatEditingAddonLabel(
+		edit.addOn,
+		edit.addOnItemNumber,
+		getEditingAddonQuantity(edit.addOn, session, 1)
+	);
 }
 
 export function buildRevisionRequestedEmailData(input: {

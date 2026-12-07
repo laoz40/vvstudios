@@ -29,7 +29,7 @@ import {
 import {
 	SubmittedRevisionsDialog,
 	type SubmittedRevisionRound
-} from "#studio/features/revisions/components/SubmittedRevisionsDialog";
+} from "#studio/features/sessions/components/SubmittedRevisionsDialog";
 import { EditStatusBadge } from "#studio/features/sessions/components/EditStatusBadge";
 import {
 	EditDueCell,
@@ -39,8 +39,20 @@ import { SessionEditsTableLayout } from "#studio/features/sessions/components/Se
 import type { RevisionRoundDot } from "#studio/features/sessions/lib/edit-revisions";
 
 const DEMO_DELIVERABLE_ROUNDS: MockDeliverableRevisionRound[] = [
-	{ _id: "handbook-rev-2", roundNumber: 2, dueAt: SAMPLE_ROUND_2_DUE_AT, feedbackCount: 2 },
-	{ _id: "handbook-rev-3", roundNumber: 3, dueAt: SAMPLE_ROUND_3_DUE_AT, feedbackCount: 1 }
+	{
+		_id: "handbook-rev-2",
+		roundNumber: 2,
+		dueAt: SAMPLE_ROUND_2_DUE_AT,
+		feedbackCount: 2,
+		inAdminReview: false
+	},
+	{
+		_id: "handbook-rev-3",
+		roundNumber: 3,
+		dueAt: SAMPLE_ROUND_3_DUE_AT,
+		feedbackCount: 1,
+		inAdminReview: false
+	}
 ];
 
 export function EditorRevisionsMock() {

@@ -3,7 +3,6 @@ import { exhaustiveCheck } from "#/lib/result";
 import type { RescheduleLinkInvalidContent } from "#studio/features/booking-form/lib/reschedule-errors";
 import {
 	getBookableAvailableTimes,
-	getNextAvailableBookingDate,
 	getSelectedBusyDay,
 	isBookingDateDisabled,
 	isBookingDateUnavailable,
@@ -20,8 +19,6 @@ export type AvailabilityState =
 			error: { reason: "rateLimited" | "unavailable"; message: string };
 			cachedWindows: BusyWindowsByMonth;
 	  }
-	// Development scenarios supply fixed slots instead of calendar windows.
-	| { kind: "preview"; times: readonly string[] }
 	| { kind: "invalidLink"; content: RescheduleLinkInvalidContent };
 
 export interface CalendarSelection {
@@ -39,20 +36,14 @@ type SelectionValidity =
 interface AvailabilityCalendarState {
 	currentTimestamp: number;
 	month: Date;
-	errorOverride: string;
 }
 
 type AvailabilityCalendarEvent =
 	| { type: "clockAdvanced"; timestamp: number }
-	| { type: "monthChanged"; month: Date }
-	| { type: "errorOverrideChanged"; message: string };
+	| { type: "monthChanged"; month: Date };
 
 export function createAvailabilityCalendar(timestamp: number): AvailabilityCalendarState {
-	return {
-		currentTimestamp: timestamp,
-		month: startOfMonth(new Date(timestamp)),
-		errorOverride: ""
-	};
+	return { currentTimestamp: timestamp, month: startOfMonth(new Date(timestamp)) };
 }
 
 export function reduceAvailabilityCalendar(
@@ -64,8 +55,6 @@ export function reduceAvailabilityCalendar(
 			return { ...state, currentTimestamp: event.timestamp };
 		case "monthChanged":
 			return { ...state, month: event.month };
-		case "errorOverrideChanged":
-			return { ...state, errorOverride: event.message };
 		default:
 			return exhaustiveCheck(event);
 	}
@@ -85,14 +74,13 @@ export function getBookableDateRange({
 	return { currentTimestamp, lastBookableDate, settings, today };
 }
 
-export function getAvailabilityWindows(availability: AvailabilityState): BusyWindowsByMonth {
+function getAvailabilityWindows(availability: AvailabilityState): BusyWindowsByMonth {
 	switch (availability.kind) {
 		case "ready":
 			return availability.windows;
 		case "error":
 			return availability.cachedWindows;
 		case "loading":
-		case "preview":
 		case "invalidLink":
 			return {};
 		default:
@@ -154,14 +142,12 @@ function getSelectedSlot({ availability, calendar, selection }: AvailabilityPick
 		selectedMonth
 	});
 
-	const hasSelectedMonthAvailability =
-		availability.kind === "preview" || monthlyBusyWindowsByMonth[selectedMonth] !== undefined;
+	const hasSelectedMonthAvailability = monthlyBusyWindowsByMonth[selectedMonth] !== undefined;
 
 	// Browsing another month must not change whether the selected slot is valid.
-	let selectedDateTimes = getBookableAvailableTimes({
+	const selectedDateTimes = getBookableAvailableTimes({
 		currentTimestamp,
 		duration: selection.duration,
-		isViewingSelectedMonth: true,
 		lastBookableDate,
 		monthlyBusyWindowsByMonth,
 		selectedBusyDay,
@@ -171,10 +157,6 @@ function getSelectedSlot({ availability, calendar, selection }: AvailabilityPick
 		settings,
 		today
 	});
-
-	if (availability.kind === "preview") {
-		selectedDateTimes = isDateValid ? [...availability.times] : [];
-	}
 
 	const validity = getSelectionValidity({
 		availableTimes: hasSelectedMonthAvailability ? selectedDateTimes : undefined,
@@ -211,14 +193,6 @@ export function getAvailabilityPicker(input: AvailabilityPickerInput) {
 				today
 			}),
 		isLoadingMonthAvailability: availability.kind === "loading",
-		nextAvailableDate: getNextAvailableBookingDate({
-			currentTimestamp,
-			duration: selection.duration,
-			lastBookableDate,
-			monthlyBusyWindowsByMonth,
-			selectedDate: slot.selectedDate,
-			settings
-		}),
 		unavailableDates: (date: Date) =>
 			isBookingDateUnavailable({
 				currentTimestamp,

@@ -1,3 +1,4 @@
+import { formatDriveClientHeaderLabel } from "#studio/features/sessions/lib/drive-client-label";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -7,12 +8,8 @@ import {
 	DialogHeader,
 	DialogTitle
 } from "#/components/ui/dialog";
-import type { EditorSession } from "#studio/features/editor/lib/editor-sessions";
-import {
-	DRIVE_FOLDER_DESCRIPTIONS,
-	DriveFoldersGrid
-} from "#studio/features/sessions/components/DriveFoldersGrid";
-import { formatDriveSessionMediaFolderName } from "#/domain/drive/folder-names";
+import type { EditorSession } from "#studio/features/sessions/lib/editor-sessions";
+import { DriveFoldersGrid } from "#studio/features/sessions/components/DriveFoldersGrid";
 import { getBookingStartTimestamp } from "#/domain/booking/editor-due";
 
 export function EditorDriveFoldersDialog({
@@ -26,11 +23,7 @@ export function EditorDriveFoldersDialog({
 }) {
 	const folders = session.driveFolders;
 	const sessionStartAt = getBookingStartTimestamp(session.date, session.time);
-	const clientName = session.name.trim();
-	const accountName = session.accountName.trim();
-
-	const clientLabel =
-		accountName && accountName !== clientName ? `${clientName} · ${accountName}` : clientName;
+	const clientLabel = formatDriveClientHeaderLabel(session.name, session.accountName);
 
 	return (
 		<Dialog
@@ -48,26 +41,12 @@ export function EditorDriveFoldersDialog({
 					</p>
 				) : (
 					<DriveFoldersGrid
-						folders={[
-							{
-								id: "raw-media",
-								label: formatDriveSessionMediaFolderName("Raw Media", sessionStartAt),
-								description: DRIVE_FOLDER_DESCRIPTIONS.rawMedia,
-								target: { kind: "link", url: folders.rawMedia.url }
-							},
-							{
-								id: "assets",
-								label: "_Assets",
-								description: DRIVE_FOLDER_DESCRIPTIONS.assets,
-								target: { kind: "link", url: folders.assets.url }
-							},
-							{
-								id: "deliverables",
-								label: formatDriveSessionMediaFolderName("Deliverables", sessionStartAt),
-								description: DRIVE_FOLDER_DESCRIPTIONS.deliverables,
-								target: { kind: "link", url: folders.deliverables.url }
-							}
-						]}
+						sessionStartAt={sessionStartAt}
+						targets={{
+							rawMedia: { kind: "link", url: folders.rawMedia.url },
+							assets: { kind: "link", url: folders.assets.url },
+							deliverables: { kind: "link", url: folders.deliverables.url }
+						}}
 					/>
 				)}
 				<DialogFooter>

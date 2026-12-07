@@ -1,11 +1,11 @@
+import type { Role } from "#/lib/permissions";
 import { StudioLoadingState } from "#studio/components/StudioLoadingState";
 import {
 	type DashboardLoadingStage,
-	type DashboardRole,
 	getDashboardLoadingLabel
 } from "#studio/features/auth/lib/dashboard-loading-labels";
 
-type DashboardLoadingStateProps = { dashboardRole?: DashboardRole; stage: DashboardLoadingStage };
+type DashboardLoadingStateProps = { dashboardRole?: Role; stage: DashboardLoadingStage };
 
 export function DashboardLoadingState({ dashboardRole, stage }: DashboardLoadingStateProps) {
 	return (

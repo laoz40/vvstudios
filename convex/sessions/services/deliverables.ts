@@ -30,7 +30,10 @@ export function writeSessionEditStatusWithHostNotification(
 			editStatus
 		);
 
-		const driveSession = yield* loadDriveSessionRowByBookingId(ctx, emailArgs?.bookingId ?? null);
+		const driveSession = yield* loadDriveSessionRowByBookingId(
+			ctx,
+			emailArgs === null ? null : session._id
+		);
 
 		yield* scheduleDeliverablesReviewHostEmail(
 			ctx,

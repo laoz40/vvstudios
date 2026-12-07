@@ -4,19 +4,20 @@ type UseCompleteBookingShortcutParams = {
 	completeBookingTargetRef: RefObject<HTMLElement | null>;
 	dateTimeSectionRef: RefObject<HTMLElement | null>;
 	isDateTimeIncomplete: boolean;
+	visible: boolean;
 };
 
 export function useCompleteBookingShortcut({
 	completeBookingTargetRef,
 	dateTimeSectionRef,
-	isDateTimeIncomplete
+	isDateTimeIncomplete,
+	visible
 }: UseCompleteBookingShortcutParams) {
-	const [showScrollToCompleteBooking, setShowScrollToCompleteBooking] = useState(false);
 	const [hasReachedCompleteBooking, setHasReachedCompleteBooking] = useState(false);
 
 	// Track whether the submit section is visible only while the scroll cue is shown.
 	useEffect(() => {
-		if (!showScrollToCompleteBooking) {
+		if (!visible) {
 			return undefined;
 		}
 
@@ -42,7 +43,7 @@ export function useCompleteBookingShortcut({
 			window.removeEventListener("scroll", updateHasReachedCompleteBooking);
 			window.removeEventListener("resize", updateHasReachedCompleteBooking);
 		};
-	}, [completeBookingTargetRef, showScrollToCompleteBooking]);
+	}, [completeBookingTargetRef, visible]);
 
 	function handleScrollToCompleteBooking() {
 		const scrollTarget = isDateTimeIncomplete
@@ -57,8 +58,6 @@ export function useCompleteBookingShortcut({
 
 	return {
 		handleScrollToCompleteBooking,
-		hasReachedCompleteBooking: showScrollToCompleteBooking && hasReachedCompleteBooking,
-		setShowScrollToCompleteBooking,
-		showScrollToCompleteBooking
+		hasReachedCompleteBooking: visible && hasReachedCompleteBooking
 	};
 }

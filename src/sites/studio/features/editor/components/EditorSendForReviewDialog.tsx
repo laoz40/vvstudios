@@ -1,3 +1,4 @@
+import { EditDeliveryDescription } from "#studio/features/sessions/components/EditDeliveryDescription";
 import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "#/components/ui/button";
@@ -11,7 +12,7 @@ import {
 } from "#/components/ui/dialog";
 import { Field, FieldDescription } from "#/components/ui/field";
 import { Textarea } from "#/components/ui/textarea";
-import type { EditorSession } from "#studio/features/editor/lib/editor-sessions";
+import type { EditorSession } from "#studio/features/sessions/lib/editor-sessions";
 import { RevisionRoundSelectionFieldset } from "#studio/features/sessions/components/RevisionRoundSelectionFieldset";
 import {
 	getActiveSelectedRoundIds,
@@ -24,53 +25,26 @@ function getDeliveryDialogTitle(isRevisionDelivery: boolean) {
 	return isRevisionDelivery ? "Send revision?" : "Send deliverables?";
 }
 
-function DeliveryDialogDescription({
-	sessionName,
+function EditorDeliveryDescription({
 	editLabel,
 	isRevisionDelivery,
-	deliverableRounds
+	deliverableRounds,
+	sessionName
 }: {
-	sessionName: string;
 	editLabel?: string;
 	isRevisionDelivery: boolean;
 	deliverableRounds?: ReadonlyArray<DeliverableRevisionRound>;
+	sessionName: string;
 }) {
-	if (editLabel === undefined) {
-		return <>Check every finished file is in the Deliverables folder.</>;
-	}
-
-	if (isRevisionDelivery) {
-		if (deliverableRounds !== undefined && deliverableRounds.length === 1 && deliverableRounds[0]) {
-			return (
-				<>
-					Check that the revised files for <strong>{editLabel}</strong> (
-					<strong>Revision {deliverableRounds[0].roundNumber}</strong>) are in the Deliverables
-					folder for {sessionName}.
-				</>
-			);
-		}
-
-		if (deliverableRounds !== undefined && deliverableRounds.length > 1) {
-			return (
-				<>
-					Check that the revised files for <strong>{editLabel}</strong> are in the Deliverables
-					folder for {sessionName}, then select the revisions included in this delivery.
-				</>
-			);
-		}
-
-		return (
-			<>
-				No open revisions remain to deliver for <strong>{editLabel}</strong>.
-			</>
-		);
-	}
+	if (editLabel === undefined) return <>Check every finished file is in the Deliverables folder.</>;
 
 	return (
-		<>
-			Check that the finished files for <strong>{editLabel}</strong> are in the Deliverables folder
-			for {sessionName}.
-		</>
+		<EditDeliveryDescription
+			label={editLabel}
+			rounds={isRevisionDelivery ? (deliverableRounds ?? []) : undefined}
+			sessionName={sessionName}
+			showAdminReview={false}
+		/>
 	);
 }
 
@@ -126,11 +100,11 @@ export function EditorSendForReviewDialog({
 				<DialogHeader className="text-left">
 					<DialogTitle>{getDeliveryDialogTitle(isRevisionDelivery)}</DialogTitle>
 					<DialogDescription>
-						<DeliveryDialogDescription
-							sessionName={session.name}
+						<EditorDeliveryDescription
 							editLabel={editLabel}
 							isRevisionDelivery={isRevisionDelivery}
 							deliverableRounds={deliverableRounds}
+							sessionName={session.name}
 						/>
 					</DialogDescription>
 				</DialogHeader>

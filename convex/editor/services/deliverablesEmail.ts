@@ -26,15 +26,20 @@ import { buildDeliverablesEmailOutcome } from "#convex/editor/lib/editDelivery";
 
 export type SendDeliverablesError = LibSendDeliverablesError;
 
-export function loadDeliverablesFolderWithFiles(ctx: ActionCtx, bookingId: Id<"bookings">) {
+function loadDeliverablesFolderAndDrive(ctx: ActionCtx, bookingId: Id<"bookings">) {
 	return safeTry(async function* () {
 		const setup = yield* queryDeliverablesSetup(ctx, bookingId);
 		const folder = yield* parseSavedDeliverablesFolderFromSetup(setup);
 		const drive = yield* loadDriveClient();
 		const children = yield* listDriveFolderChildren(drive, folder.id);
+		const verifiedFolder = yield* requireNonEmptyDeliverablesFolder(folder, children);
 
-		return ok(yield* requireNonEmptyDeliverablesFolder(folder, children));
+		return ok({ drive, folder: verifiedFolder });
 	});
+}
+
+export function loadDeliverablesFolderWithFiles(ctx: ActionCtx, bookingId: Id<"bookings">) {
+	return loadDeliverablesFolderAndDrive(ctx, bookingId).map(({ folder }) => folder);
 }
 
 export function sendClientDeliverablesEmail(
@@ -50,8 +55,7 @@ export function sendClientDeliverablesEmail(
 	}
 ) {
 	return safeTry(async function* () {
-		const folder = yield* loadDeliverablesFolderWithFiles(ctx, session._id);
-		const drive = yield* loadDriveClient();
+		const { drive, folder } = yield* loadDeliverablesFolderAndDrive(ctx, session._id);
 		yield* grantAnyoneReaderPermission(drive, folder.id);
 
 		const emailVariant = yield* queryDeliverablesCustomerType(ctx, session);

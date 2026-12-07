@@ -1,10 +1,9 @@
 import { type PackageSize } from "#/domain/booking/price-constants";
-import type { BookingStatus } from "#studio/components/booking/BookingCompleteDevScenarioPanel";
+import type { BookingStatus } from "#studio/features/booking-complete/lib/booking-status";
 import { exhaustiveCheck } from "#/lib/result";
 
 export interface BookingResultContent {
 	description: string;
-	descriptionHeading?: string;
 	isBookingCompletionFailure: boolean;
 	title: string;
 }

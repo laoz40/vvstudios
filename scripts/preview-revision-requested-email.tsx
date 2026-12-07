@@ -1,4 +1,4 @@
-import { RevisionRequestedEmail } from "#studio/features/revision-requested-email/RevisionRequestedEmail";
+import { RevisionRequestedEmail } from "#studio/emails/RevisionRequestedEmail";
 
 const previewProps = {
 	clientName: "Peter",

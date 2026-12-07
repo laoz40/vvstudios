@@ -63,20 +63,6 @@ export function formatClosedEditSummary(
 	}
 }
 
-export function formatSubmittedRoundStatus(
-	round: Pick<RevisionEditCardItem["submittedRounds"][number], "status" | "dueAt">
-) {
-	if (round.status === "delivered") {
-		return "Delivered";
-	}
-
-	if (round.dueAt !== null) {
-		return `Requested · Est. ready ${formatRevisionShortDate(round.dueAt)}`;
-	}
-
-	return "Requested";
-}
-
 export function getFeedbackLinkInvalidMessage(error: FeedbackSessionError) {
 	switch (error.reason) {
 		case "FEEDBACK_LINK_INVALID":

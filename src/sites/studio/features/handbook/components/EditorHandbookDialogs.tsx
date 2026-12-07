@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { EditDeliveryDescription } from "#studio/features/sessions/components/EditDeliveryDescription";
+import type { DeliverableRevisionRound } from "#studio/features/sessions/lib/edit-revisions";
+import { RevisionRoundSelectionFieldset } from "#studio/features/sessions/components/RevisionRoundSelectionFieldset";
+import { useState } from "react";
 import { ArrowRight, RotateCcw, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import BrandGoogleDriveIcon from "#/components/ui/brand-google-drive-icon";
 import { Button } from "#/components/ui/button";
-import { Checkbox } from "#/components/ui/checkbox";
 import {
 	Dialog,
 	DialogContent,
@@ -13,21 +15,16 @@ import {
 	DialogTitle
 } from "#/components/ui/dialog";
 import { Field, FieldDescription } from "#/components/ui/field";
-import { Label } from "#/components/ui/label";
 import { TableCell, TableHead, TableRow } from "#/components/ui/table";
 import { Textarea } from "#/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { EDIT_WORK_STATUSES } from "#/domain/booking/edit-status";
-import { formatNotesCount, formatRevisionShortDate } from "#/domain/revisions/rules";
 import { FixedDataTable } from "#studio/components/FixedDataTable";
 import {
 	HandbookPreviewPointer,
 	HandbookPreviewTarget
 } from "#studio/features/handbook/components/HandbookPreviewPointer";
-import {
-	DRIVE_FOLDER_DESCRIPTIONS,
-	DriveFoldersGrid
-} from "#studio/features/sessions/components/DriveFoldersGrid";
+import { DriveFoldersGrid } from "#studio/features/sessions/components/DriveFoldersGrid";
 import { EditStatusBadge } from "#studio/features/sessions/components/EditStatusBadge";
 import {
 	EditDueCell,
@@ -49,12 +46,7 @@ export const SAMPLE_ROUND_2_DUE_AT = Date.UTC(2026, 4, 15, 2, 0);
 
 export const SAMPLE_ROUND_3_DUE_AT = Date.UTC(2026, 4, 16, 2, 0);
 
-export type MockDeliverableRevisionRound = {
-	_id: string;
-	roundNumber: number;
-	dueAt: number;
-	feedbackCount: number;
-};
+export type MockDeliverableRevisionRound = Omit<DeliverableRevisionRound, "_id"> & { _id: string };
 
 export function EditorMockDriveDialog({
 	clientLabel = "Alex Rivera · Rivera Media",
@@ -75,35 +67,21 @@ export function EditorMockDriveDialog({
 					<DialogDescription>Use these folders for {clientLabel}.</DialogDescription>
 				</DialogHeader>
 				<DriveFoldersGrid
-					folders={[
-						{
-							id: "raw-media",
-							label: "Raw Media (12.5.26)",
-							description: DRIVE_FOLDER_DESCRIPTIONS.rawMedia,
-							target: {
-								kind: "action",
-								onClick: () => toast.info('Opens "Raw Media (12.5.26)" in Google Drive.')
-							}
+					sessionStartAt={Date.UTC(2026, 4, 12, 0)}
+					targets={{
+						rawMedia: {
+							kind: "action",
+							onClick: () => toast.info('Opens "Raw Media (12.5.26)" in Google Drive.')
 						},
-						{
-							id: "assets",
-							label: "_Assets",
-							description: DRIVE_FOLDER_DESCRIPTIONS.assets,
-							target: {
-								kind: "action",
-								onClick: () => toast.info('Opens "_Assets" in Google Drive.')
-							}
+						assets: {
+							kind: "action",
+							onClick: () => toast.info('Opens "_Assets" in Google Drive.')
 						},
-						{
-							id: "deliverables",
-							label: "Deliverables (12.5.26)",
-							description: DRIVE_FOLDER_DESCRIPTIONS.deliverables,
-							target: {
-								kind: "action",
-								onClick: () => toast.info('Opens "Deliverables (12.5.26)" in Google Drive.')
-							}
+						deliverables: {
+							kind: "action",
+							onClick: () => toast.info('Opens "Deliverables (12.5.26)" in Google Drive.')
 						}
-					]}
+					}}
 				/>
 				<DialogFooter>
 					<Button
@@ -115,52 +93,6 @@ export function EditorMockDriveDialog({
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
-	);
-}
-
-function getDeliveryDescription({
-	editLabel,
-	sessionName,
-	isRevisionDelivery,
-	deliverableRounds
-}: {
-	editLabel: string;
-	sessionName: string;
-	isRevisionDelivery: boolean;
-	deliverableRounds?: ReadonlyArray<MockDeliverableRevisionRound>;
-}): ReactNode {
-	if (!isRevisionDelivery) {
-		return (
-			<>
-				Check that the finished files for <strong>{editLabel}</strong> are in the Deliverables
-				folder for {sessionName}.
-			</>
-		);
-	}
-
-	if (deliverableRounds && deliverableRounds.length > 1) {
-		return (
-			<>
-				Check that the revised files for <strong>{editLabel}</strong> are in the Deliverables folder
-				for {sessionName}, then select the revisions included in this delivery.
-			</>
-		);
-	}
-
-	if (deliverableRounds?.[0]) {
-		return (
-			<>
-				Check that the revised files for <strong>{editLabel}</strong> (
-				<strong>Revision {deliverableRounds[0].roundNumber}</strong>) are in the Deliverables folder
-				for {sessionName}.
-			</>
-		);
-	}
-
-	return (
-		<>
-			No open revisions remain to deliver for <strong>{editLabel}</strong>.
-		</>
 	);
 }
 
@@ -203,54 +135,27 @@ export function EditorMockDeliveryDialog({
 				<DialogHeader className="text-left">
 					<DialogTitle>{isRevisionDelivery ? "Send revision?" : "Send deliverables?"}</DialogTitle>
 					<DialogDescription>
-						{getDeliveryDescription({
-							editLabel,
-							sessionName,
-							isRevisionDelivery,
-							deliverableRounds
-						})}
+						<EditDeliveryDescription
+							label={editLabel}
+							sessionName={sessionName}
+							rounds={isRevisionDelivery ? (deliverableRounds ?? []) : undefined}
+							showAdminReview={false}
+						/>
 					</DialogDescription>
 				</DialogHeader>
 
 				{showRoundSelection ? (
-					<div
-						role="group"
-						aria-label="Open revisions to deliver"
-						className="flex flex-col gap-2">
-						<p className="text-sm font-medium text-foreground">Open revisions to deliver</p>
-						{deliverableRounds.map((round) => {
-							const isSelected = selectedRoundIds.includes(round._id);
-
-							return (
-								<Label
-									key={round._id}
-									className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface-subtle px-3 py-2.5 font-normal">
-									<Checkbox
-										checked={isSelected}
-										onCheckedChange={(checked) =>
-											setSelectedRoundIds((current) =>
-												checked === true
-													? [...current, round._id]
-													: current.filter((id) => id !== round._id)
-											)
-										}
-									/>
-									<span className="flex flex-1 flex-col gap-0.5">
-										<span className="text-sm font-medium text-foreground">
-											Revision {round.roundNumber}
-										</span>
-										<span className="text-xs text-muted-foreground">
-											{formatNotesCount(round.feedbackCount)} · Due{" "}
-											{formatRevisionShortDate(round.dueAt)}
-										</span>
-									</span>
-								</Label>
-							);
-						})}
-						{hasNoSelectedRounds ? (
-							<p className="text-sm text-destructive">Select at least one revision to deliver.</p>
-						) : null}
-					</div>
+					<RevisionRoundSelectionFieldset
+						deliverableRounds={deliverableRounds}
+						selectedRoundIds={selectedRoundIds}
+						hasNoSelectedRounds={hasNoSelectedRounds}
+						isSending={false}
+						onToggleRound={(roundId, checked) =>
+							setSelectedRoundIds((current) =>
+								checked ? [...current, roundId] : current.filter((id) => id !== roundId)
+							)
+						}
+					/>
 				) : null}
 
 				{canSendToClient ? (
@@ -503,10 +408,9 @@ export function EditorServicesMock() {
 							<p className="text-sm text-muted-foreground">Rivera Media</p>
 						</div>
 					</TableCell>
-					<TableCell>
+					<TableCell className="relative">
 						<SessionServiceCell
 							duration="2h"
-							firstAddonDecoration={<HandbookPreviewPointer />}
 							session={{
 								service: "Table Setup",
 								addons: ["4K UHD Recording", "Complete Edit", "Handcrafted Clips"],
@@ -514,6 +418,9 @@ export function EditorServicesMock() {
 								handcraftedClipsQuantity: "2"
 							}}
 						/>
+						<span className="pointer-events-none absolute bottom-2 left-36">
+							<HandbookPreviewPointer />
+						</span>
 					</TableCell>
 				</TableRow>
 				<TableRow className="bg-background hover:bg-background">

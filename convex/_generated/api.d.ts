@@ -99,7 +99,6 @@ import type * as editor_lib_editorAccess from "../editor/lib/editorAccess.js";
 import type * as editor_lib_editorAssignments from "../editor/lib/editorAssignments.js";
 import type * as editor_lib_editorSessions from "../editor/lib/editorSessions.js";
 import type * as editor_lib_edits from "../editor/lib/edits.js";
-import type * as editor_lib_sessionEditStatusSteps from "../editor/lib/sessionEditStatusSteps.js";
 import type * as editor_migrations from "../editor/migrations.js";
 import type * as editor_services_deliverablesEmail from "../editor/services/deliverablesEmail.js";
 import type * as editor_services_deliverablesReviewReadyEmail from "../editor/services/deliverablesReviewReadyEmail.js";
@@ -451,7 +450,6 @@ declare const fullApi: ApiFromModules<{
   "editor/lib/editorAssignments": typeof editor_lib_editorAssignments;
   "editor/lib/editorSessions": typeof editor_lib_editorSessions;
   "editor/lib/edits": typeof editor_lib_edits;
-  "editor/lib/sessionEditStatusSteps": typeof editor_lib_sessionEditStatusSteps;
   "editor/migrations": typeof editor_migrations;
   "editor/services/deliverablesEmail": typeof editor_services_deliverablesEmail;
   "editor/services/deliverablesReviewReadyEmail": typeof editor_services_deliverablesReviewReadyEmail;

@@ -35,7 +35,7 @@ import {
 	deliverableStatusLabelMap,
 	deliverableStatusTabClassNameMap,
 	deliverableStatusTabLabelMap
-} from "#studio/features/admin/lib/session-edit-status";
+} from "#studio/features/sessions/lib/edit-status-display";
 import type { SessionActionDetails } from "#studio/features/admin/lib/admin-sessions";
 import { resolveBookingReceiptNumberForDisplay } from "#studio/features/booking-invoice/lib/receipt-number";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";

@@ -28,8 +28,6 @@ import {
 	highlightHandbookMatches
 } from "#studio/features/handbook/lib/handbook-search";
 
-export type { HandbookRole } from "#studio/features/handbook/components/HandbookSections";
-
 function getSectionsForRole(role: HandbookRole): [HandbookSection, ...HandbookSection[]] {
 	return role === "admin" ? ADMIN_HANDBOOK_SECTIONS : EDITOR_HANDBOOK_SECTIONS;
 }

@@ -23,7 +23,7 @@ function isMinimalLayoutPath(pathname: string): boolean {
 		return true;
 	}
 
-	return ["/package-schedule/", "/reschedule/", "/revisions/"].some((prefix) =>
+	return Object.values(studioSite.privateRoutePrefixes).some((prefix) =>
 		pathname.startsWith(prefix)
 	);
 }
