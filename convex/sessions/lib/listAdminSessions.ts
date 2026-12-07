@@ -24,11 +24,13 @@ import {
 	type ParsedAdminSearchQuery
 } from "#/domain/admin-search/adminSearchQuery";
 import {
+	applyAdminArchivedSearchFilter,
 	emptyAdminSearchListPage,
 	paginateAdminSearchList,
 	type AdminArchivedListView,
 	type AdminSearchListPage
 } from "#convex/shared/lib/adminSearch/adminListSearchPage";
+import { passesAdminListVisibility } from "#convex/shared/lib/adminSearch/adminListVisibility";
 
 export type AdminSessionsView = AdminArchivedListView;
 
@@ -64,53 +66,20 @@ type AdminBlobSearchIndexArgs = {
 type AdminBookingFieldSearchIndexArgs = AdminBookingPartialFieldSearchArgs &
 	AdminBlobSearchIndexArgs;
 
-const STRIPE_CHECKOUT_SESSION_EXPIRY_MS = 24 * 60 * 60 * 1000;
-
-function isStaleInboxSession(session: Doc<"bookings">, now: number) {
-	if (session.status === "expired" || session.status === "abandoned") {
-		return true;
-	}
-
-	return (
-		session.status === "pending_payment" &&
-		session.pendingPaymentCreatedAt < now - STRIPE_CHECKOUT_SESSION_EXPIRY_MS
-	);
-}
-
-function passesAdminInboxStaleFilter(
-	session: Doc<"bookings">,
-	includeStale: boolean,
-	now = Date.now()
-) {
-	if (includeStale) {
-		return true;
-	}
-
-	if (session.status === "cancelled") {
-		return false;
-	}
-
-	return !isStaleInboxSession(session, now);
-}
-
-function passesAdminSessionListRow(
-	session: Doc<"bookings">,
-	view: AdminSessionsView,
-	includeStale: boolean
-) {
-	if (view === "inbox" && session.archived) {
-		return false;
-	}
-
-	return passesAdminInboxStaleFilter(session, includeStale);
-}
-
 function applyAdminSessionListVisibility(
 	sessions: Doc<"bookings">[],
 	view: AdminSessionsView,
 	includeStale: boolean
 ) {
-	return sessions.filter((session) => passesAdminSessionListRow(session, view, includeStale));
+	return sessions.filter((session) =>
+		passesAdminListVisibility({
+			archived: session.archived,
+			createdAt: session.pendingPaymentCreatedAt,
+			includeStale,
+			status: session.status,
+			view
+		})
+	);
 }
 
 function paginateAdminSessionsBySessionStart(
@@ -159,30 +128,22 @@ function adminBookingsBlobSearchQuery(
 	ctx: QueryCtx,
 	args: Pick<AdminBlobSearchIndexArgs, "searchText" | "view">
 ) {
-	return ctx.db.query("bookings").withSearchIndex("search_admin_blob", (indexQuery) => {
-		const searchQuery = indexQuery.search("searchBlob", args.searchText);
-
-		if (args.view === "inbox") {
-			return searchQuery.eq("archived", false);
-		}
-
-		return searchQuery;
-	});
+	return ctx.db
+		.query("bookings")
+		.withSearchIndex("search_admin_blob", (indexQuery) =>
+			applyAdminArchivedSearchFilter(indexQuery, "searchBlob", args.searchText, args.view)
+		);
 }
 
 function adminBookingsPackageFieldSearchQuery(
 	ctx: QueryCtx,
 	args: AdminBookingPartialFieldSearchArgs & { view: AdminArchivedListView }
 ) {
-	return ctx.db.query("bookings").withSearchIndex(args.indexName, (indexQuery) => {
-		const searchQuery = indexQuery.search(args.searchField, args.searchText);
-
-		if (args.view === "inbox") {
-			return searchQuery.eq("archived", false);
-		}
-
-		return searchQuery;
-	});
+	return ctx.db
+		.query("bookings")
+		.withSearchIndex(args.indexName, (indexQuery) =>
+			applyAdminArchivedSearchFilter(indexQuery, args.searchField, args.searchText, args.view)
+		);
 }
 
 function adminBookingsFieldSearchQuery(
@@ -191,15 +152,16 @@ function adminBookingsFieldSearchQuery(
 ) {
 	switch (args.indexName) {
 		case "search_admin_editor":
-			return ctx.db.query("bookings").withSearchIndex("search_admin_editor", (indexQuery) => {
-				const searchQuery = indexQuery.search("assignedEditorDisplayName", args.searchText);
-
-				if (args.view === "inbox") {
-					return searchQuery.eq("archived", false);
-				}
-
-				return searchQuery;
-			});
+			return ctx.db
+				.query("bookings")
+				.withSearchIndex("search_admin_editor", (indexQuery) =>
+					applyAdminArchivedSearchFilter(
+						indexQuery,
+						"assignedEditorDisplayName",
+						args.searchText,
+						args.view
+					)
+				);
 
 		case "search_admin_name":
 			return adminBookingsPackageFieldSearchQuery(ctx, {
@@ -483,23 +445,15 @@ async function loadAdminSessionListRows(ctx: QueryCtx, sessionsPage: Doc<"bookin
 				return { ...session, edits, hasDriveWorkflowFailure, stripeInvoicesSummary, paidAmount };
 			}
 
-			const packageSessionsResult = await getCapacityConsumingPackageSessions(
-				ctx,
-				packageRecord._id,
-				packageRecord.packageSize
-			);
-
-			if (packageSessionsResult.isErr()) {
-				throw new Error("getCapacityConsumingPackageSessions failed");
-			}
-
-			const packageSessions = packageSessionsResult.value;
+			const packageSessions = (
+				await getCapacityConsumingPackageSessions(ctx, packageRecord._id, packageRecord.packageSize)
+			).unwrapOr([]);
 
 			const [packageInvoices, sessionInvoices] = await Promise.all([
 				listStripeInvoicesForPackage(ctx, packageRecord._id),
 				listStripeInvoicesForBookings(
 					ctx,
-					packageSessionsResult.value.map((booking) => booking._id)
+					packageSessions.map((booking) => booking._id)
 				)
 			]);
 

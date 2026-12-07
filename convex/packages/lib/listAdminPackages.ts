@@ -3,6 +3,10 @@ import {
 	summarizeCustomPackageStripeInvoices
 } from "#convex/stripe/lib/invoices";
 import { okAsync, type ResultAsync as ResultAsyncType } from "neverthrow";
+import {
+	passesAdminListVisibility,
+	toAdminSearchListPage
+} from "#convex/shared/lib/adminSearch/adminListVisibility";
 import { okOrThrow } from "#convex/shared/lib/result";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { QueryCtx } from "#convex/_generated/server";
@@ -17,6 +21,7 @@ import {
 	type ParsedAdminSearchQuery
 } from "#/domain/admin-search/adminSearchQuery";
 import {
+	applyAdminArchivedSearchFilter,
 	emptyAdminSearchListPage,
 	type AdminArchivedListView,
 	type AdminSearchListPage
@@ -52,50 +57,19 @@ type AdminBlobSearchIndexArgs = {
 type AdminPackageFieldSearchIndexArgs = AdminPackagePartialFieldSearchArgs &
 	AdminBlobSearchIndexArgs;
 
-const STRIPE_CHECKOUT_SESSION_EXPIRY_MS = 24 * 60 * 60 * 1000;
-
-function isStalePackage(packageRecord: Pick<Doc<"packages">, "createdAt" | "status">, now: number) {
-	if (packageRecord.status === "expired" || packageRecord.status === "abandoned") {
-		return true;
-	}
-
-	return (
-		packageRecord.status === "pending_payment" &&
-		packageRecord.createdAt < now - STRIPE_CHECKOUT_SESSION_EXPIRY_MS
-	);
-}
-
-function passesAdminPackageStaleFilter(
-	packageRecord: Doc<"packages">,
-	includeStale: boolean,
-	now = Date.now()
-) {
-	if (includeStale) {
-		return true;
-	}
-
-	return !isStalePackage(packageRecord, now);
-}
-
-function passesAdminPackageListRow(
-	packageRecord: Doc<"packages">,
-	view: AdminPackagesView,
-	includeStale: boolean
-) {
-	if (view === "inbox" && packageRecord.archived) {
-		return false;
-	}
-
-	return passesAdminPackageStaleFilter(packageRecord, includeStale);
-}
-
 export function applyAdminPackageListVisibility(
 	packages: Doc<"packages">[],
 	view: AdminPackagesView,
 	includeStale: boolean
 ) {
 	return packages.filter((packageRecord) =>
-		passesAdminPackageListRow(packageRecord, view, includeStale)
+		passesAdminListVisibility({
+			archived: packageRecord.archived,
+			createdAt: packageRecord.createdAt,
+			includeStale,
+			status: packageRecord.status,
+			view
+		})
 	);
 }
 
@@ -103,12 +77,7 @@ function mapAdminPackageSearchPage<T>(
 	paginationOpts: AdminPackagePaginationOpts,
 	dbPage: { continueCursor: string; isDone: boolean; page: T[] }
 ): AdminSearchListPage<T> {
-	return {
-		continueCursor: dbPage.continueCursor,
-		isDone: dbPage.isDone,
-		page: dbPage.page,
-		refineSearch: paginationOpts.cursor === null ? !dbPage.isDone : false
-	};
+	return toAdminSearchListPage(paginationOpts.cursor, dbPage);
 }
 
 function paginateAdminPackagesFieldSearch(ctx: QueryCtx, args: AdminPackageFieldSearchIndexArgs) {
@@ -117,15 +86,9 @@ function paginateAdminPackagesFieldSearch(ctx: QueryCtx, args: AdminPackageField
 	return okOrThrow(
 		ctx.db
 			.query("packages")
-			.withSearchIndex(args.indexName, (indexQuery) => {
-				const searchQuery = indexQuery.search(args.searchField, args.searchText);
-
-				if (args.view === "inbox") {
-					return searchQuery.eq("archived", false);
-				}
-
-				return searchQuery;
-			})
+			.withSearchIndex(args.indexName, (indexQuery) =>
+				applyAdminArchivedSearchFilter(indexQuery, args.searchField, args.searchText, args.view)
+			)
 			.paginate({ cursor: paginationOpts.cursor, numItems: paginationOpts.numItems })
 	).map((dbPage) => mapAdminPackageSearchPage(paginationOpts, dbPage));
 }
@@ -136,15 +99,9 @@ function paginateAdminPackagesBlobSearch(ctx: QueryCtx, args: AdminBlobSearchInd
 	return okOrThrow(
 		ctx.db
 			.query("packages")
-			.withSearchIndex("search_admin_blob", (indexQuery) => {
-				const searchQuery = indexQuery.search("searchBlob", args.searchText);
-
-				if (args.view === "inbox") {
-					return searchQuery.eq("archived", false);
-				}
-
-				return searchQuery;
-			})
+			.withSearchIndex("search_admin_blob", (indexQuery) =>
+				applyAdminArchivedSearchFilter(indexQuery, "searchBlob", args.searchText, args.view)
+			)
 			.paginate({ cursor: paginationOpts.cursor, numItems: paginationOpts.numItems })
 	).map((dbPage) => mapAdminPackageSearchPage(paginationOpts, dbPage));
 }

@@ -4,7 +4,7 @@ import { ok, safeTry } from "neverthrow";
 
 import type { Id, Doc } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import { clearCancelledSessionDriveFields } from "#convex/drive/services/cleanupCancelledSessionDrive";
 import { loadGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
 import { markBookingSessionCalendarDeleted as markBookingSessionCalendarDeletedStep } from "#convex/googleCalendar/lib/cancelBookingFromAdmin";

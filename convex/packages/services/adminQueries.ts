@@ -1,7 +1,7 @@
 import { ok, safeTry } from "neverthrow";
 import type { PaginationOptions } from "convex/server";
 import type { QueryCtx } from "#convex/_generated/server";
-import { listAdminPackages } from "#convex/shared/services/listAdminPackages";
+import { listAdminPackages } from "#convex/packages/services/listAdminPackages";
 import { requirePermission } from "#convex/shared/services/auth";
 
 type ListAdminPackagesArgs = {

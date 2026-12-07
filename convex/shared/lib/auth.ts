@@ -66,6 +66,12 @@ export function editorUserAccessFromProfile(
 	return ok({ role: "editor" as const, permissions });
 }
 
+export function accessForIdentity(identity: UserIdentity, editor: Doc<"editorProfiles"> | null) {
+	return isAdminIdentity(identity)
+		? ok(adminUserAccessFromEditor(editor))
+		: editorUserAccessFromProfile(editor);
+}
+
 export function verifyUserPermission(permission: Permission, access: UserAccess) {
 	if (!hasPermission(access.permissions, permission)) {
 		return err({ reason: "NOT_AUTHORIZED" as const });
@@ -92,18 +98,6 @@ export function requireAuthenticatedIdentity(identity: UserIdentity | null) {
 
 export function getUserIdentity(ctx: Pick<QueryCtx, "auth">) {
 	return okOrThrow(ctx.auth.getUserIdentity());
-}
-
-export function getEditorByToken(
-	ctx: QueryCtx | MutationCtx,
-	token: UserIdentity["tokenIdentifier"]
-) {
-	return okOrThrow(
-		ctx.db
-			.query("editorProfiles")
-			.withIndex("by_tokenIdentifier", (query) => query.eq("tokenIdentifier", token))
-			.unique()
-	);
 }
 
 export function getEditorDetailsForIdentity(identity: UserIdentity) {

@@ -1,7 +1,7 @@
 import {
 	buildAdminPackageListRow,
 	applyAdminPackageListVisibility
-} from "#convex/shared/lib/listAdminPackages";
+} from "#convex/packages/lib/listAdminPackages";
 import type { AdminSearchListPage } from "#convex/shared/lib/adminSearch/adminListSearchPage";
 import { ok, ResultAsync, safeTry } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
@@ -10,7 +10,7 @@ import {
 	fetchAdminPackagesListPage,
 	getPackageAdjustment,
 	type ListAdminPackagesArgs
-} from "#convex/shared/lib/listAdminPackages";
+} from "#convex/packages/lib/listAdminPackages";
 import { getCapacityConsumingPackageSessions } from "#convex/packages/lib/scheduling";
 import {
 	listStripeInvoicesForBookings,

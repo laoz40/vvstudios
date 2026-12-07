@@ -18,7 +18,7 @@ import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDe
 import { mswServer } from "#/tests/mswServer";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
-import { hashRescheduleToken } from "#convex/sessions/lib/rescheduleLinks";
+import { hashToken } from "#convex/shared/lib/crypto/tokens";
 import { createConvexTest } from "#convex/test.setup";
 
 const now = Date.parse("2030-01-01T23:00:00.000Z");
@@ -268,7 +268,7 @@ describe("reminder claims", () => {
 });
 
 async function seedSchedulablePackage(t: TestClient) {
-	const scheduleTokenHash = await hashRescheduleToken(packageScheduleToken);
+	const scheduleTokenHash = await hashToken(packageScheduleToken);
 
 	return await t.run((ctx) =>
 		ctx.db.insert(

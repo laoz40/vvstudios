@@ -16,7 +16,7 @@ import { okAsync, ResultAsync, ok, safeTry } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import {
 	requirePaidCheckoutAmount,
 	requireStripeCustomerEmail,

@@ -3,7 +3,7 @@ import { ok, safeTry, type ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx, QueryCtx } from "#convex/_generated/server";
 import { requirePermission } from "#convex/shared/services/auth";
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import {
 	detectDeliverablesCustomerType,
 	type DeliverablesCustomerType,
