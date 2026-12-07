@@ -5,19 +5,11 @@ import { Dialog, DialogClose, DialogContent } from "#/components/ui/dialog";
 
 type BusyDialogProps = Pick<ComponentProps<typeof DialogContent>, "children" | "className"> & {
 	closeLabel: string;
-	"data-lenis-prevent"?: boolean;
 	isBusy: boolean;
 	onClose: () => void;
 };
 
-export function BusyDialog({
-	children,
-	className,
-	closeLabel,
-	isBusy,
-	onClose,
-	"data-lenis-prevent": preventLenis
-}: BusyDialogProps) {
+export function BusyDialog({ children, className, closeLabel, isBusy, onClose }: BusyDialogProps) {
 	return (
 		<Dialog
 			open
@@ -26,7 +18,6 @@ export function BusyDialog({
 			}}>
 			<DialogContent
 				className={className}
-				data-lenis-prevent={preventLenis}
 				onInteractOutside={(event) => {
 					if (isBusy) event.preventDefault();
 				}}

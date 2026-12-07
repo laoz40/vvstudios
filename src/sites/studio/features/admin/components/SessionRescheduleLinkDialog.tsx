@@ -81,7 +81,7 @@ export function SessionRescheduleLinkDialog({
 			onOpenChange={(open) => {
 				if (!open) onClose();
 			}}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Generate reschedule link?</DialogTitle>
 					<DialogDescription>

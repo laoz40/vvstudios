@@ -214,7 +214,7 @@ function ReplacementEventDialog({ onClose }: { onClose: () => void }) {
 			onOpenChange={(open) => {
 				if (!open) onClose();
 			}}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Google Calendar event repaired</DialogTitle>
 					<DialogDescription>

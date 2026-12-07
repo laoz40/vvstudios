@@ -41,6 +41,17 @@ export function SmoothScroll() {
 	useMountEffect(() => {
 		let isMounted = true;
 		let lenis: LenisInstance | null = null;
+		let isNavigating = false;
+
+		function syncScrollLock() {
+			if (isNavigating || window.getComputedStyle(document.body).overflow === "hidden") {
+				lenis?.stop();
+			} else {
+				lenis?.start();
+			}
+		}
+
+		const scrollLockObserver = new MutationObserver(syncScrollLock);
 
 		const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 		const mobileScroll = window.matchMedia(MOBILE_SCROLL_MEDIA_QUERY);
@@ -53,6 +64,12 @@ export function SmoothScroll() {
 
 				lenis = new Lenis({ autoRaf: true, anchors: true });
 				lenisRef.current = lenis;
+				// A modal body lock does not stop an in-progress Lenis scroll.
+				scrollLockObserver.observe(document.body, {
+					attributes: true,
+					attributeFilter: ["data-scroll-locked", "style"]
+				});
+				syncScrollLock();
 			});
 		}
 
@@ -63,7 +80,8 @@ export function SmoothScroll() {
 				return;
 			}
 
-			lenisRef.current?.stop();
+			isNavigating = true;
+			syncScrollLock();
 		});
 
 		const unsubscribeBeforeRouteMount = router.subscribe("onBeforeRouteMount", (event) => {
@@ -71,9 +89,11 @@ export function SmoothScroll() {
 				return;
 			}
 
+			isNavigating = false;
+
 			if (lenisRef.current) {
 				lenisRef.current.scrollTo(0, { immediate: true, force: true });
-				lenisRef.current.start();
+				syncScrollLock();
 
 				return;
 			}
@@ -89,6 +109,7 @@ export function SmoothScroll() {
 
 		return () => {
 			isMounted = false;
+			scrollLockObserver.disconnect();
 			unsubscribeBeforeNavigate();
 			unsubscribeBeforeRouteMount();
 			unsubscribeResolved();

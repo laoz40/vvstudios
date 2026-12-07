@@ -89,8 +89,6 @@ export function LegacyCustomInvoicesDialog({ session, onClose }: LegacyCustomInv
 		<BusyDialog
 			onClose={onClose}
 			closeLabel="Close custom invoices dialog"
-			className="overflow-y-auto sm:max-w-lg"
-			data-lenis-prevent
 			isBusy={downloadingInvoiceId !== null}>
 			<DialogHeader className="text-left">
 				<DialogTitle>Custom invoices</DialogTitle>
