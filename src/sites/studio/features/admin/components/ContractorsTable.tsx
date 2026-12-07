@@ -53,10 +53,10 @@ const columns = [
 	{ key: "actions", colClassName: "w-6", header: null }
 ];
 
-type EmployeesTableProps = {
+type ContractorsTableProps = {
 	adminEditorProfile: AdminEditorProfile | null;
 	editors: ManagedEditor[];
-	isLoadingEmployees: boolean;
+	isLoadingContractors: boolean;
 	showRetired: boolean;
 	onShowRetiredChange: (showRetired: boolean) => void;
 	canLoadMore: boolean;
@@ -122,21 +122,21 @@ function ContractorName({ editor }: { editor: ManagedEditor }) {
 	);
 }
 
-export function EmployeesTable({
+export function ContractorsTable({
 	adminEditorProfile,
 	editors,
-	isLoadingEmployees,
+	isLoadingContractors,
 	showRetired,
 	onShowRetiredChange,
 	canLoadMore,
 	isLoadingMore,
 	onLoadMore
-}: EmployeesTableProps) {
+}: ContractorsTableProps) {
 	const enrollAdminAsEditor = useMutation(api.shared.auth.enrollAdminAsEditor);
-	const updateEmployeeAccess = useMutation(api.employees.admin.updateEmployeeAccess);
+	const updateContractorAccess = useMutation(api.contractors.admin.updateContractorAccess);
 
 	const updateDeliveryPermission = useMutation(
-		api.employees.admin.updateEmployeeDeliveryPermission
+		api.contractors.admin.updateContractorDeliveryPermission
 	);
 
 	const [openActionsEditorToken, setOpenActionsEditorToken] = useState<string | null>(null);
@@ -208,7 +208,10 @@ export function EmployeesTable({
 		setUpdatingEditor({ tokenIdentifier: editor.tokenIdentifier, action: "access" });
 
 		const [error] = await tryCatch(
-			updateEmployeeAccess({ tokenIdentifier: editor.tokenIdentifier, isActive: !editor.isActive })
+			updateContractorAccess({
+				tokenIdentifier: editor.tokenIdentifier,
+				isActive: !editor.isActive
+			})
 		);
 
 		setUpdatingEditor(null);
@@ -255,7 +258,7 @@ export function EmployeesTable({
 		</TableRow>
 	);
 
-	if (isLoadingEmployees) {
+	if (isLoadingContractors) {
 		emptyContractorRows = (
 			<AdminTableLoadingRow
 				colSpan={columns.length}

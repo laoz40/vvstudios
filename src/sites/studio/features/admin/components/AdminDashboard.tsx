@@ -4,7 +4,7 @@ import { usePaginatedQuery } from "convex/react";
 import { api } from "#convex/_generated/api";
 import { AdminDashboardShell } from "#studio/features/admin/components/AdminDashboardShell";
 import { AdminPrivacyModeProvider } from "#studio/features/admin/components/AdminPrivacyMode";
-import { EmployeesTable } from "#studio/features/admin/components/EmployeesTable";
+import { ContractorsTable } from "#studio/features/admin/components/ContractorsTable";
 import type { AdminEditorProfile } from "#studio/features/admin/lib/editor-management";
 import { PackagesTable } from "#studio/features/admin/components/PackagesTable";
 import { SessionsTable } from "#studio/features/admin/components/SessionsTable";
@@ -115,29 +115,29 @@ function PackagesDashboardView() {
 	);
 }
 
-function EmployeesDashboardView({
+function ContractorsDashboardView({
 	adminEditorProfile
 }: {
 	adminEditorProfile: AdminEditorProfile | null;
 }) {
 	const [showRetired, setShowRetired] = useState(false);
 
-	const employees = usePaginatedQuery(
-		api.employees.admin.listEmployees,
+	const contractors = usePaginatedQuery(
+		api.contractors.admin.listContractors,
 		{ isActive: !showRetired },
 		{ initialNumItems: DASHBOARD_PAGE_SIZE }
 	);
 
 	return (
-		<EmployeesTable
+		<ContractorsTable
 			adminEditorProfile={adminEditorProfile}
-			editors={employees.results}
-			isLoadingEmployees={employees.status === "LoadingFirstPage"}
+			editors={contractors.results}
+			isLoadingContractors={contractors.status === "LoadingFirstPage"}
 			showRetired={showRetired}
 			onShowRetiredChange={setShowRetired}
-			canLoadMore={employees.status === "CanLoadMore"}
-			isLoadingMore={employees.status === "LoadingMore"}
-			onLoadMore={() => employees.loadMore(DASHBOARD_PAGE_SIZE)}
+			canLoadMore={contractors.status === "CanLoadMore"}
+			isLoadingMore={contractors.status === "LoadingMore"}
+			onLoadMore={() => contractors.loadMore(DASHBOARD_PAGE_SIZE)}
 		/>
 	);
 }
@@ -171,8 +171,8 @@ export function AdminDashboard({
 					/>
 					{activeView === "sessions" ? <SessionsDashboardView /> : null}
 					{activeView === "packages" ? <PackagesDashboardView /> : null}
-					{activeView === "employees" ? (
-						<EmployeesDashboardView adminEditorProfile={adminEditorProfile} />
+					{activeView === "contractors" ? (
+						<ContractorsDashboardView adminEditorProfile={adminEditorProfile} />
 					) : null}
 				</main>
 			</AdminPrivacyModeProvider>

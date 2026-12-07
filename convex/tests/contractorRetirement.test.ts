@@ -1,8 +1,8 @@
 /**
- * Editor retirement through the employee access API.
+ * Editor retirement through the contractor access API.
  *
  * 1. Retiring and reactivating an editor
- *    Clears unfinished assignments, preserves completed attribution and employee notes, and does
+ *    Clears unfinished assignments, preserves completed attribution and contractor notes, and does
  *    not restore assignments when access is reactivated.
  */
 import { describe, expect, test } from "vitest";
@@ -14,7 +14,7 @@ const adminIdentity = { publicMetadata: { role: "admin" } };
 
 const editorTokenIdentifier = "https://clerk.example|retiring-editor";
 
-describe("employee retirement", () => {
+describe("contractor retirement", () => {
 	test("retiring and reactivating an editor keeps only completed attribution", async () => {
 		const t = createConvexTest();
 		const admin = t.withIdentity(adminIdentity);
@@ -27,7 +27,7 @@ describe("employee retirement", () => {
 				isActive: true,
 				lastAssignedAt: null,
 				totalEdits: 4,
-				notes: "Keep these employee notes"
+				notes: "Keep these contractor notes"
 			});
 
 			const statuses = ["to_edit", "editing", "review", "completed"] as const;
@@ -61,7 +61,7 @@ describe("employee retirement", () => {
 			);
 		});
 
-		await admin.mutation(api.employees.admin.updateEmployeeAccess, {
+		await admin.mutation(api.contractors.admin.updateContractorAccess, {
 			tokenIdentifier: editorTokenIdentifier,
 			isActive: false
 		});
@@ -76,7 +76,7 @@ describe("employee retirement", () => {
 			.filter((booking) => bookingIds.includes(booking._id))
 			.toSorted((left, right) => left.sessionStartAt - right.sessionStartAt);
 
-		const retiredEmployees = await admin.query(api.employees.admin.listEmployees, {
+		const retiredContractors = await admin.query(api.contractors.admin.listContractors, {
 			isActive: false,
 			paginationOpts: { cursor: null, numItems: 20 }
 		});
@@ -127,15 +127,15 @@ describe("employee retirement", () => {
 				editorNotes: "Session-specific editor note"
 			}
 		]);
-		expect(retiredEmployees.page).toMatchObject([
+		expect(retiredContractors.page).toMatchObject([
 			{
 				tokenIdentifier: editorTokenIdentifier,
 				isActive: false,
-				notes: "Keep these employee notes"
+				notes: "Keep these contractor notes"
 			}
 		]);
 
-		await admin.mutation(api.employees.admin.updateEmployeeAccess, {
+		await admin.mutation(api.contractors.admin.updateContractorAccess, {
 			tokenIdentifier: editorTokenIdentifier,
 			isActive: true
 		});

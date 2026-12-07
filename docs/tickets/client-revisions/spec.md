@@ -115,7 +115,7 @@ The session-level workflow lets an approved editor choose **Send to client** to 
 - Enforce at most one open unpaid Checkout per edit at a time so a retry or second tab cannot collect payment twice for the same request or sell the last available paid round twice. Dismissing the payment modal immediately expires the Stripe Checkout session and cleans up the `awaiting_payment` round (leaving allowance untouched). Set Stripe's `expires_at` to 30 minutes as a silent background safety net if the client hard-closes the tab without closing the modal. If a client submits again while a stale `awaiting_payment` round exists for that edit, expire the old Stripe Checkout session first and clean up the stale round before creating the new one so the client is never locked out.
 - A Checkout started before the client deadline can finish after the deadline, within its own 30-minute payment window. The request deadline still gates starting a new Checkout. Keep the session eligible for work until a valid pending Checkout pays or expires.
 - Only confirmed payment processed by the `checkout.session.completed` webhook (routed via `session.metadata.revisionRoundId`) activates the `awaiting_payment` round into `requested`, advances the paid count, sets the edit to **Revision requested**, and triggers the editor email and 2-business-day turnaround. An expired or closed unpaid Checkout frees the slot and rechecks session auto-completion. The client can start again if they still have time and allowance. Repeated webhook delivery must apply the payment and request once.
-- Employee status changes and delivery actions cannot create or unlock a paid round.
+- Contractor status changes and delivery actions cannot create or unlock a paid round.
 
 ### Feedback and fulfilment
 
