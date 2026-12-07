@@ -232,10 +232,13 @@ describe("editor client delivery", () => {
 		};
 
 		expect(
-			await editor.mutation(api.employees.admin.updateEmployeeDeliveryPermission, permissionArgs)
+			await editor.mutation(
+				api.contractors.admin.updateContractorDeliveryPermission,
+				permissionArgs
+			)
 		).toEqual([{ reason: "NOT_AUTHORIZED" }, null]);
 		expect(
-			await admin.mutation(api.employees.admin.updateEmployeeDeliveryPermission, permissionArgs)
+			await admin.mutation(api.contractors.admin.updateContractorDeliveryPermission, permissionArgs)
 		).toEqual([null, null]);
 
 		const enabledAccess = await editor.query(api.shared.auth.getCurrentUserAccess, {});
@@ -255,7 +258,7 @@ describe("editor client delivery", () => {
 		).toEqual([null, null]);
 
 		expect(
-			await admin.mutation(api.employees.admin.updateEmployeeDeliveryPermission, {
+			await admin.mutation(api.contractors.admin.updateContractorDeliveryPermission, {
 				...permissionArgs,
 				canSendDeliverables: false
 			})

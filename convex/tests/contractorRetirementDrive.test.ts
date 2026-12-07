@@ -1,5 +1,5 @@
 /**
- * Editor retirement removes Google Drive permissions through the registered employee and Drive APIs.
+ * Editor retirement removes Google Drive permissions through the registered contractor and Drive APIs.
  *
  * 1. Retiring saved Drive access
  *    Revokes unfinished and completed session permissions and shared assets access, including a
@@ -379,7 +379,7 @@ function seedRemoteGrants() {
 	});
 }
 
-describe("employee retirement Drive cleanup", () => {
+describe("contractor retirement Drive cleanup", () => {
 	test("revokes unfinished and completed session access plus shared assets", async () => {
 		const t = createConvexTest();
 		const admin = t.withIdentity(adminIdentity);
@@ -387,7 +387,7 @@ describe("employee retirement Drive cleanup", () => {
 		seedRemoteGrants();
 
 		expect(
-			await admin.mutation(api.employees.admin.updateEmployeeAccess, {
+			await admin.mutation(api.contractors.admin.updateContractorAccess, {
 				tokenIdentifier: editorTokenIdentifier,
 				isActive: false
 			})
@@ -420,7 +420,7 @@ describe("employee retirement Drive cleanup", () => {
 		expect(retiredStatus?.editorDrivePermissions.status).toBe("revoked");
 
 		expect(
-			await admin.mutation(api.employees.admin.updateEmployeeAccess, {
+			await admin.mutation(api.contractors.admin.updateContractorAccess, {
 				tokenIdentifier: editorTokenIdentifier,
 				isActive: true
 			})
@@ -444,7 +444,7 @@ describe("employee retirement Drive cleanup", () => {
 		failedDeletePermissionIds.add("session-permission-1");
 
 		expect(
-			await admin.mutation(api.employees.admin.updateEmployeeAccess, {
+			await admin.mutation(api.contractors.admin.updateContractorAccess, {
 				tokenIdentifier: editorTokenIdentifier,
 				isActive: false
 			})
@@ -503,7 +503,7 @@ describe("employee retirement Drive cleanup", () => {
 		await permissionCreateStarted;
 
 		expect(
-			await admin.mutation(api.employees.admin.updateEmployeeAccess, {
+			await admin.mutation(api.contractors.admin.updateContractorAccess, {
 				tokenIdentifier: editorTokenIdentifier,
 				isActive: false
 			})
@@ -535,7 +535,7 @@ describe("employee retirement Drive cleanup", () => {
 		seedRemoteGrants();
 		failedDeletePermissionIds.add("assets-permission");
 
-		await admin.mutation(api.employees.admin.updateEmployeeAccess, {
+		await admin.mutation(api.contractors.admin.updateContractorAccess, {
 			tokenIdentifier: editorTokenIdentifier,
 			isActive: false
 		});
@@ -569,7 +569,7 @@ describe("employee retirement Drive cleanup", () => {
 		);
 
 		expect(
-			await admin.mutation(api.employees.admin.updateEmployeeAccess, {
+			await admin.mutation(api.contractors.admin.updateContractorAccess, {
 				tokenIdentifier: editorTokenIdentifier,
 				isActive: false
 			})

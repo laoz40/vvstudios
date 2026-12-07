@@ -5,7 +5,7 @@ import { v } from "convex/values";
 import { tupleErr, tupleOk, type Result } from "#/lib/result";
 import { action } from "#convex/_generated/server";
 import { requirePermissionActions } from "#convex/shared/services/authPermissions";
-import { inviteEmployeeByEmail } from "#convex/employees/services/employeeInvitation";
+import { inviteContractorByEmail } from "#convex/contractors/services/contractorInvitation";
 
 type InviteUserError =
 	| { reason: "INVALID_EMAIL" }
@@ -21,7 +21,7 @@ export const inviteUser = action({
 	handler: (ctx, args): Promise<Result<{ invitedEmail: string }, InviteUserError>> =>
 		safeTry(async function* () {
 			yield* requirePermissionActions(ctx, "update:editor-access");
-			const invitation = yield* inviteEmployeeByEmail(args.email);
+			const invitation = yield* inviteContractorByEmail(args.email);
 
 			return ok(invitation);
 		}).match(tupleOk, tupleErr)

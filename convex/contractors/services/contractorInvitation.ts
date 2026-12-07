@@ -2,9 +2,9 @@
 
 import { ok, safeTry } from "neverthrow";
 
-import { inviteEmployeeAfterDomainCheck } from "#convex/employees/services/clerkInvitations";
+import { inviteContractorAfterDomainCheck } from "#convex/contractors/services/clerkInvitations";
 
-import { parseInviteEmail } from "#convex/employees/lib/clerkInvitations";
+import { parseInviteEmail } from "#convex/contractors/lib/clerkInvitations";
 import {
 	emailDomainCanReceiveMailAsync,
 	rejectUninvitableEmailDomain
@@ -14,13 +14,13 @@ function inviteValidatedEmail(email: string) {
 	return safeTry(async function* () {
 		const canReceiveMail = yield* emailDomainCanReceiveMailAsync(email);
 		const validatedEmail = yield* rejectUninvitableEmailDomain(email, canReceiveMail);
-		const invitation = yield* inviteEmployeeAfterDomainCheck(validatedEmail);
+		const invitation = yield* inviteContractorAfterDomainCheck(validatedEmail);
 
 		return ok(invitation);
 	});
 }
 
-export function inviteEmployeeByEmail(emailInput: string) {
+export function inviteContractorByEmail(emailInput: string) {
 	return safeTry(async function* () {
 		const email = yield* parseInviteEmail(emailInput);
 		const invitation = yield* inviteValidatedEmail(email);

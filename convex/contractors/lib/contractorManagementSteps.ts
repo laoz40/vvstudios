@@ -10,7 +10,7 @@ export function selectIncompleteBookings(bookings: Doc<"bookings">[]) {
 	return bookings.filter((booking) => booking.editStatus !== "completed");
 }
 
-export function loadBookingsForEmployeeAccessChange(
+export function loadBookingsForContractorAccessChange(
 	ctx: MutationCtx,
 	tokenIdentifier: string,
 	isActive: boolean
