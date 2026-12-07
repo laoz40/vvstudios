@@ -111,7 +111,7 @@ export function BookingRecordingSpaceDurationSection() {
 													isSelected && "shadow-primary/20"
 												)}>
 												{option.badgeLabel ? (
-													<span className="absolute -top-2 -right-2 rounded-full bg-primary px-3 py-1 text-[10px] leading-none font-semibold text-primary-foreground">
+													<span className="absolute -top-2 -right-2 rounded-full bg-primary px-3 py-1 text-booking-callout leading-none font-semibold text-primary-foreground">
 														{option.badgeLabel}
 													</span>
 												) : null}

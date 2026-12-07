@@ -171,7 +171,7 @@ function SessionNotesCell({
 	return (
 		<div
 			className={cn(
-				"relative w-full text-left text-sm [overflow-wrap:anywhere] whitespace-pre-wrap text-muted-foreground select-text",
+				"relative w-full text-left text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground select-text",
 				isCollapsed && isTruncated && "flex items-baseline gap-1"
 			)}>
 			{/* Measure without the toggle so it cannot cause its own overflow. */}

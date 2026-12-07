@@ -7,7 +7,8 @@
 		{ "name": "neverthrow", "specifier": "./tools/oxlint/neverthrow/index.ts" },
 		{ "name": "convex-layers", "specifier": "./tools/oxlint/convex-layers/index.ts" },
 		{ "name": "landmines", "specifier": "@interfere/landmines" },
-		"@convex-dev/eslint-plugin"
+		"@convex-dev/eslint-plugin",
+		"@shadcn/lint"
 	],
 	"plugins": ["eslint", "oxc", "typescript", "unicorn", "react", "import", "jsx-a11y"],
 	"categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
@@ -315,10 +316,31 @@
 		},
 		{ "files": ["convex/env.ts"], "rules": { "@convex-dev/no-process-env": "off" } },
 		{
+			"files": ["src/**/*.{ts,tsx}"],
+			"rules": {
+				"shadcn/no-raw-colors": "error",
+				"shadcn/no-arbitrary-values": "error",
+				"shadcn/no-restyle": [
+					"error",
+					{
+						"allow": ["*"],
+						"contracts": [
+							{
+								"pattern": "^(Checkbox|Input|RadioGroupItem|SelectItem|SelectValue|Switch|Textarea)$",
+								"allow": ["layout"]
+							}
+						]
+					}
+				]
+			}
+		},
+		{
 			"files": ["src/components/ui/**"],
 			"plugins": ["jsx-a11y"],
 			"rules": {
 				"project/no-use-effect": "off",
+				"shadcn/no-arbitrary-values": "off",
+				"shadcn/no-restyle": "off",
 				"no-restricted-imports": "off",
 				"jsx-a11y/prefer-tag-over-role": "off",
 				"jsx-a11y/no-noninteractive-tabindex": "off",
@@ -326,10 +348,15 @@
 			}
 		},
 		{
-			"files": [
-				"src/sites/studio/components/Modal.tsx",
-				"src/sites/studio/components/photos/ImageViewer.tsx"
-			],
+			"files": ["src/sites/studio/components/Modal.tsx"],
+			"plugins": ["jsx-a11y"],
+			"rules": {
+				"shadcn/no-arbitrary-values": "off",
+				"jsx-a11y/no-noninteractive-element-interactions": "off"
+			}
+		},
+		{
+			"files": ["src/sites/studio/components/photos/ImageViewer.tsx"],
 			"plugins": ["jsx-a11y"],
 			"rules": { "jsx-a11y/no-noninteractive-element-interactions": "off" }
 		},

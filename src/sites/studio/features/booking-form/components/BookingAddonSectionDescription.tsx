@@ -27,7 +27,7 @@ export function BookingAddonSectionDescription({
 			<Link
 				to={studioSite.routes.pricing}
 				hash="editing-services"
-				className="accent-link"
+				className="studio-accent-link"
 				rel="noreferrer"
 				target="_blank">
 				Learn more

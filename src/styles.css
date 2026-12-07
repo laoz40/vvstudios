@@ -46,6 +46,7 @@
 	--color-card: var(--card);
 	--color-card-foreground: var(--card-foreground);
 	--color-surface-subtle: var(--surface-subtle);
+	--color-footer: var(--color-neutral-950);
 	--color-popover: var(--popover);
 	--color-popover-foreground: var(--popover-foreground);
 	--color-primary: var(--primary);
@@ -84,6 +85,9 @@
 	--font-mono: var(--font-mono);
 	--font-serif: var(--font-serif);
 
+	--text-landing-hero: 2.9rem;
+	--text-booking-callout: 10px;
+
 	--radius-sm: calc(var(--radius) - 4px);
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);
@@ -106,6 +110,10 @@
 /* darker background utility */
 @utility darker-bg-* {
 	background-color: oklch(from --value(--color-*) calc(l* 0.9) c h);
+}
+
+@utility transition-booking-addon {
+	@apply transition-[background-color,border-color,box-shadow];
 }
 
 @layer base {

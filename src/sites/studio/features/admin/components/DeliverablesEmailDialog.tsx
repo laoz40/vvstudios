@@ -142,7 +142,7 @@ export function DeliverablesEmailDialog({
 		<BusyDialog
 			onClose={onClose}
 			closeLabel="Close deliverables email dialog"
-			className="max-h-[90dvh]"
+			className="max-h-9/10"
 			isBusy={isSending}>
 			<DialogHeader className="text-left">
 				<DialogTitle>{getDialogTitle(outcome)}</DialogTitle>

@@ -159,31 +159,37 @@ function SessionAmountDetails({
 
 	return (
 		<div className="flex flex-col gap-3 text-sm">
-			<dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
-				<dt>
-					<StripePaymentAmount paymentId={checkoutPaymentId}>
-						{estimatedPrice === null ? "Checkout total" : "Estimated booking price"}
-					</StripePaymentAmount>
-				</dt>
-				<dd className={cn("text-right tabular-nums", bookingAmount !== null && "text-green")}>
-					<StripePaymentAmount paymentId={checkoutPaymentId}>
-						{formatAmount(bookingAmount)}
-					</StripePaymentAmount>
-				</dd>
+			<dl className="flex flex-col gap-2">
+				<div className="flex items-baseline justify-between gap-4">
+					<dt>
+						<StripePaymentAmount paymentId={checkoutPaymentId}>
+							{estimatedPrice === null ? "Checkout total" : "Estimated booking price"}
+						</StripePaymentAmount>
+					</dt>
+					<dd className={cn("text-right tabular-nums", bookingAmount !== null && "text-green")}>
+						<StripePaymentAmount paymentId={checkoutPaymentId}>
+							{formatAmount(bookingAmount)}
+						</StripePaymentAmount>
+					</dd>
+				</div>
 				{paidRemainingBalanceAmount !== 0 ? (
-					<>
+					<div className="flex items-baseline justify-between gap-4">
 						<dt className="text-muted-foreground">Paid manual balance</dt>
 						<dd className="text-right tabular-nums">{formatAmount(paidRemainingBalanceAmount)}</dd>
-					</>
+					</div>
 				) : null}
 			</dl>
 			<SessionInvoiceAmounts invoiceState={invoiceState} />
 			<Separator />
-			<dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
-				<dt>Invoices total</dt>
-				<dd className="text-right tabular-nums">{formatAmount(invoiceAmount)}</dd>
-				<dt className="font-medium">Total</dt>
-				<dd className="text-right font-medium tabular-nums">{formatAmount(total)}</dd>
+			<dl className="flex flex-col gap-2">
+				<div className="flex items-baseline justify-between gap-4">
+					<dt>Invoices total</dt>
+					<dd className="text-right tabular-nums">{formatAmount(invoiceAmount)}</dd>
+				</div>
+				<div className="flex items-baseline justify-between gap-4">
+					<dt className="font-medium">Total</dt>
+					<dd className="text-right font-medium tabular-nums">{formatAmount(total)}</dd>
+				</div>
 			</dl>
 			{estimatedPrice !== null ? (
 				<p className="text-xs text-muted-foreground">
@@ -270,7 +276,7 @@ export function SessionAmountPopover({
 			{!isBlurred ? (
 				<PopoverContent
 					align="end"
-					className="max-h-96 w-80 max-w-[calc(100vw-2rem)] overflow-y-auto"
+					className="max-h-96 w-80 overflow-y-auto"
 					aria-labelledby={titleId}>
 					<PopoverHeader className="mb-3">
 						<PopoverTitle id={titleId}>Price breakdown</PopoverTitle>

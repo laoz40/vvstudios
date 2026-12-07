@@ -55,7 +55,7 @@ function BrandLink({ className, logoClassName }: { className?: string; logoClass
 			to={studioSite.routes.home}
 			aria-label={HOME_ARIA_LABEL}
 			className={cn(
-				"inline-flex h-full items-center gap-2 rounded-md no-underline transition-opacity outline-none hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+				"inline-flex h-full items-center gap-2 rounded-md no-underline transition-opacity outline-none hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50",
 				className
 			)}>
 			<Image
@@ -227,7 +227,7 @@ function MobileNavbar({ pathname }: { pathname: string }) {
 				onOpenChange={setIsOpen}>
 				<SheetContent
 					side="right"
-					className="w-72 max-w-[90vw] border-border bg-background p-5"
+					className="w-72 max-w-9/10 border-border bg-background p-5"
 					showCloseButton={false}>
 					<SheetTitle className="sr-only">Mobile navigation</SheetTitle>
 					<div className="flex items-center justify-between border-b pb-4">

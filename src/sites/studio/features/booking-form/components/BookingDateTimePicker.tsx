@@ -74,7 +74,8 @@ export function BookingDateTimePicker({
 					<FieldLabel className={sectionHeadingClassName}>{copy.dateLabel}</FieldLabel>
 					<div className="flex overflow-hidden rounded-lg border border-border bg-card shadow-lg shadow-background/25 xl:h-128">
 						<Calendar
-							className="h-full bg-transparent p-5 [--cell-size:--spacing(12)] xl:p-6 xl:[--cell-size:--spacing(16)]"
+							size="lg"
+							className="h-full bg-transparent p-5 xl:p-6"
 							classNames={{
 								months: "relative flex h-full w-full flex-col gap-4 md:flex-row",
 								month: "flex h-full w-full min-w-0 flex-col gap-3",

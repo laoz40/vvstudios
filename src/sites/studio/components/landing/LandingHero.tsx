@@ -69,7 +69,7 @@ export function LandingHero() {
 						<div className="landing-hero-reveal flex flex-col">
 							<h1
 								id="landing-hero-title"
-								className="font-brand text-[2.9rem] leading-11 tracking-tight text-balance uppercase md:text-8xl md:leading-none">
+								className="font-brand text-landing-hero leading-11 tracking-tight text-balance uppercase md:text-8xl md:leading-none">
 								<span className="block">
 									{heroCopy.titleLineOne}
 									<span className="hidden md:inline"> in</span>

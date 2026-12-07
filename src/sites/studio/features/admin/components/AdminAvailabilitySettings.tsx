@@ -220,16 +220,18 @@ export function AdminAvailabilitySettingsDialog({
 							return (
 								<div
 									key={label}
-									className="grid gap-3 border-b p-3 last:border-b-0 md:grid-cols-[80px_1fr_1fr] md:items-center">
-									<p className="text-sm font-medium">{label}</p>
-									<TimeSelect
-										value={daySchedule.startTime}
-										onChange={(value) => updateDaySchedule(day, "startTime", value)}
-									/>
-									<TimeSelect
-										value={daySchedule.endTime}
-										onChange={(value) => updateDaySchedule(day, "endTime", value)}
-									/>
+									className="flex flex-col gap-3 border-b p-3 last:border-b-0 md:flex-row md:items-center">
+									<p className="text-sm font-medium md:w-20 md:shrink-0">{label}</p>
+									<div className="grid flex-1 gap-3 md:grid-cols-2">
+										<TimeSelect
+											value={daySchedule.startTime}
+											onChange={(value) => updateDaySchedule(day, "startTime", value)}
+										/>
+										<TimeSelect
+											value={daySchedule.endTime}
+											onChange={(value) => updateDaySchedule(day, "endTime", value)}
+										/>
+									</div>
 								</div>
 							);
 						})}

@@ -15,6 +15,7 @@ export interface ModalProps {
 	footer?: ReactNode;
 	hideHeader?: boolean;
 	initialFocus?: "close" | "content";
+	maxHeight?: "none" | "viewport";
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 	preventClose?: boolean;
@@ -40,6 +41,7 @@ export function Modal({
 	footer,
 	hideHeader = false,
 	initialFocus = "close",
+	maxHeight = "none",
 	onOpenChange,
 	open,
 	preventClose = false,
@@ -123,6 +125,7 @@ export function Modal({
 					<div
 						className={cn(
 							"grid w-full gap-4 rounded-xl bg-background p-4 text-sm text-foreground shadow-2xl ring-1 ring-foreground/10 outline-none sm:p-6",
+							maxHeight === "viewport" && "max-h-[calc(100dvh-2rem)]",
 							className
 						)}>
 						<div className={cn("flex flex-col gap-2 text-left", hideHeader && "sr-only")}>

@@ -46,7 +46,7 @@ export function BookingSavedInfoBanner({ onRemove, onReuse }: BookingSavedInfoBa
 										<Button
 											type="button"
 											variant="link"
-											className="accent-link inline h-auto p-0 align-baseline text-sm text-muted-foreground underline-offset-4"
+											className="studio-accent-link inline h-auto p-0 align-baseline text-sm text-muted-foreground underline-offset-4"
 											onClick={onRemove}>
 											{sectionCopy.removeAction}
 										</Button>
