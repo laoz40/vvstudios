@@ -45,11 +45,11 @@ import { LegacyInvoicesSubmenu } from "#studio/features/admin/components/LegacyI
 import { CopyRecordIdsMenuItems } from "#studio/features/admin/components/StripeIdCopyMenuItems";
 import { SessionEditorAssignment } from "#studio/features/admin/components/SessionEditorAssignment";
 import {
-	EDIT_STATUS_OPTIONS,
 	deliverableStatusIconMap,
 	deliverableStatusLabelMap,
 	deliverableStatusTabClassNameMap,
-	deliverableStatusTabLabelMap
+	deliverableStatusTabLabelMap,
+	getDeliverableStatusOptions
 } from "#studio/features/sessions/lib/edit-status-display";
 import type { SessionActionDetails } from "#studio/features/admin/lib/admin-sessions";
 import { resolveBookingReceiptNumberForDisplay } from "#studio/features/booking-invoice/lib/receipt-number";
@@ -100,7 +100,7 @@ function DeliverablesControls({
 				<div className="px-2 pb-2">
 					<Tabs value={statusActions.deliverableStatus}>
 						<TabsList className="h-auto w-full gap-0 bg-background/60 p-0.5">
-							{EDIT_STATUS_OPTIONS.map((option) => {
+							{getDeliverableStatusOptions(session.addons).map((option) => {
 								const Icon = deliverableStatusIconMap[option];
 
 								const tabLabel =
