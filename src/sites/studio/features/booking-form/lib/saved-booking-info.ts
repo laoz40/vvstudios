@@ -11,8 +11,6 @@ import { type BookingFormValues } from "#studio/features/booking-form/lib/bookin
 
 const SAVED_BOOKING_INFO_STORAGE_KEY = "vvstudios.booking.saved-info";
 
-const availabilityRateLimitKeyStorageKey = "vvstudios.availabilityRateLimitKey";
-
 const savedBookingInfoSchema = z.object({
 	bookingMode: z.enum(BOOKING_MODES).default("single"),
 	packageSize: z.literal(["", ...PACKAGE_SIZES]).default(""),
@@ -97,28 +95,4 @@ export function removeStoredSavedBookingInfo() {
 	} catch {
 		// Ignore storage failures so booking can continue without persistence.
 	}
-}
-
-export function getAvailabilityRateLimitKey() {
-	const localStorage = getLocalStorage();
-
-	if (!localStorage) {
-		return "";
-	}
-
-	const nextKey = window.crypto.randomUUID();
-
-	try {
-		const existingKey = localStorage.getItem(availabilityRateLimitKeyStorageKey);
-
-		if (existingKey) {
-			return existingKey;
-		}
-
-		localStorage.setItem(availabilityRateLimitKeyStorageKey, nextKey);
-	} catch {
-		// Ignore storage failures so availability can still load without persistence.
-	}
-
-	return nextKey;
 }

@@ -17,7 +17,7 @@ import {
 	saveSessionAdminNotes,
 	saveSessionEditorNotes
 } from "#convex/editor/lib/editorSessions";
-import { archiveDeadCheckoutBooking } from "#convex/sessions/services/archive";
+import { mergeDeadCheckoutBookingUpdates, patchBookingFields } from "#convex/sessions/lib/archive";
 import { writeSessionEditStatusWithHostNotification } from "#convex/sessions/services/deliverables";
 import { getSessionByStripeSessionId, getSessionFromDb } from "#convex/sessions/services/lookup";
 import { requirePermission } from "#convex/shared/services/auth";
@@ -162,15 +162,22 @@ export function cancelSessionAfterCalendarEventDeleted(
 	bookingId: Id<"bookings">
 ) {
 	return safeTry(async function* () {
-		yield* getSessionFromDb(ctx, bookingId);
+		const session = yield* getSessionFromDb(ctx, bookingId);
 
 		return ok(
-			yield* archiveDeadCheckoutBooking(ctx, bookingId, {
-				bookingFailureCode: undefined,
-				googleCalendarId: undefined,
-				googleEventId: undefined,
-				status: "cancelled"
-			})
+			yield* patchBookingFields(
+				ctx,
+				bookingId,
+				mergeDeadCheckoutBookingUpdates(session, {
+					bookingFailureCode: undefined,
+					googleCalendarId: undefined,
+					googleEventId: undefined,
+					reminderEmailClaimedAt: undefined,
+					reminderEmailSentAt: undefined,
+					reminderEmailFailureCode: undefined,
+					status: "cancelled"
+				})
+			)
 		);
 	});
 }

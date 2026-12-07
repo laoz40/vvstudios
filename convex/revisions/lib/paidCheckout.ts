@@ -40,7 +40,9 @@ export function listPendingCheckoutStripeSessionIds(
 	return stripeSessionIds;
 }
 
-export function getNextActionableRoundNumber(rounds: ReadonlyArray<Doc<"revisionRounds">>): number {
+export function summarizeEditRevisionRounds(rounds: ReadonlyArray<Doc<"revisionRounds">>) {
+	let freeRoundsUsed = 0;
+	let paidRoundsUsed = 0;
 	let highestRoundNumber = 0;
 
 	for (const round of rounds) {
@@ -49,9 +51,15 @@ export function getNextActionableRoundNumber(rounds: ReadonlyArray<Doc<"revision
 		if (round.roundNumber > highestRoundNumber) {
 			highestRoundNumber = round.roundNumber;
 		}
+
+		if (round.billingKind === "free") {
+			freeRoundsUsed += 1;
+		} else {
+			paidRoundsUsed += 1;
+		}
 	}
 
-	return highestRoundNumber + 1;
+	return { freeRoundsUsed, paidRoundsUsed, nextRoundNumber: highestRoundNumber + 1 };
 }
 
 export function requireSubmittablePaidRevisionEdit(input: {
@@ -64,18 +72,9 @@ export function requireSubmittablePaidRevisionEdit(input: {
 		return err({ reason: "EDIT_NOT_FOUND" });
 	}
 
-	let freeRoundsUsed = 0;
-	let paidRoundsUsed = 0;
-
-	for (const round of input.rounds) {
-		if (round.status === "awaiting_payment") continue;
-
-		if (round.billingKind === "free") {
-			freeRoundsUsed += 1;
-		} else {
-			paidRoundsUsed += 1;
-		}
-	}
+	const { freeRoundsUsed, paidRoundsUsed, nextRoundNumber } = summarizeEditRevisionRounds(
+		input.rounds
+	);
 
 	const { state } = getEditRevisionState({
 		addOn: input.edit.addOn,
@@ -99,7 +98,7 @@ export function requireSubmittablePaidRevisionEdit(input: {
 						: "REVISION_WINDOW_CLOSED"
 			});
 		case "open_paid":
-			return ok({ nextRoundNumber: getNextActionableRoundNumber(input.rounds) });
+			return ok({ nextRoundNumber });
 		default:
 			return exhaustiveCheck(state);
 	}
@@ -217,8 +216,16 @@ export function deleteRevisionRoundIfPending(
 	}));
 }
 
-export function deletePendingRoundIfPresent(ctx: MutationCtx, round: Doc<"revisionRounds"> | null) {
-	if (round === null || round.status !== "awaiting_payment") {
+export function deletePendingRoundIfPresent(
+	ctx: MutationCtx,
+	round: Doc<"revisionRounds"> | null,
+	options?: { unlinkedOnly?: boolean }
+) {
+	if (
+		round === null ||
+		round.status !== "awaiting_payment" ||
+		(options?.unlinkedOnly && round.stripeCheckoutSessionId !== undefined)
+	) {
 		return okAsync<{ deleted: boolean; bookingId: Id<"bookings"> | null }>({
 			deleted: false,
 			bookingId: null
@@ -242,27 +249,6 @@ export function scheduleUnlinkedRevisionCheckoutCleanup(
 			{ revisionRoundId }
 		)
 	);
-}
-
-export function deleteUnlinkedPendingRoundIfPresent(
-	ctx: MutationCtx,
-	round: Doc<"revisionRounds"> | null
-) {
-	if (
-		round === null ||
-		round.status !== "awaiting_payment" ||
-		round.stripeCheckoutSessionId !== undefined
-	) {
-		return okAsync<{ deleted: boolean; bookingId: Id<"bookings"> | null }>({
-			deleted: false,
-			bookingId: null
-		});
-	}
-
-	return okOrThrow(ctx.db.delete("revisionRounds", round._id)).map(() => ({
-		deleted: true,
-		bookingId: round.bookingId
-	}));
 }
 
 export function normalizeRevisionRoundId(

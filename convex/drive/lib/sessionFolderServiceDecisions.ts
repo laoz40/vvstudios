@@ -1,6 +1,6 @@
 "use node";
 
-import { err, ok, type Result } from "neverthrow";
+import { ok, type Result } from "neverthrow";
 import type { Id } from "#convex/_generated/dataModel";
 import type { DriveChildFolderName, SavedDriveFolder } from "#convex/drive/lib/googleDrive";
 import {
@@ -49,15 +49,6 @@ export function clearSharedPackageFolderState(setupInfo: DriveSetupInfo) {
 	setupInfo.sharedPackageFolder = undefined;
 
 	return setupInfo;
-}
-
-export function shouldReplaceMissingDriveFolder(
-	error: SetupError,
-	replaceMissingFolders: boolean
-): Result<null, SetupError> {
-	return replaceMissingFolders && error.reason === "GOOGLE_DRIVE_FOLDER_MISSING"
-		? ok(null)
-		: err(error);
 }
 
 export function selectSessionFolderRequests(setupInfo: DriveSetupInfo, input: SessionFolderInput) {

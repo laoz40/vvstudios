@@ -7,10 +7,13 @@ import { internalMutation, internalQuery, mutation, query } from "#convex/_gener
 import { bookingDetailsFieldsValidator } from "#convex/sessions/checkout";
 import {
 	archivePackageFromAdmin,
+	createPendingPackageRecord,
 	loadAdminPackageUpdateValidation,
 	writeAdminPackageFields
 } from "#convex/packages/services/adminMutations";
-import { listAdminPackagesPage } from "#convex/packages/services/adminQueries";
+import { listAdminPackages } from "#convex/packages/services/listAdminPackages";
+import { checkBookingSubmitRateLimit } from "#convex/shared/services/rateLimits";
+import { requirePermission } from "#convex/shared/services/auth";
 import {
 	writePackageReceiptEmailAttempt,
 	writePackageScheduleEmailAttempt
@@ -21,10 +24,6 @@ import {
 } from "#convex/packages/services/instagram";
 import { queryPackageByIdOrNull } from "#convex/packages/services/lookup";
 import { markPackagePaidWithScheduleToken } from "#convex/packages/services/paid";
-import {
-	enforcePackageSubmitRateLimit,
-	insertPendingPackageRecord
-} from "#convex/packages/services/pending";
 import { refreshPaidPackageScheduleToken } from "#convex/packages/services/tokens";
 
 const packageInvoiceLineItemValidator = v.object({
@@ -37,7 +36,7 @@ const packageInvoiceLineItemValidator = v.object({
 export const checkPackageSubmitRateLimit = internalMutation({
 	args: { submitRateLimitKey: v.string() },
 	handler: (ctx, args) =>
-		enforcePackageSubmitRateLimit(ctx, args.submitRateLimitKey).match(tupleOk, tupleErr)
+		checkBookingSubmitRateLimit(ctx, args.submitRateLimitKey).match(tupleOk, tupleErr)
 });
 
 export const createPendingPackage = internalMutation({
@@ -51,7 +50,7 @@ export const createPendingPackage = internalMutation({
 		totalDueAmount: v.number(),
 		invoiceLineItems: v.array(packageInvoiceLineItemValidator)
 	},
-	handler: (ctx, args) => insertPendingPackageRecord(ctx, args).match(tupleOk, tupleErr)
+	handler: (ctx, args) => createPendingPackageRecord(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const listPackages = query({
@@ -63,7 +62,12 @@ export const listPackages = query({
 		searchQuery: v.optional(v.string())
 	},
 	handler: async (ctx, args) => {
-		const page = await listAdminPackagesPage(ctx, args);
+		const page = await safeTry(async function* () {
+			yield* requirePermission(ctx, "view:packages");
+			const packagesPage = yield* listAdminPackages(ctx, args);
+
+			return ok(packagesPage);
+		});
 
 		if (page.isErr()) throw new ConvexError(page.error);
 

@@ -22,7 +22,7 @@ export type BookingDuration = (typeof DURATION_OPTIONS)[number];
 
 export type BookingService = (typeof SERVICES)[number];
 
-const DURATION_MINUTES = { "1h": 60, "2h": 120, "3h": 180 } as const satisfies Record<
+export const DURATION_MINUTES = { "1h": 60, "2h": 120, "3h": 180 } as const satisfies Record<
 	BookingDuration,
 	number
 >;

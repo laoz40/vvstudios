@@ -1,8 +1,7 @@
 "use node";
 
-import { backfillCheckoutPaymentsOperation } from "#convex/stripe/lib/editInvoiceSendIo";
-
 import {
+	backfillCheckoutPaymentsOperation,
 	quoteRecipientCustomerId,
 	cacheOriginalPaymentMutation,
 	invoiceDraftTimingArgs,
@@ -16,7 +15,7 @@ import { okAsync, ResultAsync, ok, safeTry } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import {
 	requirePaidCheckoutAmount,
 	requireStripeCustomerEmail,
@@ -50,7 +49,6 @@ import {
 	syncAdminBookingGoogleCalendarAndDb,
 	notifyHostIfNeeded
 } from "#convex/googleCalendar/services/adminUpdate";
-import type { AdminSessionUpdateResult } from "#convex/sessions/lib/adminEdit";
 import { validateSessionTimingEdit } from "#convex/sessions/services/adminEdit";
 
 function readCheckoutPaidAmount(stripeSessionId: string | null) {
@@ -108,10 +106,7 @@ function cacheCheckoutPayment(ctx: ActionCtx, record: Doc<"bookings"> | Doc<"pac
 export function backfillCheckoutPayments(
 	ctx: ActionCtx,
 	args: { table: "bookings" | "packages"; cursor: string | null }
-): ResultAsync<
-	{ continueCursor: string; isDone: boolean; results: { id: string; reason: string | null }[] },
-	{ reason: string }
-> {
+) {
 	return safeTry(async function* () {
 		const page = yield* backfillCheckoutPaymentsOperation(ctx, args);
 		const result = yield* cacheCheckoutPaymentPage(ctx, page);
@@ -155,13 +150,12 @@ function validateInvoiceTimingFromAction(
 	});
 }
 
-export function loadEditInvoicePreviewFromAction(
+function buildEditInvoiceQuoteFromContext(
 	ctx: ActionCtx,
-	args: { target: EditInvoiceTarget; draft?: EditInvoiceDraft }
-): ResultAsync<EditInvoiceQuote, { reason: string }> {
+	args: { target: EditInvoiceTarget; draft?: EditInvoiceDraft },
+	context: EditInvoiceContext
+) {
 	return safeTry(async function* () {
-		yield* requirePermissionActions(ctx, "view:sensitive-booking-data");
-		const context = yield* loadInvoiceContext(ctx, args);
 		const quote = yield* loadQuotePayment(args, context);
 		const validatedQuote = yield* validateInvoiceTimingFromAction(ctx, args.draft, quote);
 
@@ -169,6 +163,18 @@ export function loadEditInvoicePreviewFromAction(
 			...validatedQuote,
 			requestId: buildInvoiceRequestId(args.draft, validatedQuote, Date.now())
 		});
+	});
+}
+
+export function loadEditInvoicePreviewFromAction(
+	ctx: ActionCtx,
+	args: { target: EditInvoiceTarget; draft?: EditInvoiceDraft }
+) {
+	return safeTry(async function* () {
+		yield* requirePermissionActions(ctx, "view:sensitive-booking-data");
+		const context = yield* loadInvoiceContext(ctx, args);
+
+		return ok(yield* buildEditInvoiceQuoteFromContext(ctx, args, context));
 	});
 }
 
@@ -201,13 +207,7 @@ function saveSessionEditAndNotifyHost(
 	return safeTry(async function* () {
 		const result = yield* syncAdminBookingGoogleCalendarAndDb({ ctx, args, ...context });
 
-		const notifiedResult = yield* notifyHostIfNeeded(
-			ctx,
-			args,
-			context.session,
-			context.settings,
-			result
-		);
+		const notifiedResult = yield* notifyHostIfNeeded(ctx, args, context.session, result);
 
 		return ok(notifiedResult);
 	});
@@ -226,10 +226,7 @@ function saveBookingOrPackageChanges(ctx: ActionCtx, draft: EditInvoiceDraft) {
 	});
 }
 
-export function saveNonbillableChanges(
-	ctx: ActionCtx,
-	draft: EditInvoiceDraft
-): ResultAsync<AdminSessionUpdateResult, { reason: string }> {
+export function saveNonbillableChanges(ctx: ActionCtx, draft: EditInvoiceDraft) {
 	return safeTry(async function* () {
 		yield* requirePermissionActions(ctx, "edit:sessions");
 		const context = yield* loadInvoiceContext(ctx, { target: getDraftTarget(draft), draft });
@@ -248,7 +245,7 @@ function checkEditNeedsNoInvoice(
 	return safeTry(async function* () {
 		yield* ResultAsync.combine(
 			selectDraftsRequiringInvoice(draft, context.currentTotal, context.total).map(
-				(eligibleDraft) => checkEditInvoiceRequirement(ctx, eligibleDraft)
+				(eligibleDraft) => checkEditInvoiceRequirement(ctx, eligibleDraft, context)
 			)
 		);
 
@@ -304,7 +301,7 @@ export function finishConfirmedEdit(
 	args: ConfirmEditInvoiceArgs,
 	identity: { email?: string },
 	context: EditInvoiceContext
-): ResultAsync<AdminSessionUpdateResult, { reason: string; invoiceSent?: boolean }> {
+) {
 	return safeTry(async function* () {
 		const action = yield* getConfirmedEditAction(args, context, Date.now());
 
@@ -337,7 +334,7 @@ export function loadConfirmedEditContext(
 	ctx: ActionCtx,
 	args: ConfirmEditInvoiceArgs,
 	identity: { email?: string }
-): ResultAsync<{ context: EditInvoiceContext; identity: { email?: string } }, { reason: string }> {
+) {
 	return safeTry(async function* () {
 		const context = yield* loadInvoiceContext(ctx, {
 			target: getDraftTarget(args.draft),
@@ -397,12 +394,17 @@ function saveBookingDraft(ctx: ActionCtx, draft: Extract<EditInvoiceDraft, { kin
 	});
 }
 
-function checkEditInvoiceRequirement(ctx: ActionCtx, draft: EditInvoiceDraft) {
+function checkEditInvoiceRequirement(
+	ctx: ActionCtx,
+	draft: EditInvoiceDraft,
+	context: EditInvoiceContext
+) {
 	return safeTry(async function* () {
-		const quote = yield* loadEditInvoicePreviewFromAction(ctx, {
-			target: getDraftTarget(draft),
-			draft
-		});
+		const quote = yield* buildEditInvoiceQuoteFromContext(
+			ctx,
+			{ target: getDraftTarget(draft), draft },
+			context
+		);
 
 		const requirement = yield* validateNoInvoiceRequired(quote);
 
@@ -417,10 +419,11 @@ function sendConfirmedEditInvoice(
 	context: EditInvoiceContext
 ) {
 	return safeTry(async function* () {
-		const quote = yield* loadEditInvoicePreviewFromAction(ctx, {
-			target: getDraftTarget(args.draft),
-			draft: args.draft
-		});
+		const quote = yield* buildEditInvoiceQuoteFromContext(
+			ctx,
+			{ target: getDraftTarget(args.draft), draft: args.draft },
+			context
+		);
 
 		yield* sendQuotedInvoice(ctx, args, identity, context, quote);
 		const result = yield* saveChangesAfterInvoice(ctx, args.draft);

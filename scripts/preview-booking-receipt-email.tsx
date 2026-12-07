@@ -1,4 +1,4 @@
-import { BookingReceiptEmail } from "#studio/features/booking-invoice/email/BookingReceiptEmail";
+import { BookingReceiptEmail } from "#studio/emails/BookingReceiptEmail";
 import { buildBookingReceiptData } from "#studio/features/booking-invoice/lib/build-booking-receipt-data";
 import { SAMPLE_BOOKING_RECEIPT_INPUT } from "#studio/features/booking-invoice/lib/sample-booking-receipt-input";
 

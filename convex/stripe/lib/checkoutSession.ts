@@ -8,6 +8,7 @@ import type { ActionCtx } from "#convex/_generated/server";
 import { env } from "#convex/env";
 import { logError } from "#convex/shared/lib/logger";
 import { fromConvexTuple, tryPromise } from "#convex/shared/lib/result";
+import { audToStripeUnitAmount } from "#convex/stripe/lib/client";
 import type { SessionAvailabilityValidationError } from "#convex/sessions/lib/calendarTime";
 import type {
 	BuildSessionCheckoutLineItemsInput,
@@ -168,10 +169,6 @@ type StripePackageCheckoutDraft = PackageCheckoutDraft & {
 	stripeCustomerId: string;
 	session: Stripe.Checkout.Session;
 };
-
-function audToStripeUnitAmount(amount: number) {
-	return Math.round(amount * 100);
-}
 
 export function createStripeCheckoutDiscountCoupon(
 	stripe: Stripe,

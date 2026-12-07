@@ -1,4 +1,4 @@
-import { SessionNotesEmail } from "#studio/features/session-notes-email/SessionNotesEmail";
+import { SessionNotesEmail } from "#studio/emails/SessionNotesEmail";
 
 const previewProps = {
 	kind: "admin" as const,

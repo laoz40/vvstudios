@@ -7,7 +7,6 @@ import {
 	getTimeZoneParts,
 	parseDateValue,
 	parseTimeToMinutes,
-	parseYearMonth,
 	STUDIO_TIME_ZONE
 } from "#/domain/time/studio-time";
 
@@ -17,16 +16,6 @@ const DAY_MS = 24 * HOUR_MS;
 
 export function formatMonthKey(date: Date) {
 	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-}
-
-export function parseMonthKey(monthKey: string) {
-	const yearMonth = parseYearMonth(monthKey);
-
-	if (!yearMonth) {
-		throw new Error(`Invalid month key: ${monthKey}`);
-	}
-
-	return new Date(yearMonth.year, yearMonth.month - 1, 1);
 }
 
 export function formatBookingDate(dateValue: string) {
@@ -93,18 +82,6 @@ const editorEditDueSydneyFormatter = new Intl.DateTimeFormat("en-AU", {
 	year: "numeric"
 });
 
-const editorEditDueEmailFormatter = new Intl.DateTimeFormat("en-AU", {
-	day: "numeric",
-	hour: "numeric",
-	hour12: true,
-	minute: "2-digit",
-	month: "long",
-	timeZone: STUDIO_TIME_ZONE,
-	timeZoneName: "short",
-	weekday: "long",
-	year: "numeric"
-});
-
 export function formatEditorEditDueDateTime(dueAt: number, now = new Date()) {
 	const dueDate = new Date(dueAt);
 
@@ -126,10 +103,6 @@ export function formatEditorEditDueDateTime(dueAt: number, now = new Date()) {
 
 export function formatEditorEditDueDateTimeSydney(dueAt: number) {
 	return editorEditDueSydneyFormatter.format(dueAt);
-}
-
-export function formatEditorEditDueEmailLabel(dueAt: number) {
-	return editorEditDueEmailFormatter.format(dueAt);
 }
 
 export function formatEditorEditDueLabel(dueAt: number, now = new Date()) {

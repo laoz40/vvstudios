@@ -1,3 +1,4 @@
+import { err, ok } from "neverthrow";
 import type { SendDeliverablesReviewReadyHostEmailArgs } from "#convex/shared/lib/email/emailRenders";
 import { deliverablesReviewReadyHostEmailSubject } from "#convex/shared/lib/email/emailRenders";
 import type { sendEmail } from "#convex/shared/lib/email/emailSend";
@@ -24,5 +25,3 @@ export function buildDeliverablesReviewReadyEmailRequest(
 				idempotencyKey: args.idempotencyKey
 			};
 }
-
-import { err, ok } from "neverthrow";

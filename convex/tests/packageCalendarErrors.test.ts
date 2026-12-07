@@ -89,7 +89,7 @@ describe("package Calendar behavior", () => {
 		const t = createConvexTest();
 
 		const result = await t.action(
-			internal.packages.schedulingCalendar.createPackageSessionCalendarEvent,
+			internal.packages.schedulingCalendar.syncPackageSessionCalendarEvent,
 			{ session: null, details: quantityDetails }
 		);
 
@@ -105,7 +105,7 @@ describe("package Calendar behavior", () => {
 		const t = createConvexTest();
 
 		const result = await t.action(
-			internal.packages.schedulingCalendar.updatePackageSessionCalendarEvent,
+			internal.packages.schedulingCalendar.syncPackageSessionCalendarEvent,
 			{ session, details: quantityDetails }
 		);
 
@@ -124,7 +124,7 @@ describe("package Calendar behavior", () => {
 		);
 
 		expect(
-			await t.action(internal.packages.schedulingCalendar.updatePackageSessionCalendarEvent, {
+			await t.action(internal.packages.schedulingCalendar.syncPackageSessionCalendarEvent, {
 				session,
 				details
 			})
@@ -141,7 +141,7 @@ describe("package Calendar behavior", () => {
 		);
 
 		expect(
-			await t.action(internal.packages.schedulingCalendar.updatePackageSessionCalendarEvent, {
+			await t.action(internal.packages.schedulingCalendar.syncPackageSessionCalendarEvent, {
 				session,
 				details
 			})
@@ -156,7 +156,7 @@ describe("package Calendar behavior", () => {
 		);
 
 		expect(
-			await t.action(internal.packages.schedulingCalendar.updatePackageSessionCalendarEvent, {
+			await t.action(internal.packages.schedulingCalendar.syncPackageSessionCalendarEvent, {
 				session,
 				details
 			})

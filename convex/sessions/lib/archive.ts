@@ -5,6 +5,7 @@ import type { MutationCtx } from "#convex/_generated/server";
 import { getBookingRow } from "#convex/sessions/lib/lookup";
 import { listStripeInvoicesForBooking, summarizeStripeInvoices } from "#convex/stripe/lib/invoices";
 import { setBookingArchived } from "#convex/shared/lib/archiveState";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 import { okOrThrow } from "#convex/shared/lib/result";
 import type { StripeInvoiceAmountSummary } from "#convex/stripe/lib/invoices";
 
@@ -101,7 +102,7 @@ export function isSessionEligibleForAutoArchive(
 	stripeSummary: StripeInvoiceAmountSummary | null,
 	now = Date.now()
 ): boolean {
-	if (session.status !== "confirmed" && session.status !== "email_failed") {
+	if (!isConfirmedSessionStatus(session.status)) {
 		return false;
 	}
 
@@ -164,7 +165,7 @@ export function unarchiveSessionForNewUnpaidInvoice(
 		return okAsync(null);
 	}
 
-	if (session.status !== "confirmed" && session.status !== "email_failed") {
+	if (!isConfirmedSessionStatus(session.status)) {
 		return okAsync(null);
 	}
 

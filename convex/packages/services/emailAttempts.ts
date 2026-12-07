@@ -6,7 +6,7 @@ import {
 	buildPackageReceiptEmailAttemptPatch,
 	packageReceiptNumberForSync,
 	selectPackageReceiptSyncId,
-	patchPackageReceiptEmailAttempt,
+	patchPackageRow,
 	patchPackageScheduleEmailStatus
 } from "#convex/packages/lib/updates";
 import { getPackageFromDb } from "#convex/packages/services/lookup";
@@ -23,7 +23,7 @@ function patchReceiptEmailForPackage(
 	packageFromDb: Doc<"packages">
 ) {
 	return safeTry(async function* () {
-		yield* patchPackageReceiptEmailAttempt(
+		yield* patchPackageRow(
 			ctx,
 			args.packageId,
 			buildPackageReceiptEmailAttemptPatch(packageFromDb, args, Date.now())

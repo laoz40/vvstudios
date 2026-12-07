@@ -2,6 +2,10 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import { okAsync } from "neverthrow";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { normalizeAbn, normalizePhone } from "#/domain/booking/contact";
+import {
+	getEditorDisplayName,
+	lookupEditorProfileByToken
+} from "#convex/shared/lib/editorProfiles";
 import { okOrThrow } from "#convex/shared/lib/result";
 
 type BookingSearchBlobFields = Pick<
@@ -51,20 +55,8 @@ export function buildPackageSearchBlob(fields: PackageSearchBlobFields): string 
 }
 
 function loadAssignedEditorDisplayName(ctx: QueryCtx, tokenIdentifier: string) {
-	return okOrThrow(
-		ctx.db
-			.query("editorProfiles")
-			.withIndex("by_tokenIdentifier", (indexQuery) =>
-				indexQuery.eq("tokenIdentifier", tokenIdentifier)
-			)
-			.unique()
-			.then((editor) => {
-				if (editor === null) {
-					return undefined;
-				}
-
-				return editor.displayName || editor.email;
-			})
+	return lookupEditorProfileByToken(ctx, tokenIdentifier).map((editor) =>
+		editor === null ? undefined : getEditorDisplayName(editor)
 	);
 }
 
@@ -105,20 +97,6 @@ export function searchBlobPatchForBookingAsync(
 			assignedEditorDisplayName
 		})
 	);
-}
-
-export async function searchBlobPatchForBooking(
-	ctx: QueryCtx,
-	booking: Doc<"bookings">,
-	overrides: BookingSearchPatchOverrides = {}
-) {
-	const result = await searchBlobPatchForBookingAsync(ctx, booking, overrides);
-
-	if (result.isErr()) {
-		throw new Error("Booking search blob patch failed");
-	}
-
-	return result.value;
 }
 
 export function searchBlobPatchForPackage(

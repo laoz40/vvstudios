@@ -104,7 +104,6 @@ function DriveSetupButton({
 	status: DriveDialogStatus["status"] | undefined;
 }) {
 	const setupDriveFolders = useAction(api.googleCalendar.calendar.setupDrive);
-	const retryDriveSetup = useAction(api.googleCalendar.calendar.retryDriveSetup);
 	const [isSettingUp, setIsSettingUp] = useState(false);
 	const { canSetUp, shouldRetry } = getDriveSetupButtonMode(status);
 
@@ -112,8 +111,7 @@ function DriveSetupButton({
 
 	async function handleSetup() {
 		setIsSettingUp(true);
-		const setupAction = shouldRetry ? retryDriveSetup : setupDriveFolders;
-		const [error] = await tryCatch(setupAction({ bookingId }));
+		const [error] = await tryCatch(setupDriveFolders({ bookingId }));
 		setIsSettingUp(false);
 
 		if (error !== null) {

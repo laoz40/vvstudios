@@ -1,5 +1,7 @@
 "use node";
 
+import { env } from "#convex/env";
+import { buildEventWindow } from "#convex/sessions/lib/calendarTime";
 import { okAsync, type ResultAsync } from "neverthrow";
 import { createRescheduleUrlForSession } from "#convex/sessions/lib/rescheduleLinks";
 import { internal } from "#convex/_generated/api";
@@ -13,7 +15,6 @@ import { fromConvexTuple } from "#convex/shared/lib/result";
 import { logError } from "#convex/shared/lib/logger";
 
 export function handleSaveConfirmedBookingFailure(
-	_ctx: ActionCtx,
 	session: Doc<"bookings">,
 	googleEventId: string | undefined,
 	calendarClient: ReturnType<typeof getGoogleCalendarClient>,
@@ -99,10 +100,6 @@ export function logReceiptNumberRecordFailure(
 	return okAsync(null);
 }
 
-export function sendInvoiceEmailFailure(ctx: ActionCtx, session: Doc<"bookings">) {
-	return recordInvoiceEmailFailure(ctx, { bookingId: session._id });
-}
-
 export function sendInvoiceWithRescheduleLinkFailure(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
@@ -115,6 +112,14 @@ export function sendInvoiceWithRescheduleLinkFailure(
 	});
 
 	return recordInvoiceEmailFailure(ctx, { bookingId: session._id });
+}
+
+export function buildReminderEmailWindow(session: Doc<"bookings">) {
+	const timeZone = env.GOOGLE_CALENDAR_TIMEZONE;
+
+	return buildEventWindow(session.date, session.time, session.duration, timeZone).map(
+		({ startDateTime }) => ({ startDateTime, timeZone })
+	);
 }
 
 export function reminderEmailForWindow(

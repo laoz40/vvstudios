@@ -13,8 +13,7 @@ import {
 	getStoredSavedBookingInfo,
 	removeStoredSavedBookingInfo,
 	storeSavedBookingInfo,
-	toSavedBookingInfo,
-	type SavedBookingInfo
+	toSavedBookingInfo
 } from "#studio/features/booking-form/lib/saved-booking-info";
 
 type UseSavedBookingInfoParams = { formApi: BookingFormApi; onReuseSavedBookingInfo: () => void };
@@ -23,18 +22,7 @@ export function useSavedBookingInfo({
 	formApi,
 	onReuseSavedBookingInfo
 }: UseSavedBookingInfoParams) {
-	const [savedBookingInfo, setSavedBookingInfo] = useState<SavedBookingInfo | null>(() => {
-		const nextSavedBookingInfo = getStoredSavedBookingInfo();
-
-		if (!nextSavedBookingInfo) {
-			removeStoredSavedBookingInfo();
-
-			return null;
-		}
-
-		return nextSavedBookingInfo;
-	});
-
+	const [savedBookingInfo, setSavedBookingInfo] = useState(getStoredSavedBookingInfo);
 	const [shouldSaveBookingInfo, setShouldSaveBookingInfo] = useState(savedBookingInfo !== null);
 
 	function persistBookingInfoFromForm(parsedValue: BookingFormValues) {

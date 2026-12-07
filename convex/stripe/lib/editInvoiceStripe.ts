@@ -1,11 +1,10 @@
-"use node";
-
 import { err, ok, okAsync, type Result, type ResultAsync } from "neverthrow";
 import type Stripe from "stripe";
 import { tryPromise } from "#convex/shared/lib/result";
 import { isExpectedStripeError } from "#convex/stripe/lib/apiErrors";
 import { logError } from "#convex/shared/lib/logger";
 import { getStripeClient } from "#convex/stripe/lib/client";
+import { getStripeResourceId } from "#convex/stripe/lib/invoiceBillingUrls";
 import { BOOKING_INVOICE_CURRENCY } from "#/domain/booking/price-constants";
 
 export function requirePaidCheckoutAmount(
@@ -22,6 +21,13 @@ export function requirePaidCheckoutAmount(
 	}
 
 	return ok(session.amount_total / 100);
+}
+
+export function extractCompletedCheckoutPayment(session: Stripe.Checkout.Session) {
+	return {
+		originalPaidAmount: requirePaidCheckoutAmount(session).unwrapOr(null) ?? undefined,
+		stripePaymentIntentId: getStripeResourceId(session.payment_intent)
+	};
 }
 
 export function requireStripeCustomerEmail(

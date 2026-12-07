@@ -14,6 +14,7 @@ import {
 	scheduleExpiredPackageAdjustmentCheck
 } from "#convex/packages/lib/adjustmentJobs";
 import { logError } from "#convex/shared/lib/logger";
+import { isPaidPackageStatus } from "#convex/shared/lib/status";
 
 type ReadyPackageAdjustment = Extract<
 	ReturnType<typeof evaluatePackageAdjustment>,
@@ -30,7 +31,7 @@ type PackageAdjustmentSessions = {
 };
 
 export function hasAdjustableStatus(packageRecord: Doc<"packages"> | null) {
-	return packageRecord?.status === "paid" || packageRecord?.status === "schedule_email_failed";
+	return packageRecord !== null && isPaidPackageStatus(packageRecord.status);
 }
 
 export function keepExpiredAdjustablePackage(

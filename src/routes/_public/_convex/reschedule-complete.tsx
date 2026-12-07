@@ -1,27 +1,17 @@
+import { BookingOutcomeActions } from "#studio/components/booking/BookingOutcomeActions";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
+import { z } from "zod";
 import { api } from "#convex/_generated/api";
-import type { Result } from "#/lib/result";
 import { buildNoIndexHead } from "#/lib/seo";
 import { StudioLoadingState } from "#studio/components/StudioLoadingState";
-import { BookingStatusLayout } from "#studio/features/booking-complete/components/BookingStatusLayout";
+import { CenteredStatusPageShell } from "#studio/components/booking/CenteredStatusPageShell";
 import { RescheduleConfirmation } from "#studio/features/booking-complete/components/RescheduleConfirmation";
-import {
-	RescheduleCompleteDevScenarioPanel,
-	type DevRescheduleCompleteScenario
-} from "#studio/components/booking/RescheduleCompleteDevScenarioPanel";
-import { rescheduleCompleteSearchSchema } from "#studio/features/reschedule-complete/lib/reschedule-complete-search";
-import type { buildPublicSessionStatusResponse } from "#convex/sessions/services/adminList";
+import { searchOptionalField } from "#studio/lib/search-schema";
 
-type PublicRescheduleSession = ReturnType<typeof buildPublicSessionStatusResponse>;
-
-// Dev scenarios use a readable fake string ID, while live Convex results retain their branded booking ID.
-type RescheduleCompleteBooking = Omit<PublicRescheduleSession, "_id"> & { _id: string };
-
-type RescheduleCompletePageResult = Result<
-	RescheduleCompleteBooking,
-	{ reason: "BOOKING_NOT_FOUND" }
->;
+const rescheduleCompleteSearchSchema = z.object({
+	booking_id: searchOptionalField(z.string().min(1))
+});
 
 export const Route = createFileRoute("/_public/_convex/reschedule-complete")({
 	validateSearch: (search) => {
@@ -34,27 +24,22 @@ export const Route = createFileRoute("/_public/_convex/reschedule-complete")({
 });
 
 function RescheduleCompletePage() {
-	const { booking_id: bookingId, dev_scenario: devScenario } = Route.useSearch();
-	const activeDevScenario = import.meta.env.DEV ? devScenario : undefined;
+	const { booking_id: bookingId } = Route.useSearch();
 
-	const liveBookingResult: RescheduleCompletePageResult | undefined = useQuery(
+	const bookingResult = useQuery(
 		api.sessions.admin.getPublicRescheduleCompleteSession,
-		bookingId && !activeDevScenario ? { bookingId } : "skip"
+		bookingId ? { bookingId } : "skip"
 	);
 
-	const bookingResult: RescheduleCompletePageResult | undefined = activeDevScenario
-		? buildDevRescheduleCompleteBookingResult(activeDevScenario)
-		: liveBookingResult;
-
-	if (!bookingId && !activeDevScenario) {
+	if (!bookingId) {
 		return <RescheduleCompleteMissing />;
 	}
 
 	if (bookingResult === undefined) {
 		return (
-			<BookingStatusLayout devPanel={<RescheduleCompleteDevScenarioPanel />}>
+			<CenteredStatusPageShell>
 				<StudioLoadingState label="Saving your changes..." />
-			</BookingStatusLayout>
+			</CenteredStatusPageShell>
 		);
 	}
 
@@ -65,58 +50,30 @@ function RescheduleCompletePage() {
 	}
 
 	return (
-		<BookingStatusLayout
-			bookingStatus="confirmed"
-			devPanel={<RescheduleCompleteDevScenarioPanel />}>
+		<CenteredStatusPageShell>
 			<RescheduleConfirmation booking={booking} />
-		</BookingStatusLayout>
+			<BookingOutcomeActions
+				outcome="book-again-home"
+				className="mt-4"
+				primaryLabel="Make a new booking"
+			/>
+		</CenteredStatusPageShell>
 	);
 }
 
 function RescheduleCompleteMissing() {
 	return (
-		<BookingStatusLayout
-			bookingStatus="failed"
-			devPanel={<RescheduleCompleteDevScenarioPanel />}>
+		<CenteredStatusPageShell>
 			<div>
 				<h1 className="text-4xl font-semibold tracking-tight">Booking not found.</h1>
 				<p className="mt-4 text-muted-foreground">
 					We couldn’t find this rescheduled booking. Please contact us and we’ll help you.
 				</p>
 			</div>
-		</BookingStatusLayout>
+			<BookingOutcomeActions
+				outcome="failed"
+				className="mt-4"
+			/>
+		</CenteredStatusPageShell>
 	);
-}
-
-function buildDevRescheduleCompleteBookingResult(
-	devScenario: DevRescheduleCompleteScenario
-): RescheduleCompletePageResult | undefined {
-	if (devScenario === "loading") {
-		return undefined;
-	}
-
-	if (devScenario === "booking_not_found") {
-		return [{ reason: "BOOKING_NOT_FOUND" }, null];
-	}
-
-	return [
-		null,
-		{
-			_id: "dev-reschedule-booking",
-			status: "confirmed",
-			bookingConfirmedAt: Date.now(),
-			bookingFailureCode: undefined,
-			pendingPaymentCreatedAt: Date.now(),
-			paymentCompletedAt: Date.now(),
-			date: "2026-05-12",
-			time: "10:00",
-			duration: "2h",
-			service: "Table Setup",
-			addons: ["Essential Edit", "Clip Volume Pack"],
-			essentialEditQuantity: "1",
-			completeEditQuantity: undefined,
-			clipsPackageQuantity: "2",
-			handcraftedClipsQuantity: undefined
-		}
-	];
 }

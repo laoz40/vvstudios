@@ -4,14 +4,13 @@ import { ok, safeTry } from "neverthrow";
 
 import type { Id, Doc } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import { clearCancelledSessionDriveFields } from "#convex/drive/services/cleanupCancelledSessionDrive";
 import { loadGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
 import { markBookingSessionCalendarDeleted as markBookingSessionCalendarDeletedStep } from "#convex/googleCalendar/lib/cancelBookingFromAdmin";
 import { deleteSessionCalendarEvent } from "#convex/googleCalendar/services/calendarEvent";
 import type { GoogleCalendarEventClient } from "#convex/sessions/lib/calendarEventPayload";
 import { getSessionFromQuery } from "#convex/sessions/services/lookup";
-import type { CancelBookingFromAdminError } from "#convex/googleCalendar/services/calendar";
 
 export function requireCancelSessionsPermission(ctx: ActionCtx) {
 	return requirePermissionActions(ctx, "cancel:sessions");
@@ -56,4 +55,12 @@ export function cleanupAdminCancelledBookingDrive(ctx: ActionCtx, bookingId: Id<
 	});
 }
 
-export type { CancelBookingFromAdminError };
+export type CancelBookingFromAdminError = {
+	reason:
+		| "NOT_AUTHENTICATED"
+		| "NOT_AUTHORIZED"
+		| "BOOKING_NOT_FOUND"
+		| "GOOGLE_CALENDAR_AUTH_FAILED"
+		| "GOOGLE_CALENDAR_DELETE_FAILED"
+		| "GOOGLE_CALENDAR_RATE_LIMITED";
+};

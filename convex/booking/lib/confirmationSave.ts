@@ -94,7 +94,6 @@ export function scheduleDriveSetupForConfirmedBooking(
 	return scheduleDriveSetup(ctx, {
 		bookingId: session._id,
 		sessionStartAt: session.sessionStartAt,
-		duration: session.duration,
-		packageId: session.packageId
+		duration: session.duration
 	});
 }

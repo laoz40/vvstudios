@@ -2,6 +2,11 @@ import type { FunctionReturnType } from "convex/server";
 import { exhaustiveCheck } from "#/lib/result";
 import { api } from "#convex/_generated/api";
 import type { UnexpectedError } from "#/lib/result";
+import { bookingConvexErrorMessages } from "#studio/features/booking-form/lib/booking-convex-errors";
+import type {
+	SavePackageBookingError,
+	UnschedulePackageSessionError
+} from "#studio/features/booking-form/lib/package-scheduling-types";
 
 type PackageLookupError = NonNullable<
 	FunctionReturnType<typeof api.packages.scheduling.getPackageByToken>[0]
@@ -13,15 +18,6 @@ type PackageBusyWindowsError =
 
 type SaveDefaultSpaceError =
 	| NonNullable<FunctionReturnType<typeof api.packages.scheduling.setDefaultSpace>[0]>
-	| UnexpectedError;
-
-type SavePackageBookingError =
-	| NonNullable<FunctionReturnType<typeof api.packages.scheduling.createPackageSession>[0]>
-	| NonNullable<FunctionReturnType<typeof api.packages.scheduling.reschedulePackageSession>[0]>
-	| UnexpectedError;
-
-type UnschedulePackageSessionError =
-	| NonNullable<FunctionReturnType<typeof api.packages.scheduling.unschedulePackageSession>[0]>
 	| UnexpectedError;
 
 export function getPackageLinkInvalidMessage(error: PackageLookupError) {
@@ -63,16 +59,16 @@ export function getPackageAvailabilityErrorMessage(error: PackageBusyWindowsErro
 		case "PACKAGE_NOT_PAID":
 			return getPackageLinkInvalidMessage(error).description;
 		case "BOOKING_INVALID_DATE":
-			return "Please choose a valid date.";
+			return bookingConvexErrorMessages.BOOKING_INVALID_DATE;
 		case "BOOKING_INVALID_TIME":
 		case "INVALID_ZONED_TIME":
-			return "Please choose a valid time.";
+			return bookingConvexErrorMessages[reason];
 		case "GOOGLE_CALENDAR_AUTH_FAILED":
 		case "GOOGLE_CALENDAR_AVAILABILITY_FAILED":
 		case "UNEXPECTED_ERROR":
 			return "We couldn't load available session times. Refresh the page and try again. Contact VV Studios if it still fails.";
 		case "GOOGLE_CALENDAR_RATE_LIMITED":
-			return "Availability was checked too many times. Please wait a minute and try again.";
+			return bookingConvexErrorMessages.GOOGLE_CALENDAR_RATE_LIMITED;
 		default:
 			return exhaustiveCheck(reason);
 	}
@@ -94,26 +90,8 @@ export function getSaveDefaultSpaceToastMessage(error: SaveDefaultSpaceError) {
 	}
 }
 
-type SavePackageBookingReason = SavePackageBookingError["reason"];
-
-type SavePackageBookingGroupedReason =
-	| "GOOGLE_CALENDAR_AUTH_FAILED"
-	| "GOOGLE_CALENDAR_SYNC_FAILED"
-	| "GOOGLE_CALENDAR_AVAILABILITY_FAILED"
-	| "GOOGLE_CALENDAR_CREATE_FAILED"
-	| "GOOGLE_CALENDAR_UPDATE_FAILED"
-	| "GOOGLE_CALENDAR_DELETE_FAILED"
-	| "UNEXPECTED_ERROR";
-
-const savePackageBookingGroupedReasons: Record<SavePackageBookingGroupedReason, true> = {
-	GOOGLE_CALENDAR_AUTH_FAILED: true,
-	GOOGLE_CALENDAR_SYNC_FAILED: true,
-	GOOGLE_CALENDAR_AVAILABILITY_FAILED: true,
-	GOOGLE_CALENDAR_CREATE_FAILED: true,
-	GOOGLE_CALENDAR_UPDATE_FAILED: true,
-	GOOGLE_CALENDAR_DELETE_FAILED: true,
-	UNEXPECTED_ERROR: true
-};
+const saveFailed =
+	"We couldn't save this session. Please try again. Contact VV Studios if it still fails.";
 
 const savePackageBookingMessages = {
 	PACKAGE_LINK_INVALID: "Please use the scheduling link from your latest VV Studios email.",
@@ -123,41 +101,24 @@ const savePackageBookingMessages = {
 	PACKAGE_CAPACITY_EXCEEDED: "All sessions in this package are already scheduled.",
 	PACKAGE_BOOKING_NOT_FOUND: "This package session could not be found.",
 	BOOKING_NOT_FOUND: "This package session could not be found.",
-	BOOKING_INVALID_DATE: "Please choose a valid date.",
+	BOOKING_INVALID_DATE: bookingConvexErrorMessages.BOOKING_INVALID_DATE,
 	BOOKING_INVALID_DURATION: "This package has an invalid session duration.",
-	BOOKING_INVALID_TIME: "Please choose a valid time.",
-	BOOKING_OUTSIDE_OPENING_HOURS: "Please choose a time within opening hours.",
+	BOOKING_INVALID_TIME: bookingConvexErrorMessages.BOOKING_INVALID_TIME,
+	BOOKING_OUTSIDE_OPENING_HOURS: bookingConvexErrorMessages.BOOKING_OUTSIDE_OPENING_HOURS,
 	BOOKING_TOO_FAR_AHEAD: "Please choose a date before your package expiry date.",
-	BOOKING_TOO_SOON: "Please choose a later time.",
-	BOOKING_TIME_UNAVAILABLE: "That time was just booked. Please choose another time.",
-	INVALID_ZONED_TIME: "Please choose a valid time.",
+	BOOKING_TOO_SOON: bookingConvexErrorMessages.BOOKING_TOO_SOON,
+	BOOKING_TIME_UNAVAILABLE: bookingConvexErrorMessages.BOOKING_TIME_UNAVAILABLE,
+	INVALID_ZONED_TIME: bookingConvexErrorMessages.INVALID_ZONED_TIME,
 	BOOKING_RATE_LIMITED: "Too many session updates. Please wait a minute and try again.",
-	GOOGLE_CALENDAR_RATE_LIMITED: "Please wait a minute before trying to save this session again."
-} satisfies Record<
-	Exclude<SavePackageBookingReason, SavePackageBookingGroupedReason | "PACKAGE_BOOKING_LOCKED">,
-	string
->;
-
-function isSavePackageBookingGroupedReason(
-	reason: SavePackageBookingReason
-): reason is SavePackageBookingGroupedReason {
-	return Object.hasOwn(savePackageBookingGroupedReasons, reason);
-}
-
-function getSavePackageBookingGroupedMessage(reason: SavePackageBookingGroupedReason) {
-	switch (reason) {
-		case "GOOGLE_CALENDAR_AUTH_FAILED":
-		case "GOOGLE_CALENDAR_SYNC_FAILED":
-		case "GOOGLE_CALENDAR_AVAILABILITY_FAILED":
-		case "GOOGLE_CALENDAR_CREATE_FAILED":
-		case "GOOGLE_CALENDAR_UPDATE_FAILED":
-		case "GOOGLE_CALENDAR_DELETE_FAILED":
-		case "UNEXPECTED_ERROR":
-			return "We couldn't save this session. Please try again. Contact VV Studios if it still fails.";
-		default:
-			return exhaustiveCheck(reason);
-	}
-}
+	GOOGLE_CALENDAR_RATE_LIMITED: "Please wait a minute before trying to save this session again.",
+	GOOGLE_CALENDAR_AUTH_FAILED: saveFailed,
+	GOOGLE_CALENDAR_SYNC_FAILED: bookingConvexErrorMessages.GOOGLE_CALENDAR_SYNC_FAILED,
+	GOOGLE_CALENDAR_AVAILABILITY_FAILED: saveFailed,
+	GOOGLE_CALENDAR_CREATE_FAILED: bookingConvexErrorMessages.GOOGLE_CALENDAR_CREATE_FAILED,
+	GOOGLE_CALENDAR_UPDATE_FAILED: bookingConvexErrorMessages.GOOGLE_CALENDAR_UPDATE_FAILED,
+	GOOGLE_CALENDAR_DELETE_FAILED: bookingConvexErrorMessages.GOOGLE_CALENDAR_DELETE_FAILED,
+	UNEXPECTED_ERROR: saveFailed
+} satisfies Record<Exclude<SavePackageBookingError["reason"], "PACKAGE_BOOKING_LOCKED">, string>;
 
 export function getSavePackageBookingToastMessage(
 	error: SavePackageBookingError,
@@ -167,10 +128,6 @@ export function getSavePackageBookingToastMessage(
 
 	if (reason === "PACKAGE_BOOKING_LOCKED") {
 		return `This session can only be changed more than ${noticeWindowLabel} before it starts.`;
-	}
-
-	if (isSavePackageBookingGroupedReason(reason)) {
-		return getSavePackageBookingGroupedMessage(reason);
 	}
 
 	return savePackageBookingMessages[reason];

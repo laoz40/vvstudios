@@ -16,7 +16,6 @@ import {
 import { checkGoogleCalendarAvailabilityRateLimit } from "#convex/shared/services/rateLimits";
 import { getBookingSettingsService } from "#convex/booking/services/settings";
 import {
-	attachAdminUpdateContext,
 	requireEditSessionsPermissionAndLoadBooking,
 	loadAdminSessionEditDeps,
 	notifyHostIfNeeded,
@@ -36,7 +35,7 @@ import {
 	saveClientRescheduleAndUnlockLink,
 	syncCalendar
 } from "#convex/googleCalendar/services/calendarReschedule";
-import type { CancelBookingFromAdminError } from "#convex/googleCalendar/services/calendar";
+import type { CancelBookingFromAdminError } from "#convex/googleCalendar/services/cancelBookingFromAdmin";
 import { bookingAddonQuantitiesValidator } from "#convex/sessions/checkout";
 import { bookingAddonsValidator } from "#convex/schema";
 import {
@@ -48,44 +47,18 @@ import {
 	type SetupError
 } from "#convex/drive/services/drive";
 import {
-	loadReadyBookingDriveFolders,
+	loadReadyBookingDriveFoldersForRetry,
 	recordClientDrivePermissionsFailure,
 	requireClientDrivePermissions,
 	sendClientAssetsFolderEmail,
 	type DriveClientPermissionsError
 } from "#convex/drive/services/clientDrivePermissions";
-import { syncBookingDriveClientIdForRetry } from "#convex/drive/services/driveClientPermissions";
 import { setupSessionDriveFolders } from "#convex/drive/services/ensureSessionDriveFolders";
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
-import {
-	claimSessionReminderSend,
-	sendSessionReminderWhenClaimed
-} from "#convex/booking/services/sessionReminderEmail";
-import {
-	completeClaimedBookingSession,
-	type CompleteClaimedSessionError
-} from "#convex/booking/services/claimedSession";
-import type { CompleteClaimedSessionSuccess } from "#convex/booking/services/confirmation";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
+import { completeClaimedBookingSession } from "#convex/booking/services/claimedSession";
 import { clearCancelledSessionDriveFields } from "#convex/drive/services/cleanupCancelledSessionDrive";
 
 export const setupDrive = action({
-	args: { bookingId: v.id("bookings") },
-	handler: (ctx, args): Promise<Result<null, SetupError>> =>
-		safeTry(async function* () {
-			yield* requirePermissionActions(ctx, "edit:sessions");
-			const setup = yield* loadValidatedDriveSetup(ctx, args);
-			yield* setupSessionDriveFolders(ctx, setup, true);
-			yield* markDriveSetupSuccessful(ctx, args);
-			yield* sendClientAssetsEmailAfterSetup(ctx, args.bookingId);
-			yield* setupEditorAccessAfterSetup(ctx, args.bookingId);
-
-			return ok(null);
-		})
-			.orElse((error) => recordDriveSetupFailure(ctx, args.bookingId, error))
-			.match(tupleOk, tupleErr)
-});
-
-export const retryDriveSetup = action({
 	args: { bookingId: v.id("bookings") },
 	handler: (ctx, args): Promise<Result<null, SetupError>> =>
 		safeTry(async function* () {
@@ -107,8 +80,7 @@ export const retryClientDrivePermissions = action({
 	handler: (ctx, args): Promise<Result<null, DriveClientPermissionsError>> =>
 		safeTry(async function* () {
 			yield* requirePermissionActions(ctx, "edit:sessions");
-			const setup = yield* loadReadyBookingDriveFolders(ctx, args.bookingId);
-			yield* syncBookingDriveClientIdForRetry(ctx, args.bookingId);
+			const setup = yield* loadReadyBookingDriveFoldersForRetry(ctx, args.bookingId);
 			yield* requireClientDrivePermissions(ctx, setup).orElse((error) =>
 				recordClientDrivePermissionsFailure(ctx, setup, error)
 			);
@@ -213,13 +185,13 @@ export const rescheduleSession = action({
 			const state = yield* lockAndReserve(ctx, details, sessionStartAt, settings);
 			const calendarState = yield* syncCalendar(ctx, args, state, calendarClient);
 
-			const {
-				session,
-				settings: rescheduleSettings,
-				timingUpdate
-			} = yield* saveClientRescheduleAndUnlockLink(ctx, args, calendarState);
+			const { session, timingUpdate } = yield* saveClientRescheduleAndUnlockLink(
+				ctx,
+				args,
+				calendarState
+			);
 
-			const result = yield* finishReschedule(session, args, timingUpdate, rescheduleSettings);
+			const result = yield* finishReschedule(session, args, timingUpdate);
 
 			return ok(result);
 		}).match(tupleOk, tupleErr)
@@ -254,19 +226,7 @@ export const updateSessionFromAdmin = action({
 				settings
 			});
 
-			const {
-				result: updateResult,
-				session: updatedSession,
-				settings: updatedSettings
-			} = attachAdminUpdateContext(session, settings, result);
-
-			const notification = yield* notifyHostIfNeeded(
-				ctx,
-				args,
-				updatedSession,
-				updatedSettings,
-				updateResult
-			);
+			const notification = yield* notifyHostIfNeeded(ctx, args, session, result);
 
 			return ok(notification);
 		}).match(tupleOk, tupleErr)
@@ -286,26 +246,9 @@ export const cancelBookingFromAdmin = action({
 		}).match(tupleOk, tupleErr)
 });
 
-export const sendSessionReminderEmail = internalAction({
-	args: { bookingId: v.id("bookings") },
-	handler: async (ctx, args) => {
-		const now = Date.now();
-
-		return await safeTry(async function* () {
-			const claim = yield* claimSessionReminderSend(ctx, args.bookingId, now);
-			const result = yield* sendSessionReminderWhenClaimed(ctx, args.bookingId, claim);
-
-			return ok(result);
-		}).match(tupleOk, tupleErr);
-	}
-});
-
 export const completeClaimedSession = internalAction({
 	args: { bookingId: v.id("bookings") },
-	handler: (
-		ctx,
-		args
-	): Promise<Result<CompleteClaimedSessionSuccess, CompleteClaimedSessionError>> =>
+	handler: (ctx, args) =>
 		completeClaimedBookingSession(ctx, args.bookingId).match(tupleOk, tupleErr)
 });
 
@@ -314,3 +257,8 @@ export const cleanupCancelledSessionDrive = internalAction({
 	handler: async (ctx, args) =>
 		await clearCancelledSessionDriveFields(ctx, args).match(tupleOk, tupleErr)
 });
+
+// Temporary forwarding alias: existing prod sessions already have scheduled reminder jobs
+// targeting `googleCalendar/calendar:sendSessionReminderEmail` before it moved to
+// `sessions/reminderEmail:sendSessionReminderEmail`. Safe to delete once those sessions pass.
+export { sendSessionReminderEmail } from "#convex/sessions/reminderEmail";

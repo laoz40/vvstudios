@@ -30,7 +30,7 @@ export function loadDueSessionReminderBookings(ctx: ActionCtx, nowDate: Date) {
 export function sendSessionReminderEmail(ctx: ActionCtx, booking: Doc<"bookings">) {
 	return fromConvexTuple(
 		ctx
-			.runAction(internal.googleCalendar.calendar.sendSessionReminderEmail, {
+			.runAction(internal.sessions.reminderEmail.sendSessionReminderEmail, {
 				bookingId: booking._id
 			})
 			.catch((cause: unknown) => {

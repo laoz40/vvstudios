@@ -42,7 +42,7 @@ function getResendReceiptError(
 		case "EMAIL_REQUEST_FAILED":
 		case "EMAIL_RESPONSE_FAILED":
 		case "INVALID_BOOKING_DATA":
-		case "RECEIPT_EMAIL_RENDER_FAILED":
+		case "EMAIL_RENDER_FAILED":
 		case "RECEIPT_PDF_RENDER_FAILED":
 			return "Unable to resend receipt.";
 		default:

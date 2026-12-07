@@ -281,6 +281,26 @@ export function loadDriveSessionForFolderClear(ctx: MutationCtx, args: ClearSave
 	return loadDriveSessionRowByBookingId(ctx, args.bookingId);
 }
 
+export function clearSessionDriveDbForSession(
+	ctx: MutationCtx,
+	driveSession: Doc<"driveSessions"> | null
+): ResultAsync<null, never> {
+	if (driveSession === null) return okAsync(null);
+
+	return okOrThrow(
+		ctx.db
+			.patch("driveSessions", driveSession._id, {
+				sessionFolder: undefined,
+				rawMediaFolder: undefined,
+				deliverablesFolder: undefined,
+				packageSessionNumber: undefined,
+				clientSessionNumber: undefined,
+				updatedAt: Date.now()
+			})
+			.then(() => null)
+	);
+}
+
 export function clearSavedDriveFolderForRow(
 	ctx: MutationCtx,
 	args: ClearSavedDriveFolderArgs,

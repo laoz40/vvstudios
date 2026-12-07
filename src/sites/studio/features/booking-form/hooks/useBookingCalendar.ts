@@ -6,10 +6,7 @@ import {
 	reduceAvailabilityCalendar,
 	type CalendarSelection
 } from "#studio/features/booking-form/lib/availability-picker-machine";
-import {
-	overrideCalendarError,
-	type BookingCalendarSource
-} from "#studio/features/booking-form/lib/booking-calendar-source";
+import type { BookingCalendarSource } from "#studio/features/booking-form/lib/booking-calendar-source";
 
 export type AvailabilityPickerState = Omit<ReturnType<typeof getAvailabilityPicker>, "validity"> & {
 	calendarMonth: Date;
@@ -37,13 +34,8 @@ export function useBookingCalendar({
 		return () => window.clearInterval(interval);
 	}, []);
 
-	const availability = overrideCalendarError({
-		availability: data.availability,
-		message: source.kind === "booking" ? state.errorOverride : ""
-	});
-
 	const picker = getAvailabilityPicker({
-		availability,
+		availability: data.availability,
 		calendar: { month: state.month, dateRange: data.dateRange },
 		selection
 	});
@@ -63,8 +55,7 @@ export function useBookingCalendar({
 	return {
 		...picker,
 		calendarMonth: state.month,
-		invalidLinkMessage: availability.kind === "invalidLink" ? availability.content : null,
-		setAvailabilityError: (message: string) => dispatch({ type: "errorOverrideChanged", message }),
+		invalidLinkMessage: data.availability.kind === "invalidLink" ? data.availability.content : null,
 		setCalendarMonth: (month: Date) => dispatch({ type: "monthChanged", month })
 	};
 }

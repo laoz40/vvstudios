@@ -10,28 +10,12 @@ import {
 	markPreviousEditorRemovalFailed,
 	removeFailedEditorDriveAccess,
 	removePreviousEditorDriveAccess,
-	sendEditorAssignmentEmailForReadyAccess,
-	setupEditorAccess,
 	setupEditorAccessIfAssigned,
 	type DriveEditorPermissionsError
 } from "#convex/drive/services/editorDrivePermissions";
 import { requireFailedEditorRemoval } from "#convex/drive/lib/editorDrivePermissionsSteps";
 
 export type { DriveEditorPermissionsError };
-
-export function runEditorAccessSetup(
-	ctx: ActionCtx,
-	args: Parameters<typeof setupEditorAccess>[1]
-) {
-	return setupEditorAccess(ctx, args);
-}
-
-export function runEditorAssignmentEmailRetry(
-	ctx: ActionCtx,
-	args: Parameters<typeof sendEditorAssignmentEmailForReadyAccess>[1]
-) {
-	return sendEditorAssignmentEmailForReadyAccess(ctx, args);
-}
 
 export function retryFailedPreviousEditorRemoval(
 	ctx: ActionCtx,

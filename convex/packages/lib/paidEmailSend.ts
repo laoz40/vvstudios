@@ -3,17 +3,17 @@ import { internal } from "#convex/_generated/api";
 import type { ActionCtx } from "#convex/_generated/server";
 import { fromConvexTuple } from "#convex/shared/lib/result";
 
+export type PackageReceiptEmailAttempt =
+	| { status: "sent"; receiptNumber: string }
+	| { status: "failed"; failureCode: string };
+
 export function packageReceiptEmailAttemptArgs(
 	packageId: Id<"packages">,
-	status: "sent" | "failed",
-	receiptNumberOrFailureCode?: string
+	attempt: PackageReceiptEmailAttempt
 ) {
-	return {
-		packageId,
-		status,
-		receiptNumber: status === "sent" ? receiptNumberOrFailureCode : undefined,
-		failureCode: status === "failed" ? receiptNumberOrFailureCode : undefined
-	};
+	return attempt.status === "sent"
+		? { packageId, status: attempt.status, receiptNumber: attempt.receiptNumber }
+		: { packageId, status: attempt.status, failureCode: attempt.failureCode };
 }
 
 export function recordPackageScheduleEmailAttempt(
@@ -29,13 +29,12 @@ export function recordPackageScheduleEmailAttempt(
 export function recordPackageReceiptEmailAttempt(
 	ctx: ActionCtx,
 	packageId: Id<"packages">,
-	status: "sent" | "failed",
-	receiptNumberOrFailureCode?: string
+	attempt: PackageReceiptEmailAttempt
 ) {
 	return fromConvexTuple(
 		ctx.runMutation(
 			internal.packages.admin.markPackageReceiptEmailAttempt,
-			packageReceiptEmailAttemptArgs(packageId, status, receiptNumberOrFailureCode)
+			packageReceiptEmailAttemptArgs(packageId, attempt)
 		)
 	);
 }

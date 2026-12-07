@@ -20,7 +20,7 @@ import { api, internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { getPackageExpiresAt } from "#/domain/booking/pricing";
-import { hashRescheduleToken } from "#convex/sessions/lib/rescheduleLinks";
+import { hashToken } from "#convex/shared/lib/crypto/tokens";
 import { createConvexTest } from "#convex/test.setup";
 
 const now = Date.parse("2030-01-01T00:00:00.000Z");
@@ -73,7 +73,7 @@ describe("package payment claim", () => {
 			scheduleLinkStatus: "active",
 			status: "schedule_email_failed"
 		});
-		expect(packageRecord?.scheduleTokenHash).toBe(await hashRescheduleToken(paymentResult.token));
+		expect(packageRecord?.scheduleTokenHash).toBe(await hashToken(paymentResult.token));
 		expect(scheduledJobs).toHaveLength(1);
 		expect(scheduledJobs[0]).toMatchObject({
 			args: [{ expectedExpiresAt: expiresAt, packageId }],
@@ -408,7 +408,7 @@ async function seedPendingPackage(t: TestClient) {
 }
 
 async function seedPaidPackageWithToken(t: TestClient) {
-	const scheduleTokenHash = await hashRescheduleToken(packageScheduleToken);
+	const scheduleTokenHash = await hashToken(packageScheduleToken);
 
 	return await t.run((ctx) =>
 		ctx.db.insert(

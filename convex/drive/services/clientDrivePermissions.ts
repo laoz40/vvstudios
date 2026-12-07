@@ -15,23 +15,21 @@ import { findDrivePermission } from "#convex/drive/services/googleDriveOperation
 import { getOrCreateAnyonePermission } from "#convex/drive/services/googleDrivePermissions";
 import { dismissedClientFolderPermission } from "#convex/drive/lib/driveClientAccess";
 import { sendClientAssetsEmail } from "#convex/email/services/templateEmails";
+import { queryDriveSetup } from "#convex/drive/lib/driveSetupLoad";
 import {
-	loadDriveSetup,
+	claimClientAssetsEmailAttempt,
+	clientDriveSharingTargets,
+	recoverNonSendableClientAssetsEmail,
+	requireMissingClientShareTarget,
 	requireReadyBookingDriveFolders as requireReadyFolders,
+	syncBookingDriveClientIdForRetryOperation,
 	writeClientAssetsEmailResult,
 	writeClientDrivePermission,
 	writeClientDrivePermissionsStatus,
-	claimClientAssetsEmailAttempt,
-	requireMissingClientShareTarget,
-	clientDriveSharingTargets,
-	writeClientDriveFailureStatus,
-	recoverNonSendableClientAssetsEmail,
-	type ClientDrivePermissionRequirement
-} from "#convex/drive/lib/clientDrivePermissions";
-import type {
-	ClientAssetsEmailClaim as LibClientAssetsEmailClaim,
-	DriveClientPermissionsError as LibDriveClientPermissionsError,
-	ReadyBookingDriveFolders as LibReadyBookingDriveFolders
+	type ClientAssetsEmailClaim as LibClientAssetsEmailClaim,
+	type ClientDrivePermissionRequirement,
+	type DriveClientPermissionsError as LibDriveClientPermissionsError,
+	type ReadyBookingDriveFolders as LibReadyBookingDriveFolders
 } from "#convex/drive/lib/clientDrivePermissions";
 
 export type ClientAssetsEmailClaim = LibClientAssetsEmailClaim;
@@ -45,10 +43,22 @@ export function loadReadyBookingDriveFolders(
 	bookingId: Id<"bookings">
 ): ResultAsync<ReadyBookingDriveFolders, DriveClientPermissionsError> {
 	return safeTry(async function* () {
-		const setup = yield* loadDriveSetup(ctx, bookingId);
+		const setup = yield* queryDriveSetup(ctx, bookingId);
 		const validatedSetup = yield* validateDriveSetup(setup);
 
 		return ok(yield* requireReadyFolders(validatedSetup));
+	});
+}
+
+export function loadReadyBookingDriveFoldersForRetry(
+	ctx: ActionCtx,
+	bookingId: Id<"bookings">
+): ResultAsync<ReadyBookingDriveFolders, DriveClientPermissionsError> {
+	return safeTry(async function* () {
+		const setup = yield* loadReadyBookingDriveFolders(ctx, bookingId);
+		yield* syncBookingDriveClientIdForRetryOperation(ctx, bookingId);
+
+		return ok(setup);
 	});
 }
 
@@ -116,11 +126,12 @@ export function recordClientDrivePermissionsFailure(
 	error: DriveClientPermissionsError
 ): ResultAsync<ReadyBookingDriveFolders, DriveClientPermissionsError> {
 	return safeTry(async function* () {
-		yield* writeClientDriveFailureStatus(ctx, setup, error);
-		yield* requireMissingClientShareTarget(error);
-		const drive = yield* loadDriveClient();
+		yield* writeClientDrivePermissionsStatus(ctx, {
+			bookingId: setup.booking._id,
+			status: "failed"
+		});
 
-		return ok(yield* applySkippedClientDrivePermissions(ctx, setup, drive));
+		return err(error);
 	});
 }
 

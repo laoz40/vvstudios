@@ -145,7 +145,7 @@ export function PackageResendEmailDialog({ packageRow, onClose }: PackageEmailDi
 					toast.error("Receipt and scheduling email failed to send.");
 					break;
 				case "INVALID_BOOKING_DATA":
-				case "RECEIPT_EMAIL_RENDER_FAILED":
+				case "EMAIL_RENDER_FAILED":
 				case "RECEIPT_PDF_RENDER_FAILED":
 					toast.error("Could not generate the package receipt email.");
 					break;

@@ -8,8 +8,11 @@ import { getPackageFromDb } from "#convex/packages/services/lookup";
 import { getCapacityConsumingPackageSessions } from "#convex/packages/lib/scheduling";
 import {
 	buildPackageUpdatePatch,
+	buildPendingPackageRecord,
+	insertPendingPackageRow,
 	parsePackageUpdate,
-	patchAdminPackageRow,
+	patchPackageRow,
+	type CreatePendingPackageArgs,
 	type UpdatePackageArgs,
 	validatePackageUpdate
 } from "#convex/packages/lib/updates";
@@ -18,7 +21,7 @@ import {
 	buildAdminPackagePatch,
 	selectPackageContactSyncId
 } from "#convex/packages/lib/adminMutations";
-import { patchPackageSessionBookingsContactSearch } from "#convex/shared/services/adminSearch";
+import { patchPackageSessionBookingsContactSearch } from "#convex/packages/services/contactSearch";
 
 type ArchivePackageArgs = { packageId: Id<"packages">; archived: boolean };
 
@@ -97,7 +100,7 @@ export function writeAdminPackageFields(
 	const contactSyncId = selectPackageContactSyncId(args.packageId, existingPackage, contactFields);
 
 	return safeTry(async function* () {
-		yield* patchAdminPackageRow(
+		yield* patchPackageRow(
 			ctx,
 			args.packageId,
 			buildAdminPackagePatch(args, existingPackage, updatedPackage, contactFields)
@@ -120,5 +123,14 @@ export function archivePackageFromAdmin(ctx: MutationCtx, args: ArchivePackageAr
 		const archived = yield* setPackageArchived(ctx, args.packageId, args.archived);
 
 		return ok(archived);
+	});
+}
+
+export function createPendingPackageRecord(ctx: MutationCtx, args: CreatePendingPackageArgs) {
+	return safeTry(async function* () {
+		const packageRecord = buildPendingPackageRecord(args, Date.now());
+		const inserted = yield* insertPendingPackageRow(ctx, packageRecord);
+
+		return ok(inserted);
 	});
 }

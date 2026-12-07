@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { packageDocument } from "#convex/tests/insertDocumentDefaults";
 import { mswServer } from "#/tests/mswServer";
 import { api } from "#convex/_generated/api";
-import { hashRescheduleToken } from "#convex/sessions/lib/rescheduleLinks";
+import { hashToken } from "#convex/shared/lib/crypto/tokens";
 import { createConvexTest } from "#convex/test.setup";
 
 const now = Date.parse("2030-01-01T00:00:00.000Z");
@@ -129,7 +129,7 @@ async function seedPackage(
 	} = {},
 	token = "package-scheduling-token"
 ) {
-	const scheduleTokenHash = await hashRescheduleToken(token);
+	const scheduleTokenHash = await hashToken(token);
 
 	const packageId = await t.run((ctx) =>
 		ctx.db.insert(

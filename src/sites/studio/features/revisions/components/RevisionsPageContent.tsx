@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { Button } from "#/components/ui/button";
-import { BookingStatusLayout } from "#studio/features/booking-complete/components/BookingStatusLayout";
+import { CenteredStatusPageShell } from "#studio/components/booking/CenteredStatusPageShell";
 import { RevisionEditCard } from "#studio/features/revisions/components/RevisionEditCard";
 import { RevisionOverviewCard } from "#studio/features/revisions/components/RevisionOverviewCard";
 import {
@@ -63,10 +63,7 @@ export function RevisionsPageContent({
 	const sessionTimeLabel = formatBookingTimeRange(data.session.time, data.session.duration);
 
 	return (
-		<BookingStatusLayout
-			showActions={false}
-			devPanel={null}
-			className="max-w-4xl justify-start gap-8 pt-8 pb-12 sm:gap-10 sm:pt-16">
+		<CenteredStatusPageShell className="max-w-4xl justify-start gap-8 pt-8 pb-12 sm:gap-10 sm:pt-16">
 			<header className="space-y-2 sm:space-y-3">
 				<h1 className="font-brand text-left text-4xl leading-none uppercase sm:text-5xl md:text-center md:text-6xl">
 					Request revisions
@@ -106,6 +103,6 @@ export function RevisionsPageContent({
 			{data.session.assetsFolderUrl ? (
 				<RevisionAssetsCard url={data.session.assetsFolderUrl} />
 			) : null}
-		</BookingStatusLayout>
+		</CenteredStatusPageShell>
 	);
 }

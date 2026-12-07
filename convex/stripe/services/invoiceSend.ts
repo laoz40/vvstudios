@@ -7,11 +7,10 @@ import type { ActionCtx } from "#convex/_generated/server";
 import {
 	requirePermissionActions,
 	type PermissionActionError
-} from "#convex/shared/services/requirePermissionActions";
+} from "#convex/shared/services/authPermissions";
 import type { StripeInvoiceBillingUrls } from "#convex/stripe/lib/invoiceBillingUrls";
 import type { EditInvoiceTarget } from "#convex/stripe/lib/editInvoiceDb";
 import { getPackageForAction } from "#convex/packages/services/lookup";
-import { fromConvexTuple } from "#convex/shared/lib/result";
 import { getSessionFromQuery } from "#convex/sessions/services/lookup";
 import {
 	validateStripeInvoiceLineItems,
@@ -31,10 +30,7 @@ import { getStripeClient } from "#convex/stripe/lib/client";
 export function requireSendReceiptEmailsAndValidateLineItems(
 	ctx: ActionCtx,
 	lineItems: StripeInvoiceLineItem[]
-): ResultAsync<
-	{ identity: { email?: string }; lineItems: StripeInvoiceLineItem[] },
-	{ reason: string }
-> {
+) {
 	return safeTry(async function* () {
 		const identity = yield* requirePermissionActions(ctx, "send:receipt-emails");
 		const validatedLineItems = yield* validateStripeInvoiceLineItems(lineItems);
@@ -43,10 +39,7 @@ export function requireSendReceiptEmailsAndValidateLineItems(
 	});
 }
 
-export function loadBookingStripeCustomerId(
-	ctx: ActionCtx,
-	bookingId: Id<"bookings">
-): ResultAsync<string, { reason: string }> {
+export function loadBookingStripeCustomerId(ctx: ActionCtx, bookingId: Id<"bookings">) {
 	return safeTry(async function* () {
 		const session = yield* getSessionFromQuery(ctx, bookingId);
 		const stripeCustomerId = yield* requireStripeInvoiceCustomerId(session.stripeCustomerId);
@@ -55,10 +48,7 @@ export function loadBookingStripeCustomerId(
 	});
 }
 
-export function loadPackageStripeCustomerId(
-	ctx: ActionCtx,
-	packageId: Id<"packages">
-): ResultAsync<string, { reason: string }> {
+export function loadPackageStripeCustomerId(ctx: ActionCtx, packageId: Id<"packages">) {
 	return safeTry(async function* () {
 		const packageRecord = yield* getPackageForAction(ctx, packageId);
 		const stripeCustomerId = yield* requireStripeInvoiceCustomerId(packageRecord.stripeCustomerId);
@@ -87,11 +77,9 @@ function recordBookingStripeInvoiceAfterSend(
 	args: { bookingId: Id<"bookings">; lineItems: StripeInvoiceLineItem[]; requestId: string },
 	identity: StripeInvoiceSenderIdentity,
 	{ stripeInvoiceId }: { stripeInvoiceId: string }
-): ResultAsync<{ stripeInvoiceId: string }, { reason: string }> {
+) {
 	return safeTry(async function* () {
-		yield* fromConvexTuple(
-			recordBookingStripeInvoiceFromAction(ctx, args, identity, stripeInvoiceId)
-		);
+		yield* recordBookingStripeInvoiceFromAction(ctx, args, identity, stripeInvoiceId);
 
 		return ok({ stripeInvoiceId });
 	});
@@ -102,11 +90,9 @@ function recordPackageStripeInvoiceAfterSend(
 	args: { packageId: Id<"packages">; lineItems: StripeInvoiceLineItem[]; requestId: string },
 	identity: StripeInvoiceSenderIdentity,
 	{ stripeInvoiceId }: { stripeInvoiceId: string }
-): ResultAsync<{ stripeInvoiceId: string }, { reason: string }> {
+) {
 	return safeTry(async function* () {
-		yield* fromConvexTuple(
-			recordPackageStripeInvoiceFromAction(ctx, args, identity, stripeInvoiceId)
-		);
+		yield* recordPackageStripeInvoiceFromAction(ctx, args, identity, stripeInvoiceId);
 
 		return ok({ stripeInvoiceId });
 	});
@@ -117,7 +103,7 @@ export function createAndRecordBookingStripeInvoice(
 	args: { bookingId: Id<"bookings">; lineItems: StripeInvoiceLineItem[]; requestId: string },
 	identity: StripeInvoiceSenderIdentity,
 	stripeCustomerId: string
-): ResultAsync<{ stripeInvoiceId: string }, { reason: string }> {
+) {
 	return safeTry(async function* () {
 		const invoice = yield* createAndSendBookingStripeInvoice(
 			getStripeClient(),
@@ -141,7 +127,7 @@ export function createAndRecordPackageStripeInvoice(
 	args: { packageId: Id<"packages">; lineItems: StripeInvoiceLineItem[]; requestId: string },
 	identity: StripeInvoiceSenderIdentity,
 	stripeCustomerId: string
-): ResultAsync<{ stripeInvoiceId: string }, { reason: string }> {
+) {
 	return safeTry(async function* () {
 		const invoice = yield* createAndSendPackageStripeInvoice(
 			getStripeClient(),
@@ -165,7 +151,7 @@ export function createAndRecordOptionalEditInvoice(
 	args: { target: EditInvoiceTarget | null; lineItems: StripeInvoiceLineItem[]; requestId: string },
 	identity: StripeInvoiceSenderIdentity,
 	stripeCustomerId: string
-): ResultAsync<{ stripeInvoiceId: string } | null, { reason: string }> {
+) {
 	return safeTry(async function* () {
 		const invoice = yield* createAndSendOptionalEditInvoice(getStripeClient(), {
 			...args,

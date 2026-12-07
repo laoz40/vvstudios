@@ -4,24 +4,46 @@ import type { calendar_v3 } from "googleapis/build/src/apis/calendar/v3";
 
 import { err, ok, okAsync, type Result, type ResultAsync } from "neverthrow";
 
+import { internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
-import { type ReserveClaimedBookingSessionResult } from "#convex/booking/lib/confirmationActionBoundaries";
+import type { ReserveSessionSlotResult } from "#convex/sessions/lib/slotReservationAction";
 
-import { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
-import {
-	calendarErrorSchema,
-	mapCalendarErrorCode
-} from "#convex/googleCalendar/lib/googleCalendarErrors";
-import { tryPromise } from "#convex/shared/lib/result";
+import type { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
+import { fromConvexTuple } from "#convex/shared/lib/result";
 import { logError } from "#convex/shared/lib/logger";
-import { buildSessionCalendarEventPayload } from "#convex/sessions/lib/calendarEventPayload";
-import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
-import { failBookingConfirmation } from "#convex/sessions/lib/adminEdit";
+import {
+	buildSessionCalendarEventPayload,
+	toSessionCalendarEventDetails
+} from "#convex/sessions/lib/calendarEventPayload";
 
 import type { SessionReservation } from "#convex/sessions/lib/reservations";
 
-import type { CompleteClaimedSessionSuccess } from "#convex/booking/services/confirmation";
+import type { CompleteClaimedSessionSuccess } from "#convex/booking/lib/confirmationSteps";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
+
+type FailBookingConfirmationMutationArgs = {
+	bookingId: Id<"bookings">;
+	failureCode: string;
+	reservation?: SessionReservation;
+};
+
+function failBookingConfirmation(
+	ctx: ActionCtx,
+	bookingId: Id<"bookings">,
+	failureCode: string,
+	reservation?: SessionReservation
+) {
+	const mutationArgs: FailBookingConfirmationMutationArgs = { bookingId, failureCode };
+
+	if (reservation) {
+		mutationArgs.reservation = reservation;
+	}
+
+	return fromConvexTuple(
+		ctx.runMutation(internal.booking.confirmation.markBookingConfirmationFailed, mutationArgs)
+	);
+}
 
 export type CompleteClaimedSessionError =
 	| { reason: "BOOKING_NOT_FOUND" }
@@ -102,7 +124,12 @@ export function buildClaimedCalendarEventOrFail(
 	client: GoogleCalendarClient,
 	reservation: SessionReservation
 ): ResultAsync<PreparedClaimedCalendarEvent, CompleteClaimedSessionError> {
-	const payload = buildClaimedBookingCalendarPayload(session, client.timeZone);
+	const payload = buildSessionCalendarEventPayload({
+		date: session.date,
+		time: session.time,
+		timeZone: client.timeZone,
+		details: toSessionCalendarEventDetails(session)
+	});
 
 	if (payload.isErr()) {
 		logError(
@@ -146,7 +173,7 @@ export function requireClaimed(
 		: err({ reason: "BOOKING_CONFIRMATION_NOT_CLAIMED" as const });
 }
 
-export function markClaimedBookingTimeUnavailable(ctx: ActionCtx, bookingId: Id<"bookings">) {
+function markClaimedBookingTimeUnavailable(ctx: ActionCtx, bookingId: Id<"bookings">) {
 	const failure = { reason: "BOOKING_TIME_UNAVAILABLE" } as const;
 
 	logError({ operation: "booking.confirmCheckout", bookingId, ...failure });
@@ -156,7 +183,7 @@ export function markClaimedBookingTimeUnavailable(ctx: ActionCtx, bookingId: Id<
 	}));
 }
 
-export function scheduleUnavailableDone(ctx: ActionCtx, bookingId: Id<"bookings">) {
+function unavailableClaimedSessionDone(ctx: ActionCtx, bookingId: Id<"bookings">) {
 	return markClaimedBookingTimeUnavailable(ctx, bookingId).map((outcome) => ({
 		kind: "done" as const,
 		outcome
@@ -169,45 +196,22 @@ export function finishVerifyClaimedBookingSchedule(
 	canBeScheduled: boolean
 ) {
 	if (!canBeScheduled) {
-		return scheduleUnavailableDone(ctx, bookingId);
+		return unavailableClaimedSessionDone(ctx, bookingId);
 	}
 
 	return okAsync({ kind: "schedulable" as const });
 }
 
-export function reserveUnavailableDone(ctx: ActionCtx, bookingId: Id<"bookings">) {
-	return markClaimedBookingTimeUnavailable(ctx, bookingId).map((outcome) => ({
-		kind: "done" as const,
-		outcome
-	}));
-}
-
 export function finishReserveClaimedBookingSlot(
 	ctx: ActionCtx,
 	bookingId: Id<"bookings">,
-	reservationResult: ReserveClaimedBookingSessionResult
+	reservationResult: ReserveSessionSlotResult
 ) {
 	if (reservationResult.outcome === "unavailable") {
-		return reserveUnavailableDone(ctx, bookingId);
+		return unavailableClaimedSessionDone(ctx, bookingId);
 	}
 
 	return okAsync({ kind: "reserved" as const, reservation: reservationResult.reservation });
-}
-
-export function buildClaimedBookingCalendarPayload(session: Doc<"bookings">, timeZone: string) {
-	return buildSessionCalendarEventPayload({
-		date: session.date,
-		time: session.time,
-		timeZone,
-		details: {
-			addons: session.addons,
-			name: session.name,
-			duration: session.duration,
-			email: session.email,
-			service: session.service,
-			...pickBookingAddonQuantities(session)
-		}
-	});
 }
 
 export function failCalendarCreateForClaimedBooking(
@@ -228,12 +232,8 @@ export function failCalendarCreateForClaimedBooking(
 	}));
 }
 
-export function alreadyCompletedSession(
-	session: Doc<"bookings">
-): CompleteClaimedSessionSuccess | null {
-	return session.status === "confirmed" || session.status === "email_failed"
-		? { outcome: "already_completed" }
-		: null;
+function alreadyCompletedSession(session: Doc<"bookings">): CompleteClaimedSessionSuccess | null {
+	return isConfirmedSessionStatus(session.status) ? { outcome: "already_completed" } : null;
 }
 
 export function loadedClaimedSessionFromPending(
@@ -244,34 +244,6 @@ export function loadedClaimedSessionFromPending(
 	return completed
 		? okAsync({ kind: "done", outcome: completed })
 		: okAsync({ kind: "pending", session });
-}
-
-export function insertClaimedCalendarEvent(
-	client: GoogleCalendarClient,
-	requestBody: calendar_v3.Schema$Event,
-	bookingId: Id<"bookings">
-) {
-	return tryPromise({
-		try: () =>
-			client.calendar.events.insert({
-				calendarId: client.calendarId,
-				sendUpdates: "all",
-				requestBody
-			}),
-		catch: (error) => {
-			const parsed = calendarErrorSchema.safeParse(error);
-
-			const failure = {
-				reason: parsed.success
-					? mapCalendarErrorCode(parsed.data, "GOOGLE_CALENDAR_CREATE_FAILED")
-					: "GOOGLE_CALENDAR_CREATE_FAILED"
-			};
-
-			logError({ operation: "calendar.createBookingEvent", bookingId, ...failure }, error);
-
-			return failure;
-		}
-	});
 }
 
 export function failInvalidClaimedSession(

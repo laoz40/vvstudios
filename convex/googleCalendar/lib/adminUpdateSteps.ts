@@ -1,7 +1,6 @@
 "use node";
 
-import type { calendar_v3 } from "googleapis/build/src/apis/calendar/v3";
-import { err, errAsync, ok, okAsync, type ResultAsync } from "neverthrow";
+import { err, ok, okAsync, type ResultAsync } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 
@@ -9,16 +8,13 @@ import { loadGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalen
 
 import { saveAdminSessionUpdate } from "#convex/sessions/lib/calendarActionBoundaries";
 import { type AdminSessionGoogleCalendarClient } from "#convex/googleCalendar/lib/calendarTimingSync";
-import {
-	calendarErrorSchema,
-	mapCalendarErrorCode
-} from "#convex/googleCalendar/lib/googleCalendarErrors";
-import { tryPromise } from "#convex/shared/lib/result";
-import { logError } from "#convex/shared/lib/logger";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 import type { SaveAdminSessionUpdateArgs } from "#convex/sessions/lib/schedulingArgs";
-import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { removeOrphanedSessionCalendarEvent } from "#convex/googleCalendar/lib/googleCalendarEventCalls";
-import { buildSessionCalendarEventPayload } from "#convex/sessions/lib/calendarEventPayload";
+import {
+	buildSessionCalendarEventPayload,
+	toSessionCalendarEventDetails
+} from "#convex/sessions/lib/calendarEventPayload";
 import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import {
@@ -31,62 +27,8 @@ import {
 
 export type AdminSessionUpdateResult = LibAdminSessionUpdateResult;
 
-export function eventDetails(args: AdminSessionUpdateArgs) {
-	return {
-		addons: args.addons,
-		duration: args.duration,
-		email: args.email,
-		name: args.name,
-		service: args.service,
-		...pickBookingAddonQuantities(args)
-	};
-}
-
 export function requireSchedulableFailedSession(canBeScheduled: boolean) {
 	return canBeScheduled ? ok(undefined) : err({ reason: "BOOKING_TIME_UNAVAILABLE" as const });
-}
-
-export function mapFailedSessionPayloadResult(
-	payloadResult: ReturnType<typeof buildSessionCalendarEventPayload>
-) {
-	return payloadResult.mapErr(() => ({ reason: "BOOKING_INVALID_INPUT" as const }));
-}
-
-export function insertFailedSessionGoogleEvent({
-	client,
-	requestBody
-}: {
-	client: AdminSessionGoogleCalendarClient;
-	requestBody: calendar_v3.Schema$Event;
-}) {
-	return tryPromise({
-		try: () =>
-			client.calendar.events.insert({
-				calendarId: client.calendarId,
-				sendUpdates: "all",
-				requestBody
-			}),
-		catch: (error) => {
-			const parsedError = calendarErrorSchema.safeParse(error);
-
-			const failure = {
-				reason: parsedError.success
-					? mapCalendarErrorCode(parsedError.data, "GOOGLE_CALENDAR_CREATE_FAILED")
-					: "GOOGLE_CALENDAR_CREATE_FAILED"
-			};
-
-			logError(
-				{
-					operation: "googleCalendar.adminFailedSessionEvent.insert",
-					...failure,
-					calendarId: client.calendarId
-				},
-				error
-			);
-
-			return failure;
-		}
-	});
 }
 
 export function loadAdminEditGoogleClient(settings: BookingAvailabilitySettings) {
@@ -160,17 +102,6 @@ export function resolveConfirmedGoogleSyncOutcome(
 	return saveAdminFieldsOnly(args);
 }
 
-export function requireAvailableAdminReservation(reservationResult: {
-	outcome: "reserved" | "unavailable";
-	reservation?: SessionReservation;
-}) {
-	if (reservationResult.outcome === "unavailable") {
-		return errAsync({ reason: "BOOKING_TIME_UNAVAILABLE" as const });
-	}
-
-	return okAsync(reservationResult.reservation!);
-}
-
 export type AdminUpdateContext = {
 	args: AdminSessionUpdateArgs;
 	session: Doc<"bookings">;
@@ -191,15 +122,11 @@ export function selectNonFailedAdminSessions(context: AdminUpdateContext) {
 }
 
 export function selectDraftAdminSessions(context: AdminUpdateContext) {
-	return context.session.status !== "confirmed" && context.session.status !== "email_failed"
-		? [context]
-		: [];
+	return !isConfirmedSessionStatus(context.session.status) ? [context] : [];
 }
 
 export function selectConfirmedAdminSessions(context: AdminUpdateContext) {
-	return context.session.status === "confirmed" || context.session.status === "email_failed"
-		? [context]
-		: [];
+	return isConfirmedSessionStatus(context.session.status) ? [context] : [];
 }
 
 export function selectConfirmedSessionsNeedingGoogleSync(context: AdminUpdateContext) {
@@ -221,10 +148,9 @@ export function selectAdminSessionsWithoutTimingChanges(context: AdminUpdateCont
 export function selectAdminSessionsNeedingHostNotification(
 	args: AdminSessionUpdateArgs,
 	session: Doc<"bookings">,
-	settings: BookingAvailabilitySettings,
 	result: AdminSessionUpdateResult
 ) {
-	return shouldNotifyAdminHost(args, session, result) ? [{ args, session, settings, result }] : [];
+	return shouldNotifyAdminHost(args, session, result) ? [{ args, session, result }] : [];
 }
 
 export function failedSessionAvailabilityArgs({
@@ -242,26 +168,12 @@ export function failedSessionAvailabilityArgs({
 	};
 }
 
-export function requestFailedSessionEventPayload({ args, client }: AdminUpdateContext) {
-	return tryPromise({
-		try: () =>
-			Promise.resolve(
-				buildSessionCalendarEventPayload({
-					date: args.date,
-					details: eventDetails(args),
-					time: args.time,
-					timeZone: client.timeZone
-				})
-			),
-		catch: (error) => {
-			const parsedError = calendarErrorSchema.safeParse(error);
-
-			return {
-				reason: parsedError.success
-					? mapCalendarErrorCode(parsedError.data, "GOOGLE_CALENDAR_CREATE_FAILED")
-					: "GOOGLE_CALENDAR_CREATE_FAILED"
-			};
-		}
+export function buildFailedSessionEventPayload({ args, client }: AdminUpdateContext) {
+	return buildSessionCalendarEventPayload({
+		date: args.date,
+		details: toSessionCalendarEventDetails(args),
+		time: args.time,
+		timeZone: client.timeZone
 	});
 }
 
@@ -308,7 +220,7 @@ export function shouldNotifyAdminHost(
 ) {
 	return (
 		didSessionTimingChange(session, args) &&
-		(session.status === "confirmed" || session.status === "email_failed") &&
+		isConfirmedSessionStatus(session.status) &&
 		result.googleOutcome !== "createdFromFailed"
 	);
 }

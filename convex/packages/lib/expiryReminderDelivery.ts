@@ -74,7 +74,15 @@ export function markExpiryReminderSent(
 		})
 	)
 		.map(() => null)
-		.orElse(() => okAsync(null));
+		.orElse((error) => {
+			logError({
+				operation: "reminders.markPackageSent",
+				packageId: record._id,
+				reason: error.reason
+			});
+
+			return okAsync(null);
+		});
 }
 
 export function markExpiryReminderFailed(
@@ -90,7 +98,15 @@ export function markExpiryReminderFailed(
 		})
 	)
 		.map(() => null)
-		.orElse(() => okAsync(null));
+		.orElse((updateError) => {
+			logError({
+				operation: "reminders.markPackageFailed",
+				packageId: record._id,
+				reason: updateError.reason
+			});
+
+			return okAsync(null);
+		});
 }
 
 export function isolateExpiryReminder(

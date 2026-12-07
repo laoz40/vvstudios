@@ -33,7 +33,6 @@ type DurationOption = {
 	label: string;
 	originalPrice: string;
 	discountedPrice: string;
-	priceNote?: string;
 	badgeLabel?: string;
 };
 
@@ -42,8 +41,7 @@ const durationOptions: DurationOption[] = [
 		value: "1h" as const,
 		label: "1 Hour",
 		originalPrice: formatBookingPrice(DURATION_PRICES["1h"]),
-		discountedPrice: formatBookingPrice(DURATION_PRICES["1h"]),
-		priceNote: "Standard rate"
+		discountedPrice: formatBookingPrice(DURATION_PRICES["1h"])
 	},
 	{
 		value: "2h" as const,

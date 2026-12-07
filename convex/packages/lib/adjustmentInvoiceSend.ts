@@ -6,7 +6,7 @@ import type { Id } from "#convex/_generated/dataModel";
 import { internal } from "#convex/_generated/api";
 import type { ActionCtx } from "#convex/_generated/server";
 import { fromConvexTuple } from "#convex/shared/lib/result";
-import type { PackageAdjustmentInvoiceInput } from "#studio/features/booking-invoice/lib/booking-artifacts";
+import type { PackageAdjustmentInvoiceInput } from "#convex/booking/lib/bookingArtifacts";
 import { getCustomerAddonDisplayLabel } from "#/domain/booking/catalog";
 import { BOOKING_INVOICE_CURRENCY } from "#/domain/booking/price-constants";
 import { REMOTE_PODCAST_ADJUSTMENT_RATE } from "#convex/packages/lib/adjustments";
@@ -105,7 +105,9 @@ export function recordFailedPackageAdjustmentInvoice(
 	ctx: ActionCtx,
 	args: { adjustmentId: Id<"packageAdjustments">; claimedAt: number }
 ) {
-	return fromConvexTuple<Promise<ConvexResult<{ updated: boolean }, { reason: string }>>>(
+	return fromConvexTuple<
+		Promise<ConvexResult<{ updated: boolean }, { reason: "PACKAGE_ADJUSTMENT_NOT_FOUND" }>>
+	>(
 		ctx.runMutation(internal.packages.adjustments.markPackageAdjustmentInvoiceEmailFailed, {
 			adjustmentId: args.adjustmentId,
 			claimedAt: args.claimedAt
