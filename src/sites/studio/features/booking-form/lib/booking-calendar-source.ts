@@ -20,6 +20,12 @@ const bookingLoadErrorSchema = z.object({
 	])
 });
 
+export function getBookingCalendarErrorMessage(reason: string): string {
+	const parsedReason = bookingLoadErrorSchema.shape.reason.safeParse(reason);
+
+	return availabilityErrorMessages[parsedReason.success ? parsedReason.data : "UNEXPECTED_ERROR"];
+}
+
 function resolveCalendarLoadError({
 	source,
 	error,

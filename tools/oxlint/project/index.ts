@@ -3,13 +3,15 @@ import { eslintCompatPlugin } from "@oxlint/plugins";
 import { noBarrelFilesRule } from "./no-barrel-files.ts";
 import { noDirectEnvRule } from "./no-direct-env.ts";
 import { noEmDashRule } from "./no-em-dash.ts";
+import { noUseEffectRule } from "./no-use-effect.ts";
 
 const projectPlugin = eslintCompatPlugin({
 	meta: { name: "project" },
 	rules: {
 		"no-em-dash": noEmDashRule,
 		"no-direct-env": noDirectEnvRule,
-		"no-barrel-files": noBarrelFilesRule
+		"no-barrel-files": noBarrelFilesRule,
+		"no-use-effect": noUseEffectRule
 	}
 });
 

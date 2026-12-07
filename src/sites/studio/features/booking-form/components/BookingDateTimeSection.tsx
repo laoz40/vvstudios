@@ -1,5 +1,6 @@
 import { type RefObject } from "react";
 import { useSelector } from "@tanstack/react-store";
+import { useMountEffect } from "#/lib/use-mount-effect";
 import { FieldError } from "#/components/ui/field";
 import { BookingDateTimePicker } from "#studio/features/booking-form/components/BookingDateTimePicker";
 import { useBookingCalendar } from "#studio/features/booking-form/hooks/useBookingCalendar";
@@ -11,6 +12,14 @@ import {
 } from "#studio/features/booking-form/lib/booking-form-model";
 
 type BookingDateTimeSectionProps = { dateTimeSectionRef: RefObject<HTMLDivElement | null> };
+
+function BookingInvalidTimeReset({ onReset }: { onReset: () => void }) {
+	useMountEffect(() => {
+		onReset();
+	});
+
+	return null;
+}
 
 export function BookingDateTimeSection({ dateTimeSectionRef }: BookingDateTimeSectionProps) {
 	const formApi = useBookingFormContext();
@@ -27,7 +36,7 @@ export function BookingDateTimeSection({ dateTimeSectionRef }: BookingDateTimeSe
 
 	const availability = useBookingCalendar({
 		source: { kind: "booking" },
-		selection: { date, time, duration, onTimeInvalidated: handleSelectedTimeInvalidated }
+		selection: { date, time, duration }
 	});
 
 	const timeSelectionMessage = getBookingTimeSelectionMessage({
@@ -44,6 +53,12 @@ export function BookingDateTimeSection({ dateTimeSectionRef }: BookingDateTimeSe
 		<div
 			ref={dateTimeSectionRef}
 			className="scroll-mt-32 sm:scroll-mt-40">
+			{availability.invalidSelection !== null ? (
+				<BookingInvalidTimeReset
+					key={availability.invalidSelection}
+					onReset={handleSelectedTimeInvalidated}
+				/>
+			) : null}
 			<section className="mt-0 flex flex-col gap-4">
 				<formApi.Field
 					name="date"

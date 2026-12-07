@@ -1,5 +1,6 @@
 import { useUser } from "@clerk/clerk-react";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
+import { useMountEffect } from "#/lib/use-mount-effect";
 import { usePaginatedQuery } from "convex/react";
 import { api } from "#convex/_generated/api";
 import { AdminDashboardShell } from "#studio/features/admin/components/AdminDashboardShell";
@@ -151,14 +152,11 @@ export function AdminDashboard({
 	const activeView = useAdminDashboardStore((state) => state.activeView);
 	const email = user?.primaryEmailAddress?.emailAddress ?? user?.emailAddresses[0]?.emailAddress;
 
-	useEffect(
-		() => () => {
-			resetAdminDashboardView();
-			resetAdminSessionModal();
-			resetAdminPackageModal();
-		},
-		[]
-	);
+	useMountEffect(() => () => {
+		resetAdminDashboardView();
+		resetAdminSessionModal();
+		resetAdminPackageModal();
+	});
 
 	return (
 		<Suspense fallback={null}>

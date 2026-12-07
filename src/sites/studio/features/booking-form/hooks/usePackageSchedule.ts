@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "#convex/_generated/api";
+import { useMinuteClock } from "#/lib/use-minute-clock";
+import { useMountEffect } from "#/lib/use-mount-effect";
 import {
 	DEFAULT_BOOKING_AVAILABILITY_SETTINGS,
 	formatNoticeWindowLabel
@@ -14,7 +16,6 @@ import {
 	getBookableMonthKeys
 } from "#studio/features/booking-form/lib/monthly-availability";
 import {
-	clearPackageSessionHighlight,
 	resetPackageSchedule,
 	usePackageScheduleStore
 } from "#studio/features/booking-form/lib/package-schedule-store";
@@ -24,27 +25,10 @@ import { usePackageCalendarBusyWindows } from "#studio/features/booking-form/hoo
 export function usePackageSchedule(packageData: PackageData, token: string) {
 	const settings = useQuery(api.booking.settings.get, {}) ?? DEFAULT_BOOKING_AVAILABILITY_SETTINGS;
 	const modal = usePackageScheduleStore((state) => state.modal);
-	const highlightedBookingId = usePackageScheduleStore((state) => state.highlightedBookingId);
-	const [currentTimestamp, setCurrentTimestamp] = useState(Date.now);
+	const currentTimestamp = useMinuteClock();
 	const [calendarMonth, setCalendarMonth] = useState(() => startOfMonth(new Date()));
 
-	useEffect(() => resetPackageSchedule, []);
-
-	useEffect(() => {
-		const interval = window.setInterval(() => setCurrentTimestamp(Date.now()), 60_000);
-
-		return () => window.clearInterval(interval);
-	}, []);
-
-	useEffect(() => {
-		if (highlightedBookingId === null) {
-			return undefined;
-		}
-
-		const timeout = window.setTimeout(clearPackageSessionHighlight, 1_000);
-
-		return () => window.clearTimeout(timeout);
-	}, [highlightedBookingId]);
+	useMountEffect(() => resetPackageSchedule);
 
 	const today = startOfToday(new Date(currentTimestamp));
 

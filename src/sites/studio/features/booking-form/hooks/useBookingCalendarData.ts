@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAction, useQuery as useConvexQuery } from "convex/react";
 import { toast } from "sonner";
@@ -6,6 +5,7 @@ import { api } from "#convex/_generated/api";
 import { tryCatch } from "#/lib/result";
 import { getBookableDateRange } from "#studio/features/booking-form/lib/availability-picker-machine";
 import {
+	getBookingCalendarErrorMessage,
 	getCalendarAvailability,
 	getAvailabilityRateLimitKey,
 	type BookingCalendarSource
@@ -53,6 +53,10 @@ export function useBookingCalendarData({
 			const [error, result] = await tryCatch(request);
 
 			if (error !== null) {
+				if (source.kind === "booking") {
+					toast.error(getBookingCalendarErrorMessage(error.reason));
+				}
+
 				throw error;
 			}
 
@@ -62,15 +66,6 @@ export function useBookingCalendarData({
 	});
 
 	const availability = getCalendarAvailability({ source, query });
-
-	const bookingError = source.kind === "booking" ? query.error : null;
-	const errorMessage = availability.kind === "error" ? availability.error.message : "";
-
-	useEffect(() => {
-		if (bookingError && errorMessage) {
-			toast.error(errorMessage);
-		}
-	}, [bookingError, errorMessage]);
 
 	return { availability, dateRange };
 }

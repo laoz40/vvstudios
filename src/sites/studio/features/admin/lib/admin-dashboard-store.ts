@@ -13,19 +13,50 @@ type SessionsTablePreferences = ReturnType<typeof readStoredSessionsTablePrefere
 
 type PackagesTablePreferences = ReturnType<typeof readStoredPackagesTablePreferences>;
 
+const ADMIN_TABLE_SEARCH_DEBOUNCE_MS = 300;
+
 type AdminDashboardState = {
 	activeView: AdminDashboardView;
 	sessions: SessionsTablePreferences;
 	packages: PackagesTablePreferences;
 	sessionSearch: string;
+	debouncedSessionSearch: string;
 	packageSearch: string;
+	debouncedPackageSearch: string;
 };
 
 const initialDashboardView = {
 	activeView: "sessions",
 	sessionSearch: "",
-	packageSearch: ""
-} satisfies Pick<AdminDashboardState, "activeView" | "sessionSearch" | "packageSearch">;
+	debouncedSessionSearch: "",
+	packageSearch: "",
+	debouncedPackageSearch: ""
+} satisfies Pick<
+	AdminDashboardState,
+	| "activeView"
+	| "sessionSearch"
+	| "debouncedSessionSearch"
+	| "packageSearch"
+	| "debouncedPackageSearch"
+>;
+
+let sessionSearchTimer: ReturnType<typeof setTimeout> | null = null;
+
+let packageSearchTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearSessionSearchTimer() {
+	if (sessionSearchTimer !== null) {
+		clearTimeout(sessionSearchTimer);
+		sessionSearchTimer = null;
+	}
+}
+
+function clearPackageSearchTimer() {
+	if (packageSearchTimer !== null) {
+		clearTimeout(packageSearchTimer);
+		packageSearchTimer = null;
+	}
+}
 
 export const useAdminDashboardStore = create<AdminDashboardState>(() => ({
 	...initialDashboardView,
@@ -34,28 +65,49 @@ export const useAdminDashboardStore = create<AdminDashboardState>(() => ({
 }));
 
 export function setAdminDashboardView(activeView: AdminDashboardView) {
-	useAdminDashboardStore.setState((state) =>
-		state.activeView === activeView ? state : { activeView, packageSearch: "" }
-	);
+	if (useAdminDashboardStore.getState().activeView === activeView) {
+		return;
+	}
+
+	clearPackageSearchTimer();
+	useAdminDashboardStore.setState({ activeView, packageSearch: "", debouncedPackageSearch: "" });
 }
 
 export function resetAdminDashboardView() {
+	clearSessionSearchTimer();
+	clearPackageSearchTimer();
 	useAdminDashboardStore.setState(initialDashboardView);
 }
 
 export function setSessionSearch(sessionSearch: string) {
+	clearSessionSearchTimer();
 	useAdminDashboardStore.setState({ sessionSearch });
+	sessionSearchTimer = setTimeout(() => {
+		sessionSearchTimer = null;
+		useAdminDashboardStore.setState({ debouncedSessionSearch: sessionSearch });
+	}, ADMIN_TABLE_SEARCH_DEBOUNCE_MS);
 }
 
 export function setPackageSearch(packageSearch: string) {
+	clearPackageSearchTimer();
 	useAdminDashboardStore.setState({ packageSearch });
+	packageSearchTimer = setTimeout(() => {
+		packageSearchTimer = null;
+		useAdminDashboardStore.setState({ debouncedPackageSearch: packageSearch });
+	}, ADMIN_TABLE_SEARCH_DEBOUNCE_MS);
 }
 
 export function viewPackageSessions(receiptNumber: string) {
+	clearSessionSearchTimer();
+	clearPackageSearchTimer();
+	const nextSessionSearch = formatAdminSearchNarrowQuery("receipt", receiptNumber);
+
 	useAdminDashboardStore.setState({
 		activeView: "sessions",
-		sessionSearch: formatAdminSearchNarrowQuery("receipt", receiptNumber),
-		packageSearch: ""
+		sessionSearch: nextSessionSearch,
+		debouncedSessionSearch: nextSessionSearch,
+		packageSearch: "",
+		debouncedPackageSearch: ""
 	});
 }
 

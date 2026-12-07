@@ -21,13 +21,10 @@ export function useRescheduleAvailability({ duration, token }: UseRescheduleAvai
 
 	const availability = useBookingCalendar({
 		source: { kind: "reschedule", token },
-		selection: {
-			date: selectedDateValue,
-			time: selectedTime,
-			duration,
-			onTimeInvalidated: () => dispatch({ type: "timeChanged", time: "" })
-		}
+		selection: { date: selectedDateValue, time: selectedTime, duration }
 	});
+
+	const effectiveSelectedTime = availability.validity.kind === "invalid" ? "" : selectedTime;
 
 	const timeSelectionMessage = getBookingTimeSelectionMessage({
 		hasDate: Boolean(selectedDateValue),
@@ -48,7 +45,7 @@ export function useRescheduleAvailability({ duration, token }: UseRescheduleAvai
 		hasCompleteSelection: availability.validity.kind === "valid",
 		invalidLinkMessage: availability.invalidLinkMessage,
 		selectedDateValue,
-		selectedTime,
+		selectedTime: effectiveSelectedTime,
 		handleDateChange,
 		handleTimeChange,
 		timeSelectionMessage
