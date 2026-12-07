@@ -14,6 +14,7 @@ import {
 	UserCheck,
 	type LucideIcon
 } from "lucide-react";
+import { isQuantityTrackedAddon } from "#/domain/booking/addon-quantities";
 import { EDIT_WORK_STATUSES } from "#/domain/booking/edit-status";
 import type { Doc } from "#convex/_generated/dataModel";
 
@@ -74,9 +75,19 @@ export function getEditWorkStep(status: Doc<"edits">["status"]) {
 	return stepIndex === -1 ? EDIT_WORK_STATUSES.length + 1 : stepIndex + 1;
 }
 
-export const EDIT_STATUS_OPTIONS = ["to_edit", "editing", "completed"] as const;
+const EDIT_STATUS_OPTIONS = ["to_edit", "editing", "completed"] as const;
 
-type DeliverableStatusAction = (typeof EDIT_STATUS_OPTIONS)[number];
+const NO_EDIT_STATUS_OPTIONS = ["to_edit", "uploading", "completed"] as const;
+
+type DeliverableStatusAction =
+	| (typeof EDIT_STATUS_OPTIONS)[number]
+	| (typeof NO_EDIT_STATUS_OPTIONS)[number];
+
+export function getDeliverableStatusOptions(
+	addons: readonly string[]
+): readonly DeliverableStatusAction[] {
+	return addons.some(isQuantityTrackedAddon) ? EDIT_STATUS_OPTIONS : NO_EDIT_STATUS_OPTIONS;
+}
 
 export type DeliverableStatus = NonNullable<Doc<"bookings">["editStatus"]>;
 
@@ -144,14 +155,18 @@ export const deliverableStatusBadgeClassNameMap: Record<DeliverableDisplayStatus
 export const deliverableStatusIconMap: Record<DeliverableStatusAction, LucideIcon> = {
 	to_edit: CircleX,
 	editing: Pencil,
+	uploading: Upload,
 	completed: Send
 };
+
+const primaryDeliverableStatusTabClassName =
+	"hover:border-input hover:bg-input/30 hover:text-primary hover:shadow-sm focus-visible:text-primary disabled:opacity-100 data-[state=active]:text-primary dark:hover:text-primary dark:focus-visible:text-primary dark:data-[state=active]:text-primary";
 
 export const deliverableStatusTabClassNameMap: Record<DeliverableStatusAction, string> = {
 	to_edit:
 		"hover:border-input hover:bg-input/30 hover:text-foreground hover:shadow-sm focus-visible:text-foreground disabled:opacity-100 data-[state=active]:text-foreground dark:hover:text-foreground dark:focus-visible:text-foreground dark:data-[state=active]:text-foreground",
-	editing:
-		"hover:border-input hover:bg-input/30 hover:text-primary hover:shadow-sm focus-visible:text-primary disabled:opacity-100 data-[state=active]:text-primary dark:hover:text-primary dark:focus-visible:text-primary dark:data-[state=active]:text-primary",
+	editing: primaryDeliverableStatusTabClassName,
+	uploading: primaryDeliverableStatusTabClassName,
 	completed:
 		"hover:border-input hover:bg-input/30 hover:text-green hover:shadow-sm focus-visible:text-green disabled:opacity-100 data-[state=active]:text-green dark:hover:text-green dark:focus-visible:text-green dark:data-[state=active]:text-green"
 };

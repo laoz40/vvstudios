@@ -225,7 +225,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 						[
 							"deliverables",
 							"Deliverables tabs",
-							"Switch between Not Started and Editing. Choose Deliver to email the client their Deliverables folder. Delivered edits show Sent."
+							"Switch between Not Started and Editing (or Uploading for sessions without editing add-ons). Choose Deliver to email the client their Deliverables folder. Delivered edits show Sent."
 						],
 						["editor", "Editor selector", "Assign or change the editor for the session."],
 						[

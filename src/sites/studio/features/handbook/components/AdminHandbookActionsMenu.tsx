@@ -40,7 +40,7 @@ import {
 	deliverableStatusLabelMap,
 	deliverableStatusTabClassNameMap,
 	deliverableStatusTabLabelMap,
-	EDIT_STATUS_OPTIONS
+	getDeliverableStatusOptions
 } from "#studio/features/sessions/lib/edit-status-display";
 import { MockActionDialogs } from "#studio/features/handbook/components/AdminHandbookActionDialogs";
 import type { MockAdminSession } from "#studio/features/handbook/components/AdminHandbookRowParts";
@@ -117,7 +117,7 @@ export function MockSessionActionsMenu({
 							<div className="px-2 pb-2">
 								<Tabs value={session.deliverableStatus}>
 									<TabsList className="h-auto w-full gap-0 bg-background/60 p-0.5">
-										{EDIT_STATUS_OPTIONS.map((option) => {
+										{getDeliverableStatusOptions(session.addons).map((option) => {
 											const Icon = deliverableStatusIconMap[option];
 
 											const label =
