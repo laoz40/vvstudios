@@ -150,7 +150,7 @@ function ReceiptDownloadButton({ target }: { target: InstagramPromptTarget }) {
 	return (
 		<button
 			type="button"
-			className="studio-accent-link inline bg-transparent p-0 text-base leading-normal font-medium text-foreground disabled:pointer-events-none disabled:opacity-50"
+			className="studio-accent-link inline cursor-pointer bg-transparent p-0 text-base leading-normal font-medium text-foreground disabled:pointer-events-none disabled:opacity-50"
 			disabled={isDownloading}
 			onClick={() => void handleDownload()}>
 			{isDownloading ? (

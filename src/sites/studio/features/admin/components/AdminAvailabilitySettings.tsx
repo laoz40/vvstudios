@@ -35,7 +35,7 @@ function TimeSelect({ value, onChange }: TimeSelectProps) {
 			<select
 				value={value}
 				onChange={(event) => onChange(event.target.value)}
-				className="h-9 rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm">
+				className="h-9 cursor-pointer rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm">
 				{BOOKING_TIME_OPTIONS.map((time) => (
 					<option
 						key={time}

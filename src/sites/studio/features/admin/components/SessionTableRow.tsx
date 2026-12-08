@@ -341,6 +341,7 @@ function SessionDeliverableBadge({
 	return status === "review" ? (
 		<button
 			type="button"
+			className="cursor-pointer"
 			onClick={onReview}>
 			{badge}
 		</button>
