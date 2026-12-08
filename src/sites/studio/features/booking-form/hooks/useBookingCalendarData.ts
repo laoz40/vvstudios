@@ -38,29 +38,32 @@ export function useBookingCalendarData({
 	const bookableMonthKeys = getBookableMonthKeys(dateRange.today, dateRange.lastBookableDate);
 	const rescheduleToken = source.kind === "reschedule" ? source.token : null;
 
+	function fetchCalendarWindows() {
+		// This browser identifier controls quota, not the contents of the cached calendar.
+		const rateLimitKey = getAvailabilityRateLimitKey();
+
+		if (source.kind === "booking") {
+			return fetchBookingWindows({ rateLimitKey });
+		}
+
+		return fetchRescheduleWindows({ rateLimitKey, token: source.token });
+	}
+
 	const query = useQuery({
 		enabled: typeof window !== "undefined",
 		queryKey: ["booking-calendar", source.kind, rescheduleToken, bookableMonthKeys],
 		queryFn: async () => {
-			// This browser identifier controls quota, not the contents of the cached calendar.
-			const rateLimitKey = getAvailabilityRateLimitKey();
+			const [error, result] = await tryCatch(fetchCalendarWindows());
 
-			const request =
-				source.kind === "booking"
-					? fetchBookingWindows({ rateLimitKey })
-					: fetchRescheduleWindows({ rateLimitKey, token: source.token });
-
-			const [error, result] = await tryCatch(request);
-
-			if (error !== null) {
-				if (source.kind === "booking") {
-					toast.error(getBookingCalendarErrorMessage(error.reason));
-				}
-
-				throw error;
+			if (error === null) {
+				return mergeBookableRangeBusyWindows({ bookableMonthKeys, result });
 			}
 
-			return mergeBookableRangeBusyWindows({ bookableMonthKeys, result });
+			if (source.kind === "booking") {
+				toast.error(getBookingCalendarErrorMessage(error.reason));
+			}
+
+			throw error;
 		},
 		staleTime: source.kind === "booking" ? 60_000 : 0
 	});

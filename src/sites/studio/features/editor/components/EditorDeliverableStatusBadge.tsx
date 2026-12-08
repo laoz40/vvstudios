@@ -134,6 +134,16 @@ export function EditorDeliverableStatusBadge({
 		);
 	}
 
+	function handleAdvanceStatus() {
+		if (nextStatus === undefined) {
+			return;
+		}
+
+		return nextStatus === "review"
+			? setIsReviewDialogOpen(true)
+			: void changeStatus(nextStatus, deliverableStatus);
+	}
+
 	return (
 		<div className="flex flex-col items-start gap-1.5">
 			<Badge
@@ -153,11 +163,7 @@ export function EditorDeliverableStatusBadge({
 					variant="outline"
 					size="xs"
 					disabled={isUpdating}
-					onClick={() =>
-						nextStatus === "review"
-							? setIsReviewDialogOpen(true)
-							: void changeStatus(nextStatus, deliverableStatus)
-					}>
+					onClick={handleAdvanceStatus}>
 					{isUpdating ? (
 						<LoaderCircle
 							className="animate-spin"
