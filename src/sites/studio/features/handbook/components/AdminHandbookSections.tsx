@@ -288,7 +288,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 							[
 								"stripe-billing",
 								"Stripe billing",
-								"View and open any Stripe invoices for the session or package."
+								"Open Stripe invoices for the session or package, or copy an invoice ID."
 							],
 							[
 								"mark-sent",

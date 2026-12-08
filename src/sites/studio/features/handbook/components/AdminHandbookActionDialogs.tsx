@@ -14,6 +14,7 @@ import { Field, FieldLabel } from "#/components/ui/field";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Textarea } from "#/components/ui/textarea";
+import { CopyableText } from "#studio/features/admin/components/AdminDashboardTableUtils";
 import { copyText } from "#studio/features/admin/lib/clipboard";
 import type { MockAdminSession } from "#studio/features/handbook/components/AdminHandbookRowParts";
 
@@ -213,18 +214,13 @@ export function MockActionDialogs({
 							<span className="font-medium text-foreground">
 								{session.packageLabel ? "Package invoice" : "Edit invoice"}
 							</span>
-							<button
-								type="button"
-								className="w-fit cursor-pointer font-mono text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-								onClick={() =>
-									void copyText(
-										"in_1Qx9mR2eZvKYlo2C",
-										"Stripe invoice ID",
-										"Stripe invoice ID copied"
-									)
-								}>
-								in_1Qx9mR2eZvKYlo2C
-							</button>
+							<CopyableText
+								value="in_1Qx9mR2eZvKYlo2C"
+								label="Stripe invoice ID">
+								<span className="truncate font-mono text-xs text-muted-foreground">
+									in_1Qx9mR2eZvKYlo2C
+								</span>
+							</CopyableText>
 						</div>
 						<div className="flex items-center gap-2">
 							<span className="font-medium tabular-nums">{session.invoiceAmount}</span>

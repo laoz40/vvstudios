@@ -336,6 +336,7 @@
 				"systomic/input-font-size": "error",
 				"systomic/dropdown-scroll-padding": "error",
 				"systomic/animation-duration": "error",
+				"systomic/animated-icon-swap": "error",
 				"systomic/tabular-nums": "error",
 				"systomic/max-blur": "error",
 				"systomic/component-overrides": "error",
@@ -379,6 +380,10 @@
 					}
 				]
 			}
+		},
+		{
+			"files": ["src/sites/studio/features/{admin,editor,handbook,sessions}/**/*.tsx"],
+			"rules": { "systomic/hit-slop": "error" }
 		},
 		{
 			"files": ["src/components/ui/**"],
