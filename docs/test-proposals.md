@@ -22,11 +22,19 @@ Check for an equivalent proposal before adding an entry. Keep unapproved entries
 
 ### Keep JSX conditional lint diagnostics precise
 
-- Behavior. Oxlint flags JSX and null ternaries with boolean conditions and flags a ternary arm with multiple conditional children. It accepts numeric conditions with an explicit null fallback, short text choices, and props and custom children that can distinguish false from null.
-- Regression. A rule could advise converting a numeric guard to `&&`, causing React to display a zero. It could also miss stacked branches when a child uses `&&` or report conditionals inside event handlers as render decisions.
+- Behavior. Lint flags JSX and null ternaries with boolean conditions, ternary arms with multiple conditional children, and numeric `&&` guards that can render zero or NaN. It accepts numeric conditions with a null fallback, boolean comparisons, and short text choices.
+- Regression. A check could miss a numeric guard inferred through an alias or union type, or flag a numeric expression in a callback that React never renders. A check could also miss stacked branches when a child uses `&&`.
 - Risk. 3 of 10. Incorrect diagnostics could produce stray text in the UI or push contributors to rewrite working code.
-- Gap. Existing lint rule tests do not cover the two JSX rules.
-- Level. Exercise the rules through Oxlint's existing rule tester. A browser flow cannot tell whether a source pattern produces a lint diagnostic.
+- Gap. Existing lint rule tests do not cover the JSX checks.
+- Level. Exercise the JSX rules through Oxlint's rule tester and run the numeric guard check against a small TypeScript project. A browser flow cannot tell whether a source pattern produces a lint diagnostic.
+
+### Keep branching DOM event handlers out of JSX
+
+- Behavior. Oxlint flags inline React DOM event handlers with an if, switch, or conditional action. It accepts handler references, one-call handlers, ternaries that select an argument, and branching logic in nested callbacks.
+- Regression. A change could expand the rule to unrelated callback props or flag an argument ternary, causing contributors to extract handlers even when JSX already makes their behavior clear.
+- Risk. 2 of 10. Incorrect diagnostics add work and can prompt risky changes to captured values.
+- Gap. The existing lint rule tests do not cover inline JSX event handlers.
+- Level. Exercise the rule through Oxlint's rule tester. A browser flow cannot verify lint diagnostics.
 
 ### Accept longer names and punctuation at checkout
 

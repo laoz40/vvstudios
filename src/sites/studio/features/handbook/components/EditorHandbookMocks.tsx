@@ -126,6 +126,16 @@ function OverviewEditControls({
 	const undoEditStatus =
 		editStep > 0 && editStatus !== "sent" ? DEMO_WORKFLOW_STEPS[editStep - 1] : undefined;
 
+	function advanceEditStatus() {
+		if (nextEditStatus === "sent") {
+			onDeliver();
+
+			return;
+		}
+
+		onStepChange(editStep + 1);
+	}
+
 	return (
 		<div className="flex items-center gap-3">
 			<EditStatusBadge status={editStatus} />
@@ -136,15 +146,7 @@ function OverviewEditControls({
 							type="button"
 							variant="outline"
 							size="xs"
-							onClick={() => {
-								if (nextEditStatus === "sent") {
-									onDeliver();
-
-									return;
-								}
-
-								onStepChange(editStep + 1);
-							}}>
+							onClick={advanceEditStatus}>
 							{nextEditStatus === "sent" ? "Deliver" : "Next"}
 							<ArrowRight aria-hidden />
 						</Button>
@@ -223,6 +225,12 @@ export function EditorOverviewMock() {
 				);
 
 	const DueSortIcon = dueSort === null ? ArrowDownUp : dueSortIcons[dueSort];
+
+	function toggleExpandedRow(event: Parameters<typeof isEditsRowClick>[0], id: string) {
+		if (isEditsRowClick(event)) {
+			setExpandedId(expandedId === id ? null : id);
+		}
+	}
 
 	return (
 		<div className="flex flex-col gap-5">
@@ -310,11 +318,7 @@ export function EditorOverviewMock() {
 									<TableRow
 										data-expanded={isExpanded}
 										className="cursor-pointer bg-background hover:bg-background has-[+tr:last-child[data-session-edits]]:border-b-0 data-[expanded=true]:border-b-0 data-[expanded=true]:bg-muted/15 data-[expanded=true]:hover:bg-muted/15"
-										onClick={(event) => {
-											if (isEditsRowClick(event)) {
-												setExpandedId(isExpanded ? null : session.id);
-											}
-										}}>
+										onClick={(event) => toggleExpandedRow(event, session.id)}>
 										<TableCell className="py-4 text-left">
 											<button
 												type="button"
@@ -490,11 +494,7 @@ export function EditorOverviewMock() {
 							<TableRow
 								data-expanded={expandedId === "history-1"}
 								className="cursor-pointer bg-background hover:bg-background has-[+tr:last-child[data-session-edits]]:border-b-0 data-[expanded=true]:border-b-0 data-[expanded=true]:bg-muted/15 data-[expanded=true]:hover:bg-muted/15"
-								onClick={(event) => {
-									if (isEditsRowClick(event)) {
-										setExpandedId(expandedId === "history-1" ? null : "history-1");
-									}
-								}}>
+								onClick={(event) => toggleExpandedRow(event, "history-1")}>
 								<TableCell className="py-4 text-left">
 									<button
 										type="button"

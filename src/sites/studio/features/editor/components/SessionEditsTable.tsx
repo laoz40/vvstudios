@@ -133,6 +133,18 @@ function EditStatusControl({
 		toast.success(`${edit.label} sent.`);
 	}
 
+	function handleNextStatus() {
+		if (nextStatus !== undefined) {
+			void updateStatus(nextStatus);
+		} else if (sendToClient !== undefined) {
+			setAction({
+				kind: "confirming",
+				toClient: sendToClient,
+				isRevision: deliverableRounds.length > 0
+			});
+		}
+	}
+
 	return (
 		<div className="flex items-center gap-3">
 			<EditStatusBadge
@@ -155,17 +167,7 @@ function EditStatusControl({
 							aria-label={`${nextLabel} for ${edit.label}`}
 							title={nextLabel}
 							disabled={action.kind !== "idle"}
-							onClick={() => {
-								if (nextStatus !== undefined) {
-									void updateStatus(nextStatus);
-								} else if (sendToClient !== undefined) {
-									setAction({
-										kind: "confirming",
-										toClient: sendToClient,
-										isRevision: deliverableRounds.length > 0
-									});
-								}
-							}}>
+							onClick={handleNextStatus}>
 							{nextStatus === undefined ? "Deliver" : "Next"}
 							<ArrowRight aria-hidden />
 						</Button>

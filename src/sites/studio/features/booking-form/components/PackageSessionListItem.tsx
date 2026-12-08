@@ -1,4 +1,5 @@
 import { Armchair, EllipsisVertical, Globe, Music } from "lucide-react";
+import type { KeyboardEvent } from "react";
 import { Badge } from "#/components/ui/badge";
 import {
 	DropdownMenu,
@@ -201,6 +202,19 @@ interface PackageSessionActionsProps {
 	sessionNumber: number;
 }
 
+function handleUnscheduleKeyDown(
+	event: KeyboardEvent<HTMLSpanElement>,
+	selectedBooking: PackageSession
+) {
+	if (event.key !== "Enter" && event.key !== " ") {
+		return;
+	}
+
+	event.preventDefault();
+	event.stopPropagation();
+	openPackageUnscheduleConfirmation(selectedBooking._id, selectedBooking.date);
+}
+
 function PackageSessionActions({
 	booking,
 	isActive,
@@ -215,6 +229,15 @@ function PackageSessionActions({
 
 	if (isActive) {
 		editButtonLabel = "Close";
+	}
+
+	function handleToggleSessionKeyDown(event: KeyboardEvent<HTMLSpanElement>) {
+		if (event.key !== "Enter" && event.key !== " ") {
+			return;
+		}
+
+		event.preventDefault();
+		onToggleSession();
 	}
 
 	return (
@@ -263,15 +286,7 @@ function PackageSessionActions({
 						event.stopPropagation();
 						openPackageUnscheduleConfirmation(booking._id, booking.date);
 					}}
-					onKeyDown={(event) => {
-						if (event.key !== "Enter" && event.key !== " ") {
-							return;
-						}
-
-						event.preventDefault();
-						event.stopPropagation();
-						openPackageUnscheduleConfirmation(booking._id, booking.date);
-					}}>
+					onKeyDown={(event) => handleUnscheduleKeyDown(event, booking)}>
 					Unschedule
 				</span>
 			) : null}
@@ -286,14 +301,7 @@ function PackageSessionActions({
 						: cn(selectablePillButtonClassName, "peer-hover/unschedule:text-foreground/85")
 				)}
 				onClick={onToggleSession}
-				onKeyDown={(event) => {
-					if (event.key !== "Enter" && event.key !== " ") {
-						return;
-					}
-
-					event.preventDefault();
-					onToggleSession();
-				}}>
+				onKeyDown={handleToggleSessionKeyDown}>
 				{editButtonLabel}
 			</span>
 		</>

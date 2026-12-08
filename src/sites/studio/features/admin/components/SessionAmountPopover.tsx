@@ -238,6 +238,10 @@ export function SessionAmountPopover({
 		].filter((amount): amount is number => amount !== null)
 	);
 
+	function handleTriggerClick() {
+		if (isBlurred) toggleRowPrivacy(rowId);
+	}
+
 	function renderTriggerAmounts() {
 		if (isBlurred) {
 			return <span className="text-muted-foreground blur-sm select-none">$•••</span>;
@@ -272,9 +276,7 @@ export function SessionAmountPopover({
 					type="button"
 					aria-label={isBlurred ? "Reveal session amounts" : "View session amount breakdown"}
 					className="ml-auto flex cursor-pointer flex-col items-end gap-1 rounded-sm text-right underline-offset-4 select-text hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-					onClick={() => {
-						if (isBlurred) toggleRowPrivacy(rowId);
-					}}>
+					onClick={handleTriggerClick}>
 					{renderTriggerAmounts()}
 				</button>
 			</PopoverTrigger>

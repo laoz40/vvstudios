@@ -127,6 +127,7 @@
 		{
 			"files": ["src/**/*.{jsx,tsx}"],
 			"rules": {
+				"anti-slop/no-branching-inline-event-handler": "error",
 				"anti-slop/no-stacked-jsx-ternary": "error",
 				"anti-slop/prefer-jsx-and-over-null-ternary": "error"
 			}

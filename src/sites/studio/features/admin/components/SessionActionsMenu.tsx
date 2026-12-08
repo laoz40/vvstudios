@@ -89,6 +89,18 @@ function DeliverablesControls({
 	details: SessionActionDetails;
 	statusActions: ReturnType<typeof useStatusActions>;
 }) {
+	function handleDeliverableStatusClick(
+		option: Parameters<typeof statusActions.handleUpdateEditStatus>[0]
+	) {
+		if (option === "completed") {
+			openSessionDeliverablesModal(session);
+
+			return;
+		}
+
+		void statusActions.handleUpdateEditStatus(option);
+	}
+
 	if (!details.canManageConfirmedSession || !details.isPastSession) return null;
 
 	return (
@@ -123,15 +135,7 @@ function DeliverablesControls({
 											"h-7 gap-1 px-1.5 py-0 data-[state=active]:shadow-none"
 										)}
 										disabled={isDisabled}
-										onClick={() => {
-											if (isDeliverAction) {
-												openSessionDeliverablesModal(session);
-
-												return;
-											}
-
-											void statusActions.handleUpdateEditStatus(option);
-										}}>
+										onClick={() => handleDeliverableStatusClick(option)}>
 										<Icon aria-hidden />
 										{tabLabel}
 									</TabsTrigger>

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type MouseEvent } from "react";
 import { Image } from "@unpic/react";
 import { Maximize2, X } from "lucide-react";
 import { Button } from "#/components/ui/button";
@@ -92,6 +92,17 @@ export function useImageViewer() {
 	return { selectImage, viewerProps: { image, onClose: () => selectImage(null) } };
 }
 
+function handleBackdropMouseDown(event: MouseEvent<HTMLDialogElement>) {
+	const target = event.target;
+
+	const clickedViewerBackground =
+		target instanceof HTMLElement && target.dataset.imageViewerBackground !== undefined;
+
+	if (event.target === event.currentTarget || clickedViewerBackground) {
+		event.currentTarget.close();
+	}
+}
+
 export function ImageViewer({ image, onClose }: ImageViewerProps) {
 	const titleId = useId();
 	const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -110,16 +121,7 @@ export function ImageViewer({ image, onClose }: ImageViewerProps) {
 			className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-hidden bg-black/80 p-0 text-inherit backdrop:bg-black/80"
 			data-lenis-prevent
 			onClose={onDialogClose}
-			onMouseDown={(event) => {
-				const target = event.target;
-
-				const clickedViewerBackground =
-					target instanceof HTMLElement && target.dataset.imageViewerBackground !== undefined;
-
-				if (event.target === event.currentTarget || clickedViewerBackground) {
-					event.currentTarget.close();
-				}
-			}}
+			onMouseDown={handleBackdropMouseDown}
 			onWheel={(event) => {
 				event.stopPropagation();
 			}}>
