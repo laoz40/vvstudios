@@ -126,30 +126,32 @@ function OverviewEditControls({
 	const undoEditStatus =
 		editStep > 0 && editStatus !== "sent" ? DEMO_WORKFLOW_STEPS[editStep - 1] : undefined;
 
+	function advanceEditStatus() {
+		if (nextEditStatus === "sent") {
+			onDeliver();
+
+			return;
+		}
+
+		onStepChange(editStep + 1);
+	}
+
 	return (
 		<div className="flex items-center gap-3">
 			<EditStatusBadge status={editStatus} />
-			{nextEditStatus !== undefined || undoEditStatus !== undefined ? (
+			{(nextEditStatus !== undefined || undoEditStatus !== undefined) && (
 				<div className="flex items-center gap-1">
-					{nextEditStatus !== undefined ? (
+					{nextEditStatus !== undefined && (
 						<Button
 							type="button"
 							variant="outline"
 							size="xs"
-							onClick={() => {
-								if (nextEditStatus === "sent") {
-									onDeliver();
-
-									return;
-								}
-
-								onStepChange(editStep + 1);
-							}}>
+							onClick={advanceEditStatus}>
 							{nextEditStatus === "sent" ? "Deliver" : "Next"}
 							<ArrowRight aria-hidden />
 						</Button>
-					) : null}
-					{undoEditStatus !== undefined ? (
+					)}
+					{undoEditStatus !== undefined && (
 						<Button
 							type="button"
 							variant="ghost"
@@ -160,9 +162,9 @@ function OverviewEditControls({
 							onClick={() => onStepChange(editStep - 1)}>
 							<Undo2 aria-hidden />
 						</Button>
-					) : null}
+					)}
 				</div>
-			) : null}
+			)}
 		</div>
 	);
 }
@@ -180,16 +182,16 @@ function OverviewDeliverablesSummary({
 
 	return (
 		<span className="flex flex-col leading-snug tabular-nums">
-			{editsDue > 0 ? (
+			{editsDue > 0 && (
 				<span className="text-primary">
 					{editsDue} {editsDue === 1 ? "Deliverable" : "Deliverables"} due
 				</span>
-			) : null}
-			{revisionsDue > 0 ? (
+			)}
+			{revisionsDue > 0 && (
 				<span className={editStatuses.revision_requested.className}>
 					{revisionsDue} Revision due
 				</span>
-			) : null}
+			)}
 		</span>
 	);
 }
@@ -223,6 +225,12 @@ export function EditorOverviewMock() {
 				);
 
 	const DueSortIcon = dueSort === null ? ArrowDownUp : dueSortIcons[dueSort];
+
+	function toggleExpandedRow(event: Parameters<typeof isEditsRowClick>[0], id: string) {
+		if (isEditsRowClick(event)) {
+			setExpandedId(expandedId === id ? null : id);
+		}
+	}
 
 	return (
 		<div className="flex flex-col gap-5">
@@ -310,11 +318,7 @@ export function EditorOverviewMock() {
 									<TableRow
 										data-expanded={isExpanded}
 										className="cursor-pointer bg-background hover:bg-background has-[+tr:last-child[data-session-edits]]:border-b-0 data-[expanded=true]:border-b-0 data-[expanded=true]:bg-muted/15 data-[expanded=true]:hover:bg-muted/15"
-										onClick={(event) => {
-											if (isEditsRowClick(event)) {
-												setExpandedId(isExpanded ? null : session.id);
-											}
-										}}>
+										onClick={(event) => toggleExpandedRow(event, session.id)}>
 										<TableCell className="py-4 text-left">
 											<button
 												type="button"
@@ -331,7 +335,7 @@ export function EditorOverviewMock() {
 													editsDue={remainingEditsDue}
 													revisionsDue={remainingRevisionsDue}
 												/>
-												{index === 0 ? <HandbookPreviewPointer /> : null}
+												{index === 0 && <HandbookPreviewPointer />}
 											</button>
 										</TableCell>
 										<TableCell className="py-4">
@@ -428,7 +432,7 @@ export function EditorOverviewMock() {
 															<EditStatusBadge
 																status={clipsDelivered ? "sent" : "revision_requested"}
 															/>
-															{!clipsDelivered ? (
+															{!clipsDelivered && (
 																<Button
 																	type="button"
 																	variant="outline"
@@ -444,7 +448,7 @@ export function EditorOverviewMock() {
 																	Deliver
 																	<ArrowRight aria-hidden />
 																</Button>
-															) : null}
+															)}
 														</div>
 													</TableCell>
 													<TableCell>
@@ -490,11 +494,7 @@ export function EditorOverviewMock() {
 							<TableRow
 								data-expanded={expandedId === "history-1"}
 								className="cursor-pointer bg-background hover:bg-background has-[+tr:last-child[data-session-edits]]:border-b-0 data-[expanded=true]:border-b-0 data-[expanded=true]:bg-muted/15 data-[expanded=true]:hover:bg-muted/15"
-								onClick={(event) => {
-									if (isEditsRowClick(event)) {
-										setExpandedId(expandedId === "history-1" ? null : "history-1");
-									}
-								}}>
+								onClick={(event) => toggleExpandedRow(event, "history-1")}>
 								<TableCell className="py-4 text-left">
 									<button
 										type="button"

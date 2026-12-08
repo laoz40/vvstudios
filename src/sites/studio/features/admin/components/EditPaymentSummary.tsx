@@ -42,7 +42,7 @@ export function EditPriceSummary({
 				<span className={difference === 0 ? "font-medium" : "text-muted-foreground"}>
 					{formatAudAmount(currentTotal, { showCents })}
 				</span>
-				{difference !== 0 ? (
+				{difference !== 0 && (
 					<>
 						{" → "}
 						<span className="font-medium">{formatAudAmount(newTotal, { showCents })}</span>{" "}
@@ -51,7 +51,7 @@ export function EditPriceSummary({
 							{formatAudAmount(Math.abs(difference), { showCents })})
 						</span>
 					</>
-				) : null}
+				)}
 			</p>
 			<EditPaymentSummary summary={summary} />
 		</div>

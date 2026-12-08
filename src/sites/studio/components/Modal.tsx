@@ -1,4 +1,11 @@
-import { useId, useRef, type ReactNode } from "react";
+import {
+	useId,
+	useRef,
+	type KeyboardEvent,
+	type MouseEvent,
+	type ReactNode,
+	type SyntheticEvent
+} from "react";
 import { X } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import { cn } from "#/lib/utils";
@@ -32,6 +39,34 @@ const sizeClassNames: Record<ModalSize, string> = {
 	"6xl": "max-w-6xl"
 };
 
+function handleTabKey(event: KeyboardEvent<HTMLDialogElement>) {
+	if (event.key !== "Tab") {
+		return;
+	}
+
+	const focusableElements = getFocusableElements(event.currentTarget);
+	const firstElement = focusableElements.at(0);
+	const lastElement = focusableElements.at(-1);
+
+	if (!firstElement || !lastElement) {
+		event.preventDefault();
+
+		return;
+	}
+
+	if (event.shiftKey && document.activeElement === firstElement) {
+		event.preventDefault();
+		lastElement.focus();
+
+		return;
+	}
+
+	if (!event.shiftKey && document.activeElement === lastElement) {
+		event.preventDefault();
+		firstElement.focus();
+	}
+}
+
 export function Modal({
 	bodyClassName,
 	children,
@@ -59,6 +94,18 @@ export function Modal({
 		open
 	});
 
+	function handleDialogCancel(event: SyntheticEvent<HTMLDialogElement>) {
+		if (preventClose) {
+			event.preventDefault();
+		}
+	}
+
+	function handleBackdropMouseDown(event: MouseEvent<HTMLDialogElement>) {
+		if (!preventClose && event.target === event.currentTarget) {
+			event.currentTarget.close();
+		}
+	}
+
 	return (
 		<dialog
 			ref={attachDialog}
@@ -66,44 +113,10 @@ export function Modal({
 			aria-describedby={description ? descriptionId : undefined}
 			className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-y-auto bg-transparent p-4 text-inherit backdrop:bg-black/80"
 			data-lenis-prevent
-			onCancel={(event) => {
-				if (preventClose) {
-					event.preventDefault();
-				}
-			}}
+			onCancel={handleDialogCancel}
 			onClose={onDialogClose}
-			onMouseDown={(event) => {
-				if (!preventClose && event.target === event.currentTarget) {
-					event.currentTarget.close();
-				}
-			}}
-			onKeyDown={(event) => {
-				if (event.key !== "Tab") {
-					return;
-				}
-
-				const focusableElements = getFocusableElements(event.currentTarget);
-				const firstElement = focusableElements.at(0);
-				const lastElement = focusableElements.at(-1);
-
-				if (!firstElement || !lastElement) {
-					event.preventDefault();
-
-					return;
-				}
-
-				if (event.shiftKey && document.activeElement === firstElement) {
-					event.preventDefault();
-					lastElement.focus();
-
-					return;
-				}
-
-				if (!event.shiftKey && document.activeElement === lastElement) {
-					event.preventDefault();
-					firstElement.focus();
-				}
-			}}
+			onMouseDown={handleBackdropMouseDown}
+			onKeyDown={handleTabKey}
 			onWheel={(event) => {
 				event.stopPropagation();
 			}}>

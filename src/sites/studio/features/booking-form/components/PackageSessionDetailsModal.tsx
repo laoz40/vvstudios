@@ -39,14 +39,14 @@ export function PackageSessionDetailsModal({ packageData }: PackageSessionDetail
 						<dt className="w-36 shrink-0 text-muted-foreground">Recording space</dt>
 						<dd className="font-medium">Choose a space for each session.</dd>
 					</div>
-					{packageData.addons.length > 0 ? (
+					{packageData.addons.length > 0 && (
 						<div className="flex gap-4">
 							<dt className="w-36 shrink-0 text-muted-foreground">Add-ons</dt>
 							<dd className="font-medium">
 								{formatEditingAddonList(packageData.addons, packageData)}
 							</dd>
 						</div>
-					) : null}
+					)}
 				</dl>
 			</Modal>
 		</>

@@ -30,7 +30,7 @@ export function AdminSessionServiceCell({
 			) : (
 				setupLabel
 			)}
-			{sortedAddons.length > 0 ? (
+			{sortedAddons.length > 0 && (
 				<>
 					<span
 						aria-hidden
@@ -45,7 +45,7 @@ export function AdminSessionServiceCell({
 						/>
 					))}
 				</>
-			) : null}
+			)}
 		</div>
 	);
 }

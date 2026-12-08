@@ -175,12 +175,12 @@ export function AdminSessionEditsTable({
 								<div className="flex items-center gap-3">
 									<EditStatusBadge status={edit.status} />
 									{summary?.sentOpenRevisionWindowEndsAt !== null &&
-									summary?.sentOpenRevisionWindowEndsAt !== undefined ? (
-										<OpenRevisionWindowIndicator
-											label={edit.label}
-											windowEndsAt={summary.sentOpenRevisionWindowEndsAt}
-										/>
-									) : null}
+										summary?.sentOpenRevisionWindowEndsAt !== undefined && (
+											<OpenRevisionWindowIndicator
+												label={edit.label}
+												windowEndsAt={summary.sentOpenRevisionWindowEndsAt}
+											/>
+										)}
 								</div>
 							</TableCell>
 							<TableCell>
@@ -212,14 +212,14 @@ export function AdminSessionEditsTable({
 					);
 				})}
 			</SessionEditsTableLayout>
-			{selectedEdit !== undefined && sendDialog !== null ? (
+			{selectedEdit !== undefined && sendDialog !== null && (
 				<SendEditDialog
 					session={session}
 					edit={selectedEdit}
 					isRevisionDelivery={sendDialog.isRevisionDelivery}
 					onClose={() => setSendDialog(null)}
 				/>
-			) : null}
+			)}
 		</>
 	);
 }

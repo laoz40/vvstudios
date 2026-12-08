@@ -209,6 +209,12 @@ export function PackageTableRow({
 
 	const packageStatusDisplay = getAdminPackageStatusDisplay(packageRow);
 
+	function handleViewPackageSessions() {
+		if (packageRow.receiptNumber) {
+			onViewPackageSessions(packageRow.receiptNumber);
+		}
+	}
+
 	const customer = {
 		name: packageRow.customerName,
 		accountName: packageRow.accountName,
@@ -240,11 +246,7 @@ export function PackageTableRow({
 					variant="link"
 					className="h-auto flex-col items-start gap-1 p-0 text-left select-text"
 					disabled={!packageRow.receiptNumber}
-					onClick={() => {
-						if (packageRow.receiptNumber) {
-							onViewPackageSessions(packageRow.receiptNumber);
-						}
-					}}>
+					onClick={handleViewPackageSessions}>
 					<span className="font-medium text-foreground">
 						{packageRow.packageSize} sessions ({formatAdminDashboardDuration(packageRow.duration)})
 					</span>

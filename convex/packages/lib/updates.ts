@@ -66,20 +66,22 @@ export function buildPackageReceiptEmailAttemptPatch(
 	args: { status: "sent" | "failed"; receiptNumber?: string; failureCode?: string },
 	now: number
 ) {
-	return args.status === "sent"
-		? {
-				receiptEmailFailureCode: undefined,
-				receiptEmailSentAt: now,
-				receiptEmailStatus: "sent" as const,
-				receiptNumber: args.receiptNumber,
-				lastReceiptEmailAttemptAt: now,
-				...searchBlobPatchForPackage(packageRecord, { receiptNumber: args.receiptNumber })
-			}
-		: {
-				receiptEmailFailureCode: args.failureCode,
-				receiptEmailStatus: "failed" as const,
-				lastReceiptEmailAttemptAt: now
-			};
+	if (args.status !== "sent") {
+		return {
+			receiptEmailFailureCode: args.failureCode,
+			receiptEmailStatus: "failed" as const,
+			lastReceiptEmailAttemptAt: now
+		};
+	}
+
+	return {
+		receiptEmailFailureCode: undefined,
+		receiptEmailSentAt: now,
+		receiptEmailStatus: "sent" as const,
+		receiptNumber: args.receiptNumber,
+		lastReceiptEmailAttemptAt: now,
+		...searchBlobPatchForPackage(packageRecord, { receiptNumber: args.receiptNumber })
+	};
 }
 
 type PackageReceiptEmailAttemptArgs = {

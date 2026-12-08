@@ -133,21 +133,33 @@ function EditStatusControl({
 		toast.success(`${edit.label} sent.`);
 	}
 
+	function handleNextStatus() {
+		if (nextStatus !== undefined) {
+			void updateStatus(nextStatus);
+		} else if (sendToClient !== undefined) {
+			setAction({
+				kind: "confirming",
+				toClient: sendToClient,
+				isRevision: deliverableRounds.length > 0
+			});
+		}
+	}
+
 	return (
 		<div className="flex items-center gap-3">
 			<EditStatusBadge
 				status={displayStatus}
 				isUpdating={action.kind === "updating"}
 			/>
-			{openWindowEndsAt !== null ? (
+			{openWindowEndsAt !== null && (
 				<OpenRevisionWindowIndicator
 					label={edit.label}
 					windowEndsAt={openWindowEndsAt}
 				/>
-			) : null}
-			{undoStatus !== undefined || nextStatus !== undefined || sendToClient !== undefined ? (
+			)}
+			{(undoStatus !== undefined || nextStatus !== undefined || sendToClient !== undefined) && (
 				<div className="flex items-center gap-1">
-					{nextStatus !== undefined || sendToClient !== undefined ? (
+					{(nextStatus !== undefined || sendToClient !== undefined) && (
 						<Button
 							type="button"
 							variant="outline"
@@ -155,22 +167,12 @@ function EditStatusControl({
 							aria-label={`${nextLabel} for ${edit.label}`}
 							title={nextLabel}
 							disabled={action.kind !== "idle"}
-							onClick={() => {
-								if (nextStatus !== undefined) {
-									void updateStatus(nextStatus);
-								} else if (sendToClient !== undefined) {
-									setAction({
-										kind: "confirming",
-										toClient: sendToClient,
-										isRevision: deliverableRounds.length > 0
-									});
-								}
-							}}>
+							onClick={handleNextStatus}>
 							{nextStatus === undefined ? "Deliver" : "Next"}
 							<ArrowRight aria-hidden />
 						</Button>
-					) : null}
-					{undoStatus !== undefined ? (
+					)}
+					{undoStatus !== undefined && (
 						<Button
 							type="button"
 							variant="ghost"
@@ -182,10 +184,10 @@ function EditStatusControl({
 							onClick={() => void updateStatus(undoStatus)}>
 							<Undo2 aria-hidden />
 						</Button>
-					) : null}
+					)}
 				</div>
-			) : null}
-			{confirmation !== null ? (
+			)}
+			{confirmation !== null && (
 				<EditorSendForReviewDialog
 					session={session}
 					editLabel={edit.label}
@@ -201,7 +203,7 @@ function EditStatusControl({
 						void sendEdit(confirmation.toClient, confirmation.isRevision, notes, selectedRoundIds)
 					}
 				/>
-			) : null}
+			)}
 		</div>
 	);
 }

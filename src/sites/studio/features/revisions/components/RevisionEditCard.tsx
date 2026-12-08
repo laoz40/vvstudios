@@ -305,7 +305,7 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 				{header.trailing}
 			</div>
 
-			{edit.submittedRounds.length > 0 ? (
+			{edit.submittedRounds.length > 0 && (
 				<SubmittedRevisionsDialog
 					open={isHistoryDialogOpen}
 					title={title}
@@ -314,9 +314,9 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 					defaultExpandedRoundIds={defaultExpandedRoundIds}
 					onOpenChange={(open) => setHistoryDialog(open ? { kind: "open" } : { kind: "closed" })}
 				/>
-			) : null}
+			)}
 
-			{edit.state.kind === "open_free" || edit.state.kind === "open_paid" ? (
+			{(edit.state.kind === "open_free" || edit.state.kind === "open_paid") && (
 				<RevisionRequestDialog
 					open={isRequestDialogOpen}
 					title={title}
@@ -326,9 +326,9 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 					onOpenChange={setIsRequestDialogOpen}
 					onSubmit={(event) => void handleRequestSubmit(event)}
 				/>
-			) : null}
+			)}
 
-			{activeCheckout !== null ? (
+			{activeCheckout !== null && (
 				<Suspense fallback={null}>
 					<RevisionPaymentModal
 						clientSecret={activeCheckout.clientSecret}
@@ -337,7 +337,7 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 						onComplete={handlePaymentModalComplete}
 					/>
 				</Suspense>
-			) : null}
+			)}
 		</div>
 	);
 }

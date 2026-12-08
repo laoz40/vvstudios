@@ -167,11 +167,11 @@ export function AdminDashboard({
 						email={email ?? null}
 						onActiveViewChange={setAdminDashboardView}
 					/>
-					{activeView === "sessions" ? <SessionsDashboardView /> : null}
-					{activeView === "packages" ? <PackagesDashboardView /> : null}
-					{activeView === "contractors" ? (
+					{activeView === "sessions" && <SessionsDashboardView />}
+					{activeView === "packages" && <PackagesDashboardView />}
+					{activeView === "contractors" && (
 						<ContractorsDashboardView adminEditorProfile={adminEditorProfile} />
-					) : null}
+					)}
 				</main>
 			</AdminPrivacyModeProvider>
 		</Suspense>

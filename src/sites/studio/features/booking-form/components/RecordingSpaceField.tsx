@@ -114,7 +114,7 @@ export function RecordingSpaceField({
 											)}>
 											<p className="inline-flex items-center gap-2 text-base font-semibold text-foreground">
 												{option.title}
-												{"capacity" in option ? (
+												{"capacity" in option && (
 													<span className="inline-flex items-center gap-0.5 font-light text-muted-foreground">
 														<Users
 															aria-hidden="true"
@@ -123,7 +123,7 @@ export function RecordingSpaceField({
 														1-{option.capacity}
 														<span className="sr-only"> people</span>
 													</span>
-												) : null}
+												)}
 											</p>
 											{value === option.value ? (
 												<BookingSelectionCheck />

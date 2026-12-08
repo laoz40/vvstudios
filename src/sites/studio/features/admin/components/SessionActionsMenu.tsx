@@ -89,6 +89,18 @@ function DeliverablesControls({
 	details: SessionActionDetails;
 	statusActions: ReturnType<typeof useStatusActions>;
 }) {
+	function handleDeliverableStatusClick(
+		option: Parameters<typeof statusActions.handleUpdateEditStatus>[0]
+	) {
+		if (option === "completed") {
+			openSessionDeliverablesModal(session);
+
+			return;
+		}
+
+		void statusActions.handleUpdateEditStatus(option);
+	}
+
 	if (!details.canManageConfirmedSession || !details.isPastSession) return null;
 
 	return (
@@ -96,7 +108,7 @@ function DeliverablesControls({
 			<DropdownMenuLabel className="pb-1 text-sm text-muted-foreground">
 				Deliverables
 			</DropdownMenuLabel>
-			{session.editStatusScope !== "edit" ? (
+			{session.editStatusScope !== "edit" && (
 				<div className="px-2 pb-2">
 					<Tabs value={statusActions.deliverableStatus}>
 						<TabsList className="h-auto w-full gap-0 bg-background/60 p-0.5">
@@ -123,15 +135,7 @@ function DeliverablesControls({
 											"h-7 gap-1 px-1.5 py-0 data-[state=active]:shadow-none"
 										)}
 										disabled={isDisabled}
-										onClick={() => {
-											if (isDeliverAction) {
-												openSessionDeliverablesModal(session);
-
-												return;
-											}
-
-											void statusActions.handleUpdateEditStatus(option);
-										}}>
+										onClick={() => handleDeliverableStatusClick(option)}>
 										<Icon aria-hidden />
 										{tabLabel}
 									</TabsTrigger>
@@ -140,7 +144,7 @@ function DeliverablesControls({
 						</TabsList>
 					</Tabs>
 				</div>
-			) : null}
+			)}
 			<div className="flex flex-col gap-2 px-2 pb-2">
 				<SessionEditorAssignment
 					isMenuOpen={isMenuOpen}
@@ -251,7 +255,7 @@ function SessionBillingMenu({ session, receiptActions, downloadAction }: Session
 			) : null}
 
 			{billingItem}
-			{session.stripeCustomerId === undefined ? (
+			{session.stripeCustomerId === undefined && (
 				<LegacyInvoicesSubmenu
 					downloadLabel={isDownloadingInvoice ? "Generating invoice" : "Download invoice"}
 					isDownloadingInvoice={isDownloadingInvoice}
@@ -260,7 +264,7 @@ function SessionBillingMenu({ session, receiptActions, downloadAction }: Session
 					}}
 					onOpenCustomInvoices={() => openSessionLegacyInvoicesModal(session)}
 				/>
-			) : null}
+			)}
 		</>
 	);
 }

@@ -159,7 +159,7 @@ export function MockActionDialogs({
 									Keep editing another part
 								</Button>
 							</div>
-							{afterSendAction === "keep_editing" ? (
+							{afterSendAction === "keep_editing" && (
 								<div className="flex flex-col gap-1 pt-1">
 									<Label
 										htmlFor={`handbook-next-due-${session.id}`}
@@ -173,7 +173,7 @@ export function MockActionDialogs({
 										onChange={(event) => setNextEditDueDate(event.target.value)}
 									/>
 								</div>
-							) : null}
+							)}
 						</fieldset>
 					</div>
 					<DialogFooter>

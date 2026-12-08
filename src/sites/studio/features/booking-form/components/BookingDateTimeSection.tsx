@@ -53,12 +53,12 @@ export function BookingDateTimeSection({ dateTimeSectionRef }: BookingDateTimeSe
 		<div
 			ref={dateTimeSectionRef}
 			className="scroll-mt-32 sm:scroll-mt-40">
-			{availability.invalidSelection !== null ? (
+			{availability.invalidSelection !== null && (
 				<BookingInvalidTimeReset
 					key={availability.invalidSelection}
 					onReset={handleSelectedTimeInvalidated}
 				/>
-			) : null}
+			)}
 			<section className="mt-0 flex flex-col gap-4">
 				<formApi.Field
 					name="date"

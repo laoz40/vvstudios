@@ -12,9 +12,7 @@ export function EditDeliveryDescription({
 	sessionName?: string;
 	showAdminReview: boolean;
 }) {
-	const folder = (
-		<>Deliverables folder{sessionName === undefined ? null : <> for {sessionName}</>}</>
-	);
+	const folder = <>Deliverables folder{sessionName !== undefined && <> for {sessionName}</>}</>;
 
 	if (rounds === undefined) {
 		return (

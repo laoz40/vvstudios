@@ -32,6 +32,41 @@ type EditorSessionsView = "edits" | "history";
 
 type EditorSessionDue = ReturnType<typeof getEditorSessionDue>;
 
+function DeliverablesDueSummary({
+	due,
+	view
+}: {
+	due: EditorSessionDue;
+	view: EditorSessionsView;
+}) {
+	const editsDue = due.editsDue ?? 0;
+	const { revisionsDue } = due;
+	const hasWorkDue = editsDue > 0 || revisionsDue > 0;
+
+	if (!hasWorkDue) {
+		return (
+			<span className="text-muted-foreground">
+				{view === "edits" ? "Awaiting feedback" : "All sent"}
+			</span>
+		);
+	}
+
+	return (
+		<span className="flex flex-col leading-snug tabular-nums">
+			{editsDue > 0 && (
+				<span className="text-primary">
+					{editsDue} {editsDue === 1 ? "Deliverable" : "Deliverables"} due
+				</span>
+			)}
+			{revisionsDue > 0 && (
+				<span className={editStatuses.revision_requested.className}>
+					{revisionsDue} {revisionsDue === 1 ? "Revision" : "Revisions"} due
+				</span>
+			)}
+		</span>
+	);
+}
+
 function DeliverablesSummaryToggle({
 	sessionName,
 	due,
@@ -47,9 +82,6 @@ function DeliverablesSummaryToggle({
 	isExpanded: boolean;
 	onToggle: () => void;
 }) {
-	const editsDue = due.editsDue ?? 0;
-	const hasWorkDue = editsDue > 0 || due.revisionsDue > 0;
-
 	return (
 		<button
 			type="button"
@@ -62,24 +94,10 @@ function DeliverablesSummaryToggle({
 				className="size-4 shrink-0 transition-transform duration-200 ease-in data-[expanded=true]:rotate-90 motion-reduce:transition-none"
 				aria-hidden
 			/>
-			{hasWorkDue ? (
-				<span className="flex flex-col leading-snug tabular-nums">
-					{editsDue > 0 ? (
-						<span className="text-primary">
-							{editsDue} {editsDue === 1 ? "Deliverable" : "Deliverables"} due
-						</span>
-					) : null}
-					{due.revisionsDue > 0 ? (
-						<span className={editStatuses.revision_requested.className}>
-							{due.revisionsDue} {due.revisionsDue === 1 ? "Revision" : "Revisions"} due
-						</span>
-					) : null}
-				</span>
-			) : (
-				<span className="text-muted-foreground">
-					{view === "edits" ? "Awaiting feedback" : "All sent"}
-				</span>
-			)}
+			<DeliverablesDueSummary
+				due={due}
+				view={view}
+			/>
 			<span className="sr-only">for {sessionName}</span>
 		</button>
 	);
@@ -230,7 +248,7 @@ export function EditorSessionTableRow({
 					/>
 				</TableCell>
 			</TableRow>
-			{session.edits === undefined ? null : (
+			{session.edits !== undefined && (
 				<SessionEditsInsetRow
 					id={jobsRowId}
 					colSpan={columnCount}

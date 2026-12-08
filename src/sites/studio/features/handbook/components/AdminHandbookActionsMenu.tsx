@@ -66,6 +66,28 @@ export function MockSessionActionsMenu({
 	const needsArchiveConfirm =
 		!session.archived && session.editor.length > 0 && session.deliverableStatus !== "completed";
 
+	function updateDeliverableStatus(option: MockAdminSession["deliverableStatus"]) {
+		if (option === "completed") {
+			setDeliverEmailOpen(true);
+
+			return;
+		}
+
+		onUpdateSession(session.id, { deliverableStatus: option });
+		toast.success(`Deliverables set to ${deliverableStatusLabelMap[option]}.`);
+	}
+
+	function toggleArchive() {
+		if (needsArchiveConfirm) {
+			setArchiveConfirmOpen(true);
+
+			return;
+		}
+
+		onUpdateSession(session.id, { archived: !session.archived });
+		toast.success(session.archived ? "Session unarchived." : "Session archived.");
+	}
+
 	return (
 		<>
 			<DropdownMenu modal={false}>
@@ -82,7 +104,7 @@ export function MockSessionActionsMenu({
 				<DropdownMenuContent
 					align="end"
 					className={archiveOnly ? "w-52 touch-manipulation" : "w-86 touch-manipulation"}>
-					{!archiveOnly ? (
+					{!archiveOnly && (
 						<>
 							<DropdownMenuGroup>
 								<div className="flex items-center gap-2 px-2 py-1">
@@ -133,18 +155,7 @@ export function MockSessionActionsMenu({
 														deliverableStatusTabClassNameMap[option],
 														"h-7 gap-1 px-1.5 py-0 data-[state=active]:shadow-none"
 													)}
-													onClick={() => {
-														if (option === "completed") {
-															setDeliverEmailOpen(true);
-
-															return;
-														}
-
-														onUpdateSession(session.id, { deliverableStatus: option });
-														toast.success(
-															`Deliverables set to ${deliverableStatusLabelMap[option]}.`
-														);
-													}}>
+													onClick={() => updateDeliverableStatus(option)}>
 													<Icon aria-hidden />
 													{label}
 												</TabsTrigger>
@@ -312,18 +323,8 @@ export function MockSessionActionsMenu({
 								Cancel booking
 							</DropdownMenuItem>
 						</>
-					) : null}
-					<DropdownMenuItem
-						onSelect={() => {
-							if (needsArchiveConfirm) {
-								setArchiveConfirmOpen(true);
-
-								return;
-							}
-
-							onUpdateSession(session.id, { archived: !session.archived });
-							toast.success(session.archived ? "Session unarchived." : "Session archived.");
-						}}>
+					)}
+					<DropdownMenuItem onSelect={toggleArchive}>
 						<Stack3Icon
 							size={16}
 							aria-hidden
