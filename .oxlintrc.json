@@ -335,6 +335,7 @@
 			"files": ["src/**/*.{ts,tsx}"],
 			"rules": {
 				"systomic/input-font-size": "error",
+				"systomic/focus-visible": "error",
 				"systomic/dropdown-scroll-padding": "error",
 				"systomic/animation-duration": "error",
 				"systomic/animated-icon-swap": "error",

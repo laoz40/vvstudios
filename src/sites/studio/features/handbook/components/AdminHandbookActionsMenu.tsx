@@ -275,7 +275,7 @@ export function MockSessionActionsMenu({
 									) : null}
 									<DropdownMenuSeparator />
 									<DropdownMenuItem
-										className="hover:text-green focus:text-green"
+										className="hover:text-green data-[highlighted]:text-green"
 										disabled={session.deliverableStatus === "completed"}
 										onSelect={() => {
 											onUpdateSession(session.id, { deliverableStatus: "completed" });
@@ -305,7 +305,7 @@ export function MockSessionActionsMenu({
 								Google Drive folders
 							</DropdownMenuItem>
 							<DropdownMenuItem
-								className="hover:text-destructive focus:text-destructive"
+								className="hover:text-destructive data-[highlighted]:text-destructive"
 								onSelect={() => toast.info("Opens Edit session.")}>
 								<PenIcon
 									size={16}
@@ -314,7 +314,7 @@ export function MockSessionActionsMenu({
 								Edit session
 							</DropdownMenuItem>
 							<DropdownMenuItem
-								className="hover:text-destructive focus:text-destructive"
+								className="hover:text-destructive data-[highlighted]:text-destructive"
 								onSelect={() => toast.info("Opens Cancel booking confirmation.")}>
 								<TrashIcon
 									size={16}

@@ -317,7 +317,7 @@ function SessionOtherActionsMenu({
 				<DropdownMenuSeparator />
 				{canSetDeliverablesStatusToSent(details, session) ? (
 					<AnimatedDropdownMenuItem
-						className="hover:text-green focus:text-green"
+						className="hover:text-green data-[highlighted]:text-green"
 						disabled={
 							statusActions.isUpdatingEditStatus || statusActions.deliverableStatus === "completed"
 						}
@@ -426,7 +426,7 @@ export function SessionActionsMenu({ session, onReceiptSearch }: SessionActionsM
 					</AnimatedDropdownMenuItem>
 				) : null}
 				<AnimatedDropdownMenuItem
-					className="hover:text-destructive focus:text-destructive"
+					className="hover:text-destructive data-[highlighted]:text-destructive"
 					onSelect={() => openSessionEditModal(session)}
 					renderIcon={(iconRef) => (
 						<PenIcon
@@ -439,7 +439,7 @@ export function SessionActionsMenu({ session, onReceiptSearch }: SessionActionsM
 					Edit session
 				</AnimatedDropdownMenuItem>
 				<AnimatedDropdownMenuItem
-					className="hover:text-destructive focus:text-destructive"
+					className="hover:text-destructive data-[highlighted]:text-destructive"
 					onSelect={() => openSessionCancelModal(session)}
 					renderIcon={(iconRef) => (
 						<TrashIcon
