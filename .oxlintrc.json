@@ -8,11 +8,18 @@
 		{ "name": "convex-layers", "specifier": "./tools/oxlint/convex-layers/index.ts" },
 		{ "name": "landmines", "specifier": "@interfere/landmines" },
 		"@convex-dev/eslint-plugin",
-		"@shadcn/lint"
+		"@shadcn/lint",
+		"systomic"
 	],
 	"plugins": ["eslint", "oxc", "typescript", "unicorn", "react", "import", "jsx-a11y"],
 	"categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
 	"options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
+	"settings": {
+		"systomic": {
+			"alias": { "#/": "src/", "#studio/": "src/sites/studio/" },
+			"stylesheets": ["src/styles.css", "src/sites/studio/styles.css"]
+		}
+	},
 	"env": { "builtin": true },
 	"ignorePatterns": [
 		"out/**",
@@ -24,6 +31,7 @@
 		"tools/oxlint/convex-layers/**"
 	],
 	"rules": {
+		"systomic/prefer-temporal-over-libraries": "error",
 		"@typescript-eslint/ban-ts-comment": "error",
 		"no-array-constructor": "error",
 		"no-restricted-properties": [
@@ -326,6 +334,39 @@
 		{
 			"files": ["src/**/*.{ts,tsx}"],
 			"rules": {
+				"systomic/input-font-size": "error",
+				"systomic/focus-visible": "error",
+				"systomic/dropdown-scroll-padding": "error",
+				"systomic/animation-duration": "error",
+				"systomic/animated-icon-swap": "error",
+				"systomic/tabular-nums": "error",
+				"systomic/max-blur": "error",
+				"systomic/component-overrides": "error",
+				"systomic/concentric-radius": [
+					"error",
+					{ "radii": { "sm": 8, "md": 10, "lg": 12, "xl": 16 } }
+				],
+				"systomic/origin-aware-scale": ["error", { "requireVariable": true }],
+				"systomic/required-parts": [
+					"error",
+					{
+						"parts": {
+							"Accordion": ["AccordionItem"],
+							"AccordionItem": ["AccordionTrigger", "AccordionContent"],
+							"Dialog": ["DialogContent", "DialogTitle"],
+							"DropdownMenu": ["DropdownMenuTrigger", "DropdownMenuContent"],
+							"DropdownMenuSub": ["DropdownMenuSubTrigger", "DropdownMenuSubContent"],
+							"Popover": [["PopoverTrigger", "PopoverAnchor"], "PopoverContent"],
+							"RadioGroup": ["RadioGroupItem"],
+							"Select": ["SelectTrigger", "SelectContent"],
+							"SelectContent": ["SelectItem"],
+							"SelectTrigger": ["SelectValue"],
+							"Sheet": ["SheetContent", "SheetTitle"],
+							"Tabs": ["TabsList", "TabsTrigger"],
+							"Tooltip": ["TooltipTrigger", "TooltipContent"]
+						}
+					}
+				],
 				"shadcn/no-raw-colors": "error",
 				"shadcn/no-arbitrary-values": "error",
 				"shadcn/no-restyle": [
@@ -341,6 +382,10 @@
 					}
 				]
 			}
+		},
+		{
+			"files": ["src/sites/studio/features/{admin,editor,handbook,sessions}/**/*.tsx"],
+			"rules": { "systomic/hit-slop": "error" }
 		},
 		{
 			"files": ["src/components/ui/**"],

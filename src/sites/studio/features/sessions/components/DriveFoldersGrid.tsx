@@ -23,7 +23,7 @@ function InteractiveCardContent({ label }: { label: string }) {
 		<>
 			<ExternalLink
 				className="absolute top-2.5 right-2.5 size-3.5 text-muted-foreground transition-colors group-hover:text-foreground"
-				aria-hidden
+				aria-hidden="true"
 			/>
 			<FolderOpen
 				className="size-9 text-primary"

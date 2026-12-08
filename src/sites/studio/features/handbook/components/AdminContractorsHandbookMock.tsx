@@ -12,6 +12,7 @@ import {
 	UserRoundPlusIcon,
 	UserRoundXIcon
 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -104,6 +105,7 @@ export function AdminContractorsMock() {
 	const [inviteOpen, setInviteOpen] = useState(false);
 	const [inviteEmail, setInviteEmail] = useState("");
 	const [jobsContractor, setJobsContractor] = useState<MockContractor | null>(null);
+	const reduceMotion = useReducedMotion();
 
 	const visibleContractors = showRetired
 		? contractors
@@ -257,11 +259,20 @@ export function AdminContractorsMock() {
 													);
 													toast.success(next ? "Contractor reactivated" : "Contractor retired");
 												}}>
-												{contractor.isActive ? (
-													<UserRoundXIcon aria-hidden />
-												) : (
-													<CheckIcon aria-hidden />
-												)}
+												<AnimatePresence
+													initial={false}
+													mode="wait">
+													<motion.span
+														key={contractor.isActive ? "retire" : "reactivate"}
+														aria-hidden
+														className="inline-flex shrink-0"
+														initial={{ opacity: 0 }}
+														animate={{ opacity: 1 }}
+														exit={{ opacity: 0 }}
+														transition={{ duration: reduceMotion ? 0 : 0.12 }}>
+														{contractor.isActive ? <UserRoundXIcon /> : <CheckIcon />}
+													</motion.span>
+												</AnimatePresence>
 												{contractor.isActive ? "Retire contractor" : "Reactivate contractor"}
 											</DropdownMenuItem>
 										</DropdownMenuGroup>

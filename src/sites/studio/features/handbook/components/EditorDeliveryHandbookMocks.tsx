@@ -271,15 +271,15 @@ export function EditorNotesMock() {
 								<Button
 									type="button"
 									variant="ghost"
-									size="icon-sm"
-									className="size-5 shrink-0 text-muted-foreground"
+									size="icon-xs"
+									className="shrink-0 text-muted-foreground"
 									aria-label="Edit notes for admin for Alex Rivera"
 									onClick={() => {
 										setDraftNote(editorNote);
 										setIsEditingNote(true);
 									}}>
 									<Pencil
-										size={14}
+										className="size-3.5"
 										aria-hidden
 									/>
 								</Button>

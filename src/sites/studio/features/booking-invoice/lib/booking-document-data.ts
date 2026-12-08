@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import {
 	pickBookingAddonQuantities,
 	type BookingAddonQuantities
@@ -14,8 +13,18 @@ import type {
 	BookingInvoiceLineItem
 } from "#studio/features/booking-invoice/lib/types";
 
+const documentDateFormatter = new Intl.DateTimeFormat("en-AU", {
+	day: "numeric",
+	month: "long",
+	year: "numeric"
+});
+
+export function formatDocumentDateLabel(date: Date | number) {
+	return documentDateFormatter.format(date);
+}
+
 export function formatCalendarDate(value: string) {
-	return format(new Date(`${value}T00:00:00`), "d MMMM yyyy");
+	return formatDocumentDateLabel(new Date(`${value}T00:00:00`));
 }
 
 export function formatDocumentAddons(

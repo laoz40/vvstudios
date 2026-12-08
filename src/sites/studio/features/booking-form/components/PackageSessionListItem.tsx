@@ -83,12 +83,12 @@ export function PackageSessionListItem({
 		<div
 			data-slot="package-session-item"
 			className={cn(
-				"rounded-xl border bg-surface-subtle px-4 text-card-foreground shadow-lg transition-colors duration-500 last:border-b sm:px-6",
+				"rounded-xl border bg-surface-subtle px-4 text-card-foreground shadow-lg transition-colors duration-300 last:border-b sm:px-6",
 				session.status === "completed" && "border-muted bg-background opacity-70 shadow-none!",
 				isHighlighted && "border-primary"
 			)}>
 			<div className="flex min-h-24 w-full items-center justify-between gap-4 py-5 sm:gap-6 md:py-6">
-				<span className="shrink-0 text-sm text-muted-foreground">{sessionNumber}</span>
+				<span className="shrink-0 text-sm text-muted-foreground tabular-nums">{sessionNumber}</span>
 				<span className="flex min-w-0 flex-1 flex-col items-start gap-1">
 					<Badge
 						variant="ghost"
@@ -164,7 +164,7 @@ function PackageSessionBookingDetails({
 }) {
 	if (!booking) {
 		return (
-			<span className="block text-left text-base text-muted-foreground transition-colors duration-500 select-text!">
+			<span className="block text-left text-base text-muted-foreground transition-colors duration-300 select-text!">
 				<span className="md:hidden">Set your session date</span>
 				<span className="hidden md:inline">Pick a date to confirm your session</span>
 			</span>
@@ -172,7 +172,7 @@ function PackageSessionBookingDetails({
 	}
 
 	return (
-		<span className="block text-left text-base text-muted-foreground transition-colors duration-500 select-text!">
+		<span className="block text-left text-base text-muted-foreground transition-colors duration-300 select-text!">
 			<span className="font-semibold text-foreground">
 				<span className="md:hidden">{formatBookingDateCompact(booking.date)}</span>
 				<span className="hidden md:inline">{formatTimestampDateLong(booking.sessionStartAt)}</span>
@@ -249,7 +249,7 @@ function PackageSessionActions({
 							role="button"
 							tabIndex={0}
 							aria-label={`Open session ${sessionNumber} actions`}
-							className="inline-flex size-9 items-center justify-center rounded-lg border border-foreground/15 bg-background/30 text-foreground/85 shadow-md hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden md:hidden"
+							className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-foreground/15 bg-background/30 text-foreground/85 shadow-md hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden md:hidden"
 							onClick={(event) => {
 								event.stopPropagation();
 							}}
@@ -278,7 +278,7 @@ function PackageSessionActions({
 					role="button"
 					tabIndex={0}
 					className={cn(
-						"peer/unschedule hidden min-h-8 min-w-16 items-center justify-center px-3 py-1 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:inline-flex",
+						"peer/unschedule hidden min-h-8 min-w-16 cursor-pointer items-center justify-center px-3 py-1 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:inline-flex",
 						selectablePillButtonClassName
 					)}
 					onClick={(event) => {

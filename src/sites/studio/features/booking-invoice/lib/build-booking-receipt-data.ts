@@ -2,9 +2,9 @@ import {
 	buildDocumentCustomer,
 	buildSessionDocumentLineItems,
 	formatCalendarDate,
-	formatDocumentAddons
+	formatDocumentAddons,
+	formatDocumentDateLabel
 } from "#studio/features/booking-invoice/lib/booking-document-data";
-import { format } from "date-fns";
 import { BOOKING_INVOICE_CURRENCY } from "#/domain/booking/price-constants";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { formatNoticeWindowLabel } from "#/domain/booking/availability";
@@ -31,7 +31,7 @@ export function buildBookingReceiptData(input: BookingReceiptBuilderInput): Book
 
 	const bookingDateLabel = formatCalendarDate(input.date);
 	const receiptDate = input.createdAt ?? Date.now();
-	const receiptDateLabel = format(receiptDate, "d MMMM yyyy");
+	const receiptDateLabel = formatDocumentDateLabel(receiptDate);
 
 	const noticeWindowLabel = formatNoticeWindowLabel(input.leadTimeMinutes);
 
@@ -62,7 +62,7 @@ export function buildBookingReceiptData(input: BookingReceiptBuilderInput): Book
 }
 
 export function buildPackageReceiptData(input: PackageReceiptBuilderInput): BookingReceiptData {
-	const receiptDateLabel = format(input.paidAt, "d MMMM yyyy");
+	const receiptDateLabel = formatDocumentDateLabel(input.paidAt);
 	const noticeWindowLabel = formatNoticeWindowLabel(input.leadTimeMinutes);
 
 	return {

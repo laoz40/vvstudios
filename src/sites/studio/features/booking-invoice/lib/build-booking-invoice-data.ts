@@ -2,9 +2,9 @@ import {
 	buildDocumentCustomer,
 	buildSessionDocumentLineItems,
 	formatCalendarDate,
-	formatDocumentAddons
+	formatDocumentAddons,
+	formatDocumentDateLabel
 } from "#studio/features/booking-invoice/lib/booking-document-data";
-import { format } from "date-fns";
 import { ADDON_PRICES, DURATION_PRICES } from "#/domain/booking/price-constants";
 import { getCustomerAddonDisplayLabel } from "#/domain/booking/catalog";
 import {
@@ -19,6 +19,7 @@ import {
 	BOOKING_INVOICE_TITLE
 } from "#studio/features/booking-invoice/lib/constants";
 import { formatNoticeWindowLabel } from "#/domain/booking/availability";
+import { formatDateValue } from "#/domain/time/studio-time";
 import {
 	calculateBookingInvoiceAmounts,
 	getAddonAmount,
@@ -31,7 +32,7 @@ import type {
 } from "#studio/features/booking-invoice/lib/types";
 
 export function formatBookingInvoiceNumber(invoiceId: string, invoiceDate: number) {
-	const datePart = format(invoiceDate, "yyyyMMdd");
+	const datePart = formatDateValue(new Date(invoiceDate)).replaceAll("-", "");
 
 	const suffix = invoiceId
 		.replace(/[^a-zA-Z0-9]/g, "")
@@ -155,7 +156,7 @@ export function buildBookingInvoiceData(input: BookingInvoiceBuilderInput): Book
 	const bookingDateLabel = formatCalendarDate(input.date);
 	const dueDate = input.dueDate ?? input.date;
 	const invoiceDate = input.createdAt ?? Date.now();
-	const invoiceDateLabel = format(invoiceDate, "d MMMM yyyy");
+	const invoiceDateLabel = formatDocumentDateLabel(invoiceDate);
 	const dueDateLabel = formatCalendarDate(dueDate);
 
 	const lineItems: BookingInvoiceLineItem[] = [

@@ -226,11 +226,11 @@ export function EditorSessionTableRow({
 						<Button
 							type="button"
 							variant="ghost"
-							size="icon-sm"
-							className="size-5 shrink-0 text-muted-foreground"
+							size="icon-xs"
+							className="shrink-0 text-muted-foreground"
 							onClick={() => setIsEditorNotesOpen(true)}>
 							<Pencil
-								size={14}
+								className="size-3.5"
 								aria-hidden
 							/>
 							<span className="sr-only">

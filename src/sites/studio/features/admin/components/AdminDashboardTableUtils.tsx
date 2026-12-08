@@ -90,10 +90,10 @@ export function CopyableText({ value, label, children }: CopyableTextProps) {
 			<span className="select-text">{children}</span>
 			<AnimatedIconButton
 				type="button"
-				size="icon-sm"
+				size="icon-xs"
 				variant="ghost"
 				aria-label={`Copy ${label}`}
-				className="inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+				className="inline-flex shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 				icon={CopyIcon}
 				iconProps={{ size: 12, "aria-hidden": true }}>
 				<button
