@@ -338,7 +338,22 @@
 				"systomic/origin-aware-scale": ["error", { "requireVariable": true }],
 				"systomic/required-parts": [
 					"error",
-					{ "parts": { "Dialog": ["DialogContent", "DialogTitle"] } }
+					{
+						"parts": {
+							"Accordion": ["AccordionItem"],
+							"AccordionItem": ["AccordionTrigger", "AccordionContent"],
+							"Dialog": ["DialogContent", "DialogTitle"],
+							"DropdownMenu": ["DropdownMenuTrigger", "DropdownMenuContent"],
+							"DropdownMenuSub": ["DropdownMenuSubTrigger", "DropdownMenuSubContent"],
+							"RadioGroup": ["RadioGroupItem"],
+							"Select": ["SelectTrigger", "SelectContent"],
+							"SelectContent": ["SelectItem"],
+							"SelectTrigger": ["SelectValue"],
+							"Sheet": ["SheetContent", "SheetTitle"],
+							"Tabs": ["TabsList", "TabsTrigger"],
+							"Tooltip": ["TooltipTrigger", "TooltipContent"]
+						}
+					}
 				],
 				"shadcn/no-raw-colors": "error",
 				"shadcn/no-arbitrary-values": "error",
