@@ -212,7 +212,7 @@ export function RevisionRequestDialog({
 														aria-invalid={errors.note !== undefined}
 													/>
 												</FeedbackField>
-												{formState.rows.length > 1 ? (
+												{formState.rows.length > 1 && (
 													<Button
 														type="button"
 														variant="ghost"
@@ -226,7 +226,7 @@ export function RevisionRequestDialog({
 															aria-hidden="true"
 														/>
 													</Button>
-												) : null}
+												)}
 											</div>
 										</div>
 									);

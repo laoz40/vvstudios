@@ -137,7 +137,7 @@ export function LandingTestimonials() {
 								))}
 							</div>
 
-							{!showAllReviews ? (
+							{!showAllReviews && (
 								<Button
 									type="button"
 									variant="ghost"
@@ -150,7 +150,7 @@ export function LandingTestimonials() {
 									<Plus aria-hidden />
 									Show more
 								</Button>
-							) : null}
+							)}
 
 							<TestimonialReviewCard
 								review={bottomReview}

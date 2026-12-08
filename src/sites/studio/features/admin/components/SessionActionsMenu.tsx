@@ -96,7 +96,7 @@ function DeliverablesControls({
 			<DropdownMenuLabel className="pb-1 text-sm text-muted-foreground">
 				Deliverables
 			</DropdownMenuLabel>
-			{session.editStatusScope !== "edit" ? (
+			{session.editStatusScope !== "edit" && (
 				<div className="px-2 pb-2">
 					<Tabs value={statusActions.deliverableStatus}>
 						<TabsList className="h-auto w-full gap-0 bg-background/60 p-0.5">
@@ -140,7 +140,7 @@ function DeliverablesControls({
 						</TabsList>
 					</Tabs>
 				</div>
-			) : null}
+			)}
 			<div className="flex flex-col gap-2 px-2 pb-2">
 				<SessionEditorAssignment
 					isMenuOpen={isMenuOpen}
@@ -251,7 +251,7 @@ function SessionBillingMenu({ session, receiptActions, downloadAction }: Session
 			) : null}
 
 			{billingItem}
-			{session.stripeCustomerId === undefined ? (
+			{session.stripeCustomerId === undefined && (
 				<LegacyInvoicesSubmenu
 					downloadLabel={isDownloadingInvoice ? "Generating invoice" : "Download invoice"}
 					isDownloadingInvoice={isDownloadingInvoice}
@@ -260,7 +260,7 @@ function SessionBillingMenu({ session, receiptActions, downloadAction }: Session
 					}}
 					onOpenCustomInvoices={() => openSessionLegacyInvoicesModal(session)}
 				/>
-			) : null}
+			)}
 		</>
 	);
 }

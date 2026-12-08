@@ -124,7 +124,7 @@ export function EditorRevisionsMock() {
 						<TableCell>
 							<div className="flex items-center gap-3">
 								<EditStatusBadge status={allDelivered ? "sent" : "revision_requested"} />
-								{!allDelivered ? (
+								{!allDelivered && (
 									<HandbookPreviewTarget>
 										<Button
 											type="button"
@@ -135,7 +135,7 @@ export function EditorRevisionsMock() {
 											<ArrowRight aria-hidden />
 										</Button>
 									</HandbookPreviewTarget>
-								) : null}
+								)}
 							</div>
 						</TableCell>
 						<TableCell>
@@ -177,7 +177,7 @@ export function EditorRevisionsMock() {
 				</SessionEditsTableLayout>
 			</div>
 
-			{deliveredRoundNumbers.length > 1 ? (
+			{deliveredRoundNumbers.length > 1 && (
 				<div className="flex justify-end">
 					<Button
 						type="button"
@@ -188,7 +188,7 @@ export function EditorRevisionsMock() {
 						Reset preview
 					</Button>
 				</div>
-			) : null}
+			)}
 
 			<EditorMockDeliveryDialog
 				key={openDeliverableRounds.map((round) => round.roundNumber).join(",")}

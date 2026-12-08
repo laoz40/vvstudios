@@ -248,7 +248,7 @@ export function EditorSessionTableRow({
 					/>
 				</TableCell>
 			</TableRow>
-			{session.edits === undefined ? null : (
+			{session.edits !== undefined && (
 				<SessionEditsInsetRow
 					id={jobsRowId}
 					colSpan={columnCount}

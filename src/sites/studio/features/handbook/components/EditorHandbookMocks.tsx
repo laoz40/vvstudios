@@ -129,9 +129,9 @@ function OverviewEditControls({
 	return (
 		<div className="flex items-center gap-3">
 			<EditStatusBadge status={editStatus} />
-			{nextEditStatus !== undefined || undoEditStatus !== undefined ? (
+			{(nextEditStatus !== undefined || undoEditStatus !== undefined) && (
 				<div className="flex items-center gap-1">
-					{nextEditStatus !== undefined ? (
+					{nextEditStatus !== undefined && (
 						<Button
 							type="button"
 							variant="outline"
@@ -148,8 +148,8 @@ function OverviewEditControls({
 							{nextEditStatus === "sent" ? "Deliver" : "Next"}
 							<ArrowRight aria-hidden />
 						</Button>
-					) : null}
-					{undoEditStatus !== undefined ? (
+					)}
+					{undoEditStatus !== undefined && (
 						<Button
 							type="button"
 							variant="ghost"
@@ -160,9 +160,9 @@ function OverviewEditControls({
 							onClick={() => onStepChange(editStep - 1)}>
 							<Undo2 aria-hidden />
 						</Button>
-					) : null}
+					)}
 				</div>
-			) : null}
+			)}
 		</div>
 	);
 }
@@ -180,16 +180,16 @@ function OverviewDeliverablesSummary({
 
 	return (
 		<span className="flex flex-col leading-snug tabular-nums">
-			{editsDue > 0 ? (
+			{editsDue > 0 && (
 				<span className="text-primary">
 					{editsDue} {editsDue === 1 ? "Deliverable" : "Deliverables"} due
 				</span>
-			) : null}
-			{revisionsDue > 0 ? (
+			)}
+			{revisionsDue > 0 && (
 				<span className={editStatuses.revision_requested.className}>
 					{revisionsDue} Revision due
 				</span>
-			) : null}
+			)}
 		</span>
 	);
 }
@@ -331,7 +331,7 @@ export function EditorOverviewMock() {
 													editsDue={remainingEditsDue}
 													revisionsDue={remainingRevisionsDue}
 												/>
-												{index === 0 ? <HandbookPreviewPointer /> : null}
+												{index === 0 && <HandbookPreviewPointer />}
 											</button>
 										</TableCell>
 										<TableCell className="py-4">
@@ -428,7 +428,7 @@ export function EditorOverviewMock() {
 															<EditStatusBadge
 																status={clipsDelivered ? "sent" : "revision_requested"}
 															/>
-															{!clipsDelivered ? (
+															{!clipsDelivered && (
 																<Button
 																	type="button"
 																	variant="outline"
@@ -444,7 +444,7 @@ export function EditorOverviewMock() {
 																	Deliver
 																	<ArrowRight aria-hidden />
 																</Button>
-															) : null}
+															)}
 														</div>
 													</TableCell>
 													<TableCell>

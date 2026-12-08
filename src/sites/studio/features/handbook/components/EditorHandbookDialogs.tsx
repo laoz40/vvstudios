@@ -235,15 +235,15 @@ export function EditorWorkflowMock() {
 						<TableCell>
 							<div className="flex items-center gap-3">
 								<EditStatusBadge status={currentStatus} />
-								{currentStatus === "sent" ? (
+								{currentStatus === "sent" && (
 									<OpenRevisionWindowIndicator
 										label="Complete Edit 1"
 										windowEndsAt={SAMPLE_EDITOR_WINDOW_ENDS_AT}
 									/>
-								) : null}
-								{undoStatus !== undefined || nextStatus !== undefined ? (
+								)}
+								{(undoStatus !== undefined || nextStatus !== undefined) && (
 									<div className="flex items-center gap-1">
-										{nextStatus !== undefined ? (
+										{nextStatus !== undefined && (
 											<HandbookPreviewTarget>
 												<Button
 													type="button"
@@ -264,8 +264,8 @@ export function EditorWorkflowMock() {
 													<ArrowRight aria-hidden />
 												</Button>
 											</HandbookPreviewTarget>
-										) : null}
-										{undoStatus !== undefined ? (
+										)}
+										{undoStatus !== undefined && (
 											<Button
 												type="button"
 												variant="ghost"
@@ -277,9 +277,9 @@ export function EditorWorkflowMock() {
 												<Undo2 aria-hidden />
 												<HandbookPreviewPointer />
 											</Button>
-										) : null}
+										)}
 									</div>
-								) : null}
+								)}
 							</div>
 						</TableCell>
 						<TableCell>
@@ -294,7 +294,7 @@ export function EditorWorkflowMock() {
 				</SessionEditsTableLayout>
 			</div>
 
-			{currentStatus === "sent" ? (
+			{currentStatus === "sent" && (
 				<div className="flex justify-end">
 					<Button
 						type="button"
@@ -305,7 +305,7 @@ export function EditorWorkflowMock() {
 						Reset preview
 					</Button>
 				</div>
-			) : null}
+			)}
 
 			<EditorMockDeliveryDialog
 				editLabel="Complete Edit 1"

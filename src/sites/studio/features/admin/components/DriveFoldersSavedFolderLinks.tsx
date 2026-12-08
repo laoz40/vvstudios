@@ -75,12 +75,12 @@ export function SavedFolderLinks({
 				}}
 			/>
 
-			{packageFolderName !== undefined ? (
+			{packageFolderName !== undefined && (
 				<PackageFolderRow
 					label={packageFolderName}
 					url={packageFolder?.url}
 				/>
-			) : null}
+			)}
 		</div>
 	);
 }

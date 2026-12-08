@@ -100,7 +100,7 @@ function PackageInvoiceActions({
 				isActionPending={isActionPending}
 				pendingAction={pendingAction}
 			/>
-			{packageRow.adjustment?.invoiceEmailStatus === "failed" ? (
+			{packageRow.adjustment?.invoiceEmailStatus === "failed" && (
 				<AnimatedDropdownMenuItem
 					disabled={isActionPending}
 					onSelect={() => openPackageAdjustmentEmailModal(packageRow)}
@@ -114,7 +114,7 @@ function PackageInvoiceActions({
 					)}>
 					Retry adjustment invoice
 				</AnimatedDropdownMenuItem>
-			) : null}
+			)}
 
 			{invoices?.length ? (
 				<AnimatedDropdownMenuItem

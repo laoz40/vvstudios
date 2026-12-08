@@ -290,7 +290,7 @@ export function ContractorsTable({
 							onClick={() => setDialog({ kind: "invite" })}>
 							<button type="button">Invite editor</button>
 						</AnimatedIconButton>
-						{adminEditorProfile === null ? (
+						{adminEditorProfile === null && (
 							<Button
 								variant="outline"
 								disabled={isEnrolling}
@@ -307,7 +307,7 @@ export function ContractorsTable({
 									</>
 								)}
 							</Button>
-						) : null}
+						)}
 					</div>
 					<div className="flex items-center justify-end gap-2">
 						<label

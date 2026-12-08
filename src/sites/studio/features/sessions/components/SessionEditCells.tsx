@@ -80,11 +80,11 @@ export function EditDueCell({
 					<span className="font-medium">
 						{dateOnly ? formatShortMonthFullDate(dueAt) : formatEditorEditDueDateTime(dueAt, now)}
 					</span>
-					{!hideOverdueLabel || dueAt > now.getTime() ? (
+					{(!hideOverdueLabel || dueAt > now.getTime()) && (
 						<span className={cn("text-sm", getEditorEditDueSubtitleClassName(dueAt, view, now))}>
 							{formatEditorEditDueLabel(dueAt, now)}
 						</span>
-					) : null}
+					)}
 				</button>
 			</TooltipTrigger>
 			<TooltipContent>{formatEditorEditDueDateTimeSydney(dueAt)}</TooltipContent>

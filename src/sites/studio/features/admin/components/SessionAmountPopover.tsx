@@ -172,12 +172,12 @@ function SessionAmountDetails({
 						</StripePaymentAmount>
 					</dd>
 				</div>
-				{paidRemainingBalanceAmount !== 0 ? (
+				{paidRemainingBalanceAmount !== 0 && (
 					<div className="flex items-baseline justify-between gap-4">
 						<dt className="text-muted-foreground">Paid manual balance</dt>
 						<dd className="text-right tabular-nums">{formatAmount(paidRemainingBalanceAmount)}</dd>
 					</div>
-				) : null}
+				)}
 			</dl>
 			<SessionInvoiceAmounts invoiceState={invoiceState} />
 			<Separator />
@@ -191,12 +191,12 @@ function SessionAmountDetails({
 					<dd className="text-right font-medium tabular-nums">{formatAmount(total)}</dd>
 				</div>
 			</dl>
-			{estimatedPrice !== null ? (
+			{estimatedPrice !== null && (
 				<p className="text-xs text-muted-foreground">
 					This legacy booking&apos;s price is estimated using current rates. Its original payment
 					has not been verified.
 				</p>
-			) : null}
+			)}
 		</div>
 	);
 }
@@ -238,6 +238,29 @@ export function SessionAmountPopover({
 		].filter((amount): amount is number => amount !== null)
 	);
 
+	function renderTriggerAmounts() {
+		if (isBlurred) {
+			return <span className="text-muted-foreground blur-sm select-none">$•••</span>;
+		}
+
+		const { stripeInvoicesSummary } = details;
+
+		return (
+			<>
+				{showBookingAmount && (
+					<span className={bookingAmount === null ? "text-muted-foreground" : "text-green"}>
+						{bookingAmount === null ? "-" : formatAudAmount(bookingAmount, { showCents })}
+					</span>
+				)}
+				{stripeInvoicesSummary && (
+					<span className={getStripeInvoiceAmountClassName(stripeInvoicesSummary.paymentStatus)}>
+						{formatAudAmount(stripeInvoicesSummary.totalAmount, { showCents })}
+					</span>
+				)}
+			</>
+		);
+	}
+
 	return (
 		<Popover
 			open={open && !isBlurred}
@@ -252,25 +275,7 @@ export function SessionAmountPopover({
 					onClick={() => {
 						if (isBlurred) toggleRowPrivacy(rowId);
 					}}>
-					{isBlurred ? (
-						<span className="text-muted-foreground blur-sm select-none">$•••</span>
-					) : (
-						<>
-							{showBookingAmount ? (
-								<span className={bookingAmount === null ? "text-muted-foreground" : "text-green"}>
-									{bookingAmount === null ? "-" : formatAudAmount(bookingAmount, { showCents })}
-								</span>
-							) : null}
-							{details.stripeInvoicesSummary ? (
-								<span
-									className={getStripeInvoiceAmountClassName(
-										details.stripeInvoicesSummary.paymentStatus
-									)}>
-									{formatAudAmount(details.stripeInvoicesSummary.totalAmount, { showCents })}
-								</span>
-							) : null}
-						</>
-					)}
+					{renderTriggerAmounts()}
 				</button>
 			</PopoverTrigger>
 			{!isBlurred ? (

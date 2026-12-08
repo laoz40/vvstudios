@@ -157,7 +157,7 @@ export function EditorDeliverableStatusBadge({
 				)}
 				{getEditorDeliverableStatusLabel(deliverableStatus)}
 			</Badge>
-			{nextStatus === undefined ? null : (
+			{nextStatus !== undefined && (
 				<Button
 					type="button"
 					variant="outline"

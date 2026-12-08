@@ -218,11 +218,11 @@ function TimeSelectionField({
 								))}
 							</div>
 						</RadioGroup>
-						{selectedBusyPeriods.length > 0 ? (
+						{selectedBusyPeriods.length > 0 && (
 							<FieldDescription className="mt-auto! pt-4 text-xs">
 								{copy.bookingBufferNote}
 							</FieldDescription>
-						) : null}
+						)}
 					</div>
 				) : null}
 				{availabilityError ? (

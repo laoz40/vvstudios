@@ -185,7 +185,7 @@ export function BookingContactSection() {
 				</div>
 			</FieldSet>
 
-			{bookingMode === "single" ? (
+			{bookingMode === "single" && (
 				<formApi.Field
 					name="notes"
 					validators={bookingFieldBlurValidator("notes")}>
@@ -200,7 +200,7 @@ export function BookingContactSection() {
 						</BookingNotesField>
 					)}
 				</formApi.Field>
-			) : null}
+			)}
 		</>
 	);
 }

@@ -20,6 +20,14 @@ Check for an equivalent proposal before adding an entry. Keep unapproved entries
 
 ## Pending proposals
 
+### Keep JSX conditional lint diagnostics precise
+
+- Behavior. Oxlint flags JSX and null ternaries with boolean conditions and flags a ternary arm with multiple conditional children. It accepts numeric conditions with an explicit null fallback, short text choices, and props and custom children that can distinguish false from null.
+- Regression. A rule could advise converting a numeric guard to `&&`, causing React to display a zero. It could also miss stacked branches when a child uses `&&` or report conditionals inside event handlers as render decisions.
+- Risk. 3 of 10. Incorrect diagnostics could produce stray text in the UI or push contributors to rewrite working code.
+- Gap. Existing lint rule tests do not cover the two JSX rules.
+- Level. Exercise the rules through Oxlint's existing rule tester. A browser flow cannot tell whether a source pattern produces a lint diagnostic.
+
 ### Accept longer names and punctuation at checkout
 
 - Behavior: session and package checkout accept full names up to 100 characters and account names up to 200 characters, including curly apostrophes, digits, and ampersands. Blank and over-limit names show validation errors.

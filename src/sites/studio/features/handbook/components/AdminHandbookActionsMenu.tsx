@@ -82,7 +82,7 @@ export function MockSessionActionsMenu({
 				<DropdownMenuContent
 					align="end"
 					className={archiveOnly ? "w-52 touch-manipulation" : "w-86 touch-manipulation"}>
-					{!archiveOnly ? (
+					{!archiveOnly && (
 						<>
 							<DropdownMenuGroup>
 								<div className="flex items-center gap-2 px-2 py-1">
@@ -312,7 +312,7 @@ export function MockSessionActionsMenu({
 								Cancel booking
 							</DropdownMenuItem>
 						</>
-					) : null}
+					)}
 					<DropdownMenuItem
 						onSelect={() => {
 							if (needsArchiveConfirm) {

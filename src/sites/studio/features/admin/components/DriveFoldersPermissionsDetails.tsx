@@ -116,18 +116,18 @@ function DriveStatusRow({
 	return (
 		<div className="flex items-start justify-between gap-3">
 			<div className="flex items-center gap-2">
-				{variant === "complete" ? (
+				{variant === "complete" && (
 					<Check
 						className="size-4 text-primary"
 						aria-hidden
 					/>
-				) : null}
-				{variant === "attention" ? (
+				)}
+				{variant === "attention" && (
 					<X
 						className="size-4 text-destructive"
 						aria-hidden
 					/>
-				) : null}
+				)}
 				<span className={variant === "waiting" ? "text-muted-foreground" : undefined}>{label}</span>
 			</div>
 			{variant === "attention" && retry !== undefined ? retry : null}
@@ -246,7 +246,7 @@ function EditorDrivePermissionRows({
 					) : undefined
 				}
 			/>
-			{editorDrivePermissions.status !== "revoked" ? (
+			{editorDrivePermissions.status !== "revoked" && (
 				<DriveStatusRow
 					variant={assignmentEmailRow.variant}
 					label={assignmentEmailRow.label}
@@ -263,7 +263,7 @@ function EditorDrivePermissionRows({
 						) : undefined
 					}
 				/>
-			) : null}
+			)}
 		</>
 	);
 }
@@ -321,19 +321,19 @@ export function DrivePermissionsDetails({
 
 	return (
 		<div className="flex flex-col gap-2 rounded-md bg-muted p-3 text-sm">
-			{clientDrivePermissionsToShow !== undefined ? (
+			{clientDrivePermissionsToShow !== undefined && (
 				<ClientDrivePermissionRows
 					bookingId={bookingId}
 					clientDrivePermissions={clientDrivePermissionsToShow}
 				/>
-			) : null}
-			{editorDrivePermissionsToShow !== undefined ? (
+			)}
+			{editorDrivePermissionsToShow !== undefined && (
 				<EditorDrivePermissionRows
 					bookingId={bookingId}
 					driveFoldersReady={driveFoldersReady}
 					editorDrivePermissions={editorDrivePermissionsToShow}
 				/>
-			) : null}
+			)}
 			{previousEditorRemovalFailed ? <PreviousEditorRemovalRow bookingId={bookingId} /> : null}
 		</div>
 	);

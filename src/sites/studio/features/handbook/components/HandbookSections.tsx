@@ -191,12 +191,12 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 							<li
 								key={status}
 								className="flex items-center gap-2">
-								{index > 0 ? (
+								{index > 0 && (
 									<ArrowRight
 										className="size-3.5 shrink-0 text-muted-foreground"
 										aria-hidden
 									/>
-								) : null}
+								)}
 								<span
 									className={cn(
 										"inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap",
