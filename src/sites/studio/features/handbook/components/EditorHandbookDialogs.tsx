@@ -34,17 +34,23 @@ import { SessionEditsTableLayout } from "#studio/features/sessions/components/Se
 import { SessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
 import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
 
-export const SAMPLE_EDITOR_DUE_SOON_AT = Date.UTC(2026, 4, 14, 7, 0);
+export const SAMPLE_EDITOR_DUE_SOON_AT =
+	Temporal.Instant.from("2026-05-14T07:00:00Z").epochMilliseconds;
 
-export const SAMPLE_EDITOR_DUE_LATER_AT = Date.UTC(2026, 4, 16, 7, 0);
+export const SAMPLE_EDITOR_DUE_LATER_AT =
+	Temporal.Instant.from("2026-05-16T07:00:00Z").epochMilliseconds;
 
-const SAMPLE_EDITOR_WINDOW_ENDS_AT = Date.UTC(2026, 4, 21, 7, 0);
+const SAMPLE_EDITOR_WINDOW_ENDS_AT =
+	Temporal.Instant.from("2026-05-21T07:00:00Z").epochMilliseconds;
 
-export const SAMPLE_ROUND_1_DELIVERED_AT = Date.UTC(2026, 4, 10, 4, 0);
+export const SAMPLE_ROUND_1_DELIVERED_AT =
+	Temporal.Instant.from("2026-05-10T04:00:00Z").epochMilliseconds;
 
-export const SAMPLE_ROUND_2_DUE_AT = Date.UTC(2026, 4, 15, 2, 0);
+export const SAMPLE_ROUND_2_DUE_AT =
+	Temporal.Instant.from("2026-05-15T02:00:00Z").epochMilliseconds;
 
-export const SAMPLE_ROUND_3_DUE_AT = Date.UTC(2026, 4, 16, 2, 0);
+export const SAMPLE_ROUND_3_DUE_AT =
+	Temporal.Instant.from("2026-05-16T02:00:00Z").epochMilliseconds;
 
 export type MockDeliverableRevisionRound = Omit<DeliverableRevisionRound, "_id"> & { _id: string };
 
@@ -67,7 +73,7 @@ export function EditorMockDriveDialog({
 					<DialogDescription>Use these folders for {clientLabel}.</DialogDescription>
 				</DialogHeader>
 				<DriveFoldersGrid
-					sessionStartAt={Date.UTC(2026, 4, 12, 0)}
+					sessionStartAt={Temporal.Instant.from("2026-05-12T00:00:00Z").epochMilliseconds}
 					targets={{
 						rawMedia: {
 							kind: "action",

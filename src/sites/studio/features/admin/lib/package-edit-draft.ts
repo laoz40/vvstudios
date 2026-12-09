@@ -30,8 +30,7 @@ export function buildPackageEditDraft(packageRow: AdminPackageRow): PackageEditD
 		customerName: packageRow.customerName,
 		customerPhone: packageRow.customerPhone,
 		duration: toAdminSessionDuration(packageRow.duration),
-		expiresDate:
-			packageRow.expiresAt === undefined ? "" : getSydneyDateValue(new Date(packageRow.expiresAt)),
+		expiresDate: packageRow.expiresAt === undefined ? "" : getSydneyDateValue(packageRow.expiresAt),
 		expiresTime: packageRow.expiresAt === undefined ? "" : getSydneyTimeValue(packageRow.expiresAt),
 		notes: packageRow.notes ?? "",
 		packageSize: packageRow.packageSize

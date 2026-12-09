@@ -53,12 +53,12 @@ export function matchesMockAdminSearch(row: MockAdminSession, rawQuery: string):
 
 	if (query.kind === "date") {
 		const parsedRange = parseAdminSearchDateValue(query.value, {
-			now: new Date(Date.UTC(2026, 4, 12, 2, 0)),
+			now: Temporal.Instant.from("2026-05-12T02:00:00Z"),
 			timeZone: "Australia/Sydney"
 		});
 
 		if (parsedRange !== null) {
-			const sessionUtcMs = Date.parse(`${row.date}T00:00:00+10:00`);
+			const sessionUtcMs = Temporal.Instant.from(`${row.date}T00:00:00+10:00`).epochMilliseconds;
 
 			return sessionUtcMs >= parsedRange.rangeStart && sessionUtcMs < parsedRange.rangeEnd;
 		}

@@ -90,10 +90,13 @@ function summarizePerEditSessionDue(
 	};
 }
 
-export function getEditorSessionDue(session: EditorSession, now = new Date()) {
+export function getEditorSessionDue(
+	session: EditorSession,
+	now: Temporal.Instant | number = Temporal.Now.instant()
+) {
 	const startAt = getBookingStartTimestamp(session.date, session.time);
 	const originalDueAt = getEditorEditDueAt(startAt, session.editorDueDate);
-	const nowMs = now.getTime();
+	const nowMs = now instanceof Temporal.Instant ? now.epochMilliseconds : now;
 
 	if (session.edits !== undefined) {
 		return summarizePerEditSessionDue(session, session.edits, originalDueAt, nowMs);

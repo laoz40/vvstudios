@@ -1,6 +1,6 @@
 import { getDurationMinutesOrDefault } from "#/domain/booking/catalog";
 import {
-	getUtcDateForZonedDateTime,
+	getUtcInstantForZonedDateTime,
 	parseCalendarDate,
 	parseTimeToMinutes,
 	STUDIO_TIME_ZONE
@@ -111,9 +111,7 @@ export function getAvailableTimesForDate({
 		return [];
 	}
 
-	const dayOfWeek = new Date(
-		Date.UTC(calendarDate.year, calendarDate.month - 1, calendarDate.day)
-	).getUTCDay();
+	const dayOfWeek = Temporal.PlainDate.from(calendarDate).dayOfWeek % 7;
 
 	const daySchedule = settings.weekSchedule.at(dayOfWeek);
 
@@ -135,13 +133,13 @@ export function getAvailableTimesForDate({
 			return false;
 		}
 
-		const zonedStart = getUtcDateForZonedDateTime(dateValue, time, timeZone);
+		const zonedStart = getUtcInstantForZonedDateTime(dateValue, time, timeZone);
 
 		if (!zonedStart) {
 			return false;
 		}
 
-		const startAt = zonedStart.getTime();
+		const startAt = zonedStart.epochMilliseconds;
 
 		if (startAt < earliestStartTimestamp) {
 			return false;

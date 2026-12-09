@@ -34,7 +34,7 @@ type ContractorJobsDialogProps = {
 };
 
 function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: boolean }) {
-	const [referenceDate] = useState(() => new Date());
+	const [referenceDate] = useState(() => Temporal.Now.instant());
 
 	const result = useQuery(
 		api.contractors.admin.listActiveJobs,

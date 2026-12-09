@@ -1,4 +1,4 @@
-import { addDays, parseDateValue } from "#/domain/time/studio-time";
+import { addDays, parseDateValue, startOfToday } from "#/domain/time/studio-time";
 import { exhaustiveCheck } from "#/lib/result";
 import type { RescheduleLinkInvalidContent } from "#studio/features/booking-form/lib/reschedule-errors";
 import {
@@ -40,8 +40,7 @@ export function getBookableDateRange({
 	currentTimestamp: number;
 	settings: BookingAvailabilitySettings;
 }) {
-	const now = new Date(currentTimestamp);
-	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+	const today = startOfToday(currentTimestamp);
 	const lastBookableDate = addDays(today, settings.maxDaysAhead);
 
 	return { currentTimestamp, lastBookableDate, settings, today };
@@ -90,7 +89,7 @@ function getSelectionValidity({
 
 interface AvailabilityPickerInput {
 	availability: AvailabilityState;
-	calendar: { month: Date; dateRange: ReturnType<typeof getBookableDateRange> };
+	calendar: { month: Temporal.PlainDate; dateRange: ReturnType<typeof getBookableDateRange> };
 	selection: CalendarSelection;
 }
 
@@ -103,10 +102,15 @@ function getSelectedSlot({ availability, calendar, selection }: AvailabilityPick
 	const isViewingSelectedMonth =
 		!selection.date || selectedMonth === formatMonthKey(calendar.month);
 
-	const isSelectedDateInPast = selectedDate ? selectedDate < today : false;
+	const isSelectedDateInPast = selectedDate
+		? Temporal.PlainDate.compare(selectedDate, today) < 0
+		: false;
 
 	const isDateValid = Boolean(
-		selection.duration && selectedDate && !isSelectedDateInPast && selectedDate <= lastBookableDate
+		selection.duration &&
+		selectedDate &&
+		!isSelectedDateInPast &&
+		Temporal.PlainDate.compare(selectedDate, lastBookableDate) <= 0
 	);
 
 	const selectedBusyDay = getSelectedBusyDay({
@@ -157,7 +161,7 @@ export function getAvailabilityPicker(input: AvailabilityPickerInput) {
 	return {
 		...slot,
 		availabilityError: error?.message ?? "",
-		disabledDates: (date: Date) =>
+		disabledDates: (date: Temporal.PlainDate) =>
 			isBookingDateDisabled({
 				date,
 				isAvailabilityRateLimited: error?.reason === "rateLimited",
@@ -166,7 +170,7 @@ export function getAvailabilityPicker(input: AvailabilityPickerInput) {
 				today
 			}),
 		isLoadingMonthAvailability: availability.kind === "loading",
-		unavailableDates: (date: Date) =>
+		unavailableDates: (date: Temporal.PlainDate) =>
 			isBookingDateUnavailable({
 				currentTimestamp,
 				date,

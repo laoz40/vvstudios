@@ -21,7 +21,7 @@ export function eligibleExpiryCandidates(args: { limit?: number }, records: Doc<
 }
 
 function calendarDay(timestamp: number) {
-	const { year, month, day } = getTimeZoneDate(new Date(timestamp), REMINDER_TIME_ZONE);
+	const { year, month, day } = getTimeZoneDate(timestamp, REMINDER_TIME_ZONE);
 
 	return Date.UTC(year, month - 1, day) / (24 * 60 * 60 * 1000);
 }
@@ -132,8 +132,8 @@ export function isolateExpiryReminder(
 }
 
 export function queryDueExpiryCandidates(ctx: ActionCtx, nowDate: Date) {
-	const today = getTimeZoneDayRange(nowDate, REMINDER_TIME_ZONE);
-	const expiryRange = getTimeZoneDayRange(nowDate, REMINDER_TIME_ZONE, 12 * 7);
+	const today = getTimeZoneDayRange(nowDate.getTime(), REMINDER_TIME_ZONE);
+	const expiryRange = getTimeZoneDayRange(nowDate.getTime(), REMINDER_TIME_ZONE, 12 * 7);
 
 	return fromConvexTuple(
 		ctx.runQuery(internal.packages.reminders.listPackagesPotentiallyDueForExpiryReminder, {

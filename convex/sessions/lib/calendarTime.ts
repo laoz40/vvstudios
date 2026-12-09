@@ -11,7 +11,7 @@ import {
 import { err, ok, type Result } from "neverthrow";
 import {
 	getTimeZoneDateKey,
-	getUtcDateForZonedParts,
+	getUtcInstantForZonedParts,
 	parseCalendarDate,
 	parseTimeOfDay,
 	parseTimeToMinutes,
@@ -81,14 +81,14 @@ export function getUtcDateForZonedDateTime(
 		return err({ reason: "BOOKING_INVALID_TIME" });
 	}
 
-	return getUtcDateForZonedParts({
+	return getUtcInstantForZonedParts({
 		day: calendarDate.day,
 		hours: timeOfDay.hours,
 		minutes: timeOfDay.minutes,
 		month: calendarDate.month,
 		timeZone,
 		year: calendarDate.year
-	});
+	}).map((instant) => new Date(instant.epochMilliseconds));
 }
 
 export function mapDateAvailabilityRangeFromStartStep(
@@ -218,10 +218,14 @@ export function isTimeSlotAvailable({
 // wider search range for google calendar
 // this helps catch events that start the night before or end the next day
 // and still block time on the selected date
+function plainDateToLocalDate(plainDate: Temporal.PlainDate) {
+	return new Date(plainDate.year, plainDate.month - 1, plainDate.day);
+}
+
 export function parseDateValue(value: string): Result<Date, { reason: "BOOKING_INVALID_DATE" }> {
 	const date = parseLocalDateValue(value);
 
-	return date ? ok(date) : err({ reason: "BOOKING_INVALID_DATE" });
+	return date ? ok(plainDateToLocalDate(date)) : err({ reason: "BOOKING_INVALID_DATE" });
 }
 
 export function validateBookingDateRange(
@@ -230,8 +234,11 @@ export function validateBookingDateRange(
 	now: number | undefined,
 	settings: BookingAvailabilitySettings
 ): Result<BookingDaySchedule, SessionAvailabilityValidationError> {
-	const today = startOfToday(new Date(now ?? Date.now()));
-	const lastBookableDate = latestBookableDate ?? addDays(today, settings.maxDaysAhead);
+	const today = plainDateToLocalDate(startOfToday(now ?? Date.now()));
+
+	const lastBookableDate =
+		latestBookableDate ??
+		plainDateToLocalDate(addDays(startOfToday(now ?? Date.now()), settings.maxDaysAhead));
 
 	if (bookingDate < today) {
 		return err({ reason: "BOOKING_TOO_SOON" });
@@ -306,7 +313,7 @@ export function groupBusyWindowsByDay(
 
 		while (segmentStartMs < windowEndMs) {
 			const segmentStartDate = new Date(segmentStartMs);
-			const localDateKey = getTimeZoneDateKey(segmentStartDate, timeZone);
+			const localDateKey = getTimeZoneDateKey(segmentStartMs, timeZone);
 
 			const dayEndResult = getUtcDateForZonedDateTime(
 				shiftCalendarDate(localDateKey, 1),

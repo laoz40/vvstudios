@@ -19,7 +19,7 @@ import {
 	BOOKING_INVOICE_TITLE
 } from "#studio/features/booking-invoice/lib/constants";
 import { formatNoticeWindowLabel } from "#/domain/booking/availability";
-import { formatDateValue } from "#/domain/time/studio-time";
+import { formatDateValue, startOfToday } from "#/domain/time/studio-time";
 import {
 	calculateBookingInvoiceAmounts,
 	getAddonAmount,
@@ -32,7 +32,7 @@ import type {
 } from "#studio/features/booking-invoice/lib/types";
 
 export function formatBookingInvoiceNumber(invoiceId: string, invoiceDate: number) {
-	const datePart = formatDateValue(new Date(invoiceDate)).replaceAll("-", "");
+	const datePart = formatDateValue(startOfToday(invoiceDate)).replaceAll("-", "");
 
 	const suffix = invoiceId
 		.replace(/[^a-zA-Z0-9]/g, "")
@@ -201,7 +201,9 @@ export function buildBookingInvoiceData(input: BookingInvoiceBuilderInput): Book
 		invoice: {
 			dueDate,
 			dueDateLabel,
-			invoiceDate: new Date(invoiceDate).toISOString(),
+			invoiceDate: Temporal.Instant.fromEpochMilliseconds(invoiceDate).toString({
+				fractionalSecondDigits: 3
+			}),
 			invoiceDateLabel,
 			number: input.invoiceNumber ?? formatBookingInvoiceNumber(input.bookingId, invoiceDate),
 			title: BOOKING_INVOICE_TITLE

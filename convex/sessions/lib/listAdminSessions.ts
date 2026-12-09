@@ -299,7 +299,7 @@ async function paginateSessionsByDate(
 	dateValue: string
 ): Promise<AdminSearchListPage<Doc<"bookings">>> {
 	const sessionStartRange = parseAdminSearchDateValue(dateValue, {
-		now: new Date(),
+		now: Date.now(),
 		timeZone: env.GOOGLE_CALENDAR_TIMEZONE
 	});
 
