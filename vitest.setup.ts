@@ -1,3 +1,7 @@
+import { install as installTemporalPolyfill } from "temporal-polyfill/shim";
+
+installTemporalPolyfill();
+
 // Vitest edge-runtime defines `window`, which makes t3-env treat Convex as client-only.
 if ("window" in globalThis) {
 	// SAFETY: edge-runtime adds a browser-like global; tests need Convex env validated as server-side.

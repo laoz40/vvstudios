@@ -25,7 +25,7 @@ export function loadPackageByToken(ctx: ActionCtx, token: string) {
 export function packageAvailabilityDates(packageFromDb: { expiresAt: number }) {
 	return {
 		startDate: formatDateValue(startOfToday()),
-		endDate: formatDateValue(new Date(packageFromDb.expiresAt))
+		endDate: formatDateValue(startOfToday(packageFromDb.expiresAt))
 	};
 }
 

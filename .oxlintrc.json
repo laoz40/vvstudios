@@ -334,6 +334,7 @@
 		{
 			"files": ["src/**/*.{ts,tsx}"],
 			"rules": {
+				"systomic/prefer-temporal": "error",
 				"systomic/input-font-size": "error",
 				"systomic/focus-visible": "error",
 				"systomic/dropdown-scroll-padding": "error",

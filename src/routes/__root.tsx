@@ -1,3 +1,4 @@
+import { install as installTemporalPolyfill } from "temporal-polyfill/shim";
 import { type ReactNode } from "react";
 import {
 	HeadContent,
@@ -17,6 +18,8 @@ import { Button } from "#/components/ui/button";
 import { Toaster } from "#/components/ui/sonner";
 import appCss from "#/styles.css?url";
 import studioCss from "#/sites/studio/styles.css?url";
+
+installTemporalPolyfill();
 
 export const Route = createRootRoute({
 	notFoundComponent: NotFoundPage,

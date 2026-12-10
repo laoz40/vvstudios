@@ -62,9 +62,9 @@ export function EditDueCell({
 	view: "edits" | "history";
 	dateOnly?: boolean;
 	hideOverdueLabel?: boolean;
-	referenceDate?: Date;
+	referenceDate?: Temporal.Instant;
 }) {
-	const [mountedAt] = useState(() => referenceDate ?? new Date());
+	const [mountedAt] = useState(() => referenceDate ?? Temporal.Now.instant());
 	const now = referenceDate ?? mountedAt;
 
 	if (dueAt === null) {
@@ -80,7 +80,7 @@ export function EditDueCell({
 					<span className="font-medium">
 						{dateOnly ? formatShortMonthFullDate(dueAt) : formatEditorEditDueDateTime(dueAt, now)}
 					</span>
-					{(!hideOverdueLabel || dueAt > now.getTime()) && (
+					{(!hideOverdueLabel || dueAt > now.epochMilliseconds) && (
 						<span className={cn("text-sm", getEditorEditDueSubtitleClassName(dueAt, view, now))}>
 							{formatEditorEditDueLabel(dueAt, now)}
 						</span>

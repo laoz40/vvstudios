@@ -31,7 +31,7 @@ export function SessionDeliverablesDialog({ session, onClose }: SessionDeliverab
 		(initialSession) =>
 			pendingSessionDeliverablesRepairs.get(initialSession._id) ?? {
 				...createDeliverablesEmailState(initialSession.deliverablesClientNotes ?? ""),
-				editorDueDate: getSydneyDateValue(new Date(getEditorEditDueAt(Date.now())))
+				editorDueDate: getSydneyDateValue(getEditorEditDueAt(Date.now()))
 			}
 	);
 

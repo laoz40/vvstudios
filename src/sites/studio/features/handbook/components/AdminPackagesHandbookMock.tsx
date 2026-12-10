@@ -74,7 +74,7 @@ const INITIAL_MOCK_PACKAGES: MockPackage[] = [
 		addons: ["Complete Edit", "4K UHD Recording"],
 		completeEditQuantity: "1",
 		dateDisplay: "14 Aug 2026",
-		dateAt: Date.UTC(2026, 7, 14),
+		dateAt: Temporal.Instant.from("2026-08-14T00:00:00Z").epochMilliseconds,
 		dateLabel: "Package expiry",
 		relativeDate: "In 3 months",
 		isPastDue: false,
@@ -93,7 +93,7 @@ const INITIAL_MOCK_PACKAGES: MockPackage[] = [
 		duration: "1h",
 		addons: ["Remote Podcast"],
 		dateDisplay: "10 May 2026",
-		dateAt: Date.UTC(2026, 4, 10),
+		dateAt: Temporal.Instant.from("2026-05-10T00:00:00Z").epochMilliseconds,
 		dateLabel: "Adjustment due",
 		relativeDate: "2 days ago",
 		isPastDue: true,
@@ -146,7 +146,7 @@ export function AdminPackagesMock() {
 												paymentStatus: pkg.adjustmentPaid ? "paid" : "unpaid"
 											}
 							},
-							Date.UTC(2026, 4, 12)
+							Temporal.Instant.from("2026-05-12T00:00:00Z").epochMilliseconds
 						);
 
 						return (

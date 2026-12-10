@@ -7,7 +7,7 @@ import {
 	DEFAULT_BOOKING_AVAILABILITY_SETTINGS,
 	formatNoticeWindowLabel
 } from "#/domain/booking/availability";
-import { formatDateValue, parseDateValue, startOfToday } from "#/domain/time/studio-time";
+import { startOfToday } from "#/domain/time/studio-time";
 import { startOfMonth } from "#studio/lib/bookingdatetime";
 import { getAvailabilityPicker } from "#studio/features/booking-form/lib/availability-picker-machine";
 import { getBookingTimeSelectionMessage } from "#studio/features/booking-form/lib/booking-form-model";
@@ -26,16 +26,17 @@ export function usePackageSchedule(packageData: PackageData, token: string) {
 	const settings = useQuery(api.booking.settings.get, {}) ?? DEFAULT_BOOKING_AVAILABILITY_SETTINGS;
 	const modal = usePackageScheduleStore((state) => state.modal);
 	const currentTimestamp = useMinuteClock();
-	const [calendarMonth, setCalendarMonth] = useState(() => startOfMonth(new Date()));
+
+	const [calendarMonth, setCalendarMonth] = useState(() =>
+		startOfMonth(Temporal.Now.plainDateISO())
+	);
 
 	useMountEffect(() => resetPackageSchedule);
 
-	const today = startOfToday(new Date(currentTimestamp));
+	const today = startOfToday(currentTimestamp);
 
 	const lastBookableDate =
-		packageData.expiresAt === undefined
-			? today
-			: (parseDateValue(formatDateValue(new Date(packageData.expiresAt))) ?? today);
+		packageData.expiresAt === undefined ? today : startOfToday(packageData.expiresAt);
 
 	const bookableMonthKeys = getBookableMonthKeys(today, lastBookableDate);
 	const calendar = usePackageCalendarBusyWindows({ bookableMonthKeys, token });

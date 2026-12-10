@@ -53,7 +53,9 @@ export function buildBookingReceiptData(input: BookingReceiptBuilderInput): Book
 		notes: { cancellationPolicy: BOOKING_RECEIPT_NOTES.getCancellationPolicy(noticeWindowLabel) },
 		receipt: {
 			number: input.receiptNumber,
-			receiptDate: new Date(receiptDate).toISOString(),
+			receiptDate: Temporal.Instant.fromEpochMilliseconds(receiptDate).toString({
+				fractionalSecondDigits: 3
+			}),
 			receiptDateLabel,
 			title: BOOKING_RECEIPT_TITLE
 		},
@@ -90,7 +92,9 @@ export function buildPackageReceiptData(input: PackageReceiptBuilderInput): Book
 		package: { size: input.packageSize, discountAmount: input.discountAmount },
 		receipt: {
 			number: input.receiptNumber,
-			receiptDate: new Date(input.paidAt).toISOString(),
+			receiptDate: Temporal.Instant.fromEpochMilliseconds(input.paidAt).toString({
+				fractionalSecondDigits: 3
+			}),
 			receiptDateLabel,
 			title: BOOKING_RECEIPT_TITLE
 		},

@@ -25,9 +25,9 @@ const footerContactItems = [
 	{ label: "Location", value: STUDIO_ADDRESS, href: STUDIO_ADDRESS_URL }
 ] as const;
 
-const currentYear = new Date().toLocaleDateString(undefined, { year: "numeric" });
-
 export function Footer() {
+	const currentYear = String(Temporal.Now.plainDateISO().year);
+
 	return (
 		<footer
 			className={cn(

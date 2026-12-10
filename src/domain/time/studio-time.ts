@@ -1,6 +1,9 @@
+import { install as installTemporalPolyfill } from "temporal-polyfill/shim";
 import { getDurationMinutesOrDefault } from "#/domain/booking/catalog";
 import { err, ok, type Result } from "neverthrow";
 import { z } from "zod";
+
+installTemporalPolyfill();
 
 export const STUDIO_TIME_ZONE = "Australia/Sydney";
 
@@ -16,14 +19,9 @@ const calendarDateFieldsSchema = z
 	})
 	.refine(
 		({ day, month, year }) => {
-			const date = new Date(0);
-			date.setUTCFullYear(year, month - 1, day);
+			const plainDate = Temporal.PlainDate.from({ day, month, year });
 
-			return (
-				date.getUTCFullYear() === year &&
-				date.getUTCMonth() === month - 1 &&
-				date.getUTCDate() === day
-			);
+			return plainDate.year === year && plainDate.month === month && plainDate.day === day;
 		},
 		{ message: "Invalid calendar date" }
 	);
@@ -120,114 +118,84 @@ export type TimeZoneParts = {
 	year: number;
 };
 
-const timeZoneFormatterCache = new Map<string, Intl.DateTimeFormat>();
-
-function getTimeZoneFormatter(timeZone: string) {
-	const cachedFormatter = timeZoneFormatterCache.get(timeZone);
-
-	if (cachedFormatter) {
-		return cachedFormatter;
-	}
-
-	const formatter = new Intl.DateTimeFormat("en-CA", {
-		day: "2-digit",
-		hour: "2-digit",
-		hour12: false,
-		hourCycle: "h23",
-		minute: "2-digit",
-		month: "2-digit",
-		second: "2-digit",
-		timeZone,
-		year: "numeric"
-	});
-
-	timeZoneFormatterCache.set(timeZone, formatter);
-
-	return formatter;
+function toInstant(value: Temporal.Instant | number): Temporal.Instant {
+	return value instanceof Temporal.Instant ? value : Temporal.Instant.fromEpochMilliseconds(value);
 }
 
-function getTimeZonePartValue(
-	parts: Intl.DateTimeFormatPart[],
-	type: Intl.DateTimeFormatPartTypes
-) {
-	return Number(parts.find((part) => part.type === type)?.value);
-}
-
-export function getTimeZoneParts(date: Date | number, timeZone: string): TimeZoneParts {
-	const parts = getTimeZoneFormatter(timeZone).formatToParts(date);
-	const hour = getTimeZonePartValue(parts, "hour");
+export function getTimeZoneParts(
+	timestamp: Temporal.Instant | number,
+	timeZone: string
+): TimeZoneParts {
+	const zoned = toInstant(timestamp).toZonedDateTimeISO(timeZone);
 
 	return {
-		day: getTimeZonePartValue(parts, "day"),
-		hours: hour === 24 ? 0 : hour,
-		minutes: getTimeZonePartValue(parts, "minute"),
-		month: getTimeZonePartValue(parts, "month"),
-		seconds: getTimeZonePartValue(parts, "second"),
-		year: getTimeZonePartValue(parts, "year")
+		day: zoned.day,
+		hours: zoned.hour,
+		minutes: zoned.minute,
+		month: zoned.month,
+		seconds: zoned.second,
+		year: zoned.year
 	};
 }
 
-export function getTimeZoneDateKey(date: Date | number, timeZone: string) {
-	const parts = getTimeZoneParts(date, timeZone);
-
-	return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+export function getTimeZoneDateKey(timestamp: Temporal.Instant | number, timeZone: string) {
+	return toInstant(timestamp).toZonedDateTimeISO(timeZone).toPlainDate().toString();
 }
 
-export function resolveUtcMsForZonedParts(
-	{ day, hours, minutes, month, seconds = 0, timeZone, year }: ZonedDateTimeParts,
-	options?: { useInitialHourOffset: true }
-) {
-	const targetUtcMs = Date.UTC(year, month - 1, day, hours, minutes, seconds, 0);
-	const useInitialHourOffset = options?.useInitialHourOffset === true;
-	let guessUtcMs = targetUtcMs;
-
-	for (let iteration = 0; iteration < 3; iteration += 1) {
-		const zonedParts = getTimeZoneParts(guessUtcMs, timeZone);
-
-		const currentUtcMs = Date.UTC(
-			zonedParts.year,
-			zonedParts.month - 1,
-			zonedParts.day,
-			zonedParts.hours,
-			useInitialHourOffset ? minutes : zonedParts.minutes,
-			useInitialHourOffset ? seconds : zonedParts.seconds,
-			0
-		);
-
-		const diffMs = targetUtcMs - currentUtcMs;
-
-		guessUtcMs += diffMs;
-
-		if (diffMs === 0 || useInitialHourOffset) {
-			break;
-		}
-	}
-
-	return guessUtcMs;
+export function resolveUtcMsForZonedParts({
+	day,
+	hours,
+	minutes,
+	month,
+	seconds = 0,
+	timeZone,
+	year
+}: ZonedDateTimeParts) {
+	return Temporal.ZonedDateTime.from({
+		day,
+		hour: hours,
+		minute: minutes,
+		month,
+		second: seconds,
+		timeZone,
+		year
+	}).epochMilliseconds;
 }
 
-export function getUtcDateForZonedParts(
+export function getUtcInstantForZonedParts(
 	parts: ZonedDateTimeParts
-): Result<Date, { reason: "INVALID_ZONED_TIME" }> {
+): Result<Temporal.Instant, { reason: "INVALID_ZONED_TIME" }> {
 	const seconds = parts.seconds ?? 0;
-	const resolvedDate = new Date(resolveUtcMsForZonedParts({ ...parts, seconds }));
-	const resolvedParts = getTimeZoneParts(resolvedDate, parts.timeZone);
+
+	const zoned = Temporal.ZonedDateTime.from({
+		day: parts.day,
+		hour: parts.hours,
+		minute: parts.minutes,
+		month: parts.month,
+		second: seconds,
+		timeZone: parts.timeZone,
+		year: parts.year
+	});
 
 	if (
-		resolvedParts.year !== parts.year ||
-		resolvedParts.month !== parts.month ||
-		resolvedParts.day !== parts.day ||
-		resolvedParts.hours !== parts.hours ||
-		resolvedParts.minutes !== parts.minutes ||
-		resolvedParts.seconds !== seconds
+		zoned.year !== parts.year ||
+		zoned.month !== parts.month ||
+		zoned.day !== parts.day ||
+		zoned.hour !== parts.hours ||
+		zoned.minute !== parts.minutes ||
+		zoned.second !== seconds
 	) {
 		return err({ reason: "INVALID_ZONED_TIME" });
 	}
 
-	return ok(resolvedDate);
+	return ok(zoned.toInstant());
 }
 
-export function getUtcDateForZonedDateTime(dateValue: string, timeValue: string, timeZone: string) {
+export function getUtcInstantForZonedDateTime(
+	dateValue: string,
+	timeValue: string,
+	timeZone: string
+) {
 	const calendarDate = parseCalendarDate(dateValue);
 
 	if (!calendarDate) {
@@ -240,7 +208,7 @@ export function getUtcDateForZonedDateTime(dateValue: string, timeValue: string,
 		return null;
 	}
 
-	const zonedTimeResult = getUtcDateForZonedParts({
+	const zonedTimeResult = getUtcInstantForZonedParts({
 		day: calendarDate.day,
 		hours: timeOfDay.hours,
 		minutes: timeOfDay.minutes,
@@ -270,10 +238,8 @@ export function formatMinutesToTime(totalMinutes: number) {
 	return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
-export function formatDateValue(date: Date) {
-	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-		date.getDate()
-	).padStart(2, "0")}`;
+export function formatDateValue(date: Temporal.PlainDate) {
+	return date.toString();
 }
 
 export function parseDateValue(value: string) {
@@ -287,18 +253,19 @@ export function parseDateValue(value: string) {
 		return undefined;
 	}
 
-	return new Date(calendarDate.year, calendarDate.month - 1, calendarDate.day);
+	return Temporal.PlainDate.from(calendarDate);
 }
 
-export function startOfToday(today = new Date()) {
-	return new Date(today.getFullYear(), today.getMonth(), today.getDate());
+export function startOfToday(timestamp?: Temporal.Instant | number) {
+	if (timestamp === undefined) {
+		return Temporal.Now.plainDateISO();
+	}
+
+	return toInstant(timestamp).toZonedDateTimeISO(Temporal.Now.timeZoneId()).toPlainDate();
 }
 
-export function addDays(date: Date, days: number) {
-	const result = new Date(date);
-	result.setDate(result.getDate() + days);
-
-	return result;
+export function addDays(date: Temporal.PlainDate, days: number) {
+	return date.add({ days });
 }
 
 export function formatTimestampDateLong(
@@ -315,13 +282,16 @@ export function formatTimestampDateLong(
 	}).format(timestamp);
 }
 
-export function formatTimestampDateShort(timestamp: Date | number, timeZone = STUDIO_TIME_ZONE) {
+export function formatTimestampDateShort(
+	timestamp: Temporal.Instant | number,
+	timeZone = STUDIO_TIME_ZONE
+) {
 	return new Intl.DateTimeFormat("en-AU", {
 		day: "numeric",
 		month: "short",
 		timeZone,
 		year: "numeric"
-	}).format(timestamp);
+	}).format(timestamp instanceof Temporal.Instant ? timestamp.epochMilliseconds : timestamp);
 }
 
 export function formatTimeValue(time: string) {
@@ -332,7 +302,7 @@ export function formatTimeValue(time: string) {
 	}
 
 	return new Intl.DateTimeFormat("en-AU", { hour: "numeric", hour12: true, minute: "2-digit" })
-		.format(new Date(2000, 0, 1, timeOfDay.hours, timeOfDay.minutes))
+		.format(Temporal.PlainTime.from({ hour: timeOfDay.hours, minute: timeOfDay.minutes }))
 		.replace(/\s?(am|pm)$/i, "$1");
 }
 
@@ -350,7 +320,7 @@ export function formatCalendarEventDate(dateTime: string, timeZone: string) {
 		day: "numeric",
 		year: "numeric",
 		timeZone
-	}).format(new Date(dateTime));
+	}).format(Temporal.Instant.from(dateTime));
 }
 
 export function formatSessionDateLong(date: string) {
@@ -365,7 +335,7 @@ export function formatSessionDateLong(date: string) {
 		month: "long",
 		day: "numeric",
 		year: "numeric"
-	}).format(new Date(calendarDate.year, calendarDate.month - 1, calendarDate.day));
+	}).format(Temporal.PlainDate.from(calendarDate));
 }
 
 export function formatSessionDateWithoutYear(date: string) {
@@ -379,7 +349,7 @@ export function formatSessionDateWithoutYear(date: string) {
 	const suffix = getOrdinalSuffix(day);
 
 	const monthLabel = new Intl.DateTimeFormat("en-AU", { month: "long" }).format(
-		new Date(2000, month - 1, day)
+		Temporal.PlainDate.from({ day, month, year: 2000 })
 	);
 
 	return `${day}${suffix} ${monthLabel}`;
@@ -412,12 +382,13 @@ function getOrdinalSuffix(day: number) {
 	}
 }
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
 type TimeZoneDate = CalendarDate & { hour: number };
 
-export function getTimeZoneDate(date: Date, timeZone: string): TimeZoneDate {
-	const { day, hours, month, year } = getTimeZoneParts(date, timeZone);
+export function getTimeZoneDate(
+	timestamp: Temporal.Instant | number,
+	timeZone: string
+): TimeZoneDate {
+	const { day, hours, month, year } = getTimeZoneParts(timestamp, timeZone);
 
 	return { day, hour: hours, month, year };
 }
@@ -426,26 +397,20 @@ export function getUtcTimeForTimeZoneDate(
 	{ day, hour, month, year }: TimeZoneDate,
 	timeZone: string
 ) {
-	// Keep the hour offset used by existing reminder and admin search windows.
-	return resolveUtcMsForZonedParts(
-		{ day, hours: hour, minutes: 0, month, timeZone, year },
-		{ useInitialHourOffset: true }
-	);
+	return resolveUtcMsForZonedParts({ day, hours: hour, minutes: 0, month, timeZone, year });
 }
 
-export const getTimeZoneDayRange = (date: Date, timeZone: string, dayOffset = 0) => {
-	const currentDay = getTimeZoneDate(date, timeZone);
-
-	const targetDate = new Date(
-		Date.UTC(currentDay.year, currentDay.month - 1, currentDay.day) + dayOffset * MS_PER_DAY
-	);
-
-	const nextDate = new Date(targetDate.getTime() + MS_PER_DAY);
-	const targetDay = getTimeZoneDate(targetDate, timeZone);
-	const nextDay = getTimeZoneDate(nextDate, timeZone);
+export function getTimeZoneDayRange(
+	timestamp: Temporal.Instant | number,
+	timeZone: string,
+	dayOffset = 0
+) {
+	const currentDate = toInstant(timestamp).toZonedDateTimeISO(timeZone).toPlainDate();
+	const targetDate = currentDate.add({ days: dayOffset });
+	const nextDate = targetDate.add({ days: 1 });
 
 	return {
-		dayEnd: getUtcTimeForTimeZoneDate({ ...nextDay, hour: 0 }, timeZone),
-		dayStart: getUtcTimeForTimeZoneDate({ ...targetDay, hour: 0 }, timeZone)
+		dayEnd: nextDate.toZonedDateTime({ plainTime: "00:00", timeZone }).epochMilliseconds,
+		dayStart: targetDate.toZonedDateTime({ plainTime: "00:00", timeZone }).epochMilliseconds
 	};
-};
+}

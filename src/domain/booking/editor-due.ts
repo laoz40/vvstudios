@@ -1,7 +1,6 @@
 import {
-	getTimeZoneParts,
-	getUtcDateForZonedDateTime,
-	getUtcDateForZonedParts,
+	getUtcInstantForZonedDateTime,
+	getUtcInstantForZonedParts,
 	parseCalendarDate,
 	STUDIO_TIME_ZONE
 } from "#/domain/time/studio-time";
@@ -17,13 +16,13 @@ const EDITOR_EDIT_DUE_TIME = "17:00";
 export const EDITOR_EDIT_DUE_DAYS_AFTER_SESSION = 6;
 
 export function getBookingStartTimestamp(dateValue: string, timeValue: string) {
-	const utcDate = getUtcDateForZonedDateTime(dateValue, timeValue, STUDIO_TIME_ZONE);
+	const utcInstant = getUtcInstantForZonedDateTime(dateValue, timeValue, STUDIO_TIME_ZONE);
 
-	if (!utcDate) {
+	if (!utcInstant) {
 		return 0;
 	}
 
-	return utcDate.getTime();
+	return utcInstant.epochMilliseconds;
 }
 
 export function getEditorEditDueAt(sessionStartAt: number, editorDueDate?: string) {
@@ -31,21 +30,20 @@ export function getEditorEditDueAt(sessionStartAt: number, editorDueDate?: strin
 		return getBookingStartTimestamp(editorDueDate, EDITOR_EDIT_DUE_TIME);
 	}
 
-	const { day, month, year } = getTimeZoneParts(sessionStartAt, STUDIO_TIME_ZONE);
+	const dueCalendarDate = Temporal.Instant.fromEpochMilliseconds(sessionStartAt)
+		.toZonedDateTimeISO(STUDIO_TIME_ZONE)
+		.toPlainDate()
+		.add({ days: EDITOR_EDIT_DUE_DAYS_AFTER_SESSION });
 
-	const dueCalendarDate = new Date(
-		Date.UTC(year, month - 1, day + EDITOR_EDIT_DUE_DAYS_AFTER_SESSION)
-	);
-
-	return getUtcDateForZonedParts({
-		day: dueCalendarDate.getUTCDate(),
+	return getUtcInstantForZonedParts({
+		day: dueCalendarDate.day,
 		hours: EDITOR_EDIT_DUE_HOUR,
 		minutes: 0,
-		month: dueCalendarDate.getUTCMonth() + 1,
+		month: dueCalendarDate.month,
 		timeZone: STUDIO_TIME_ZONE,
-		year: dueCalendarDate.getUTCFullYear()
+		year: dueCalendarDate.year
 	}).match(
-		(dueAt) => dueAt.getTime(),
+		(dueAt) => dueAt.epochMilliseconds,
 		() => sessionStartAt + EDITOR_EDIT_DUE_DAYS_AFTER_SESSION * DAY_MS
 	);
 }

@@ -6,11 +6,7 @@ import {
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { exhaustiveCheck } from "#/lib/result";
 
-import {
-	getTimeZoneParts,
-	resolveUtcMsForZonedParts,
-	STUDIO_TIME_ZONE
-} from "#/domain/time/studio-time";
+import { resolveUtcMsForZonedParts, STUDIO_TIME_ZONE } from "#/domain/time/studio-time";
 
 const REVISION_TIME_ZONE = STUDIO_TIME_ZONE;
 
@@ -302,23 +298,24 @@ export function getRevisionWindowEndsAt(
 	deliveredAt: number,
 	businessDays = REVISION_WINDOW_BUSINESS_DAYS
 ) {
-	const { year, month, day } = getTimeZoneParts(deliveredAt, REVISION_TIME_ZONE);
-	const cursor = new Date(Date.UTC(year, month - 1, day));
+	let cursor = Temporal.Instant.fromEpochMilliseconds(deliveredAt)
+		.toZonedDateTimeISO(REVISION_TIME_ZONE)
+		.toPlainDate();
+
 	let added = 0;
 
 	while (added < businessDays) {
-		cursor.setUTCDate(cursor.getUTCDate() + 1);
-		const dayOfWeek = cursor.getUTCDay();
+		cursor = cursor.add({ days: 1 });
 
-		if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+		if (cursor.dayOfWeek <= 5) {
 			added += 1;
 		}
 	}
 
 	const endOfDaySecondMs = resolveUtcMsForZonedParts({
-		year: cursor.getUTCFullYear(),
-		month: cursor.getUTCMonth() + 1,
-		day: cursor.getUTCDate(),
+		year: cursor.year,
+		month: cursor.month,
+		day: cursor.day,
 		hours: 23,
 		minutes: 59,
 		seconds: 59,

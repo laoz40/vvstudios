@@ -122,7 +122,7 @@ describe("session invoice balancing", () => {
 			essentialEditQuantity: "2",
 			clipsPackageQuantity: "3",
 			leadTimeMinutes: 60,
-			createdAt: Date.parse("2030-01-10T00:00:00.000Z"),
+			createdAt: Temporal.Instant.from("2030-01-10T00:00:00.000Z").epochMilliseconds,
 			customTotalDueAmount: 700
 		});
 

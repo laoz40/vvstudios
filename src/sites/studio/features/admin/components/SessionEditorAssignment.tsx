@@ -245,9 +245,7 @@ export function SessionEditorAssignmentDialog({
 	const dialogTitleRef = useRef<HTMLHeadingElement>(null);
 
 	const [editorDueDate, setEditorDueDate] = useState(
-		() =>
-			session.editorDueDate ??
-			getSydneyDateValue(new Date(getEditorEditDueAt(session.sessionStartAt)))
+		() => session.editorDueDate ?? getSydneyDateValue(getEditorEditDueAt(session.sessionStartAt))
 	);
 
 	const [adminNotes, setAdminNotes] = useAdminNotesDraft(session.adminNotes);

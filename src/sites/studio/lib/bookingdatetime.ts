@@ -14,8 +14,8 @@ const HOUR_MS = 60 * 60 * 1000;
 
 const DAY_MS = 24 * HOUR_MS;
 
-export function formatMonthKey(date: Date) {
-	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+export function formatMonthKey(date: Temporal.PlainDate) {
+	return date.toPlainYearMonth().toString();
 }
 
 export function formatBookingDate(dateValue: string) {
@@ -35,9 +35,9 @@ export function formatBookingDateCompact(dateValue: string) {
 		return dateValue;
 	}
 
-	const day = String(date.getDate()).padStart(2, "0");
-	const month = String(date.getMonth() + 1).padStart(2, "0");
-	const year = String(date.getFullYear()).slice(-2);
+	const day = String(date.day).padStart(2, "0");
+	const month = String(date.month).padStart(2, "0");
+	const year = String(date.year).slice(-2);
 
 	return `${day}.${month}.${year}`;
 }
@@ -57,16 +57,16 @@ export function formatBookingDateSummary(dateValue: string) {
 	}).format(date);
 }
 
-export function formatShortMonthFullDate(date: Date | number) {
-	return formatTimestampDateShort(date);
+export function formatShortMonthFullDate(timestamp: Temporal.Instant | number) {
+	return formatTimestampDateShort(timestamp);
 }
 
-export function getSydneyDateValue(date = new Date()) {
-	return getTimeZoneDateKey(date, STUDIO_TIME_ZONE);
+export function getSydneyDateValue(timestamp: Temporal.Instant | number = Temporal.Now.instant()) {
+	return getTimeZoneDateKey(timestamp, STUDIO_TIME_ZONE);
 }
 
-export function getSydneyTimeValue(date: Date | number) {
-	const { hours, minutes } = getTimeZoneParts(date, STUDIO_TIME_ZONE);
+export function getSydneyTimeValue(timestamp: Temporal.Instant | number) {
+	const { hours, minutes } = getTimeZoneParts(timestamp, STUDIO_TIME_ZONE);
 
 	return formatMinutesToTime(hours * 60 + minutes);
 }
@@ -82,8 +82,16 @@ const editorEditDueSydneyFormatter = new Intl.DateTimeFormat("en-AU", {
 	year: "numeric"
 });
 
-export function formatEditorEditDueDateTime(dueAt: number, now = new Date()) {
-	const dueDate = new Date(dueAt);
+export function formatEditorEditDueDateTime(
+	dueAt: number,
+	now: Temporal.Instant | number = Temporal.Now.instant()
+) {
+	const localTimeZone = Temporal.Now.timeZoneId();
+	const dueZoned = Temporal.Instant.fromEpochMilliseconds(dueAt).toZonedDateTimeISO(localTimeZone);
+
+	const nowZoned = (
+		now instanceof Temporal.Instant ? now : Temporal.Instant.fromEpochMilliseconds(now)
+	).toZonedDateTimeISO(localTimeZone);
 
 	const options: Intl.DateTimeFormatOptions = {
 		day: "numeric",
@@ -94,19 +102,23 @@ export function formatEditorEditDueDateTime(dueAt: number, now = new Date()) {
 		timeZoneName: "short"
 	};
 
-	if (dueDate.getFullYear() !== now.getFullYear()) {
+	if (dueZoned.year !== nowZoned.year) {
 		options.year = "numeric";
 	}
 
-	return new Intl.DateTimeFormat("en-AU", options).format(dueDate).replace(/:00\s?(am|pm)/i, "$1");
+	return new Intl.DateTimeFormat("en-AU", options).format(dueAt).replace(/:00\s?(am|pm)/i, "$1");
 }
 
 export function formatEditorEditDueDateTimeSydney(dueAt: number) {
 	return editorEditDueSydneyFormatter.format(dueAt);
 }
 
-export function formatEditorEditDueLabel(dueAt: number, now = new Date()) {
-	const msUntilDue = dueAt - now.getTime();
+export function formatEditorEditDueLabel(
+	dueAt: number,
+	now: Temporal.Instant | number = Temporal.Now.instant()
+) {
+	const nowMs = now instanceof Temporal.Instant ? now.epochMilliseconds : now;
+	const msUntilDue = dueAt - nowMs;
 
 	if (msUntilDue <= 0) {
 		return "Overdue";
@@ -127,16 +139,6 @@ export function formatEditorEditDueLabel(dueAt: number, now = new Date()) {
 	return daysUntilDue === 1 ? "Due in 1 day" : `Due in ${daysUntilDue} days`;
 }
 
-function getDateUtcTimestamp(dateValue: string) {
-	const date = parseDateValue(dateValue);
-
-	if (!date) {
-		return null;
-	}
-
-	return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
 function formatRelativeDateDistance(dayDifference: number) {
 	const absoluteDays = Math.abs(dayDifference);
 
@@ -155,8 +157,8 @@ function formatRelativeDateDistance(dayDifference: number) {
 	return `${years} ${years === 1 ? "year" : "years"}`;
 }
 
-export function startOfMonth(date: Date) {
-	return new Date(date.getFullYear(), date.getMonth(), 1);
+export function startOfMonth(date: Temporal.PlainDate) {
+	return date.with({ day: 1 });
 }
 
 export function getTimeValueMinutes(time: string) {
@@ -185,21 +187,31 @@ export function formatBookingDateMedium(dateValue: string) {
 		return dateValue;
 	}
 
-	return formatShortMonthFullDate(date);
+	return new Intl.DateTimeFormat("en-AU", {
+		day: "numeric",
+		month: "short",
+		year: "numeric"
+	}).format(date);
 }
 
-export function getBookingDayDifference(dateValue: string, now = new Date()) {
-	const bookingTimestamp = getDateUtcTimestamp(dateValue);
-	const todayTimestamp = getDateUtcTimestamp(getSydneyDateValue(now));
+export function getBookingDayDifference(
+	dateValue: string,
+	now: Temporal.Instant | number = Temporal.Now.instant()
+) {
+	const bookingDate = parseDateValue(dateValue);
+	const todayDate = parseDateValue(getSydneyDateValue(now));
 
-	if (bookingTimestamp === null || todayTimestamp === null) {
+	if (!bookingDate || !todayDate) {
 		return null;
 	}
 
-	return Math.round((bookingTimestamp - todayTimestamp) / (24 * 60 * 60 * 1000));
+	return todayDate.until(bookingDate, { largestUnit: "days" }).days;
 }
 
-export function formatBookingRelativeDate(dateValue: string, now = new Date()) {
+export function formatBookingRelativeDate(
+	dateValue: string,
+	now: Temporal.Instant | number = Temporal.Now.instant()
+) {
 	const dayDifference = getBookingDayDifference(dateValue, now);
 
 	if (dayDifference === null) {

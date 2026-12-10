@@ -19,12 +19,14 @@ const documentDateFormatter = new Intl.DateTimeFormat("en-AU", {
 	year: "numeric"
 });
 
-export function formatDocumentDateLabel(date: Date | number) {
-	return documentDateFormatter.format(date);
+export function formatDocumentDateLabel(date: Temporal.Instant | Temporal.PlainDate | number) {
+	return documentDateFormatter.format(
+		date instanceof Temporal.Instant ? date.epochMilliseconds : date
+	);
 }
 
 export function formatCalendarDate(value: string) {
-	return formatDocumentDateLabel(new Date(`${value}T00:00:00`));
+	return formatDocumentDateLabel(Temporal.PlainDate.from(value));
 }
 
 export function formatDocumentAddons(

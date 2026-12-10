@@ -9,8 +9,8 @@ import {
 import type { BookingCalendarSource } from "#studio/features/booking-form/lib/booking-calendar-source";
 
 export type AvailabilityPickerState = Omit<ReturnType<typeof getAvailabilityPicker>, "validity"> & {
-	calendarMonth: Date;
-	setCalendarMonth: (date: Date) => void;
+	calendarMonth: Temporal.PlainDate;
+	setCalendarMonth: (date: Temporal.PlainDate) => void;
 };
 
 export function useBookingCalendar({
@@ -21,7 +21,10 @@ export function useBookingCalendar({
 	selection: CalendarSelection;
 }) {
 	const currentTimestamp = useMinuteClock();
-	const [calendarMonth, setCalendarMonth] = useState(() => startOfMonth(new Date()));
+
+	const [calendarMonth, setCalendarMonth] = useState(() =>
+		startOfMonth(Temporal.Now.plainDateISO())
+	);
 
 	const data = useBookingCalendarData({ source, currentTimestamp });
 

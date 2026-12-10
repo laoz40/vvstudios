@@ -71,9 +71,7 @@ function PackageTableDateCell({
 			? isAdminPackageExpiryClose(packageRow)
 			: isAdminPackagePaymentDueClose(packageRow);
 
-	const relativeDateLabel = formatBookingRelativeDate(
-		getSydneyDateValue(new Date(dashboardDate.timestamp))
-	);
+	const relativeDateLabel = formatBookingRelativeDate(getSydneyDateValue(dashboardDate.timestamp));
 
 	return (
 		<div className="flex flex-col gap-1">

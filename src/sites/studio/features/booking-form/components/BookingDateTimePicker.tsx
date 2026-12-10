@@ -40,6 +40,24 @@ export interface BookingDateTimePickerProps {
 	timeSelectionMessage: BookingTimeSelectionMessage | null;
 }
 
+function plainDateToCalendarDate(date: Temporal.PlainDate) {
+	const instant = date.toZonedDateTime(Temporal.Now.timeZoneId()).toInstant();
+
+	return new Date(instant.epochMilliseconds);
+}
+
+function calendarDateToPlainDate(date: {
+	getDate(): number;
+	getFullYear(): number;
+	getMonth(): number;
+}) {
+	return Temporal.PlainDate.from({
+		day: date.getDate(),
+		month: date.getMonth() + 1,
+		year: date.getFullYear()
+	});
+}
+
 export function BookingDateTimePicker({
 	availability,
 	dateError,
@@ -94,21 +112,30 @@ export function BookingDateTimePicker({
 							}}
 							mode="single"
 							required
-							modifiers={{ unavailable: unavailableDates }}
+							modifiers={{ unavailable: (date) => unavailableDates(calendarDateToPlainDate(date)) }}
 							modifiersClassNames={{
 								unavailable:
 									"!opacity-100 [&_button]:!bg-surface-subtle [&_button]:!text-muted-foreground [&_button]:!shadow-none"
 							}}
 							disabled={
-								disabled ? () => true : (date) => disabledDates(date) || unavailableDates(date)
+								disabled
+									? () => true
+									: (date) => {
+											const plainDate = calendarDateToPlainDate(date);
+
+											return disabledDates(plainDate) || unavailableDates(plainDate);
+										}
 							}
 							disableNavigation={disabled}
-							month={calendarMonth}
-							onMonthChange={disabled ? undefined : setCalendarMonth}
-							selected={selectedDate}
+							month={plainDateToCalendarDate(calendarMonth)}
+							onMonthChange={
+								disabled ? undefined : (date) => setCalendarMonth(calendarDateToPlainDate(date))
+							}
+							selected={selectedDate ? plainDateToCalendarDate(selectedDate) : undefined}
 							onSelect={(date) => {
-								setCalendarMonth(startOfMonth(date));
-								onDateChange(formatDateValue(date));
+								const plainDate = calendarDateToPlainDate(date);
+								setCalendarMonth(startOfMonth(plainDate));
+								onDateChange(formatDateValue(plainDate));
 							}}
 						/>
 					</div>

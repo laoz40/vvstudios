@@ -60,13 +60,13 @@ function getSingleDayRangeFromCalendarDate(
 	calendarDate: CalendarDate,
 	timeZone: string
 ): AdminSearchSessionStartRange {
-	const anchorDate = new Date(
-		Date.UTC(calendarDate.year, calendarDate.month - 1, calendarDate.day)
-	);
+	const targetDate = Temporal.PlainDate.from(calendarDate);
+	const nextDate = targetDate.add({ days: 1 });
 
-	const { dayEnd, dayStart } = getTimeZoneDayRange(anchorDate, timeZone, 0);
-
-	return { rangeEnd: dayEnd, rangeStart: dayStart };
+	return {
+		rangeEnd: nextDate.toZonedDateTime({ plainTime: "00:00", timeZone }).epochMilliseconds,
+		rangeStart: targetDate.toZonedDateTime({ plainTime: "00:00", timeZone }).epochMilliseconds
+	};
 }
 
 function getMonthRange(
@@ -121,7 +121,7 @@ function parseAuMonthYear(value: string, timeZone: string): AdminSearchSessionSt
 function parseMonthName(
 	value: string,
 	timeZone: string,
-	now: Date
+	now: Temporal.Instant | number
 ): AdminSearchSessionStartRange | null {
 	const normalized = value.trim().toLowerCase().replace(/\s+/g, " ");
 	const match = MONTH_NAME_PATTERN.exec(normalized);
@@ -151,7 +151,7 @@ function parseMonthName(
 function parseRelativeDay(
 	keyword: "today" | "tomorrow" | "yesterday",
 	timeZone: string,
-	now: Date
+	now: Temporal.Instant | number
 ): AdminSearchSessionStartRange {
 	let dayOffset = -1;
 
@@ -168,7 +168,7 @@ function parseRelativeDay(
 
 export function parseAdminSearchDateValue(
 	rawValue: string,
-	args: { now: Date; timeZone: string }
+	args: { now: Temporal.Instant | number; timeZone: string }
 ): AdminSearchSessionStartRange | null {
 	const value = rawValue.trim();
 

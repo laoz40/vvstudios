@@ -37,21 +37,21 @@ describe("getUtcTimeForTimeZoneDate", () => {
 
 describe("getTimeZoneDayRange", () => {
 	test("returns the current Sydney calendar day during summer", () => {
-		const { dayEnd, dayStart } = getTimeZoneDayRange(new Date(summerNow), REMINDER_TIME_ZONE);
+		const { dayEnd, dayStart } = getTimeZoneDayRange(summerNow, REMINDER_TIME_ZONE);
 
 		expect(dayStart).toBe(Date.parse("2030-01-01T13:00:00.000Z"));
 		expect(dayEnd).toBe(Date.parse("2030-01-02T13:00:00.000Z"));
 	});
 
 	test("returns the current Sydney calendar day during winter", () => {
-		const { dayEnd, dayStart } = getTimeZoneDayRange(new Date(winterNow), REMINDER_TIME_ZONE);
+		const { dayEnd, dayStart } = getTimeZoneDayRange(winterNow, REMINDER_TIME_ZONE);
 
 		expect(dayStart).toBe(Date.parse("2030-07-14T14:00:00.000Z"));
 		expect(dayEnd).toBe(Date.parse("2030-07-15T14:00:00.000Z"));
 	});
 
 	test("shifts the target day with a positive offset", () => {
-		const { dayEnd, dayStart } = getTimeZoneDayRange(new Date(summerNow), REMINDER_TIME_ZONE, 2);
+		const { dayEnd, dayStart } = getTimeZoneDayRange(summerNow, REMINDER_TIME_ZONE, 2);
 
 		expect(dayStart).toBe(Date.parse("2030-01-03T13:00:00.000Z"));
 		expect(dayEnd).toBe(Date.parse("2030-01-04T13:00:00.000Z"));
