@@ -55,6 +55,7 @@ import type { SessionActionDetails } from "#studio/features/admin/lib/admin-sess
 import { resolveBookingReceiptNumberForDisplay } from "#studio/features/booking-invoice/lib/receipt-number";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 import { useStatusActions } from "#studio/features/admin/hooks/useStatusActions";
+import { useNow } from "#studio/hooks/useNow";
 
 type SessionActionsMenuProps = {
 	session: SessionRecord;
@@ -353,8 +354,9 @@ function SessionOtherActionsMenu({
 
 export function SessionActionsMenu({ session, onReceiptSearch }: SessionActionsMenuProps) {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
+	const now = useNow();
 
-	const details = getSessionActionDetails(session);
+	const details = getSessionActionDetails(session, now);
 
 	const archiveAction = useSessionArchive(session);
 	const receiptActions = useReceiptActions(session);

@@ -27,6 +27,7 @@ import {
 	formatBookingTimeLabel,
 	isUpcomingBooking
 } from "#studio/lib/bookingdatetime";
+import { useNow } from "#studio/hooks/useNow";
 
 type EditorSessionsView = "edits" | "history";
 
@@ -148,8 +149,9 @@ export function EditorSessionTableRow({
 	const [isDriveDialogOpen, setIsDriveDialogOpen] = useState(false);
 	const [isExpanded, setIsExpanded] = useState(false);
 	const jobsRowId = `edits-${session._id}`;
+	const now = useNow();
 
-	const isPastSession = !isUpcomingBooking(session.date, session.time);
+	const isPastSession = !isUpcomingBooking(session.date, session.time, now);
 
 	return (
 		<>
