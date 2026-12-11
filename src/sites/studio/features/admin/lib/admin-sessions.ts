@@ -158,8 +158,11 @@ export function shouldConfirmSessionArchive(session: SessionArchiveConfirmInput)
 	return session.editStatus !== "completed";
 }
 
-export function getSessionActionDetails(session: SessionRecord): SessionActionDetails {
-	const isPastSession = !isUpcomingBooking(session.date, session.time);
+export function getSessionActionDetails(
+	session: SessionRecord,
+	now = Date.now()
+): SessionActionDetails {
+	const isPastSession = !isUpcomingBooking(session.date, session.time, now);
 
 	return {
 		canManageConfirmedSession: isManageableConfirmedSession(session),

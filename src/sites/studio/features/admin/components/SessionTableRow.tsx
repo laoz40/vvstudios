@@ -58,6 +58,7 @@ import {
 	formatBookingTimeLabel,
 	isUpcomingBooking
 } from "#studio/lib/bookingdatetime";
+import { useNow } from "#studio/hooks/useNow";
 
 const driveWorkflowAttentionMessage =
 	"A Google Drive setup step failed or is incomplete. Open the session menu and select Google Drive folders to see details and retry.";
@@ -352,12 +353,17 @@ function SessionDeliverableBadge({
 
 export function SessionTableRow({ columnCount, onReceiptSearch, session }: SessionTableRowProps) {
 	const [editsExpanded, setEditsExpanded] = useState(false);
+	const now = useNow();
 	const edits = session.edits?.length ? session.edits : undefined;
-	const editsSummary = edits ? { edits, ...summarizeAdminSessionEdits(session, edits) } : undefined;
+
+	const editsSummary = edits
+		? { edits, ...summarizeAdminSessionEdits(session, edits, now) }
+		: undefined;
+
 	const editsRowId = `admin-edits-${session._id}`;
-	const isDeliverable = isDeliverableSession(session);
-	const isPastSession = !isUpcomingBooking(session.date, session.time);
-	const relativeDateLabel = formatBookingRelativeDate(session.date);
+	const isDeliverable = isDeliverableSession(session, now);
+	const isPastSession = !isUpcomingBooking(session.date, session.time, now);
+	const relativeDateLabel = formatBookingRelativeDate(session.date, now);
 	const packageSessionProgressLabel = getPackageSessionProgressLabel(session);
 	const packageReceiptNumber = session.receiptNumber;
 	const assignedEditorDisplayName = session.assignedEditorDisplayName ?? null;

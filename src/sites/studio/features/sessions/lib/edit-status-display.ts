@@ -209,12 +209,12 @@ export function getDeliverableStatus(session: SessionRecord): DeliverableStatus 
 	return session.editStatus ?? "to_edit";
 }
 
-export function isDeliverableSession(session: SessionRecord) {
+export function isDeliverableSession(session: SessionRecord, now = Date.now()) {
 	if (session.status !== "confirmed" && session.status !== "email_failed") {
 		return false;
 	}
 
-	return !isUpcomingBooking(session.date, session.time);
+	return !isUpcomingBooking(session.date, session.time, now);
 }
 
 export function summarizeAdminSessionEdits(
