@@ -38,6 +38,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@custom-variant dark (&:where(.studio-site, .studio-site *));
+
 @theme inline {
 	--animate-spin: spin 0.4s linear infinite;
 
