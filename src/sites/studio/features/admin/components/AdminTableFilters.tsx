@@ -58,7 +58,6 @@ export function AdminTableFilters({
 				/>
 				<div className="flex items-center gap-2">
 					<Input
-						variant="filled"
 						placeholder={config.searchPlaceholder}
 						value={searchQuery}
 						onChange={(event) => onSearchChange(event.target.value)}

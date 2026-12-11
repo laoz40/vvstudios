@@ -20,7 +20,7 @@ export function AdminInboxAllViewTabs({
 	view
 }: AdminInboxAllViewTabsProps) {
 	const tabTriggerClassName = cn(
-		"text-muted-foreground hover:bg-input/30 hover:text-primary focus-visible:text-primary data-[state=active]:border-input data-[state=active]:bg-input/30 data-[state=active]:text-primary dark:hover:text-primary dark:data-[state=active]:text-primary",
+		"hover:bg-input/30 hover:text-primary focus-visible:text-primary data-[state=active]:text-primary dark:hover:text-primary dark:focus-visible:text-primary dark:data-[state=active]:text-primary",
 		"h-7 min-h-7 flex-1 gap-1 px-2 py-0 text-sm leading-none data-[state=active]:shadow-none md:flex-none"
 	);
 
@@ -33,7 +33,7 @@ export function AdminInboxAllViewTabs({
 				}
 			}}
 			className="w-full md:w-auto">
-			<TabsList className="flex h-9 w-full gap-0 rounded-md border bg-input/30 p-0.5 shadow-xs md:w-auto">
+			<TabsList className="flex h-9 w-full gap-0 rounded-md border bg-transparent p-0.5 shadow-xs md:w-auto dark:bg-input/30">
 				<TabsTrigger
 					value="inbox"
 					className={tabTriggerClassName}>
