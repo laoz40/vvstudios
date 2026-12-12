@@ -1,17 +1,12 @@
 import { Image } from "@unpic/react";
 import { Maximize2, Users } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { BookingSelectionCheck } from "#studio/features/booking-form/components/BookingSelectionCheck";
 import { Button } from "#/components/ui/button";
 import { FieldLegend, FieldSet } from "#/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "#/components/ui/radio-group";
-import { ImageViewer } from "#studio/components/photos/ImageViewer";
-import {
-	armchairSetupPhoto,
-	musicSetupPhoto,
-	tableSetupPhoto,
-	type PhotoGalleryImage
-} from "#studio/content/photos";
+import { ImageViewer, useImageViewer } from "#studio/components/photos/ImageViewer";
+import { armchairSetupPhoto, musicSetupPhoto, tableSetupPhoto } from "#studio/content/photos";
 import {
 	recordingSpaceSchema,
 	type BookingFormValues
@@ -19,7 +14,6 @@ import {
 import {
 	getCardStateClassName,
 	getFooterStateClassName,
-	getPillStateClassName,
 	sectionHeadingClassName,
 	transitionClassName
 } from "#studio/features/booking-form/lib/booking-form-styles";
@@ -45,7 +39,6 @@ interface RecordingSpaceFieldProps {
 	headerAction?: ReactNode;
 	idPrefix: string;
 	label: string;
-	selectionIndicatorVisibility?: "all" | "mobile";
 	value: RecordingSpace;
 	onChange: (value: Exclude<RecordingSpace, "">) => void;
 }
@@ -56,11 +49,10 @@ export function RecordingSpaceField({
 	headerAction,
 	idPrefix,
 	label,
-	selectionIndicatorVisibility = "all",
 	value,
 	onChange
 }: RecordingSpaceFieldProps) {
-	const [previewImage, setPreviewImage] = useState<PhotoGalleryImage | null>(null);
+	const { selectImage, viewerProps } = useImageViewer();
 
 	return (
 		<>
@@ -110,7 +102,7 @@ export function RecordingSpaceField({
 												height={option.photo.height}
 												className={cn(
 													"h-auto w-full transition-transform duration-300 group-hover:scale-105",
-													value === option.value && "scale-[1.02]"
+													value === option.value && "scale-102"
 												)}
 											/>
 										</div>
@@ -122,7 +114,7 @@ export function RecordingSpaceField({
 											)}>
 											<p className="inline-flex items-center gap-2 text-base font-semibold text-foreground">
 												{option.title}
-												{"capacity" in option ? (
+												{"capacity" in option && (
 													<span className="inline-flex items-center gap-0.5 font-light text-muted-foreground">
 														<Users
 															aria-hidden="true"
@@ -131,19 +123,12 @@ export function RecordingSpaceField({
 														1-{option.capacity}
 														<span className="sr-only"> people</span>
 													</span>
-												) : null}
+												)}
 											</p>
 											{value === option.value ? (
-												<BookingSelectionCheck
-													className={cn(selectionIndicatorVisibility === "mobile" && "md:hidden")}
-												/>
+												<BookingSelectionCheck />
 											) : (
-												<span
-													className={cn(
-														"inline-flex items-center justify-center rounded-lg border px-3 py-0.5 text-xs font-medium tracking-wider shadow-md transition-all duration-200 ease-in",
-														getPillStateClassName(false),
-														selectionIndicatorVisibility === "mobile" && "md:hidden"
-													)}>
+												<span className="inline-flex min-w-16 items-center justify-center rounded-lg border border-border bg-input/30 px-3 py-0.5 text-xs font-medium tracking-wider text-foreground/85 shadow-md transition-all duration-200 ease-in group-hover:bg-secondary group-hover:text-primary">
 													Select
 												</span>
 											)}
@@ -158,7 +143,7 @@ export function RecordingSpaceField({
 										onClick={(event) => {
 											event.preventDefault();
 											event.stopPropagation();
-											setPreviewImage({ ...option.photo, caption: option.title });
+											selectImage({ ...option.photo, caption: option.title });
 										}}>
 										<Maximize2
 											aria-hidden="true"
@@ -172,12 +157,7 @@ export function RecordingSpaceField({
 					{children}
 				</FieldSet>
 			</section>
-			<ImageViewer
-				image={previewImage}
-				onClose={() => {
-					setPreviewImage(null);
-				}}
-			/>
+			<ImageViewer {...viewerProps} />
 		</>
 	);
 }

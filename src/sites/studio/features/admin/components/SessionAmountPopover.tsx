@@ -13,12 +13,9 @@ import {
 import { Separator } from "#/components/ui/separator";
 import { cn } from "#/lib/utils";
 import { useAdminPrivacyMode } from "#studio/features/admin/components/AdminPrivacyMode";
-import { copyText } from "#studio/features/admin/components/AdminDashboardTableUtils";
+import { copyText } from "#studio/features/admin/lib/clipboard";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
-import {
-	formatAudAmount,
-	getAudAmountRowShowCents
-} from "#studio/features/admin/lib/remaining-balance";
+import { formatAudAmount, getAudAmountRowShowCents } from "#/domain/booking/money";
 import {
 	formatStripeInvoiceAmount,
 	formatStripeInvoiceKindLabel,
@@ -59,7 +56,6 @@ type SessionAmountDetailsProps = {
 	estimatedPrice: number | null;
 	paidRemainingBalanceAmount: number;
 	stripeInvoicesSummary: SessionRecord["stripeInvoicesSummary"];
-	showCents: boolean;
 	invoiceState?: InvoiceState;
 };
 
@@ -140,13 +136,15 @@ function SessionInvoiceAmounts({ invoiceState }: { invoiceState: InvoiceState })
 	);
 }
 
-export function SessionAmountDetails({
+const formatAmount = (amount: number | null) =>
+	amount === null ? "Unavailable" : formatAudAmount(amount, { showCents: true });
+
+function SessionAmountDetails({
 	checkoutAmount,
 	checkoutPaymentId,
 	estimatedPrice,
 	paidRemainingBalanceAmount,
 	stripeInvoicesSummary,
-	showCents,
 	invoiceState = loadingInvoiceState
 }: SessionAmountDetailsProps) {
 	const bookingAmount = checkoutAmount ?? estimatedPrice;
@@ -159,47 +157,46 @@ export function SessionAmountDetails({
 	const total =
 		bookingAmount === null ? null : bookingAmount + paidRemainingBalanceAmount + invoiceAmount;
 
-	const formatAmount = (amount: number | null) =>
-		amount === null
-			? "Unavailable"
-			: formatAudAmount(amount, {
-					showCents: showCents || getAudAmountRowShowCents([invoiceAmount])
-				});
-
 	return (
 		<div className="flex flex-col gap-3 text-sm">
-			<dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
-				<dt>
-					<StripePaymentAmount paymentId={checkoutPaymentId}>
-						{estimatedPrice === null ? "Checkout total" : "Estimated booking price"}
-					</StripePaymentAmount>
-				</dt>
-				<dd className={cn("text-right tabular-nums", bookingAmount !== null && "text-green")}>
-					<StripePaymentAmount paymentId={checkoutPaymentId}>
-						{formatAmount(bookingAmount)}
-					</StripePaymentAmount>
-				</dd>
-				{paidRemainingBalanceAmount !== 0 ? (
-					<>
+			<dl className="flex flex-col gap-2">
+				<div className="flex items-baseline justify-between gap-4">
+					<dt>
+						<StripePaymentAmount paymentId={checkoutPaymentId}>
+							{estimatedPrice === null ? "Checkout total" : "Estimated booking price"}
+						</StripePaymentAmount>
+					</dt>
+					<dd className={cn("text-right tabular-nums", bookingAmount !== null && "text-green")}>
+						<StripePaymentAmount paymentId={checkoutPaymentId}>
+							{formatAmount(bookingAmount)}
+						</StripePaymentAmount>
+					</dd>
+				</div>
+				{paidRemainingBalanceAmount !== 0 && (
+					<div className="flex items-baseline justify-between gap-4">
 						<dt className="text-muted-foreground">Paid manual balance</dt>
 						<dd className="text-right tabular-nums">{formatAmount(paidRemainingBalanceAmount)}</dd>
-					</>
-				) : null}
+					</div>
+				)}
 			</dl>
 			<SessionInvoiceAmounts invoiceState={invoiceState} />
 			<Separator />
-			<dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
-				<dt>Invoices total</dt>
-				<dd className="text-right tabular-nums">{formatAmount(invoiceAmount)}</dd>
-				<dt className="font-medium">Total</dt>
-				<dd className="text-right font-medium tabular-nums">{formatAmount(total)}</dd>
+			<dl className="flex flex-col gap-2">
+				<div className="flex items-baseline justify-between gap-4">
+					<dt>Invoices total</dt>
+					<dd className="text-right tabular-nums">{formatAmount(invoiceAmount)}</dd>
+				</div>
+				<div className="flex items-baseline justify-between gap-4">
+					<dt className="font-medium">Total</dt>
+					<dd className="text-right font-medium tabular-nums">{formatAmount(total)}</dd>
+				</div>
 			</dl>
-			{estimatedPrice !== null ? (
+			{estimatedPrice !== null && (
 				<p className="text-xs text-muted-foreground">
 					This legacy booking&apos;s price is estimated using current rates. Its original payment
 					has not been verified.
 				</p>
-			) : null}
+			)}
 		</div>
 	);
 }
@@ -210,7 +207,7 @@ export function SessionAmountPopover({
 	receiptAmount,
 	showBookingAmount,
 	...details
-}: Omit<SessionAmountDetailsProps, "showCents" | "invoiceState"> & {
+}: Omit<SessionAmountDetailsProps, "invoiceState"> & {
 	rowId: string;
 	bookingId: Id<"bookings">;
 	receiptAmount: number | null;
@@ -241,6 +238,33 @@ export function SessionAmountPopover({
 		].filter((amount): amount is number => amount !== null)
 	);
 
+	function handleTriggerClick() {
+		if (isBlurred) toggleRowPrivacy(rowId);
+	}
+
+	function renderTriggerAmounts() {
+		if (isBlurred) {
+			return <span className="text-muted-foreground blur-sm select-none">$•••</span>;
+		}
+
+		const { stripeInvoicesSummary } = details;
+
+		return (
+			<>
+				{showBookingAmount && (
+					<span className={bookingAmount === null ? "text-muted-foreground" : "text-green"}>
+						{bookingAmount === null ? "-" : formatAudAmount(bookingAmount, { showCents })}
+					</span>
+				)}
+				{stripeInvoicesSummary && (
+					<span className={getStripeInvoiceAmountClassName(stripeInvoicesSummary.paymentStatus)}>
+						{formatAudAmount(stripeInvoicesSummary.totalAmount, { showCents })}
+					</span>
+				)}
+			</>
+		);
+	}
+
 	return (
 		<Popover
 			open={open && !isBlurred}
@@ -252,41 +276,20 @@ export function SessionAmountPopover({
 					type="button"
 					aria-label={isBlurred ? "Reveal session amounts" : "View session amount breakdown"}
 					className="ml-auto flex cursor-pointer flex-col items-end gap-1 rounded-sm text-right underline-offset-4 select-text hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-					onClick={() => {
-						if (isBlurred) toggleRowPrivacy(rowId);
-					}}>
-					{isBlurred ? (
-						<span className="text-muted-foreground blur-sm select-none">$•••</span>
-					) : (
-						<>
-							{showBookingAmount ? (
-								<span className={bookingAmount === null ? "text-muted-foreground" : "text-green"}>
-									{bookingAmount === null ? "-" : formatAudAmount(bookingAmount, { showCents })}
-								</span>
-							) : null}
-							{details.stripeInvoicesSummary ? (
-								<span
-									className={getStripeInvoiceAmountClassName(
-										details.stripeInvoicesSummary.paymentStatus
-									)}>
-									{formatAudAmount(details.stripeInvoicesSummary.totalAmount, { showCents })}
-								</span>
-							) : null}
-						</>
-					)}
+					onClick={handleTriggerClick}>
+					{renderTriggerAmounts()}
 				</button>
 			</PopoverTrigger>
 			{!isBlurred ? (
 				<PopoverContent
 					align="end"
-					className="max-h-96 w-80 max-w-[calc(100vw-2rem)] overflow-y-auto"
+					className="max-h-96 w-80 overflow-y-auto"
 					aria-labelledby={titleId}>
 					<PopoverHeader className="mb-3">
 						<PopoverTitle id={titleId}>Price breakdown</PopoverTitle>
 					</PopoverHeader>
 					<SessionAmountDetails
 						{...details}
-						showCents={true}
 						invoiceState={invoiceState}
 					/>
 				</PopoverContent>

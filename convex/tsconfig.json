@@ -18,7 +18,7 @@
 		"noUnusedParameters": true,
 		"noImplicitOverride": true,
 		"noUncheckedIndexedAccess": true,
-		"types": ["vite/client"],
+		"types": ["vite/client", "temporal-polyfill/types/global"],
 		"paths": { "#/*": ["../src/*"], "#convex/*": ["./*"], "#studio/*": ["../src/sites/studio/*"] },
 
 		/* These compiler options are required by Convex */

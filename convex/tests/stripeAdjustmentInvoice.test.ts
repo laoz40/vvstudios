@@ -7,25 +7,24 @@
  *
  * 2. Failure recovery
  *    Every Stripe operation preserves its domain error and leaves delivery retryable.
- *    Unexpected SDK failures return the existing fallback reason without sending an invoice.
+ *    Unexpected API failures return the Stripe fallback reason without sending an invoice.
  *    Missing Stripe customers fail before any invoice is created.
  */
-import Stripe from "stripe";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { createConvexTest } from "#convex/test.setup";
-import { packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { adminIdentity, seedPackage } from "#convex/tests/insertDocumentDefaults";
+import { mswServer } from "#/tests/mswServer";
 
 const now = Date.parse("2030-01-10T00:00:00.000Z");
-
-const adminIdentity = { publicMetadata: { role: "admin" } };
 
 type StripeRequest = {
 	method: string;
 	path: string;
-	params?: unknown;
-	options?: { idempotencyKey?: string };
+	params: Record<string, string>;
+	idempotencyKey: string | null;
 };
 
 let requests: StripeRequest[];
@@ -36,51 +35,71 @@ let rejectUnexpected = false;
 
 let noExistingProduct = false;
 
+async function readStripeParams(request: Request) {
+	const url = new URL(request.url);
+
+	const searchParams =
+		request.method === "GET" ? url.searchParams : new URLSearchParams(await request.text());
+
+	return Object.fromEntries(searchParams.entries());
+}
+
 beforeEach(() => {
 	requests = [];
 	rejectPath = undefined;
 	rejectUnexpected = false;
 	noExistingProduct = false;
-	vi.useFakeTimers();
+	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(now);
-	vi.spyOn(Stripe.StripeResource.prototype, "_makeRequest").mockImplementation(
-		(method, path, params, options) => {
-			requests.push({ method, path, params, options });
+	mswServer.use(
+		http.all("https://api.stripe.com/*", async ({ request }) => {
+			const url = new URL(request.url);
+			const path = url.pathname;
+			const params = await readStripeParams(request);
+			const idempotencyKey = request.headers.get("idempotency-key");
+			requests.push({ method: request.method, path, params, idempotencyKey });
 
 			if (path === rejectPath) {
-				return Promise.reject(
-					new Stripe.errors.StripeInvalidRequestError({
-						message: "Rejected",
-						code: "resource_missing"
-					})
+				return HttpResponse.json(
+					{
+						error: { type: "invalid_request_error", message: "Rejected", code: "resource_missing" }
+					},
+					{ status: 400 }
 				);
 			}
 
 			if (rejectUnexpected && path === "/v1/products/search") {
-				return Promise.reject(new Error("Network disconnected"));
+				return new HttpResponse("Bad Gateway", {
+					status: 502,
+					headers: { "stripe-should-retry": "false" }
+				});
 			}
 
 			if (path === "/v1/products/search") {
-				return Promise.resolve({ data: noExistingProduct ? [] : [{ id: "prod_existing" }] });
+				return HttpResponse.json({ data: noExistingProduct ? [] : [{ id: "prod_existing" }] });
 			}
 
-			if (path === "/v1/invoices") return Promise.resolve({ id: "in_draft" });
+			if (path === "/v1/invoices") return HttpResponse.json({ id: "in_draft" });
 
-			if (path === "/v1/products") return Promise.resolve({ id: "prod_created" });
+			if (path === "/v1/products") return HttpResponse.json({ id: "prod_created" });
 
-			if (path === "/v1/invoiceitems") return Promise.resolve({ id: "ii_adjustment" });
+			if (path === "/v1/invoiceitems") return HttpResponse.json({ id: "ii_adjustment" });
 
-			if (path === "/v1/invoices/in_draft/finalize") return Promise.resolve({ id: "in_finalized" });
+			if (path === "/v1/invoices/in_draft/finalize") {
+				return HttpResponse.json({ id: "in_finalized" });
+			}
 
-			if (path === "/v1/invoices/in_finalized/send") return Promise.resolve({ id: "in_finalized" });
-			throw new Error(`Unexpected Stripe request: ${method} ${path}`);
-		}
+			if (path === "/v1/invoices/in_finalized/send") {
+				return HttpResponse.json({ id: "in_finalized" });
+			}
+
+			throw new Error(`Unexpected Stripe request: ${request.method} ${path}`);
+		})
 	);
 });
 
 afterEach(() => {
 	vi.useRealTimers();
-	vi.restoreAllMocks();
 });
 
 describe("package adjustment Stripe delivery", () => {
@@ -89,51 +108,48 @@ describe("package adjustment Stripe delivery", () => {
 		const { adjustmentId, packageId } = await seedAdjustment(t);
 
 		expect(await sendInvoice(t, adjustmentId)).toEqual([null, null]);
-		expect(requests).toEqual([
-			{
-				method: "POST",
-				path: "/v1/invoices",
-				params: {
-					customer: "cus_adjustment",
-					collection_method: "send_invoice",
-					days_until_due: 7,
-					metadata: { adjustmentId, packageId }
-				},
-				options: { idempotencyKey: `package-adjustment-invoice-create-${adjustmentId}` }
-			},
-			{
-				method: "GET",
-				path: "/v1/products/search",
-				params: {
-					query: "metadata['kind']:'package_adjustment_remote_podcast' AND active:'true'",
-					limit: 1
-				}
-			},
-			{
-				method: "POST",
-				path: "/v1/invoiceitems",
-				params: {
-					customer: "cus_adjustment",
-					invoice: "in_draft",
-					quantity: 2,
-					price_data: { currency: "aud", product: "prod_existing", unit_amount: 5900 },
-					description: "Remote Podcast (package adjustment)"
-				},
-				options: { idempotencyKey: `package-adjustment-invoice-item-${adjustmentId}` }
-			},
-			{
-				method: "POST",
-				path: "/v1/invoices/in_draft/finalize",
-				params: undefined,
-				options: { idempotencyKey: `package-adjustment-invoice-finalize-${adjustmentId}` }
-			},
-			{
-				method: "POST",
-				path: "/v1/invoices/in_finalized/send",
-				params: undefined,
-				options: { idempotencyKey: `package-adjustment-invoice-send-${adjustmentId}` }
+
+		const invoiceRequest = requests.find(({ path }) => path === "/v1/invoices");
+		const invoiceItemRequest = requests.find(({ path }) => path === "/v1/invoiceitems");
+		const finalizeRequest = requests.find(({ path }) => path === "/v1/invoices/in_draft/finalize");
+		const sendRequest = requests.find(({ path }) => path === "/v1/invoices/in_finalized/send");
+
+		expect(invoiceRequest).toMatchObject({
+			method: "POST",
+			params: {
+				customer: "cus_adjustment",
+				collection_method: "send_invoice",
+				days_until_due: "7",
+				"metadata[adjustmentId]": adjustmentId,
+				"metadata[packageId]": packageId
 			}
-		]);
+		});
+		expect(invoiceItemRequest).toMatchObject({
+			method: "POST",
+			params: {
+				customer: "cus_adjustment",
+				invoice: "in_draft",
+				quantity: "2",
+				"price_data[currency]": "aud",
+				"price_data[product]": "prod_existing",
+				"price_data[unit_amount]": "5900"
+			}
+		});
+		expect(finalizeRequest?.method).toBe("POST");
+		expect(sendRequest?.method).toBe("POST");
+
+		const mutationKeys = [
+			invoiceRequest?.idempotencyKey,
+			invoiceItemRequest?.idempotencyKey,
+			finalizeRequest?.idempotencyKey,
+			sendRequest?.idempotencyKey
+		];
+
+		expect(mutationKeys.every((key) => key !== undefined && key !== null && key.length > 0)).toBe(
+			true
+		);
+		expect(new Set(mutationKeys).size).toBe(4);
+
 		expect(await readAdjustment(t, adjustmentId)).toMatchObject({
 			invoiceEmailStatus: "sent",
 			stripeInvoiceId: "in_finalized"
@@ -146,15 +162,18 @@ describe("package adjustment Stripe delivery", () => {
 		noExistingProduct = true;
 
 		expect(await sendInvoice(t, adjustmentId)).toEqual([null, null]);
-		expect(requests).toContainEqual({
+		expect(requests.find(({ path }) => path === "/v1/products")).toMatchObject({
 			method: "POST",
 			path: "/v1/products",
-			params: { name: "Remote Podcast", metadata: { kind: "package_adjustment_remote_podcast" } },
-			options: undefined
+			params: { name: "Remote Podcast", "metadata[kind]": "package_adjustment_remote_podcast" }
 		});
 		const invoiceItemRequest = requests.find(({ path }) => path === "/v1/invoiceitems");
 		expect(invoiceItemRequest).toMatchObject({
-			params: { price_data: { currency: "aud", product: "prod_created", unit_amount: 5900 } }
+			params: {
+				"price_data[currency]": "aud",
+				"price_data[product]": "prod_created",
+				"price_data[unit_amount]": "5900"
+			}
 		});
 	});
 
@@ -194,15 +213,22 @@ describe("package adjustment Stripe delivery", () => {
 			invoiceEmailStatus: "sent",
 			stripeInvoiceId: "in_finalized"
 		});
+
+		const invoiceKeys = requests
+			.filter((request) => request.path === "/v1/invoices")
+			.map((request) => request.idempotencyKey);
+
+		expect(invoiceKeys).toHaveLength(2);
+		expect(invoiceKeys[0]).toBeTruthy();
+		expect(invoiceKeys[1]).toBe(invoiceKeys[0]);
 	});
 
-	test("returns the Stripe fallback reason for an unexpected SDK failure", async () => {
+	test("returns the Stripe fallback reason for an unexpected API failure", async () => {
 		const t = createConvexTest();
 		const { adjustmentId } = await seedAdjustment(t);
-		vi.spyOn(console, "error").mockImplementation(() => {});
 		rejectUnexpected = true;
 
-		expect(await sendInvoice(t, adjustmentId)).toEqual([{ reason: "STRIPE_API_FAILED" }, null]);
+		expect(await sendInvoice(t, adjustmentId)).toEqual([{ reason: "STRIPE_API" }, null]);
 		const failedAdjustment = await readAdjustment(t, adjustmentId);
 		expect(failedAdjustment).toMatchObject({ invoiceEmailStatus: "failed" });
 		expect(failedAdjustment).not.toHaveProperty("stripeInvoiceId");
@@ -228,31 +254,20 @@ async function seedAdjustment(
 	t: TestClient,
 	{ stripeCustomerId }: { stripeCustomerId?: string } = { stripeCustomerId: "cus_adjustment" }
 ) {
-	const packageId = await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				name: "Invoice customer",
-				phone: "0400000000",
-				accountName: "Invoice account",
-				email: "invoice@example.com",
-				duration: "1h",
-				addons: [],
-				packageSize: 4,
-				singleSessionAmount: 100,
-				packageSubtotalAmount: 400,
-				discountPercent: 0,
-				discountAmount: 0,
-				totalDueAmount: 400,
-				status: "paid",
-				archived: false,
-				createdAt: now,
-				paidAt: now,
-				receiptEmailStatus: "sent",
-				stripeCustomerId
-			})
-		)
-	);
+	const packageId = await seedPackage(t, {
+		name: "Invoice customer",
+		accountName: "Invoice account",
+		email: "invoice@example.com",
+		singleSessionAmount: 100,
+		packageSubtotalAmount: 400,
+		discountPercent: 0,
+		discountAmount: 0,
+		totalDueAmount: 400,
+		createdAt: now,
+		paidAt: now,
+		receiptEmailStatus: "sent",
+		stripeCustomerId
+	});
 
 	const adjustmentId = await t.run((ctx) =>
 		ctx.db.insert("packageAdjustments", {

@@ -61,10 +61,6 @@ export function useReceiptActions(session: SessionRecord) {
 	function handleResendReceipt() {
 		return resendReceiptWithFeedback({
 			customerEmail: session.email,
-			entityMessages: {
-				BOOKING_NOT_CONFIRMED: "Receipts are only available for confirmed bookings.",
-				BOOKING_NOT_FOUND: "That session no longer exists."
-			},
 			run: () => resendBookingReceipt({ bookingId: session._id })
 		});
 	}

@@ -1,22 +1,8 @@
-const MS_PER_MINUTE = 60 * 1000;
-
-export function isPackageSessionLocked(
-	sessionStartAt: number,
-	leadTimeMinutes: number,
-	now = Date.now()
-) {
-	return sessionStartAt - now <= leadTimeMinutes * MS_PER_MINUTE;
-}
-
-export function formatNoticeWindowLabel(leadTimeMinutes: number) {
-	const hours = leadTimeMinutes / 60;
-
-	if (Number.isInteger(hours)) {
-		return `${hours} ${hours === 1 ? "hour" : "hours"}`;
-	}
-
-	return `${leadTimeMinutes} ${leadTimeMinutes === 1 ? "minute" : "minutes"}`;
-}
+import type {
+	PackageData,
+	PackageSession,
+	PackageSessionDraft
+} from "#studio/features/booking-form/lib/package-scheduling-types";
 
 export function getPackageSchedulingProgressMessage(
 	packageSize: number,
@@ -31,4 +17,45 @@ export function getPackageSchedulingProgressMessage(
 	const sessionLabel = sessionsRemaining === 1 ? "session" : "sessions";
 
 	return `Schedule ${sessionsRemaining} more ${sessionLabel} to complete your booking.`;
+}
+
+export type PackageScheduleRow =
+	| { booking: PackageSession; key: string; status: "completed" | "upcoming" }
+	| { booking: null; key: string; status: "dateRequired" };
+
+export function getPackageScheduleRows(
+	packageData: PackageData,
+	currentTimestamp: number
+): PackageScheduleRow[] {
+	const dateRequiredSessions = Array.from(
+		{ length: packageData.packageSize - packageData.sessions.length },
+		(_, index) => ({ booking: null, key: `empty-${index}`, status: "dateRequired" as const })
+	);
+
+	const scheduledSessions = packageData.sessions
+		.toSorted(
+			(firstBooking, secondBooking) => firstBooking.sessionStartAt - secondBooking.sessionStartAt
+		)
+		.map((booking) => ({
+			booking,
+			key: booking._id,
+			status:
+				booking.sessionStartAt < currentTimestamp ? ("completed" as const) : ("upcoming" as const)
+		}));
+
+	return [...scheduledSessions, ...dateRequiredSessions];
+}
+
+export function isPackageSessionSaved(
+	booking: PackageSession | undefined,
+	draft: PackageSessionDraft
+) {
+	return (
+		booking !== undefined &&
+		booking.date === draft.date &&
+		booking.time === draft.time &&
+		booking.service === draft.service &&
+		booking.notes === draft.notes &&
+		booking.addons.includes("Remote Podcast") === draft.remotePodcast
+	);
 }

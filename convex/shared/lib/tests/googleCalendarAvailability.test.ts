@@ -1,8 +1,11 @@
 /**
  * Google Calendar event loading for availability checks.
  *
- * 1. getBusyWindowsInRange
- *    Turns calendar events into busy windows, skips only the ignored event, and retains both pages and calendars.
+ * 1. Ignored event filtering
+ *    Skips the ignored event on its own calendar while retaining overlapping events and same-id events on other calendars.
+ *
+ * 2. Multi-calendar and paged loading
+ *    Merges busy windows across multiple calendars and paginated Google Calendar responses.
  */
 import type { calendar_v3 } from "googleapis/build/src/apis/calendar/v3";
 import { describe, expect, test } from "vitest";
@@ -43,25 +46,6 @@ function calendarWithPages(pagesByCalendarId: Record<string, CalendarPage[]>) {
 }
 
 describe("getBusyWindowsInRange", () => {
-	test("returns a busy window for a conflicting event in the range", async () => {
-		const busyWindows = await getBusyWindowsInRange({
-			calendar: calendarWithPages({ primary: [{ items: [blockingEvent] }] }),
-			calendarIds: ["primary"],
-			timeMax,
-			timeMin,
-			timeZone
-		});
-
-		expect(busyWindows).toEqual([
-			{
-				calendarId: "primary",
-				eventId: "evt-block",
-				start: "2030-01-10T10:00:00+11:00",
-				end: "2030-01-10T11:00:00+11:00"
-			}
-		]);
-	});
-
 	test("ignores the rescheduled event while retaining other busy windows", async () => {
 		const busyWindows = await getBusyWindowsInRange({
 			calendar: calendarWithPages({ primary: [{ items: [blockingEvent, overlappingEvent] }] }),

@@ -1,7 +1,15 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import {
+	useId,
+	useRef,
+	type KeyboardEvent,
+	type MouseEvent,
+	type ReactNode,
+	type SyntheticEvent
+} from "react";
 import { X } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import { cn } from "#/lib/utils";
+import { getFocusableElements, useModalDialog } from "#studio/lib/use-modal-dialog";
 
 export type ModalSize = "md" | "2xl" | "3xl" | "4xl" | "5xl" | "6xl";
 
@@ -14,6 +22,7 @@ export interface ModalProps {
 	footer?: ReactNode;
 	hideHeader?: boolean;
 	initialFocus?: "close" | "content";
+	maxHeight?: "none" | "viewport";
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 	preventClose?: boolean;
@@ -30,12 +39,32 @@ const sizeClassNames: Record<ModalSize, string> = {
 	"6xl": "max-w-6xl"
 };
 
-function getFocusableElements(container: HTMLElement) {
-	return Array.from(
-		container.querySelectorAll<HTMLElement>(
-			'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), iframe, embed, object, [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
-		)
-	).filter((element) => !element.hasAttribute("disabled") && !element.getAttribute("aria-hidden"));
+function handleTabKey(event: KeyboardEvent<HTMLDialogElement>) {
+	if (event.key !== "Tab") {
+		return;
+	}
+
+	const focusableElements = getFocusableElements(event.currentTarget);
+	const firstElement = focusableElements.at(0);
+	const lastElement = focusableElements.at(-1);
+
+	if (!firstElement || !lastElement) {
+		event.preventDefault();
+
+		return;
+	}
+
+	if (event.shiftKey && document.activeElement === firstElement) {
+		event.preventDefault();
+		lastElement.focus();
+
+		return;
+	}
+
+	if (!event.shiftKey && document.activeElement === lastElement) {
+		event.preventDefault();
+		firstElement.focus();
+	}
 }
 
 export function Modal({
@@ -47,6 +76,7 @@ export function Modal({
 	footer,
 	hideHeader = false,
 	initialFocus = "close",
+	maxHeight = "none",
 	onOpenChange,
 	open,
 	preventClose = false,
@@ -55,108 +85,43 @@ export function Modal({
 }: ModalProps) {
 	const titleId = useId();
 	const descriptionId = useId();
-	const dialogRef = useRef<HTMLDialogElement>(null);
 	const closeButtonRef = useRef<HTMLButtonElement>(null);
-	const contentRef = useRef<HTMLDivElement>(null);
 
-	useEffect(() => {
-		const dialog = dialogRef.current;
+	const { attachDialog, dialogRef, onDialogClose } = useModalDialog({
+		closeButtonRef,
+		initialFocus,
+		onDismiss: () => onOpenChange(false),
+		open
+	});
 
-		if (!dialog) {
-			return;
+	function handleDialogCancel(event: SyntheticEvent<HTMLDialogElement>) {
+		if (preventClose) {
+			event.preventDefault();
 		}
+	}
 
-		if (open && !dialog.open) {
-			dialog.showModal();
-			requestAnimationFrame(() => {
-				if (initialFocus === "close") {
-					closeButtonRef.current?.focus();
-
-					return;
-				}
-
-				const firstContentElement = getFocusableElements(dialog).find(
-					(element) => element !== closeButtonRef.current
-				);
-
-				firstContentElement?.focus();
-			});
-
-			return;
+	function handleBackdropMouseDown(event: MouseEvent<HTMLDialogElement>) {
+		if (!preventClose && event.target === event.currentTarget) {
+			event.currentTarget.close();
 		}
-
-		if (!open && dialog.open) {
-			dialog.close();
-		}
-	}, [initialFocus, open]);
-
-	useEffect(() => {
-		if (!open) {
-			return undefined;
-		}
-
-		const previousOverflow = document.body.style.overflow;
-		document.body.style.overflow = "hidden";
-
-		return () => {
-			document.body.style.overflow = previousOverflow;
-		};
-	}, [open]);
+	}
 
 	return (
 		<dialog
-			ref={dialogRef}
+			ref={attachDialog}
 			aria-labelledby={titleId}
 			aria-describedby={description ? descriptionId : undefined}
 			className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-y-auto bg-transparent p-4 text-inherit backdrop:bg-black/80"
 			data-lenis-prevent
-			onCancel={(event) => {
-				if (preventClose) {
-					event.preventDefault();
-				}
-			}}
-			onClose={() => {
-				onOpenChange(false);
-			}}
-			onMouseDown={(event) => {
-				if (!preventClose && event.target === event.currentTarget) {
-					event.currentTarget.close();
-				}
-			}}
-			onKeyDown={(event) => {
-				if (event.key !== "Tab") {
-					return;
-				}
-
-				const focusableElements = getFocusableElements(event.currentTarget);
-				const firstElement = focusableElements.at(0);
-				const lastElement = focusableElements.at(-1);
-
-				if (!firstElement || !lastElement) {
-					event.preventDefault();
-
-					return;
-				}
-
-				if (event.shiftKey && document.activeElement === firstElement) {
-					event.preventDefault();
-					lastElement.focus();
-
-					return;
-				}
-
-				if (!event.shiftKey && document.activeElement === lastElement) {
-					event.preventDefault();
-					firstElement.focus();
-				}
-			}}
+			onCancel={handleDialogCancel}
+			onClose={onDialogClose}
+			onMouseDown={handleBackdropMouseDown}
+			onKeyDown={handleTabKey}
 			onWheel={(event) => {
 				event.stopPropagation();
 			}}>
 			<div className="flex min-h-full items-center justify-center overscroll-contain">
-				<div
-					ref={contentRef}
-					className={cn("relative w-full outline-none", sizeClassNames[size])}>
+				<div className={cn("relative w-full outline-none", sizeClassNames[size])}>
 					<Button
 						ref={closeButtonRef}
 						type="button"
@@ -173,6 +138,7 @@ export function Modal({
 					<div
 						className={cn(
 							"grid w-full gap-4 rounded-xl bg-background p-4 text-sm text-foreground shadow-2xl ring-1 ring-foreground/10 outline-none sm:p-6",
+							maxHeight === "viewport" && "max-h-[calc(100dvh-2rem)]",
 							className
 						)}>
 						<div className={cn("flex flex-col gap-2 text-left", hideHeader && "sr-only")}>

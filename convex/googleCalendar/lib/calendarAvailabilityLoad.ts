@@ -1,14 +1,14 @@
+import { addDays, formatDateValue, startOfToday } from "#/domain/time/studio-time";
 import {
 	getAvailableTimeOptions,
 	groupBusyDaysByMonth,
-	groupBusyWindowsByDay,
-	type SessionAvailabilitySettings
+	groupBusyWindowsByDay
 } from "#convex/sessions/lib/calendarTime";
+import { type BookingAvailabilitySettings } from "#/domain/booking/availability";
 import {
 	getBusyWindows,
 	getBusyWindowsInRange
 } from "#convex/googleCalendar/lib/googleCalendarAvailability";
-import { formatDateValue, getLastBookableDate, startOfToday } from "#studio/lib/bookingdatetime";
 
 export type IgnoredBusyEvent = { calendarId?: string; eventId?: string };
 
@@ -22,17 +22,17 @@ export function bookableRangeBusyWindowsForTimeZone(
 	}));
 }
 
-export function bookableRangeDateArgs(settings: SessionAvailabilitySettings) {
+export function bookableRangeDateArgs(settings: BookingAvailabilitySettings) {
 	const today = startOfToday();
 
 	return {
 		startDate: formatDateValue(today),
-		endDate: formatDateValue(getLastBookableDate(today, settings.maxDaysAhead))
+		endDate: formatDateValue(addDays(today, settings.maxDaysAhead))
 	};
 }
 
 export function dayAvailableBookingTimes(
-	args: { date: string; duration: string; settings: SessionAvailabilitySettings; timeZone: string },
+	args: { date: string; duration: string; settings: BookingAvailabilitySettings; timeZone: string },
 	busyWindows: Awaited<ReturnType<typeof getBusyWindows>>
 ) {
 	return {

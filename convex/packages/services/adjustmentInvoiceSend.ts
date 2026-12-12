@@ -3,7 +3,7 @@
 import { err, okAsync, ok, safeTry } from "neverthrow";
 import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
-import type { PackageAdjustmentInvoiceInput } from "#studio/features/booking-invoice/lib/booking-artifacts";
+import type { PackageAdjustmentInvoiceInput } from "#convex/booking/lib/bookingArtifacts";
 import {
 	buildPackageAdjustmentInvoiceItemArgs,
 	buildPackageAdjustmentStripeInvoiceArgs,

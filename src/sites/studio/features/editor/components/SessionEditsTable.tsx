@@ -1,0 +1,266 @@
+import {
+	EditRevisionColumnHeaders,
+	EditRevisionColumns
+} from "#studio/features/sessions/components/EditRevisionColumns";
+import { EditorDeliverablesPermission } from "#studio/features/editor/lib/editor-deliverables-permission";
+import { useContext, useState } from "react";
+import { useAction, useMutation } from "convex/react";
+import { ArrowRight, Undo2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "#/components/ui/button";
+import { TableCell, TableRow } from "#/components/ui/table";
+import type { EditWorkStatus } from "#/domain/booking/edit-status";
+import { tryCatch } from "#/lib/result";
+import { api } from "#convex/_generated/api";
+import {
+	EditDueCell,
+	OpenRevisionWindowIndicator
+} from "#studio/features/sessions/components/SessionEditCells";
+import { SessionEditsTableLayout } from "#studio/features/sessions/components/SessionEditsTableLayout";
+import { EditStatusBadge } from "#studio/features/sessions/components/EditStatusBadge";
+import {
+	formatRevisionDeliveryTarget,
+	getDeliverableRevisionRounds,
+	type DeliverableRevisionRound,
+	type EditRevisionSummary
+} from "#studio/features/sessions/lib/edit-revisions";
+import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
+import { EditorSendForReviewDialog } from "#studio/features/editor/components/EditorSendForReviewDialog";
+import { deliverablesEmailErrorToast } from "#studio/features/sessions/lib/deliverables-email-errors";
+import {
+	getEditStatusActions,
+	type Edit,
+	type EditorSession
+} from "#studio/features/sessions/lib/editor-sessions";
+
+type EditAction =
+	| { kind: "idle" }
+	| { kind: "updating" }
+	| { kind: "confirming" | "sending"; toClient: boolean; isRevision: boolean };
+
+function EditStatusControl({
+	session,
+	edit,
+	openWindowEndsAt,
+	canManageEdits,
+	canSendToClient,
+	onDownloadingStarted
+}: {
+	session: EditorSession;
+	edit: Edit;
+	openWindowEndsAt: number | null;
+	canManageEdits: boolean;
+	canSendToClient: boolean | undefined;
+	onDownloadingStarted: () => void;
+}) {
+	const updateEditStatus = useMutation(api.editor.editStatus.updateEditStatus);
+	const sendEditToClient = useAction(api.editor.deliverablesEmail.sendEditToClient);
+	const sendEditForStudioReview = useAction(api.editor.deliverablesEmail.sendEditForStudioReview);
+	const [action, setAction] = useState<EditAction>({ kind: "idle" });
+
+	const deliverableRounds = getDeliverableRevisionRounds(edit, canSendToClient);
+
+	const { nextStatus, undoStatus, sendToClient } = getEditStatusActions({
+		status: edit.status,
+		canManageEdits,
+		canSendToClient,
+		deliverableRoundsCount: deliverableRounds.length
+	});
+
+	const sendLabel = deliverableRounds.length > 0 ? "Send revision" : "Send deliverables";
+
+	const nextLabel =
+		nextStatus === undefined ? sendLabel : `Set to ${editStatuses[nextStatus].label}`;
+
+	const displayStatus = edit.status === "review" ? "sent" : edit.status;
+
+	const confirmation = "toClient" in action ? action : null;
+
+	const args = { bookingId: session._id, editId: edit._id };
+
+	async function updateStatus(status: EditWorkStatus) {
+		setAction({ kind: "updating" });
+		const [error] = await tryCatch(updateEditStatus({ ...args, status }));
+		setAction({ kind: "idle" });
+
+		if (error !== null) {
+			toast.error("Unable to update this edit's status. Refresh and try again.");
+
+			return;
+		}
+
+		if (status === "downloading" && edit.status === "not_started") onDownloadingStarted();
+	}
+
+	async function sendEdit(
+		toClient: boolean,
+		isRevision: boolean,
+		notes: string,
+		selectedRoundIds?: ReadonlyArray<DeliverableRevisionRound["_id"]>
+	) {
+		setAction({ kind: "sending", toClient, isRevision });
+		const send = toClient ? sendEditToClient : sendEditForStudioReview;
+
+		const [error] = await tryCatch(
+			send({
+				...args,
+				notes: notes.trim() || undefined,
+				revisionRoundIds: selectedRoundIds ? [...selectedRoundIds] : undefined
+			})
+		);
+
+		if (error !== null) {
+			setAction({ kind: "confirming", toClient, isRevision });
+			toast.error(deliverablesEmailErrorToast(error.reason));
+
+			return;
+		}
+
+		setAction({ kind: "idle" });
+
+		if (selectedRoundIds !== undefined && selectedRoundIds.length > 0) {
+			const revisionTarget = formatRevisionDeliveryTarget(
+				edit.label,
+				deliverableRounds,
+				selectedRoundIds
+			);
+
+			toast.success(`${revisionTarget} sent.`);
+
+			return;
+		}
+
+		toast.success(`${edit.label} sent.`);
+	}
+
+	function handleNextStatus() {
+		if (nextStatus !== undefined) {
+			void updateStatus(nextStatus);
+		} else if (sendToClient !== undefined) {
+			setAction({
+				kind: "confirming",
+				toClient: sendToClient,
+				isRevision: deliverableRounds.length > 0
+			});
+		}
+	}
+
+	return (
+		<div className="flex items-center gap-3">
+			<EditStatusBadge
+				status={displayStatus}
+				isUpdating={action.kind === "updating"}
+			/>
+			{openWindowEndsAt !== null && (
+				<OpenRevisionWindowIndicator
+					label={edit.label}
+					windowEndsAt={openWindowEndsAt}
+				/>
+			)}
+			{(undoStatus !== undefined || nextStatus !== undefined || sendToClient !== undefined) && (
+				<div className="flex items-center gap-1">
+					{(nextStatus !== undefined || sendToClient !== undefined) && (
+						<Button
+							type="button"
+							variant="outline"
+							size="xs"
+							aria-label={`${nextLabel} for ${edit.label}`}
+							title={nextLabel}
+							disabled={action.kind !== "idle"}
+							onClick={handleNextStatus}>
+							{nextStatus === undefined ? "Deliver" : "Next"}
+							<ArrowRight aria-hidden />
+						</Button>
+					)}
+					{undoStatus !== undefined && (
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-xs"
+							className="text-muted-foreground"
+							aria-label={`Back to ${editStatuses[undoStatus].label} for ${edit.label}`}
+							title={`Back to ${editStatuses[undoStatus].label}`}
+							disabled={action.kind !== "idle"}
+							onClick={() => void updateStatus(undoStatus)}>
+							<Undo2 aria-hidden />
+						</Button>
+					)}
+				</div>
+			)}
+			{confirmation !== null && (
+				<EditorSendForReviewDialog
+					session={session}
+					editLabel={edit.label}
+					isRevisionDelivery={confirmation.isRevision}
+					deliverableRounds={confirmation.isRevision ? deliverableRounds : undefined}
+					canSendToClient={confirmation.toClient}
+					isSending={confirmation.kind === "sending"}
+					open
+					onOpenChange={(open) => {
+						if (!open) setAction({ kind: "idle" });
+					}}
+					onSend={(notes, selectedRoundIds) =>
+						void sendEdit(confirmation.toClient, confirmation.isRevision, notes, selectedRoundIds)
+					}
+				/>
+			)}
+		</div>
+	);
+}
+
+export function SessionEditsTable({
+	session,
+	edits,
+	editSummaries,
+	view,
+	canManageEdits,
+	onDownloadingStarted
+}: {
+	session: EditorSession;
+	edits: Edit[];
+	editSummaries: Map<Edit["_id"], EditRevisionSummary>;
+	view: "edits" | "history";
+	canManageEdits: boolean;
+	onDownloadingStarted: () => void;
+}) {
+	const canSendToClient =
+		useContext(EditorDeliverablesPermission) && session.editDeliveryMode !== "studio_review_only";
+
+	return (
+		<SessionEditsTableLayout
+			sessionName={session.name}
+			afterDue={<EditRevisionColumnHeaders />}>
+			{edits.map((edit) => {
+				const summary = editSummaries.get(edit._id);
+				const editDueAt = summary?.dueAt ?? null;
+
+				return (
+					<TableRow key={edit._id}>
+						<TableCell className="font-medium whitespace-normal">{edit.label}</TableCell>
+						<TableCell>
+							<EditStatusControl
+								session={session}
+								edit={edit}
+								openWindowEndsAt={summary?.sentOpenRevisionWindowEndsAt ?? null}
+								canManageEdits={canManageEdits}
+								canSendToClient={canSendToClient}
+								onDownloadingStarted={onDownloadingStarted}
+							/>
+						</TableCell>
+						<TableCell>
+							<EditDueCell
+								dueAt={editDueAt}
+								view={view}
+							/>
+						</TableCell>
+						<EditRevisionColumns
+							edit={edit}
+							summary={summary}
+							variant="editor"
+						/>
+					</TableRow>
+				);
+			})}
+		</SessionEditsTableLayout>
+	);
+}

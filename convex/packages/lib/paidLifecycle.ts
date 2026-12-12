@@ -1,19 +1,19 @@
 import { err, ok, type Result, type ResultAsync } from "neverthrow";
-import { internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
 import type { PackageSchedulingDetails } from "#convex/packages/lib/scheduling";
 import type { PaidPackageResult } from "#convex/packages/lib/payment";
 import { searchBlobPatchForPackage } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 import { okOrThrow } from "#convex/shared/lib/result";
-import { resolvePackageReceiptNumber } from "#studio/features/booking-invoice/lib/receipt-number";
+import { isPaidPackageStatus } from "#convex/shared/lib/status";
+import { resolveReceiptNumber } from "#studio/features/booking-invoice/lib/receipt-number";
 
 export type { PackageSchedulingDetails } from "#convex/packages/lib/scheduling";
 
 export function rejectAlreadyPaidPackage(
 	packageFromDb: Doc<"packages">
 ): Result<Doc<"packages">, { reason: "PACKAGE_ALREADY_PAID" }> {
-	if (packageFromDb.status === "paid" || packageFromDb.status === "schedule_email_failed") {
+	if (isPaidPackageStatus(packageFromDb.status)) {
 		return err({ reason: "PACKAGE_ALREADY_PAID" });
 	}
 
@@ -49,7 +49,7 @@ export function buildPackagePaidLifecyclePatch(
 		return paidLifecyclePatch;
 	}
 
-	const receiptNumber = resolvePackageReceiptNumber(packageFromDb, paidAt);
+	const receiptNumber = resolveReceiptNumber(packageFromDb, paidAt);
 	const searchBlobPatch = searchBlobPatchForPackage(packageFromDb, { receiptNumber });
 
 	return { ...paidLifecyclePatch, receiptNumber, ...searchBlobPatch };
@@ -78,27 +78,12 @@ export function patchPackagePaidAfterSchedulingDetails(
 	return patchPackagePaidLifecycle(ctx, packageId, patch).map(() => packageSchedulingDetails);
 }
 
-export function schedulePackageAdjustmentAtExpiry(
-	ctx: MutationCtx,
-	packageId: Id<"packages">,
-	expiresAt: number
-): ResultAsync<null, never> {
-	return okOrThrow(
-		ctx.scheduler
-			.runAt(expiresAt, internal.packages.scheduling.processPackageAdjustmentAtExpiry, {
-				packageId,
-				expectedExpiresAt: expiresAt
-			})
-			.then(() => null)
-	);
-}
-
 export function buildPaidPackageResult(
 	packageSchedulingDetails: PackageSchedulingDetails,
 	paidAt: number
 ): PaidPackageResult {
 	const packageFromDb = packageSchedulingDetails.packageFromDb;
-	const receiptNumber = resolvePackageReceiptNumber(packageFromDb, paidAt);
+	const receiptNumber = resolveReceiptNumber(packageFromDb, paidAt);
 
 	return {
 		expiresAt: packageSchedulingDetails.expiresAt,
@@ -117,13 +102,13 @@ export function buildPaidPackageResult(
 }
 
 export function refreshedScheduleTokenResultForPackage(
-	packageFromDb: Doc<"packages">,
+	packageFromDb: Doc<"packages"> & { expiresAt: number; paidAt: number },
 	scheduleTokenHash: string,
 	token: string
 ): PaidPackageResult {
 	return {
-		expiresAt: packageFromDb.expiresAt!,
-		paidAt: packageFromDb.paidAt!,
+		expiresAt: packageFromDb.expiresAt,
+		paidAt: packageFromDb.paidAt,
 		packageRecord: { ...packageFromDb, scheduleLinkStatus: "active", scheduleTokenHash },
 		token
 	};

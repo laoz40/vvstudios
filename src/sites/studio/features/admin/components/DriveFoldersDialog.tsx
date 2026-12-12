@@ -17,12 +17,9 @@ import {
 } from "#/components/ui/dialog";
 import { DrivePermissionsDetails } from "#studio/features/admin/components/DriveFoldersPermissionsDetails";
 import { SavedFolderLinks } from "#studio/features/admin/components/DriveFoldersSavedFolderLinks";
-import type { DriveDialogStatus } from "#studio/features/admin/lib/drive-folders-dialog";
-import {
-	formatDriveSessionMediaFolderName,
-	formatDriveSessionFolderName,
-	getBookingStartTimestamp
-} from "#studio/lib/bookingdatetime";
+import type { DriveDialogStatus, SessionRecord } from "#studio/features/admin/lib/admin-sessions";
+import { formatDriveClientHeaderLabel } from "#studio/features/sessions/lib/drive-client-label";
+import { getBookingStartTimestamp } from "#/domain/booking/editor-due";
 
 function getDriveDescription({
 	status,
@@ -37,9 +34,7 @@ function getDriveDescription({
 }) {
 	switch (status) {
 		case "ready":
-			return accountName.trim() && accountName.trim() !== clientName.trim()
-				? `${clientName} · ${accountName}`
-				: clientName;
+			return formatDriveClientHeaderLabel(clientName, accountName);
 		case "failed":
 			return "Google Drive folders could not be created. Retry the setup manually.";
 		case "incomplete":
@@ -54,10 +49,6 @@ function getDriveDescription({
 	}
 }
 
-function getSessionFolderLabel(driveStatus: DriveDialogStatus | null, sessionStartAt: number) {
-	return driveStatus?.sessionFolderName ?? formatDriveSessionFolderName(sessionStartAt);
-}
-
 function hasSavedAssetsFolder(folders: NonNullable<DriveDialogStatus["folders"]>) {
 	return folders.some((folder) => folder.name === "Assets" && folder.url !== undefined);
 }
@@ -68,7 +59,7 @@ function getSavedFolderSections(driveStatus: DriveDialogStatus | null) {
 
 function getDriveSetupButtonMode(status: DriveDialogStatus["status"] | undefined) {
 	const shouldRetry = status === "incomplete" || status === "failed";
-	const canSetUp = status === "not_created" || shouldRetry || status === "ready";
+	const canSetUp = status !== undefined;
 
 	return { canSetUp, shouldRetry };
 }
@@ -113,7 +104,6 @@ function DriveSetupButton({
 	status: DriveDialogStatus["status"] | undefined;
 }) {
 	const setupDriveFolders = useAction(api.googleCalendar.calendar.setupDrive);
-	const retryDriveSetup = useAction(api.googleCalendar.calendar.retryDriveSetup);
 	const [isSettingUp, setIsSettingUp] = useState(false);
 	const { canSetUp, shouldRetry } = getDriveSetupButtonMode(status);
 
@@ -121,8 +111,7 @@ function DriveSetupButton({
 
 	async function handleSetup() {
 		setIsSettingUp(true);
-		const setupAction = shouldRetry ? retryDriveSetup : setupDriveFolders;
-		const [error] = await tryCatch(setupAction({ bookingId }));
+		const [error] = await tryCatch(setupDriveFolders({ bookingId }));
 		setIsSettingUp(false);
 
 		if (error !== null) {
@@ -185,119 +174,67 @@ function DriveIdentityWarnings({
 	);
 }
 
-function DriveFoldersDialogBody({
-	accountName,
-	bookingId,
-	clientName,
-	driveStatus,
-	hasClientAssetsLibrary,
-	onOpenChange,
-	packageFolderName,
-	savedFolders,
-	sessionFolderName,
-	sessionStartAt
-}: {
-	accountName: string;
-	bookingId: Id<"bookings">;
-	clientName: string;
-	driveStatus: DriveDialogStatus | null;
-	hasClientAssetsLibrary: boolean;
-	onOpenChange: (open: boolean) => void;
-	packageFolderName: string | undefined;
-	savedFolders: NonNullable<DriveDialogStatus["folders"]>;
-	sessionFolderName: string;
-	sessionStartAt: number;
-}) {
-	return (
-		<>
-			<DialogHeader>
-				<DialogTitle>Google Drive folders</DialogTitle>
-				<DialogDescription>
-					{getDriveDescription({
-						status: driveStatus?.status,
-						hasClientAssetsLibrary,
-						clientName,
-						accountName
-					})}
-				</DialogDescription>
-			</DialogHeader>
-			<DriveIdentityWarnings
-				bookingEmailChanged={driveStatus?.bookingEmailChanged ?? false}
-				workspaceNameChanged={driveStatus?.workspaceNameChanged ?? false}
-			/>
-			<SavedFolderLinks
-				folders={savedFolders}
-				sessionFolderName={sessionFolderName}
-				packageFolderName={packageFolderName}
-				rawMediaFolderName={formatDriveSessionMediaFolderName("Raw Media", sessionStartAt)}
-				deliverablesFolderName={formatDriveSessionMediaFolderName("Deliverables", sessionStartAt)}
-			/>
-			<DrivePermissionsDetails
-				bookingId={bookingId}
-				clientDrivePermissions={driveStatus?.clientDrivePermissions}
-				driveFoldersReady={driveStatus?.status === "ready"}
-				editorDrivePermissions={driveStatus?.editorDrivePermissions}
-				previousEditorRemovalFailed={driveStatus?.previousEditorRemovalFailed ?? false}
-			/>
-			<DialogFooter>
-				<Button
-					type="button"
-					variant="outline"
-					onClick={() => onOpenChange(false)}>
-					Close
-				</Button>
-				<DriveSetupButton
-					bookingId={bookingId}
-					hasClientAssetsLibrary={hasClientAssetsLibrary}
-					status={driveStatus?.status}
-				/>
-			</DialogFooter>
-		</>
-	);
-}
-
 export function DriveFoldersDialog({
-	bookingId,
-	clientName,
-	accountName,
-	sessionDate,
-	sessionTime,
-	open,
-	onOpenChange
+	session,
+	onClose
 }: {
-	bookingId: Id<"bookings">;
-	clientName: string;
-	accountName: string;
-	sessionDate: string;
-	sessionTime: string;
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
+	session: SessionRecord;
+	onClose: () => void;
 }) {
-	const driveResult = useQuery(api.sessions.admin.getDriveStatus, open ? { bookingId } : "skip");
+	const driveResult = useQuery(api.sessions.admin.getDriveStatus, { bookingId: session._id });
 	const driveStatus = driveResult?.[1] ?? null;
 	const { folders: savedFolders, packageFolderName } = getSavedFolderSections(driveStatus);
 	// The client assets library exists when its folder was created during setup.
 	const hasClientAssetsLibrary = hasSavedAssetsFolder(savedFolders);
-	const sessionStartAt = getBookingStartTimestamp(sessionDate, sessionTime);
-	const sessionFolderName = getSessionFolderLabel(driveStatus, sessionStartAt);
+	const sessionStartAt = getBookingStartTimestamp(session.date, session.time);
 
 	return (
 		<Dialog
-			open={open}
-			onOpenChange={onOpenChange}>
+			open
+			onOpenChange={(open) => {
+				if (!open) onClose();
+			}}>
 			<DialogContent className="sm:max-w-2xl">
-				<DriveFoldersDialogBody
-					accountName={accountName}
-					bookingId={bookingId}
-					clientName={clientName}
-					driveStatus={driveStatus}
-					hasClientAssetsLibrary={hasClientAssetsLibrary}
-					onOpenChange={onOpenChange}
+				<DialogHeader>
+					<DialogTitle>Google Drive folders</DialogTitle>
+					<DialogDescription>
+						{getDriveDescription({
+							status: driveStatus?.status,
+							hasClientAssetsLibrary,
+							clientName: session.name,
+							accountName: session.accountName
+						})}
+					</DialogDescription>
+				</DialogHeader>
+				<DriveIdentityWarnings
+					bookingEmailChanged={driveStatus?.bookingEmailChanged ?? false}
+					workspaceNameChanged={driveStatus?.workspaceNameChanged ?? false}
+				/>
+				<SavedFolderLinks
+					folders={savedFolders}
 					packageFolderName={packageFolderName}
-					savedFolders={savedFolders}
-					sessionFolderName={sessionFolderName}
 					sessionStartAt={sessionStartAt}
 				/>
+				<DrivePermissionsDetails
+					bookingId={session._id}
+					clientDrivePermissions={driveStatus?.clientDrivePermissions}
+					driveFoldersReady={driveStatus?.status === "ready"}
+					editorDrivePermissions={driveStatus?.editorDrivePermissions}
+					previousEditorRemovalFailed={driveStatus?.previousEditorRemovalFailed ?? false}
+				/>
+				<DialogFooter>
+					<Button
+						type="button"
+						variant="outline"
+						onClick={onClose}>
+						Close
+					</Button>
+					<DriveSetupButton
+						bookingId={session._id}
+						hasClientAssetsLibrary={hasClientAssetsLibrary}
+						status={driveStatus?.status}
+					/>
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);

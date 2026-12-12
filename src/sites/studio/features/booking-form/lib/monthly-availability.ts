@@ -1,16 +1,10 @@
 import {
-	formatDateValue,
-	formatMonthKey,
+	type BusyDayWindow,
 	getAvailableTimesForDate,
-	type BookingAvailabilitySettings,
-	type BusyPeriod
-} from "#studio/lib/bookingdatetime";
-
-export interface BusyDayWindow {
-	busyPeriods: BusyPeriod[];
-	date: string;
-	label: string;
-}
+	type BookingAvailabilitySettings
+} from "#/domain/booking/availability";
+import { formatDateValue } from "#/domain/time/studio-time";
+import { formatMonthKey } from "#studio/lib/bookingdatetime";
 
 export type BusyWindowsByMonth = Partial<Record<string, BusyDayWindow[]>>;
 
@@ -18,17 +12,17 @@ export interface BookableRangeBusyWindowsResult {
 	busyWindowsByMonth: Record<string, BusyDayWindow[]>;
 }
 
-export function getBookableMonthKeys(startDate: Date, endDate: Date) {
+export function getBookableMonthKeys(startDate: Temporal.PlainDate, endDate: Temporal.PlainDate) {
 	const monthKeys: string[] = [];
-	const firstMonth = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
-	const endMonth = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
+	const firstMonth = startDate.toPlainYearMonth();
+	const endMonth = endDate.toPlainYearMonth();
 
 	for (
 		let month = firstMonth;
-		month <= endMonth;
-		month = new Date(month.getFullYear(), month.getMonth() + 1, 1)
+		Temporal.PlainYearMonth.compare(month, endMonth) <= 0;
+		month = month.add({ months: 1 })
 	) {
-		monthKeys.push(formatMonthKey(month));
+		monthKeys.push(month.toString());
 	}
 
 	return monthKeys;
@@ -36,20 +30,12 @@ export function getBookableMonthKeys(startDate: Date, endDate: Date) {
 
 export function mergeBookableRangeBusyWindows({
 	bookableMonthKeys,
-	current,
 	result
 }: {
 	bookableMonthKeys: string[];
-	current: BusyWindowsByMonth;
 	result: BookableRangeBusyWindowsResult;
 }) {
 	const merged: Record<string, BusyDayWindow[]> = {};
-
-	for (const [month, busyWindows] of Object.entries(current)) {
-		if (busyWindows) {
-			merged[month] = busyWindows;
-		}
-	}
 
 	for (const month of bookableMonthKeys) {
 		merged[month] = result.busyWindowsByMonth[month] ?? [];
@@ -97,7 +83,6 @@ export function excludeBusyEvent(monthlyBusyWindowsByMonth: BusyWindowsByMonth, 
 export function getBookableAvailableTimes({
 	currentTimestamp,
 	duration,
-	isViewingSelectedMonth,
 	lastBookableDate,
 	monthlyBusyWindowsByMonth,
 	selectedBusyDay,
@@ -109,27 +94,22 @@ export function getBookableAvailableTimes({
 }: {
 	currentTimestamp: number;
 	duration: string;
-	isViewingSelectedMonth: boolean;
-	lastBookableDate: Date;
+	lastBookableDate: Temporal.PlainDate;
 	monthlyBusyWindowsByMonth: BusyWindowsByMonth;
 	selectedBusyDay: BusyDayWindow | null;
-	selectedDate: Date | undefined;
+	selectedDate: Temporal.PlainDate | undefined;
 	selectedDateValue: string;
 	selectedMonth: string;
 	settings: BookingAvailabilitySettings;
-	today: Date;
+	today: Temporal.PlainDate;
 }) {
 	if (
 		!selectedDateValue ||
 		!duration ||
 		!selectedDate ||
-		selectedDate < today ||
-		selectedDate > lastBookableDate
+		Temporal.PlainDate.compare(selectedDate, today) < 0 ||
+		Temporal.PlainDate.compare(selectedDate, lastBookableDate) > 0
 	) {
-		return [];
-	}
-
-	if (!isViewingSelectedMonth) {
 		return [];
 	}
 
@@ -138,7 +118,7 @@ export function getBookableAvailableTimes({
 	}
 
 	return getAvailableTimesForDate({
-		busyPeriods: selectedBusyDay?.busyPeriods ?? [],
+		busyDay: selectedBusyDay,
 		currentTimestamp,
 		dateValue: selectedDateValue,
 		duration,
@@ -153,13 +133,16 @@ export function isBookingDateDisabled({
 	monthlyBusyWindowsByMonth,
 	today
 }: {
-	date: Date;
+	date: Temporal.PlainDate;
 	isAvailabilityRateLimited: boolean;
-	lastBookableDate: Date;
+	lastBookableDate: Temporal.PlainDate;
 	monthlyBusyWindowsByMonth: BusyWindowsByMonth;
-	today: Date;
+	today: Temporal.PlainDate;
 }) {
-	if (date < today || date > lastBookableDate) {
+	if (
+		Temporal.PlainDate.compare(date, today) < 0 ||
+		Temporal.PlainDate.compare(date, lastBookableDate) > 0
+	) {
 		return true;
 	}
 
@@ -176,14 +159,17 @@ export function isBookingDateUnavailable({
 	today
 }: {
 	currentTimestamp: number;
-	date: Date;
+	date: Temporal.PlainDate;
 	duration: string;
-	lastBookableDate: Date;
+	lastBookableDate: Temporal.PlainDate;
 	monthlyBusyWindowsByMonth: BusyWindowsByMonth;
 	settings: BookingAvailabilitySettings;
-	today: Date;
+	today: Temporal.PlainDate;
 }) {
-	if (date < today || date > lastBookableDate) {
+	if (
+		Temporal.PlainDate.compare(date, today) < 0 ||
+		Temporal.PlainDate.compare(date, lastBookableDate) > 0
+	) {
 		return false;
 	}
 
@@ -198,64 +184,11 @@ export function isBookingDateUnavailable({
 
 	return (
 		getAvailableTimesForDate({
-			busyPeriods: busyDay?.busyPeriods ?? [],
+			busyDay: busyDay ?? null,
 			currentTimestamp,
 			dateValue,
 			duration,
 			settings
 		}).length === 0
 	);
-}
-
-export function getNextAvailableBookingDate({
-	currentTimestamp,
-	duration,
-	lastBookableDate,
-	monthlyBusyWindowsByMonth,
-	selectedDate,
-	settings
-}: {
-	currentTimestamp: number;
-	duration: string;
-	lastBookableDate: Date;
-	monthlyBusyWindowsByMonth: BusyWindowsByMonth;
-	selectedDate: Date | undefined;
-	settings: BookingAvailabilitySettings;
-}) {
-	if (!selectedDate) {
-		return undefined;
-	}
-
-	for (
-		let date = new Date(
-			selectedDate.getFullYear(),
-			selectedDate.getMonth(),
-			selectedDate.getDate() + 1
-		);
-		date <= lastBookableDate;
-		date = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)
-	) {
-		const busyDays = monthlyBusyWindowsByMonth[formatMonthKey(date)];
-
-		if (!busyDays) {
-			continue;
-		}
-
-		const dateValue = formatDateValue(date);
-		const busyDay = busyDays.find((day) => day.date === dateValue);
-
-		const availableTimes = getAvailableTimesForDate({
-			busyPeriods: busyDay?.busyPeriods ?? [],
-			currentTimestamp,
-			dateValue,
-			duration,
-			settings
-		});
-
-		if (availableTimes.length > 0) {
-			return date;
-		}
-	}
-
-	return undefined;
 }

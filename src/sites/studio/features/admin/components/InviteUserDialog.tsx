@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import { LoaderCircleIcon } from "lucide-react";
 import { useAction } from "convex/react";
 import { toast } from "sonner";
@@ -26,10 +26,16 @@ type InviteUserDialogProps = { onOpenChange: (open: boolean) => void; open: bool
 type InviteUserDialogFormProps = { onOpenChange: (open: boolean) => void };
 
 function InviteUserDialogForm({ onOpenChange }: InviteUserDialogFormProps) {
-	const inviteUser = useAction(api.employees.invitations.inviteUser);
+	const inviteUser = useAction(api.contractors.invitations.inviteUser);
 	const [email, setEmail] = useState("");
 	const [fieldError, setFieldError] = useState<string | null>(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+
+	function handleEmailChange(event: ChangeEvent<HTMLInputElement>) {
+		setEmail(event.target.value);
+
+		if (fieldError !== null) setFieldError(null);
+	}
 
 	async function handleSubmit() {
 		const parsedEmail = inviteEmailSchema.safeParse(email);
@@ -71,11 +77,7 @@ function InviteUserDialogForm({ onOpenChange }: InviteUserDialogFormProps) {
 					autoComplete="email"
 					value={email}
 					disabled={isSubmitting}
-					onChange={(event) => {
-						setEmail(event.target.value);
-
-						if (fieldError !== null) setFieldError(null);
-					}}
+					onChange={handleEmailChange}
 				/>
 				{fieldError !== null ? <FieldError>{fieldError}</FieldError> : null}
 			</Field>

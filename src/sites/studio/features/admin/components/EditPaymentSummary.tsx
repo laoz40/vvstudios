@@ -1,12 +1,9 @@
 import type { EditInvoiceQuote } from "#convex/stripe/lib/editInvoiceBilling";
-import {
-	formatAudAmount,
-	getAudAmountRowShowCents
-} from "#studio/features/admin/lib/remaining-balance";
+import { formatAudAmount, getAudAmountRowShowCents } from "#/domain/booking/money";
 
 export type EditPaymentSummaryData = Pick<EditInvoiceQuote, "paidAmount">;
 
-export function EditPaymentSummary({ summary }: { summary?: EditPaymentSummaryData | null }) {
+function EditPaymentSummary({ summary }: { summary?: EditPaymentSummaryData | null }) {
 	if (summary === undefined)
 		return (
 			<p role="status">
@@ -45,7 +42,7 @@ export function EditPriceSummary({
 				<span className={difference === 0 ? "font-medium" : "text-muted-foreground"}>
 					{formatAudAmount(currentTotal, { showCents })}
 				</span>
-				{difference !== 0 ? (
+				{difference !== 0 && (
 					<>
 						{" → "}
 						<span className="font-medium">{formatAudAmount(newTotal, { showCents })}</span>{" "}
@@ -54,7 +51,7 @@ export function EditPriceSummary({
 							{formatAudAmount(Math.abs(difference), { showCents })})
 						</span>
 					</>
-				) : null}
+				)}
 			</p>
 			<EditPaymentSummary summary={summary} />
 		</div>

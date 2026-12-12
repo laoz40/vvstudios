@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef, useState, type MouseEvent } from "react";
 import { Image } from "@unpic/react";
 import { Maximize2, X } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import { cn } from "#/lib/utils";
 import type { PhotoGalleryImage } from "#studio/content/photos";
+import { useModalDialog } from "#studio/lib/use-modal-dialog";
 
 const imageViewerOpenButtonClassName =
 	"absolute right-6 bottom-6 rounded-full bg-background/80 opacity-100 shadow-md backdrop-blur transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100";
@@ -85,72 +86,42 @@ export interface ImageViewerProps {
 	onClose: () => void;
 }
 
+export function useImageViewer() {
+	const [image, selectImage] = useState<PhotoGalleryImage | null>(null);
+
+	return { selectImage, viewerProps: { image, onClose: () => selectImage(null) } };
+}
+
+function handleBackdropMouseDown(event: MouseEvent<HTMLDialogElement>) {
+	const target = event.target;
+
+	const clickedViewerBackground =
+		target instanceof HTMLElement && target.dataset.imageViewerBackground !== undefined;
+
+	if (event.target === event.currentTarget || clickedViewerBackground) {
+		event.currentTarget.close();
+	}
+}
+
 export function ImageViewer({ image, onClose }: ImageViewerProps) {
 	const titleId = useId();
-	const dialogRef = useRef<HTMLDialogElement>(null);
 	const closeButtonRef = useRef<HTMLButtonElement>(null);
-	const previousFocusRef = useRef<HTMLElement | null>(null);
 
-	// Open the native dialog and focus its close control when an image is selected.
-	useEffect(() => {
-		const dialog = dialogRef.current;
-
-		if (!dialog) {
-			return;
-		}
-
-		if (image && !dialog.open) {
-			previousFocusRef.current =
-				document.activeElement instanceof HTMLElement ? document.activeElement : null;
-			dialog.showModal();
-			requestAnimationFrame(() => {
-				closeButtonRef.current?.focus();
-			});
-
-			return;
-		}
-
-		if (!image && dialog.open) {
-			dialog.close();
-		}
-	}, [image]);
-
-	// Stop the page and Lenis from scrolling behind the image viewer.
-	useEffect(() => {
-		if (!image) {
-			return undefined;
-		}
-
-		const previousOverflow = document.body.style.overflow;
-		document.body.style.overflow = "hidden";
-
-		return () => {
-			document.body.style.overflow = previousOverflow;
-		};
-	}, [image]);
+	const { attachDialog, dialogRef, onDialogClose } = useModalDialog({
+		closeButtonRef,
+		initialFocus: "close",
+		onDismiss: onClose,
+		open: image !== null
+	});
 
 	return (
 		<dialog
-			ref={dialogRef}
+			ref={attachDialog}
 			aria-labelledby={titleId}
 			className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-hidden bg-black/80 p-0 text-inherit backdrop:bg-black/80"
 			data-lenis-prevent
-			onClose={() => {
-				onClose();
-				requestAnimationFrame(() => {
-					previousFocusRef.current?.focus();
-				});
-			}}
-			onMouseDown={(event) => {
-				const target = event.target;
-
-				const clickedViewerBackground =
-					target instanceof HTMLElement && target.dataset.imageViewerBackground !== undefined;
-
-				if (event.target === event.currentTarget || clickedViewerBackground) {
-					event.currentTarget.close();
-				}
-			}}
+			onClose={onDialogClose}
+			onMouseDown={handleBackdropMouseDown}
 			onWheel={(event) => {
 				event.stopPropagation();
 			}}>

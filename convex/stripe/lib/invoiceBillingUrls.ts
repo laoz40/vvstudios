@@ -1,5 +1,3 @@
-"use node";
-
 import { ResultAsync } from "neverthrow";
 import { z } from "zod";
 import { logError } from "#convex/shared/lib/logger";
@@ -12,7 +10,7 @@ const stripeResourceIdSchema = z.union([z.string(), z.object({ id: z.string() })
 
 type StripeExpandableResourceId = string | { id: string };
 
-function getStripeResourceId(value: StripeExpandableResourceId | null | undefined) {
+export function getStripeResourceId(value: StripeExpandableResourceId | null | undefined) {
 	const parsedResourceId = stripeResourceIdSchema.safeParse(value);
 
 	if (!parsedResourceId.success) {

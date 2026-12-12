@@ -1,8 +1,10 @@
 import { err, ok, okAsync, ResultAsync, type Result } from "neverthrow";
 import { tryPromise } from "#convex/shared/lib/result";
-import { formatEditingAddonLabel } from "#/domain/booking/addon-quantities";
-import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
-import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
+import {
+	formatEditingAddonList,
+	pickBookingAddonQuantities,
+	type BookingAddonQuantities
+} from "#/domain/booking/addon-quantities";
 import { env } from "#convex/env";
 import { logError, type LogContext } from "#convex/shared/lib/logger";
 
@@ -21,33 +23,12 @@ export function escapeHtml(value: string) {
 		.replaceAll("'", "&#39;");
 }
 
-export function formatTimestampDateLong(timestamp: number) {
-	return new Intl.DateTimeFormat("en-AU", {
-		day: "numeric",
-		month: "long",
-		timeZone: env.GOOGLE_CALENDAR_TIMEZONE,
-		weekday: "long",
-		year: "numeric"
-	}).format(new Date(timestamp));
-}
-
-export function formatTimestampDateShort(timestamp: number) {
-	return new Intl.DateTimeFormat("en-AU", {
-		day: "numeric",
-		month: "long",
-		timeZone: env.GOOGLE_CALENDAR_TIMEZONE,
-		year: "numeric"
-	}).format(new Date(timestamp));
-}
-
-export function formatAddonsLine(args: { addons: string[] } & BookingAddonQuantitiesArgs) {
+export function formatAddonsLine(args: { addons: string[] } & BookingAddonQuantities) {
 	if (args.addons.length === 0) {
 		return "None";
 	}
 
-	return args.addons
-		.map((addon) => formatEditingAddonLabel(addon, pickBookingAddonQuantities(args)))
-		.join(", ");
+	return formatEditingAddonList(args.addons, pickBookingAddonQuantities(args));
 }
 
 export function getHostEmails() {
@@ -76,7 +57,7 @@ export type EmailRequestError = { reason: "EMAIL_REQUEST_FAILED" };
 
 export type EmailResponseError = { reason: "EMAIL_RESPONSE_FAILED" };
 
-export function requestEmail(args: {
+function requestEmail(args: {
 	to: string[];
 	subject: string;
 	html: string;
@@ -127,7 +108,7 @@ export function requestEmail(args: {
 	});
 }
 
-export function readEmailResponseBody(response: Response, logContext: LogContext) {
+function readEmailResponseBody(response: Response, logContext: LogContext) {
 	return tryPromise({
 		try: () => response.text(),
 		catch: (cause) => {
@@ -140,7 +121,7 @@ export function readEmailResponseBody(response: Response, logContext: LogContext
 	});
 }
 
-export function rejectEmailResponse(
+function rejectEmailResponse(
 	response: Response,
 	responseBody: string,
 	recipientCount: number,

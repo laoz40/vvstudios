@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
 import { Menu, X } from "lucide-react";
@@ -30,7 +30,7 @@ const BOOK_LINK = { href: studioSite.routes.book, label: "Book session" } as con
 
 const BACK_HOME_LINK = { href: studioSite.routes.home, label: "Back to home" } as const;
 
-const CONTACT_FAQ_HASH = "contact-faq-title";
+const CONTACT_FAQ_HASH = "faq-title";
 
 type NavLinkItem = { href: string; hash?: string; label: string };
 
@@ -55,7 +55,7 @@ function BrandLink({ className, logoClassName }: { className?: string; logoClass
 			to={studioSite.routes.home}
 			aria-label={HOME_ARIA_LABEL}
 			className={cn(
-				"inline-flex h-full items-center gap-2 rounded-md no-underline transition-opacity outline-none hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+				"inline-flex h-full items-center gap-2 rounded-md no-underline transition-opacity outline-none hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50",
 				className
 			)}>
 			<Image
@@ -115,15 +115,8 @@ function NavCta({
 		return (
 			<AnimatedIconButton
 				className="site-nav-cta gap-1.5 leading-0 shadow-lg shadow-primary/45"
-				renderIcon={(iconRef) => (
-					<ArrowNarrowRightIcon
-						ref={iconRef}
-						aria-hidden="true"
-						focusable="false"
-						size={24}
-						strokeWidth={2}
-					/>
-				)}>
+				icon={ArrowNarrowRightIcon}
+				iconProps={{ "aria-hidden": "true", focusable: "false", size: 24, strokeWidth: 2 }}>
 				<Link to={studioSite.routes.book}>{label}</Link>
 			</AnimatedIconButton>
 		);
@@ -190,13 +183,15 @@ function DesktopNavbar({ pathname }: { pathname: string }) {
 
 function MobileNavbar({ pathname }: { pathname: string }) {
 	const [isOpen, setIsOpen] = useState(false);
+	const [previousPathname, setPreviousPathname] = useState(pathname);
 	const isBookPage = pathname === studioSite.routes.book;
 	const shouldPlayIntro = pathname === studioSite.routes.home;
 
 	// Close the sheet after in-app navigation (e.g. book/home CTAs lack per-link handlers).
-	useEffect(() => {
+	if (previousPathname !== pathname) {
+		setPreviousPathname(pathname);
 		setIsOpen(false);
-	}, [pathname]);
+	}
 
 	return (
 		<>
@@ -232,7 +227,7 @@ function MobileNavbar({ pathname }: { pathname: string }) {
 				onOpenChange={setIsOpen}>
 				<SheetContent
 					side="right"
-					className="w-72 max-w-[90vw] border-border bg-background p-5"
+					className="w-72 max-w-9/10 border-border bg-background p-5"
 					showCloseButton={false}>
 					<SheetTitle className="sr-only">Mobile navigation</SheetTitle>
 					<div className="flex items-center justify-between border-b pb-4">

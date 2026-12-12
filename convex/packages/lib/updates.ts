@@ -4,14 +4,14 @@ import { calculatePackageAmounts } from "#/domain/booking/pricing";
 import { type PackageSize } from "#/domain/booking/price-constants";
 import { createPackageInvoiceLineItemSnapshot } from "#studio/features/booking-invoice/lib/build-booking-invoice-data";
 import type { Doc, Id } from "#convex/_generated/dataModel";
-import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
+import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { getPackageUpdateValidationError } from "#convex/packages/lib/scheduling";
 import {
 	buildPackageSearchBlob,
 	searchBlobPatchForPackage
 } from "#convex/shared/lib/adminSearch/adminSearchBlob";
-import { normalizePhone } from "#convex/shared/lib/contactNormalization";
+import { normalizePhone } from "#/domain/booking/contact";
 import type { MutationCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
 
@@ -31,7 +31,7 @@ export type CreatePendingPackageArgs = {
 	discountAmount: number;
 	totalDueAmount: number;
 	invoiceLineItems: Doc<"packages">["invoiceLineItems"];
-} & BookingAddonQuantitiesArgs;
+} & BookingAddonQuantities;
 
 export type CreatePackageRequestArgs = Omit<
 	CreatePendingPackageArgs,
@@ -55,7 +55,7 @@ export type UpdatePackageArgs = {
 	notes?: string;
 	packageSize: PackageSize;
 	expiresAt?: number;
-} & BookingAddonQuantitiesArgs;
+} & BookingAddonQuantities;
 
 type ParsedPackage = ReturnType<typeof packageFormSchema.parse>;
 
@@ -66,20 +66,22 @@ export function buildPackageReceiptEmailAttemptPatch(
 	args: { status: "sent" | "failed"; receiptNumber?: string; failureCode?: string },
 	now: number
 ) {
-	return args.status === "sent"
-		? {
-				receiptEmailFailureCode: undefined,
-				receiptEmailSentAt: now,
-				receiptEmailStatus: "sent" as const,
-				receiptNumber: args.receiptNumber,
-				lastReceiptEmailAttemptAt: now,
-				...searchBlobPatchForPackage(packageRecord, { receiptNumber: args.receiptNumber })
-			}
-		: {
-				receiptEmailFailureCode: args.failureCode,
-				receiptEmailStatus: "failed" as const,
-				lastReceiptEmailAttemptAt: now
-			};
+	if (args.status !== "sent") {
+		return {
+			receiptEmailFailureCode: args.failureCode,
+			receiptEmailStatus: "failed" as const,
+			lastReceiptEmailAttemptAt: now
+		};
+	}
+
+	return {
+		receiptEmailFailureCode: undefined,
+		receiptEmailSentAt: now,
+		receiptEmailStatus: "sent" as const,
+		receiptNumber: args.receiptNumber,
+		lastReceiptEmailAttemptAt: now,
+		...searchBlobPatchForPackage(packageRecord, { receiptNumber: args.receiptNumber })
+	};
 }
 
 type PackageReceiptEmailAttemptArgs = {
@@ -300,10 +302,6 @@ export function insertPendingPackageRow(
 	);
 }
 
-export function createPendingPackageRecord(ctx: MutationCtx, args: CreatePendingPackageArgs) {
-	return insertPendingPackageRow(ctx, buildPendingPackageRecord(args, Date.now()));
-}
-
 export function patchPackageStripeCheckoutIds(
 	ctx: MutationCtx,
 	args: { packageId: Id<"packages">; stripeSessionId: string; stripeCustomerId: string }
@@ -368,14 +366,6 @@ export function patchPackageScheduleEmailStatus(
 	);
 }
 
-export function patchPackageReceiptEmailAttempt(
-	ctx: MutationCtx,
-	packageId: Id<"packages">,
-	sentPatch: Partial<Doc<"packages">>
-) {
-	return okOrThrow(ctx.db.patch("packages", packageId, sentPatch).then(() => null));
-}
-
 export function patchPackageExpiryReminderStateCleared(
 	ctx: MutationCtx,
 	packageId: Id<"packages">
@@ -385,7 +375,7 @@ export function patchPackageExpiryReminderStateCleared(
 	);
 }
 
-export function patchAdminPackageRow(
+export function patchPackageRow(
 	ctx: MutationCtx,
 	packageId: Id<"packages">,
 	patch: Partial<Doc<"packages">>

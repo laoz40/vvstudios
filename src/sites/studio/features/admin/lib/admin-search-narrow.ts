@@ -1,4 +1,4 @@
-import { parseAdminSearchQuery } from "#convex/shared/lib/adminSearch/adminSearchQuery";
+import { parseAdminSearchQuery } from "#/domain/admin-search/adminSearchQuery";
 
 export type AdminSearchNarrowField = { label: string; prefix: string };
 

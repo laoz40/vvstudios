@@ -13,7 +13,9 @@ export default defineConfig({
 	forbidOnly: Boolean(process.env.CI),
 	retries: 0,
 	workers: process.env.CI ? 1 : undefined,
-	reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "html",
+	reporter: process.env.CI
+		? [["github"], ["html", { open: "never" }]]
+		: [["list"], ["html", { open: "never" }]],
 	use: {
 		actionTimeout: 15_000,
 		baseURL,

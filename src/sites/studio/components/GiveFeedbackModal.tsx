@@ -16,7 +16,7 @@ export function GiveFeedbackModalButton(): ReactNode {
 		<Button
 			type="button"
 			variant="link"
-			className="accent-link h-auto p-0 text-sm!"
+			className="studio-accent-link h-auto p-0 text-sm!"
 			aria-haspopup="dialog"
 			aria-expanded={open}
 			onClick={openFeedbackModal}>

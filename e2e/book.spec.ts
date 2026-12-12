@@ -30,8 +30,6 @@ import {
 test.describe("book page", () => {
 	test.describe.configure({ mode: "serial" });
 	test("single session checkout opens payment modal", async ({ page }) => {
-		test.setTimeout(75_000);
-
 		await page.goto("/book");
 
 		let diagnostics: Awaited<ReturnType<typeof captureCheckoutDiagnostics>> | undefined;
@@ -49,8 +47,6 @@ test.describe("book page", () => {
 	});
 
 	test("package checkout opens payment modal", async ({ page }) => {
-		test.setTimeout(75_000);
-
 		await page.goto("/book");
 
 		let diagnostics: Awaited<ReturnType<typeof captureCheckoutDiagnostics>> | undefined;

@@ -12,71 +12,19 @@
  *    Editors continue to see assigned sessions after an admin archives them.
  */
 import type { UserIdentity } from "convex/server";
-import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
-import { makeFunctionReference } from "convex/server";
+import {
+	adminIdentity,
+	seedBooking as seedDefaultBooking,
+	seedEditorProfile
+} from "#convex/tests/insertDocumentDefaults";
 import { describe, expect, test } from "vitest";
+import { api } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
-import type { BookingAddon } from "#/domain/booking/catalog";
 import { createConvexTest } from "#convex/test.setup";
 
 type TestClient = ReturnType<typeof createConvexTest>;
 
-type AssignSessionEditorArgs = {
-	bookingId: Id<"bookings">;
-	editorTokenIdentifier: string | null;
-	adminNotes: string;
-};
-
-type AssignmentResult = [{ reason: string } | null, null];
-
-type EditorSessionProjection = {
-	_id: Id<"bookings">;
-	name: string;
-	accountName: string;
-	notes?: string;
-	adminNotes?: string;
-	editorNotes?: string;
-	deliverablesClientNotes?: string;
-	deliverablesDriveLink?: string;
-	date: string;
-	time: string;
-	duration: string;
-	service: string;
-	addons: BookingAddon[];
-	essentialEditQuantity?: string;
-	completeEditQuantity?: string;
-	clipsPackageQuantity?: string;
-	handcraftedClipsQuantity?: string;
-	editStatus?: "to_edit" | "editing" | "review" | "completed";
-	driveFolders: null;
-};
-
-type EditorSessionsResult = {
-	page: EditorSessionProjection[];
-	isDone: boolean;
-	continueCursor: string;
-};
-
-const assignSessionEditor = makeFunctionReference<
-	"mutation",
-	AssignSessionEditorArgs,
-	AssignmentResult
->("sessions/admin:assignSessionEditor");
-
-const listEditorSessions = makeFunctionReference<
-	"query",
-	{ paginationOpts: { cursor: string | null; numItems: number } },
-	EditorSessionsResult
->("sessions/admin:listEditorSessions");
-
 const paginationOpts = { cursor: null, numItems: 20 };
-
-const adminIdentity: UserIdentity = {
-	tokenIdentifier: "https://clerk.example|admin",
-	subject: "admin",
-	issuer: "https://clerk.example",
-	publicMetadata: { role: "admin" }
-};
 
 const editorIdentity: UserIdentity = {
 	tokenIdentifier: "https://clerk.example|editor-one",
@@ -85,66 +33,46 @@ const editorIdentity: UserIdentity = {
 	publicMetadata: { role: "editor" }
 };
 
-async function seedEditorProfile(t: TestClient, identity: UserIdentity): Promise<void> {
-	await t.run(async (ctx) => {
-		await ctx.db.insert("editorProfiles", {
-			tokenIdentifier: identity.tokenIdentifier,
-			displayName: identity.name ?? identity.subject,
-			email: identity.email ?? `${identity.subject}@example.com`,
-			isActive: true,
-			lastAssignedAt: null,
-			totalEdits: 0
-		});
+async function seedBooking(t: TestClient, name: string): Promise<Id<"bookings">> {
+	return await seedDefaultBooking(t, {
+		name,
+		phone: "0400 000 000",
+		accountName: `${name} Pty Ltd`,
+		abn: "12 345 678 901",
+		email: `${name.toLowerCase().replaceAll(" ", ".")}@example.com`,
+		instagramHandle: `@${name.toLowerCase().replaceAll(" ", "")}`,
+		date: "2030-02-03",
+		time: "10:30",
+		sessionStartAt: Date.parse("2030-02-02T23:30:00.000Z"),
+		duration: "1 hour",
+		service: "Remote Podcast",
+		addons: [
+			"Essential Edit",
+			"Clip Volume Pack",
+			"Teleprompter",
+			"4K UHD Recording",
+			"Remote Podcast"
+		],
+		essentialEditQuantity: "2",
+		completeEditQuantity: "3",
+		clipsPackageQuantity: "3",
+		handcraftedClipsQuantity: "4",
+		notes: `${name} production notes`,
+		pendingPaymentCreatedAt: Date.parse("2030-01-01T00:00:00.000Z"),
+		paidRemainingBalance: false,
+		remainingBalanceAmount: 150,
+		editStatus: "editing",
+		stripeSessionId: `stripe-${name}`,
+		stripePaymentIntentId: `payment-${name}`,
+		googleEventId: `event-${name}`,
+		googleCalendarId: `calendar-${name}`
 	});
 }
 
-async function seedBooking(t: TestClient, name: string): Promise<Id<"bookings">> {
-	return await t.run(async (ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name,
-				phone: "0400 000 000",
-				accountName: `${name} Pty Ltd`,
-				abn: "12 345 678 901",
-				email: `${name.toLowerCase().replaceAll(" ", ".")}@example.com`,
-				instagramHandle: `@${name.toLowerCase().replaceAll(" ", "")}`,
-				date: "2030-02-03",
-				time: "10:30",
-				sessionStartAt: Date.parse("2030-02-02T23:30:00.000Z"),
-				duration: "1 hour",
-				service: "Remote Podcast",
-				addons: [
-					"Essential Edit",
-					"Clip Volume Pack",
-					"Teleprompter",
-					"4K UHD Recording",
-					"Remote Podcast"
-				],
-				essentialEditQuantity: "2",
-				completeEditQuantity: "3",
-				clipsPackageQuantity: "3",
-				handcraftedClipsQuantity: "4",
-				notes: `${name} production notes`,
-				status: "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: Date.parse("2030-01-01T00:00:00.000Z"),
-				paidRemainingBalance: false,
-				remainingBalanceAmount: 150,
-				editStatus: "editing",
-				stripeSessionId: `stripe-${name}`,
-				stripePaymentIntentId: `payment-${name}`,
-				googleEventId: `event-${name}`,
-				googleCalendarId: `calendar-${name}`
-			})
-		)
-	);
-}
-
-async function assignBooking(t: TestClient, bookingId: Id<"bookings">): Promise<AssignmentResult> {
+async function assignBooking(t: TestClient, bookingId: Id<"bookings">) {
 	return await t
 		.withIdentity(adminIdentity)
-		.mutation(assignSessionEditor, {
+		.mutation(api.sessions.admin.assignSessionEditor, {
 			bookingId,
 			editorTokenIdentifier: editorIdentity.tokenIdentifier,
 			adminNotes: "Use the wide camera angle"
@@ -154,7 +82,11 @@ async function assignBooking(t: TestClient, bookingId: Id<"bookings">): Promise<
 describe("restricted editor session query", () => {
 	test("returns useful row fields without restricted booking data", async () => {
 		const t = createConvexTest();
-		await seedEditorProfile(t, editorIdentity);
+		await seedEditorProfile(t, {
+			tokenIdentifier: editorIdentity.tokenIdentifier,
+			displayName: editorIdentity.subject,
+			email: `${editorIdentity.subject}@example.com`
+		});
 		const bookingId = await seedBooking(t, "Safe Projection Customer");
 		await assignBooking(t, bookingId);
 		await t.run((ctx) =>
@@ -167,7 +99,7 @@ describe("restricted editor session query", () => {
 
 		const result = await t
 			.withIdentity(editorIdentity)
-			.query(listEditorSessions, { paginationOpts });
+			.query(api.sessions.admin.listEditorSessions, { paginationOpts });
 
 		expect(result).toMatchObject({
 			page: [
@@ -177,6 +109,7 @@ describe("restricted editor session query", () => {
 					accountName: "Safe Projection Customer Pty Ltd",
 					notes: "Safe Projection Customer production notes",
 					adminNotes: "Use the wide camera angle",
+					editorDueDate: "2030-02-09",
 					editorNotes: "Editor-only context",
 					deliverablesClientNotes: "Client delivery context",
 					deliverablesDriveLink: "https://drive.google.com/drive/folders/test",
@@ -196,7 +129,7 @@ describe("restricted editor session query", () => {
 					clipsPackageQuantity: "3",
 					handcraftedClipsQuantity: "4",
 					driveFolders: null,
-					editStatus: "editing"
+					editStatus: "to_edit"
 				}
 			]
 		});
@@ -217,7 +150,9 @@ describe("restricted editor session query", () => {
 				"deliverablesDriveLink",
 				"driveFolders",
 				"duration",
+				"edits",
 				"editStatus",
+				"editorDueDate",
 				"editorNotes",
 				"essentialEditQuantity",
 				"handcraftedClipsQuantity",
@@ -249,27 +184,35 @@ describe("restricted editor session query", () => {
 
 	test("still lists assigned sessions after admin archives them", async () => {
 		const t = createConvexTest();
-		await seedEditorProfile(t, editorIdentity);
+		await seedEditorProfile(t, {
+			tokenIdentifier: editorIdentity.tokenIdentifier,
+			displayName: editorIdentity.subject,
+			email: `${editorIdentity.subject}@example.com`
+		});
 		const bookingId = await seedBooking(t, "Archived Assignment Customer");
 		await assignBooking(t, bookingId);
 		await t.run((ctx) => ctx.db.patch("bookings", bookingId, { archived: true }));
 
 		const result = await t
 			.withIdentity(editorIdentity)
-			.query(listEditorSessions, { paginationOpts });
+			.query(api.sessions.admin.listEditorSessions, { paginationOpts });
 
 		expect(result.page.map((session) => session._id)).toContain(bookingId);
 	});
 
 	test("allows assigning an editor to an admin-archived confirmed session", async () => {
 		const t = createConvexTest();
-		await seedEditorProfile(t, editorIdentity);
+		await seedEditorProfile(t, {
+			tokenIdentifier: editorIdentity.tokenIdentifier,
+			displayName: editorIdentity.subject,
+			email: `${editorIdentity.subject}@example.com`
+		});
 		const bookingId = await seedBooking(t, "Archived Assign Target");
 		await t.run((ctx) => ctx.db.patch("bookings", bookingId, { archived: true }));
 
 		const [error] = await t
 			.withIdentity(adminIdentity)
-			.mutation(assignSessionEditor, {
+			.mutation(api.sessions.admin.assignSessionEditor, {
 				bookingId,
 				editorTokenIdentifier: editorIdentity.tokenIdentifier,
 				adminNotes: "Finish deliverables after filing"
@@ -279,7 +222,7 @@ describe("restricted editor session query", () => {
 
 		const result = await t
 			.withIdentity(editorIdentity)
-			.query(listEditorSessions, { paginationOpts });
+			.query(api.sessions.admin.listEditorSessions, { paginationOpts });
 
 		expect(result.page).toEqual(
 			expect.arrayContaining([

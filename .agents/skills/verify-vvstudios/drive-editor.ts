@@ -4,14 +4,14 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { chromium, expect, type Page } from "@playwright/test";
 import {
-	prepareClerkTesting,
+	initClerkTesting,
 	signInAsAdmin,
 	signInWithEmail
 } from "../../../e2e/helpers/admin-auth.ts";
 import { createTempClerkEditor, deleteTempClerkEditor } from "./clerk-temp-editor.ts";
 import { BASE_URL, REPO_ROOT, missingEnvKeys } from "./lib.ts";
 
-const HELP = `verify-vvstudios drive-editor — create a temp Clerk editor, assign a confirmed session, prove the row, delete the Clerk user
+const HELP = `verify-vvstudios drive-editor. Create a temp Clerk editor, assign a confirmed session, prove the row, delete the Clerk user
 
 Usage:
   bun .agents/skills/verify-vvstudios/drive-editor.ts
@@ -69,7 +69,7 @@ const outDir = path.join(REPO_ROOT, "tmp/verify-vvstudios", runId);
 
 fs.mkdirSync(outDir, { recursive: true });
 
-await prepareClerkTesting();
+await initClerkTesting();
 
 const browser = await chromium.launch();
 
@@ -230,7 +230,26 @@ try {
 			await cleanupPage.getByRole("menuitem", { name: "Retire contractor", exact: true }).click();
 			await expect(editorRow).toHaveCount(0);
 			await cleanupPage.getByRole("switch", { name: "Show retired" }).click();
-			await expect(editorRow).toBeVisible();
+			await expect(cleanupPage.getByText("Loading contractors", { exact: true })).toBeHidden({
+				timeout: 30_000
+			});
+
+			await expect
+				.poll(
+					async () => {
+						if (await editorRow.isVisible()) {
+							return true;
+						}
+
+						await cleanupPage.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+						return editorRow.isVisible();
+					},
+					{ timeout: 15_000, intervals: [250, 500, 1_000] }
+				)
+				.toBe(true);
+
+			await editorRow.scrollIntoViewIfNeeded();
 			await cleanupPage.screenshot({ path: path.join(outDir, "editor-retired.png") });
 			cleanupNotes.push(
 				"Temporary editor profile retired through admin UI; inactive history remains."

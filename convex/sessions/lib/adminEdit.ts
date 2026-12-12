@@ -1,19 +1,15 @@
 import type { calendar_v3 } from "googleapis/build/src/apis/calendar/v3";
 import type { Result } from "neverthrow";
 import { err, ok } from "neverthrow";
-import { internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
-import type { ActionCtx } from "#convex/_generated/server";
-import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
+import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import type { BookingAddon } from "#/domain/booking/catalog";
-import { fromConvexTuple } from "#convex/shared/lib/result";
-import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import {
 	getUtcDateForZonedDateTime,
-	type SessionAvailabilitySettings,
 	type SessionTimeParseError
 } from "#convex/sessions/lib/calendarTime";
-import { normalizePhone } from "#convex/shared/lib/contactNormalization";
+import { type BookingAvailabilitySettings } from "#/domain/booking/availability";
+import { normalizePhone } from "#/domain/booking/contact";
 
 type SessionEditValues = {
 	name: string;
@@ -27,7 +23,7 @@ type SessionEditValues = {
 	service: string;
 	addons: BookingAddon[];
 	notes?: string;
-} & BookingAddonQuantitiesArgs;
+} & BookingAddonQuantities;
 
 export function getSessionStartAt(
 	date: string,
@@ -76,17 +72,6 @@ const sessionGoogleEventFields: readonly SessionEditField[] = [
 	"essentialEditQuantity",
 	"completeEditQuantity",
 	"clipsPackageQuantity",
-	"handcraftedClipsQuantity",
-	"notes"
-];
-
-// Pricing field changes may affect displayed booking totals.
-const sessionPricingFields: readonly SessionEditField[] = [
-	"addons",
-	"duration",
-	"essentialEditQuantity",
-	"completeEditQuantity",
-	"clipsPackageQuantity",
 	"handcraftedClipsQuantity"
 ];
 
@@ -94,7 +79,6 @@ type SessionFieldChangeSummary = {
 	changedFields: SessionEditField[];
 	timingFieldsChanged: boolean;
 	googleEventFieldsChanged: boolean;
-	pricingFieldsChanged: boolean;
 };
 
 // Compare one editable field from the saved session with the admin's draft.
@@ -134,8 +118,7 @@ export function getSessionEditFieldChanges(
 		timingFieldsChanged: sessionTimingFields.some((field) => changedFields.includes(field)),
 		googleEventFieldsChanged: sessionGoogleEventFields.some((field) =>
 			changedFields.includes(field)
-		),
-		pricingFieldsChanged: sessionPricingFields.some((field) => changedFields.includes(field))
+		)
 	};
 }
 
@@ -220,31 +203,8 @@ export interface ValidateSessionTimingEditArgs {
 	calendarIds: string[];
 	existing: ExistingSessionTiming;
 	next: SessionTimingValues;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 	timeZone: string;
-}
-
-type FailBookingConfirmationMutationArgs = {
-	bookingId: Id<"bookings">;
-	failureCode: string;
-	reservation?: SessionReservation;
-};
-
-export function failBookingConfirmation(
-	ctx: ActionCtx,
-	bookingId: Id<"bookings">,
-	failureCode: string,
-	reservation?: SessionReservation
-) {
-	const mutationArgs: FailBookingConfirmationMutationArgs = { bookingId, failureCode };
-
-	if (reservation) {
-		mutationArgs.reservation = reservation;
-	}
-
-	return fromConvexTuple(
-		ctx.runMutation(internal.booking.confirmation.markBookingConfirmationFailed, mutationArgs)
-	);
 }
 
 export type AdminSessionUpdateError =
@@ -286,7 +246,7 @@ export type SessionSchedulingAvailabilityArgs = {
 	calendar: GoogleCalendarLike;
 	calendarIds: string[];
 	session: Doc<"bookings">;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 	timeZone: string;
 };
 

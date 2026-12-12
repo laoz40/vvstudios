@@ -26,12 +26,12 @@ Preconditions:
 - **Full pay path.** Run `bun run test:e2e:session-payment --headed`. Exit code 0 after `completeStripePayment` and `expectBookingConfirmed`.
 - **URL proof.** During the spec, `page` URL matches `/booking-complete` and `/session_id=/`.
 - **Heading proof.** Visible heading **Your booking is confirmed!** within the helper timeout (45s). If **We received your payment** appears instead, treat as failure (calendar slot conflict).
-- **Stripe iframe.** Inside the payment dialog iframe: text **TEST MODE**, fill **Card number** `4242 4242 4242 4242`, expiry `12 / 34`, CVC `123`, then **Pay**.
+- **Stripe iframe.** Inside the payment dialog iframe: text **TEST MODE**, fill **Card number** `4242 4242 4242 4242`, **Expiration** `12 / 34`, **Credit or debit card CVC/CVV** `123` (plus optional cardholder name / phone if shown), then **Pay**.
 - **Proof.** Screenshot `/booking-complete` with confirmation heading; save Playwright HTML report or trace on failure under `test-results/`.
 
 ## Gotchas
 
-- Never use `/booking-complete?dev_scenario=...` for verification; dev scenarios bypass real checkout.
+- Closed checkouts (`abandoned`) show **This checkout session was closed**; expired checkouts (`expired`) redirect to `/booking-expired?session_id=...`.
 - Live Google Calendar windows must be free or tests rotate `startingDayIndex`; stale calendar events cause false failures.
 - Do not prove confirmation via Convex dashboard reads; use the public confirmation page only.
 - Completing Pay in CI is intentionally out of scope (hCaptcha).

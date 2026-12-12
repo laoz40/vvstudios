@@ -30,18 +30,16 @@ export const BOOKING_INVOICE_PAYMENT = {
 
 export const BOOKING_RECEIPT_NOTES = {
 	getCancellationPolicy: (noticeWindowLabel: string) =>
-		`Payments are non-refundable for customer cancellations, change of mind, late cancellations or no-shows (subject to the notice requirements below). This does not affect your rights under the Australian Consumer Law. Bookings may be rescheduled with a minimum of ${noticeWindowLabel} notice.`,
-	getPackageCancellationPolicy: (noticeWindowLabel: string) =>
-		`Sessions may be rescheduled with a minimum of ${noticeWindowLabel} notice. Late cancellations or no-shows will forfeit that session.`
+		`Payments are non-refundable for customer cancellations, change of mind, late cancellations or no-shows (subject to the notice requirements below). This does not affect your rights under the Australian Consumer Law. Bookings may be rescheduled with a minimum of ${noticeWindowLabel} notice.`
 } as const;
 
 export const BOOKING_INVOICE_NOTES = {
 	getCancellationPolicy: (noticeWindowLabel: string) =>
 		`The booking deposit is non-refundable. Bookings may be rescheduled with a minimum of ${noticeWindowLabel} notice. Late cancellations or no-shows will forfeit the deposit.`,
-	getPackageCancellationPolicy: (noticeWindowLabel: string) =>
-		`Sessions may be rescheduled with a minimum of ${noticeWindowLabel} notice. Late cancellations or no-shows will forfeit that session.`,
 	paymentNote:
-		"Settle remaining balance early via Bank Transfer or PayID, or pay in-studio (credit card fees apply).",
-	packagePaymentNote:
-		"Session dates are available to choose after payment is confirmed. Payment methods: Bank Transfer or PayID."
+		"Settle remaining balance early via Bank Transfer or PayID, or pay in-studio (credit card fees apply)."
 } as const;
+
+export function getPackageCancellationPolicy(noticeWindowLabel: string) {
+	return `Sessions may be rescheduled with a minimum of ${noticeWindowLabel} notice. Late cancellations or no-shows will forfeit that session.`;
+}

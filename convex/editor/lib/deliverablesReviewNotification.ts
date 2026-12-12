@@ -1,34 +1,15 @@
 import type { UserIdentity } from "convex/server";
 import { okAsync, type ResultAsync } from "neverthrow";
 import { internal } from "#convex/_generated/api";
-import type { Doc, Id } from "#convex/_generated/dataModel";
+import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
-import { getEditorByToken, isAdminIdentity } from "#convex/shared/lib/auth";
+import { isAdminIdentity } from "#convex/shared/lib/auth";
+import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import { okOrThrow } from "#convex/shared/lib/result";
 
 type EditStatus = NonNullable<Doc<"bookings">["editStatus"]>;
 
-export function shouldNotifyHostOfDeliverablesReview(args: {
-	identity: UserIdentity;
-	previousEditStatus: EditStatus | undefined;
-	nextEditStatus: EditStatus;
-}) {
-	return (
-		args.nextEditStatus === "review" &&
-		args.previousEditStatus !== "review" &&
-		!isAdminIdentity(args.identity)
-	);
-}
-
-export function shouldNotifyHostOfSessionEditStatus(
-	identity: UserIdentity,
-	previousEditStatus: EditStatus | undefined,
-	nextEditStatus: EditStatus
-) {
-	return shouldNotifyHostOfDeliverablesReview({ identity, previousEditStatus, nextEditStatus });
-}
-
-export function buildDeliverablesReviewHostEmailArgs(
+function buildDeliverablesReviewHostEmailArgs(
 	session: Doc<"bookings">,
 	editor: Doc<"editorProfiles"> | null,
 	identity: UserIdentity
@@ -36,7 +17,6 @@ export function buildDeliverablesReviewHostEmailArgs(
 	const editorName = editor?.displayName ?? identity.name ?? "An editor";
 
 	return {
-		bookingId: session._id,
 		clientName: session.name,
 		editorName,
 		sessionDate: session.date,
@@ -50,19 +30,20 @@ export function loadDeliverablesReviewHostEmailArgs(
 	identity: UserIdentity,
 	editStatus: EditStatus
 ) {
-	if (!shouldNotifyHostOfSessionEditStatus(identity, session.editStatus, editStatus)) {
+	if (editStatus !== "review" || session.editStatus === "review" || isAdminIdentity(identity)) {
 		return okAsync(null);
 	}
 
-	return getEditorByToken(ctx, identity.tokenIdentifier).map((editor) =>
-		buildDeliverablesReviewHostEmailArgs(session, editor, identity)
+	return lookupEditorProfileByToken(ctx, identity.tokenIdentifier).map((editor) =>
+		editor?.canSendDeliverables
+			? null
+			: buildDeliverablesReviewHostEmailArgs(session, editor, identity)
 	);
 }
 
 export function scheduleDeliverablesReviewHostEmail(
 	ctx: MutationCtx,
 	args: {
-		bookingId: Id<"bookings">;
 		deliverablesFolderUrl?: string;
 		clientName: string;
 		editorName: string;

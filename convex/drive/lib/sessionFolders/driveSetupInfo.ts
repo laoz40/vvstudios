@@ -1,8 +1,16 @@
 import { err, ok } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
-import type { DriveError, SavedDrivePermission } from "#convex/drive/lib/googleDrive";
+import type { DriveClient, DriveError, SavedDrivePermission } from "#convex/drive/lib/googleDrive";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
-type SavedFolder = { id: string; url: string };
+export type SavedFolder = { id: string; url: string };
+
+export type ClientFolderSetup = {
+	drive: DriveClient;
+	clientFolderId: string;
+	driveClientId: Id<"driveClients">;
+	assetsFolder?: SavedFolder;
+};
 
 type SetupPackage = {
 	_id: Id<"packages">;
@@ -63,8 +71,7 @@ export type SetupError =
 				| "GOOGLE_DRIVE_SAVE_FAILED";
 	  };
 
-export function areDriveSetupFoldersSaved(setupInfo: DriveSetupInfo | null) {
-	if (setupInfo === null) return false;
+function areDriveSetupFoldersSaved(setupInfo: DriveSetupInfo) {
 	const { driveClient, driveSession, packageRecord, sharedPackageFolder } = setupInfo;
 
 	if (driveClient?.folderId === undefined || driveClient.assetsFolder === undefined) return false;
@@ -128,7 +135,7 @@ export function validateDriveSetup(
 ) {
 	if (setupInfo === null) return err({ reason: "BOOKING_NOT_FOUND" as const });
 
-	if (setupInfo.booking.status !== "confirmed" && setupInfo.booking.status !== "email_failed") {
+	if (!isConfirmedSessionStatus(setupInfo.booking.status)) {
 		return err({ reason: "BOOKING_NOT_ELIGIBLE" as const });
 	}
 

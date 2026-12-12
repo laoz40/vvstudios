@@ -1,30 +1,28 @@
-import { err, ok, ResultAsync } from "neverthrow";
+import type { PackageSize } from "#/domain/booking/price-constants";
+import { err, ok, ResultAsync, type Result } from "neverthrow";
 import { okOrThrow } from "#convex/shared/lib/result";
-import { hashRescheduleTokenAsync } from "#convex/sessions/lib/rescheduleLinks";
-import type {
-	SessionAvailabilitySettings,
-	SessionAvailabilityValidationError
-} from "#convex/sessions/lib/calendarTime";
+import { generateOpaqueToken, hashTokenAsync } from "#convex/shared/lib/crypto/tokens";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
+import type { SessionAvailabilityValidationError } from "#convex/sessions/lib/calendarTime";
 import type { GoogleCalendarWriteError } from "#convex/googleCalendar/lib/googleCalendarErrors";
 import type { BookingSubmitRateLimitError } from "#convex/shared/lib/rateLimits";
 import type { SessionCalendarEventRecord } from "#convex/sessions/lib/calendarEventPayload";
-import { getPackageSessionAddons, isDurationOption } from "#/domain/booking/catalog";
+import {
+	getPackageSessionAddons,
+	isDurationOption,
+	type BookingService
+} from "#/domain/booking/catalog";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
-import type { BookingService } from "#/domain/booking/catalog";
 import { getPackageExpiresAt } from "#/domain/booking/pricing";
-import { type PackageSize } from "#/domain/booking/price-constants";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "#convex/_generated/server";
 import { type ValidPackage, type ValidPackageByTokenError } from "#convex/packages/lib/lookup";
 import {
 	capacityConsumingSessionStatuses,
 	sessionConsumesPackageCapacity
-} from "#convex/packages/lib/sessionCapacity";
-import { generateRescheduleToken } from "#convex/sessions/lib/rescheduleLinks";
-import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
-import { isPackageSessionLocked } from "#studio/features/booking-form/lib/package-scheduling-rules";
-
-export { sessionConsumesPackageCapacity } from "#convex/packages/lib/sessionCapacity";
+} from "#/domain/booking/package-capacity";
+import { isPackageSessionLocked } from "#/domain/booking/availability";
+import { isPaidPackageStatus } from "#convex/shared/lib/status";
 
 export function rejectMissingCapacityConsumingPackageSession(session: Doc<"bookings"> | null) {
 	if (!session || !sessionConsumesPackageCapacity(session)) {
@@ -39,7 +37,7 @@ export function rejectLockedEditablePackageSession(
 	details: {
 		packageRecord: ValidPackage;
 		session: Doc<"bookings">;
-		settings: SessionAvailabilitySettings;
+		settings: BookingAvailabilitySettings;
 	}
 ) {
 	if (
@@ -51,16 +49,26 @@ export function rejectLockedEditablePackageSession(
 	return ok(details);
 }
 
+export function requireRemainingPackageCapacity(
+	packageRecord: ValidPackage,
+	bookings: Doc<"bookings">[]
+): Result<null, { reason: "PACKAGE_CAPACITY_EXCEEDED" }> {
+	if (bookings.length >= packageRecord.packageSize) {
+		return err({ reason: "PACKAGE_CAPACITY_EXCEEDED" as const });
+	}
+
+	return ok(null);
+}
+
 export function rejectWhenPackageCapacityFull(
 	packageRecord: ValidPackage,
 	settings: BookingAvailabilitySettings,
 	bookings: Doc<"bookings">[]
 ) {
-	if (bookings.length >= packageRecord.packageSize) {
-		return err({ reason: "PACKAGE_CAPACITY_EXCEEDED" as const });
-	}
-
-	return ok({ packageRecord, settings });
+	return requireRemainingPackageCapacity(packageRecord, bookings).map(() => ({
+		packageRecord,
+		settings
+	}));
 }
 
 export type { ValidPackage, ValidPackageByTokenError } from "#convex/packages/lib/lookup";
@@ -75,9 +83,9 @@ export type PackageSchedulingDetails = PackageScheduleToken & {
 };
 
 export function createPackageScheduleToken(): ResultAsync<PackageScheduleToken, never> {
-	const token = generateRescheduleToken();
+	const token = generateOpaqueToken();
 
-	return hashRescheduleTokenAsync(token).map((scheduleTokenHash) => ({ scheduleTokenHash, token }));
+	return hashTokenAsync(token).map((scheduleTokenHash) => ({ scheduleTokenHash, token }));
 }
 
 export function createPackageSchedulingDetails(
@@ -92,7 +100,7 @@ export function createPackageSchedulingDetails(
 }
 
 export function validatePackageScheduleTokenRefresh(packageFromDb: Doc<"packages">) {
-	if (packageFromDb.status !== "paid" && packageFromDb.status !== "schedule_email_failed") {
+	if (!isPaidPackageStatus(packageFromDb.status)) {
 		return err({ reason: "PACKAGE_SCHEDULE_EMAIL_NOT_RETRYABLE" as const });
 	}
 
@@ -147,7 +155,7 @@ export type UnschedulePackageSessionError =
 export function getCapacityConsumingPackageSessions(
 	ctx: QueryCtx | MutationCtx,
 	packageId: Id<"packages">,
-	packageSize: 4 | 8 | 12
+	packageSize: PackageSize
 ): ResultAsync<Doc<"bookings">[], never> {
 	return ResultAsync.combine(
 		capacityConsumingSessionStatuses.map((status) =>
@@ -211,10 +219,10 @@ export function toPackageCalendarDetails(
 	eventBufferMinutes: number
 ) {
 	if (!isDurationOption(packageRecord.duration)) {
-		throw new Error("Package duration is invalid");
+		return err({ reason: "BOOKING_INVALID_DURATION" as const });
 	}
 
-	return {
+	return ok({
 		addons: getPackageSessionAddons(packageRecord.addons, args.remotePodcast),
 		date: args.date,
 		duration: packageRecord.duration,
@@ -224,5 +232,5 @@ export function toPackageCalendarDetails(
 		service: args.service,
 		time: args.time,
 		...pickBookingAddonQuantities(packageRecord)
-	};
+	});
 }

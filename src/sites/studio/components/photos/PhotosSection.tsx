@@ -1,8 +1,12 @@
-import { useEffect, useState } from "react";
 import { motion } from "motion/react";
+import { useMediaQuery } from "#/lib/use-media-query";
 import { cn } from "#/lib/utils";
 import { ContactActions } from "#studio/components/contact/ContactActions";
-import { ImageViewer, ImageViewerTrigger } from "#studio/components/photos/ImageViewer";
+import {
+	ImageViewer,
+	ImageViewerTrigger,
+	useImageViewer
+} from "#studio/components/photos/ImageViewer";
 import { photosPageContent, type PhotoGalleryImage } from "#studio/content/photos";
 import {
 	landingSectionHeadingClassName,
@@ -30,19 +34,9 @@ export function PhotosSection({
 	fadeIn = false,
 	layout = "masonry"
 }: PhotosSectionProps) {
-	const [isMobile, setIsMobile] = useState(false);
-	const [previewImage, setPreviewImage] = useState<PhotoGalleryImage | null>(null);
+	const isMobile = useMediaQuery("(max-width: 767px)");
+	const { selectImage, viewerProps } = useImageViewer();
 	const fadeInAnimation = useFadeInAnimation(fadeIn);
-
-	useEffect(() => {
-		const mediaQuery = window.matchMedia("(max-width: 767px)");
-		const updateIsMobile = () => setIsMobile(mediaQuery.matches);
-
-		updateIsMobile();
-		mediaQuery.addEventListener("change", updateIsMobile);
-
-		return () => mediaQuery.removeEventListener("change", updateIsMobile);
-	}, []);
 
 	const galleryImages = isMobile && mobileImages ? mobileImages : images;
 
@@ -81,7 +75,7 @@ export function PhotosSection({
 									loading={index < 3 ? "eager" : "lazy"}
 									imageClassName="block h-auto w-full"
 									className={cn(layout === "threeFeature" && "shadow-xl shadow-background/40")}
-									onSelect={setPreviewImage}
+									onSelect={selectImage}
 								/>
 								{layout === "threeFeature" && image.caption ? (
 									<figcaption className="pt-3 text-center text-base text-foreground md:text-lg">
@@ -94,12 +88,7 @@ export function PhotosSection({
 				</div>
 				<ContactActions className={cn("max-w-3xl", contactActionsClassName)} />
 			</motion.div>
-			<ImageViewer
-				image={previewImage}
-				onClose={() => {
-					setPreviewImage(null);
-				}}
-			/>
+			<ImageViewer {...viewerProps} />
 		</section>
 	);
 }

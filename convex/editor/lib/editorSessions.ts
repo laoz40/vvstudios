@@ -1,10 +1,13 @@
+import type { Permission } from "#/lib/permissions";
 import type { UserIdentity } from "convex/server";
 import type { PaginationOptions } from "convex/server";
 import { err, errAsync, ok, okAsync } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { isAdminIdentity } from "#convex/shared/lib/auth";
+import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import { okOrThrow } from "#convex/shared/lib/result";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
 export type DeliverablesEligibilitySession = Pick<
 	Doc<"bookings">,
@@ -24,11 +27,14 @@ export function detectDeliverablesCustomerType(ctx: QueryCtx, session: Doc<"book
 			.withIndex("by_email", (query) => query.eq("email", session.email))
 			.collect()
 	).map((priorSessions) => {
-		const hasCompletedPriorSession = priorSessions.some(
-			(priorSession) => priorSession._id !== session._id && priorSession.editStatus === "completed"
+		const hasDeliveredPriorSession = priorSessions.some(
+			(priorSession) =>
+				priorSession._id !== session._id &&
+				(priorSession.editStatus === "completed" ||
+					(priorSession.editStatusScope === "edit" && priorSession.editStatus === "review"))
 		);
 
-		return hasCompletedPriorSession ? "recurring" : "first-time";
+		return hasDeliveredPriorSession ? "recurring" : "first-time";
 	});
 }
 
@@ -50,7 +56,7 @@ export function paginateBookingsForAssigneeEditor(
 
 export function isEditorVisibleSession(session: Doc<"bookings">): boolean {
 	// Admin archive must not hide work from editors.
-	return session.status === "confirmed" || session.status === "email_failed";
+	return isConfirmedSessionStatus(session.status);
 }
 
 export function visibleEditorSessions(bookings: Doc<"bookings">[]) {
@@ -75,7 +81,7 @@ export function requireDeliverablesEligibility<T extends DeliverablesEligibility
 ) {
 	const { session } = access;
 
-	if (session.status !== "confirmed" && session.status !== "email_failed") {
+	if (!isConfirmedSessionStatus(session.status)) {
 		return err({ reason: "SESSION_NOT_CONFIRMED" as const });
 	}
 
@@ -113,9 +119,27 @@ export function saveSessionAdminNotes(
 export function patchSessionEditStatus(
 	ctx: MutationCtx,
 	bookingId: Doc<"bookings">["_id"],
-	editStatus: "to_edit" | "editing" | "review" | "completed"
+	editStatus: NonNullable<Doc<"bookings">["editStatus"]>,
+	deliverablesClientNotes?: string
 ) {
-	return okOrThrow(ctx.db.patch("bookings", bookingId, { editStatus }).then(() => null));
+	const patch =
+		deliverablesClientNotes === undefined
+			? { editStatus }
+			: { editStatus, deliverablesClientNotes: deliverablesClientNotes.trim() || undefined };
+
+	return okOrThrow(ctx.db.patch("bookings", bookingId, patch).then(() => null));
+}
+
+export function loadEditorForCompletedTransition(
+	ctx: MutationCtx,
+	session: Doc<"bookings">,
+	editStatus: NonNullable<Doc<"bookings">["editStatus"]>
+) {
+	const token = session.assignedEditorTokenIdentifier;
+
+	return editStatus !== "completed" || session.editStatus === "completed" || token === undefined
+		? okAsync(null)
+		: lookupEditorProfileByToken(ctx, token);
 }
 
 export function incrementEditorTotalEdits(
@@ -131,40 +155,6 @@ export function incrementEditorTotalEdits(
 			.patch("editorProfiles", editor._id, { totalEdits: editor.totalEdits + 1 })
 			.then(() => null)
 	);
-}
-
-export function buildEditorSessionProjection(
-	session: Doc<"bookings">,
-	driveFolders: {
-		assets: { id: string; url: string };
-		deliverables: { id: string; url: string };
-		rawMedia: { id: string; url: string };
-		session: { id: string; url: string };
-		sessionFolderName: string;
-	} | null
-) {
-	return {
-		_id: session._id,
-		name: session.name,
-		accountName: session.accountName,
-		notes: session.notes,
-		adminNotes: session.adminNotes,
-		editorDueDate: session.editorDueDate,
-		editorNotes: session.editorNotes,
-		deliverablesClientNotes: session.deliverablesClientNotes,
-		deliverablesDriveLink: session.deliverablesDriveLink,
-		date: session.date,
-		time: session.time,
-		duration: session.duration,
-		service: session.service,
-		addons: session.addons,
-		essentialEditQuantity: session.essentialEditQuantity,
-		completeEditQuantity: session.completeEditQuantity,
-		clipsPackageQuantity: session.clipsPackageQuantity,
-		handcraftedClipsQuantity: session.handcraftedClipsQuantity,
-		editStatus: session.editStatus,
-		driveFolders
-	};
 }
 
 export function resetSessionForNextDeliverables(
@@ -185,4 +175,11 @@ export function resetSessionForNextDeliverables(
 			})
 			.then(() => null)
 	);
+}
+
+// Editors can request admin review, but completing delivery requires client-send permission.
+export function getSessionEditStatusPermission(
+	editStatus: NonNullable<Doc<"bookings">["editStatus"]>
+): Permission {
+	return editStatus === "completed" ? "send:deliverables-email" : "update:deliverables";
 }

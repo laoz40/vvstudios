@@ -6,17 +6,10 @@
  *
  * 2. getTimeZoneDayRange
  *    Returns UTC bounds for a calendar day in a time zone, including day offsets.
- *
- * 3. getTomorrowTimeZoneDayRange
- *    Returns the next calendar day's UTC bounds in a time zone.
  */
 import { describe, expect, test } from "vitest";
-import {
-	getTimeZoneDayRange,
-	getTomorrowTimeZoneDayRange,
-	getUtcTimeForTimeZoneDate,
-	REMINDER_TIME_ZONE
-} from "#convex/shared/lib/reminderScheduleTime";
+import { REMINDER_TIME_ZONE } from "#convex/shared/lib/reminderScheduleTime";
+import { getTimeZoneDayRange, getUtcTimeForTimeZoneDate } from "#/domain/time/studio-time";
 
 const summerNow = Date.parse("2030-01-01T23:00:00.000Z");
 
@@ -44,35 +37,23 @@ describe("getUtcTimeForTimeZoneDate", () => {
 
 describe("getTimeZoneDayRange", () => {
 	test("returns the current Sydney calendar day during summer", () => {
-		const { dayEnd, dayStart } = getTimeZoneDayRange(new Date(summerNow), REMINDER_TIME_ZONE);
+		const { dayEnd, dayStart } = getTimeZoneDayRange(summerNow, REMINDER_TIME_ZONE);
 
 		expect(dayStart).toBe(Date.parse("2030-01-01T13:00:00.000Z"));
 		expect(dayEnd).toBe(Date.parse("2030-01-02T13:00:00.000Z"));
 	});
 
 	test("returns the current Sydney calendar day during winter", () => {
-		const { dayEnd, dayStart } = getTimeZoneDayRange(new Date(winterNow), REMINDER_TIME_ZONE);
+		const { dayEnd, dayStart } = getTimeZoneDayRange(winterNow, REMINDER_TIME_ZONE);
 
 		expect(dayStart).toBe(Date.parse("2030-07-14T14:00:00.000Z"));
 		expect(dayEnd).toBe(Date.parse("2030-07-15T14:00:00.000Z"));
 	});
 
 	test("shifts the target day with a positive offset", () => {
-		const { dayEnd, dayStart } = getTimeZoneDayRange(new Date(summerNow), REMINDER_TIME_ZONE, 2);
+		const { dayEnd, dayStart } = getTimeZoneDayRange(summerNow, REMINDER_TIME_ZONE, 2);
 
 		expect(dayStart).toBe(Date.parse("2030-01-03T13:00:00.000Z"));
 		expect(dayEnd).toBe(Date.parse("2030-01-04T13:00:00.000Z"));
-	});
-});
-
-describe("getTomorrowTimeZoneDayRange", () => {
-	test("returns the next Sydney calendar day during summer", () => {
-		const { dayEnd, dayStart } = getTomorrowTimeZoneDayRange(
-			new Date(summerNow),
-			REMINDER_TIME_ZONE
-		);
-
-		expect(dayStart).toBe(Date.parse("2030-01-02T13:00:00.000Z"));
-		expect(dayEnd).toBe(Date.parse("2030-01-03T13:00:00.000Z"));
 	});
 });

@@ -12,9 +12,10 @@ import { getBookingRow } from "#convex/sessions/lib/lookup";
 import { searchBlobPatchForBookingAsync } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 import {
 	bookingReceiptPaidAt,
-	resolveBookingReceiptNumber
+	resolveReceiptNumber
 } from "#studio/features/booking-invoice/lib/receipt-number";
 import { sessionHasReservation, type SessionReservation } from "#convex/sessions/lib/reservations";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
 export type ClaimBookingConfirmationArgs = {
 	bookingId: string;
@@ -129,13 +130,13 @@ export function selectMissingStandaloneReceiptRequest(
 	if (
 		session.packageId !== undefined ||
 		session.receiptNumber ||
-		(session.status !== "confirmed" && session.status !== "email_failed")
+		!isConfirmedSessionStatus(session.status)
 	)
 		return null;
 
 	return {
 		bookingId: request.bookingId,
-		receiptNumber: resolveBookingReceiptNumber(
+		receiptNumber: resolveReceiptNumber(
 			session,
 			bookingReceiptPaidAt(session, session.bookingConfirmedAt ?? Date.now())
 		)
@@ -157,7 +158,7 @@ export function loadChangedReceiptSearchPatch(
 export function selectConfirmedInvoiceFailureRequest(
 	session: Doc<"bookings">
 ): ReceiptBookingRequest | null {
-	if (session.status !== "confirmed" && session.status !== "email_failed") return null;
+	if (!isConfirmedSessionStatus(session.status)) return null;
 
 	return { bookingId: session._id };
 }

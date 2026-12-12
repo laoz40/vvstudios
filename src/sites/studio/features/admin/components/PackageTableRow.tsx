@@ -1,14 +1,22 @@
-import { Badge } from "#/components/ui/badge";
+import {
+	adminTableActionsCellClassName,
+	adminTableRowClassName
+} from "#studio/features/admin/lib/admin-table-styles";
+import {
+	AdminCustomerCell,
+	AdminContactCell,
+	AdminCreatedCell
+} from "#studio/features/admin/components/AdminCustomerCells";
 import { exhaustiveCheck } from "#/lib/result";
 import { Button } from "#/components/ui/button";
 import { TableCell, TableRow } from "#/components/ui/table";
 import { cn } from "#/lib/utils";
-import {
-	AdminTableInlineFieldSeparator,
-	formatInstagramHandle
-} from "#studio/features/admin/components/AdminDashboardTableUtils";
 import { PrivacySensitiveText } from "#studio/features/admin/components/PrivacySensitiveText";
-import { formatDashboardAddonLabel } from "#studio/features/booking-form/lib/editing-addon-quantities";
+import {
+	adminDashboardAddonBadgeClassName,
+	sortDashboardAddons
+} from "#studio/features/sessions/lib/dashboard-addons";
+import { DashboardAddonBadge } from "#studio/features/sessions/components/SessionServiceCell";
 import { AdminTableInfoPopover } from "#studio/features/admin/components/AdminTableInfoPopover";
 import { PackageActions } from "#studio/features/admin/components/PackageActions";
 import { StatusIcon } from "#studio/features/admin/components/StatusIcon";
@@ -21,15 +29,11 @@ import {
 	type AdminPackageRow
 } from "#studio/features/admin/lib/admin-packages";
 import { formatAdminDashboardDuration } from "#studio/features/admin/lib/admin-sessions";
-import {
-	formatAudAmount,
-	getAudAmountRowShowCents
-} from "#studio/features/admin/lib/remaining-balance";
+import { formatAudAmount, getAudAmountRowShowCents } from "#/domain/booking/money";
 import { getStripeInvoiceAmountClassName } from "#studio/features/admin/lib/stripe-invoice-billing";
 import {
 	formatShortMonthFullDate,
 	formatBookingRelativeDate,
-	formatBookingTimestampTime,
 	getSydneyDateValue
 } from "#studio/lib/bookingdatetime";
 
@@ -67,9 +71,7 @@ function PackageTableDateCell({
 			? isAdminPackageExpiryClose(packageRow)
 			: isAdminPackagePaymentDueClose(packageRow);
 
-	const relativeDateLabel = formatBookingRelativeDate(
-		getSydneyDateValue(new Date(dashboardDate.timestamp))
-	);
+	const relativeDateLabel = formatBookingRelativeDate(getSydneyDateValue(dashboardDate.timestamp));
 
 	return (
 		<div className="flex flex-col gap-1">
@@ -205,48 +207,36 @@ export function PackageTableRow({
 
 	const packageStatusDisplay = getAdminPackageStatusDisplay(packageRow);
 
-	const accountDisplayValue =
-		packageRow.accountName.trim().length > 0 ? packageRow.accountName : packageRow.abn;
+	function handleViewPackageSessions() {
+		if (packageRow.receiptNumber) {
+			onViewPackageSessions(packageRow.receiptNumber);
+		}
+	}
+
+	const customer = {
+		name: packageRow.customerName,
+		accountName: packageRow.accountName,
+		abn: packageRow.abn,
+		email: packageRow.customerEmail,
+		phone: packageRow.customerPhone,
+		instagramHandle: packageRow.instagramHandle
+	};
 
 	return (
 		<TableRow
 			key={packageRow.id}
-			className={rowClassName}>
+			className={cn(adminTableRowClassName, rowClassName)}>
 			<TableCell className={cn("text-center", inactiveCellClassName)}>
 				<div className="flex justify-center">
 					<StatusIcon {...packageStatusDisplay} />
 				</div>
 			</TableCell>
 			<TableCell className={inactiveCellClassName}>
-				<div className="flex min-w-0 flex-col gap-1 whitespace-normal">
-					<p className="min-w-0 font-medium text-foreground">
-						<PrivacySensitiveText
-							rowId={packageRow.id}
-							value={packageRow.customerName}
-							label="customer name"
-							searchPrefix="name"
-							onSearch={onReceiptSearch}>
-							{packageRow.customerName}
-						</PrivacySensitiveText>
-					</p>
-					{accountDisplayValue ? (
-						<p className="min-w-0 truncate text-sm">
-							<PrivacySensitiveText
-								rowId={packageRow.id}
-								value={accountDisplayValue}
-								label={packageRow.accountName.trim().length > 0 ? "account name" : "ABN"}
-								searchPrefix={packageRow.accountName.trim().length > 0 ? "account" : "abn"}
-								additionalPopoverFields={
-									packageRow.accountName.trim().length > 0 && packageRow.abn
-										? [{ fieldLabel: "ABN", value: packageRow.abn, searchPrefix: "abn" }]
-										: undefined
-								}
-								onSearch={onReceiptSearch}>
-								{accountDisplayValue}
-							</PrivacySensitiveText>
-						</p>
-					) : null}
-				</div>
+				<AdminCustomerCell
+					rowId={packageRow.id}
+					session={customer}
+					onSearch={onReceiptSearch}
+				/>
 			</TableCell>
 			<TableCell className={inactiveCellClassName}>
 				<Button
@@ -254,11 +244,7 @@ export function PackageTableRow({
 					variant="link"
 					className="h-auto flex-col items-start gap-1 p-0 text-left select-text"
 					disabled={!packageRow.receiptNumber}
-					onClick={() => {
-						if (packageRow.receiptNumber) {
-							onViewPackageSessions(packageRow.receiptNumber);
-						}
-					}}>
+					onClick={handleViewPackageSessions}>
 					<span className="font-medium text-foreground">
 						{packageRow.packageSize} sessions ({formatAdminDashboardDuration(packageRow.duration)})
 					</span>
@@ -270,12 +256,13 @@ export function PackageTableRow({
 			<TableCell className={cn("min-w-48 whitespace-normal", inactiveCellClassName)}>
 				{packageRow.addons.length > 0 ? (
 					<div className="flex flex-wrap gap-1">
-						{packageRow.addons.map((addon) => (
-							<Badge
+						{sortDashboardAddons(packageRow.addons).map((addon) => (
+							<DashboardAddonBadge
 								key={addon}
-								variant="outline">
-								{formatDashboardAddonLabel(addon, packageRow)}
-							</Badge>
+								addon={addon}
+								badgeClassName={adminDashboardAddonBadgeClassName}
+								quantities={packageRow}
+							/>
 						))}
 					</div>
 				) : (
@@ -283,45 +270,11 @@ export function PackageTableRow({
 				)}
 			</TableCell>
 			<TableCell className={inactiveCellClassName}>
-				<div className="flex min-w-0 flex-col gap-1 whitespace-normal">
-					<p className="min-w-0 font-medium">
-						<PrivacySensitiveText
-							rowId={packageRow.id}
-							value={packageRow.customerEmail}
-							label="email"
-							searchPrefix="email"
-							onSearch={onReceiptSearch}>
-							{packageRow.customerEmail}
-						</PrivacySensitiveText>
-					</p>
-					<p className="flex min-w-0 items-baseline text-sm">
-						<span className="shrink-0 whitespace-nowrap">
-							<PrivacySensitiveText
-								rowId={packageRow.id}
-								value={packageRow.customerPhone}
-								label="phone number"
-								searchPrefix="phone"
-								onSearch={onReceiptSearch}>
-								{packageRow.customerPhone}
-							</PrivacySensitiveText>
-						</span>
-						{packageRow.instagramHandle ? (
-							<>
-								<AdminTableInlineFieldSeparator />
-								<span className="min-w-0 flex-1 truncate">
-									<PrivacySensitiveText
-										rowId={packageRow.id}
-										value={formatInstagramHandle(packageRow.instagramHandle)}
-										label="Instagram handle"
-										searchPrefix="ig"
-										onSearch={onReceiptSearch}>
-										{formatInstagramHandle(packageRow.instagramHandle)}
-									</PrivacySensitiveText>
-								</span>
-							</>
-						) : null}
-					</p>
-				</div>
+				<AdminContactCell
+					rowId={packageRow.id}
+					session={customer}
+					onSearch={onReceiptSearch}
+				/>
 			</TableCell>
 			<TableCell className={dateCellClassName}>
 				<PackageTableDateCell
@@ -336,14 +289,9 @@ export function PackageTableRow({
 				/>
 			</TableCell>
 			<TableCell className={inactiveCellClassName}>
-				<div className="flex flex-col gap-1 whitespace-normal">
-					<p className="font-medium">{formatShortMonthFullDate(packageRow.createdAt)}</p>
-					<p className="text-sm text-muted-foreground">
-						{formatBookingTimestampTime(packageRow.createdAt)}
-					</p>
-				</div>
+				<AdminCreatedCell timestamp={packageRow.createdAt} />
 			</TableCell>
-			<TableCell>
+			<TableCell className={adminTableActionsCellClassName}>
 				<PackageActions
 					onReceiptSearch={onReceiptSearch}
 					packageRow={packageRow}

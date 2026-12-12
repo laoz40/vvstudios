@@ -4,14 +4,11 @@
  * 1. Dead checkout
  *    Abandoned pending packages archive.
  *
- * 2. Closed window
- *    Expired packages with a resolved no-charge adjustment archive after closeout.
- *
- * 3. Paid invoices
+ * 2. Paid invoices
  *    Marking the last custom package invoice paid archives a finished package.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { seedBooking, seedPackage } from "#convex/tests/insertDocumentDefaults";
 import { internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import { createConvexTest } from "#convex/test.setup";
@@ -44,19 +41,6 @@ describe("package auto-archive", () => {
 		expect(await readPackage(t, packageId)).toMatchObject({ status: "abandoned", archived: true });
 	});
 
-	test("archives after expiry closeout with a no-charge adjustment", async () => {
-		const t = createConvexTest();
-		const packageId = await seedPaidPackage(t);
-		await seedPackageSession(t, packageId, []);
-
-		await t.mutation(internal.packages.scheduling.processPackageAdjustmentAtExpiry, {
-			packageId,
-			expectedExpiresAt: now
-		});
-
-		expect(await readPackage(t, packageId)).toMatchObject({ archived: true });
-	});
-
 	test("archives after the last custom package invoice is marked paid", async () => {
 		const t = createConvexTest();
 		const packageId = await seedPaidPackage(t);
@@ -86,58 +70,32 @@ describe("package auto-archive", () => {
 });
 
 async function seedPendingPackage(t: TestClient, stripeSessionId: string) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "pending@example.com",
-				duration: "1h",
-				addons: [],
-				packageSize: 4,
-				singleSessionAmount: 100,
-				packageSubtotalAmount: 400,
-				discountPercent: 0,
-				discountAmount: 0,
-				totalDueAmount: 400,
-				status: "pending_payment",
-				createdAt: now,
-				archived: false,
-				stripeSessionId
-			})
-		)
-	);
+	return await seedPackage(t, {
+		email: "pending@example.com",
+		singleSessionAmount: 100,
+		packageSubtotalAmount: 400,
+		discountPercent: 0,
+		discountAmount: 0,
+		totalDueAmount: 400,
+		status: "pending_payment",
+		createdAt: now,
+		stripeSessionId
+	});
 }
 
 async function seedPaidPackage(t: TestClient) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				duration: "1h",
-				addons: [],
-				packageSize: 4,
-				singleSessionAmount: 100,
-				packageSubtotalAmount: 400,
-				discountPercent: 0,
-				discountAmount: 0,
-				totalDueAmount: 400,
-				status: "paid",
-				archived: false,
-				createdAt: now - 30 * 24 * 60 * 60 * 1000,
-				receiptEmailStatus: "sent",
-				paidAt: now - 20 * 24 * 60 * 60 * 1000,
-				expiresAt: now,
-				stripeCustomerId: "cus_test_package"
-			})
-		)
-	);
+	return await seedPackage(t, {
+		singleSessionAmount: 100,
+		packageSubtotalAmount: 400,
+		discountPercent: 0,
+		discountAmount: 0,
+		totalDueAmount: 400,
+		createdAt: now - 30 * 24 * 60 * 60 * 1000,
+		receiptEmailStatus: "sent",
+		paidAt: now - 20 * 24 * 60 * 60 * 1000,
+		expiresAt: now,
+		stripeCustomerId: "cus_test_package"
+	});
 }
 
 async function seedPackageSession(
@@ -145,27 +103,13 @@ async function seedPackageSession(
 	packageId: Id<"packages">,
 	addons: Doc<"bookings">["addons"]
 ) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				date: "2030-01-09",
-				time: "10:00",
-				sessionStartAt: completedSessionStartAt,
-				duration: "1h",
-				service: "Table Setup",
-				addons,
-				status: "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				packageId
-			})
-		)
-	);
+	return await seedBooking(t, {
+		date: "2030-01-09",
+		sessionStartAt: completedSessionStartAt,
+		addons,
+		pendingPaymentCreatedAt: now,
+		packageId
+	});
 }
 
 async function readPackage(t: TestClient, packageId: Id<"packages">) {

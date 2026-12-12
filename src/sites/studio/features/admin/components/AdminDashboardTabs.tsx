@@ -1,6 +1,6 @@
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 
-export type AdminDashboardView = "bookings" | "packages" | "employees";
+import type { AdminDashboardView } from "#studio/features/admin/lib/admin-dashboard-store";
 
 type AdminDashboardTabsProps = {
 	activeView: AdminDashboardView;
@@ -9,7 +9,7 @@ type AdminDashboardTabsProps = {
 
 export function AdminDashboardTabs({ activeView, onActiveViewChange }: AdminDashboardTabsProps) {
 	function handleValueChange(value: string) {
-		if (value === "bookings" || value === "packages" || value === "employees") {
+		if (value === "sessions" || value === "packages" || value === "contractors") {
 			onActiveViewChange(value);
 		}
 	}
@@ -19,9 +19,9 @@ export function AdminDashboardTabs({ activeView, onActiveViewChange }: AdminDash
 			value={activeView}
 			onValueChange={handleValueChange}>
 			<TabsList variant="line">
-				<TabsTrigger value="bookings">Sessions</TabsTrigger>
+				<TabsTrigger value="sessions">Sessions</TabsTrigger>
 				<TabsTrigger value="packages">Packages</TabsTrigger>
-				<TabsTrigger value="employees">Contractors</TabsTrigger>
+				<TabsTrigger value="contractors">Contractors</TabsTrigger>
 			</TabsList>
 		</Tabs>
 	);

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getGoogleOAuthClient } from "#convex/googleCalendar/lib/googleAuth";
 import { logError } from "#convex/shared/lib/logger";
 import { tryPromise } from "#convex/shared/lib/result";
+import { GOOGLE_DRIVE_FOLDER_MIME_TYPE } from "#convex/drive/lib/driveFolderTreeValidation";
 import {
 	driveErrorReason,
 	driveFolderLookupReason,
@@ -14,14 +15,6 @@ import {
 	googleShareErrorSchema,
 	isMissingGoogleAccountShareMessage
 } from "#convex/drive/lib/googleDriveErrors";
-
-export {
-	formatDriveClientFolderName as getClientFolderName,
-	formatDrivePackageFolderName as getPackageFolderName,
-	formatDrivePackageSessionFolderName as getPackageSessionFolderName,
-	formatDriveSessionFolderName as getSessionFolderName,
-	formatDriveSessionMediaFolderName as getSessionMediaFolderName
-} from "#studio/lib/bookingdatetime";
 
 export const GOOGLE_DRIVE_CHILD_FOLDER_NAMES = ["Raw Media", "Deliverables"] as const;
 
@@ -246,6 +239,12 @@ export function loadDriveClient() {
 	});
 }
 
+export function loadDriveClientIfNeeded(
+	needed: boolean
+): ResultAsync<DriveClient | null, DriveError> {
+	return needed ? loadDriveClient() : okAsync(null);
+}
+
 export function createDriveFolderRequest(
 	drive: DriveClient,
 	input: { name: string; parentId: string; marker: string }
@@ -256,7 +255,7 @@ export function createDriveFolderRequest(
 				fields: "id,name,webViewLink",
 				requestBody: {
 					name: input.name,
-					mimeType: "application/vnd.google-apps.folder",
+					mimeType: GOOGLE_DRIVE_FOLDER_MIME_TYPE,
 					parents: [input.parentId],
 					writersCanShare: false,
 					// Private metadata identifies this booking folder if a create response is lost.
@@ -318,8 +317,6 @@ export function findDriveFolderByMarkerIfRequested(
 		}
 	});
 }
-
-export const GOOGLE_DRIVE_FOLDER_MIME_TYPE = "application/vnd.google-apps.folder";
 
 const listedDriveChildSchema = z.object({ id: z.string().min(1), mimeType: z.string().min(1) });
 

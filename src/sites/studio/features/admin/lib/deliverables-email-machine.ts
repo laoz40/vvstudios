@@ -1,5 +1,6 @@
-type DeliverablesEmailState = {
-	isDeliverablesEmailDialogOpen: boolean;
+import { exhaustiveCheck } from "#/lib/result";
+
+export type DeliverablesEmailState = {
 	deliverablesEditorNotesDraft: string;
 	markDeliverablesAsSentAfterSending: boolean;
 	editorDueDate: string;
@@ -7,19 +8,16 @@ type DeliverablesEmailState = {
 };
 
 type DeliverablesEmailEvent =
-	| { type: "dialogOpenChanged"; open: boolean }
 	| { type: "notesChanged"; notes: string }
 	| { type: "markAsSentChanged"; checked: boolean }
 	| { type: "dueDateChanged"; date: string }
 	| { type: "sendStarted" }
 	| { type: "emailFailed" }
 	| { type: "statusUpdateStarted" }
-	| { type: "statusUpdateFailed" }
-	| { type: "completed" };
+	| { type: "statusUpdateFailed" };
 
 export function createDeliverablesEmailState(editorNotes: string): DeliverablesEmailState {
 	return {
-		isDeliverablesEmailDialogOpen: false,
 		deliverablesEditorNotesDraft: editorNotes,
 		markDeliverablesAsSentAfterSending: true,
 		editorDueDate: "",
@@ -32,8 +30,6 @@ export function reduceDeliverablesEmail(
 	event: DeliverablesEmailEvent
 ): DeliverablesEmailState {
 	switch (event.type) {
-		case "dialogOpenChanged":
-			return { ...state, isDeliverablesEmailDialogOpen: event.open };
 		case "notesChanged":
 			return { ...state, deliverablesEditorNotesDraft: event.notes };
 		case "dueDateChanged":
@@ -54,12 +50,7 @@ export function reduceDeliverablesEmail(
 			return { ...state, kind: "repairingStatus" };
 		case "statusUpdateFailed":
 			return { ...state, kind: "statusRepair" };
-		case "completed":
-			return createDeliverablesEmailState("");
-		default: {
-			const exhaustive: never = event;
-
-			return exhaustive;
-		}
+		default:
+			return exhaustiveCheck(event);
 	}
 }

@@ -2,17 +2,15 @@
 
 import type { ResultAsync } from "neverthrow";
 import { internal } from "#convex/_generated/api";
-import type { Doc, Id } from "#convex/_generated/dataModel";
+import type { Doc } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { fromConvexTuple } from "#convex/shared/lib/result";
-import type {
-	SaveAdminSessionUpdateArgs,
-	SaveClientSessionRescheduleArgs
-} from "#convex/sessions/lib/schedulingArgs";
-import type { SessionReservation } from "#convex/sessions/lib/reservations";
+import type { SaveAdminSessionUpdateArgs } from "#convex/sessions/lib/schedulingArgs";
 import type { AdminSessionUpdateError } from "#convex/sessions/lib/adminEdit";
-import type { LockRescheduleLinkError } from "#convex/sessions/lib/rescheduleLinks";
-import type { RescheduleLinkLookupError } from "#convex/sessions/lib/rescheduleLinks";
+import type {
+	LockRescheduleLinkError,
+	RescheduleLinkLookupError
+} from "#convex/sessions/lib/rescheduleLinks";
 
 type UnlockRescheduleLinkError =
 	| { reason: "RESCHEDULE_LINK_NOT_FOUND" }
@@ -66,51 +64,6 @@ export function unlockRescheduleLink(
 			lockedAt: args.lockedAt,
 			expiresAt: args.expiresAt
 		})
-	);
-}
-
-export type ReserveSessionSlotResult =
-	| { outcome: "reserved"; reservation: SessionReservation }
-	| { outcome: "unavailable" };
-
-export function reserveSessionSlot(
-	ctx: ActionCtx,
-	args: {
-		bookingId: Id<"bookings">;
-		duration: string;
-		eventBufferMinutes: number;
-		sessionStartAt: number;
-	}
-): ResultAsync<ReserveSessionSlotResult, AdminSessionUpdateError> {
-	return fromConvexTuple(
-		ctx.runMutation(internal.sessions.scheduling.reserveSessionReservation, {
-			bookingId: args.bookingId,
-			duration: args.duration,
-			eventBufferMinutes: args.eventBufferMinutes,
-			now: Date.now(),
-			sessionStartAt: args.sessionStartAt
-		})
-	);
-}
-
-export function clearSessionSlotReservation(
-	ctx: ActionCtx,
-	args: { bookingId: Id<"bookings">; reservation: SessionReservation }
-): ResultAsync<{ cleared: boolean } | null, AdminSessionUpdateError> {
-	return fromConvexTuple(
-		ctx.runMutation(internal.sessions.scheduling.clearSessionReservation, {
-			bookingId: args.bookingId,
-			reservation: args.reservation
-		})
-	);
-}
-
-export function saveClientSessionReschedule(
-	ctx: ActionCtx,
-	saveArgs: SaveClientSessionRescheduleArgs
-): ResultAsync<null, AdminSessionUpdateError> {
-	return fromConvexTuple(
-		ctx.runMutation(internal.sessions.scheduling.saveClientSessionReschedule, saveArgs)
 	);
 }
 

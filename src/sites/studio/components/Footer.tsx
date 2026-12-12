@@ -25,13 +25,13 @@ const footerContactItems = [
 	{ label: "Location", value: STUDIO_ADDRESS, href: STUDIO_ADDRESS_URL }
 ] as const;
 
-const currentYear = new Date().toLocaleDateString(undefined, { year: "numeric" });
-
 export function Footer() {
+	const currentYear = String(Temporal.Now.plainDateISO().year);
+
 	return (
 		<footer
 			className={cn(
-				"relative z-20 bg-neutral-950 py-10 sm:py-12",
+				"relative z-20 bg-footer py-10 sm:py-12",
 				marketingPageHorizontalPaddingClassName
 			)}>
 			<div className="flex w-full flex-col gap-6">
@@ -57,7 +57,7 @@ export function Footer() {
 										{item.label}
 									</span>
 									<a
-										className="accent-link text-sm"
+										className="studio-accent-link text-sm"
 										href={item.href}>
 										{item.value}
 									</a>
@@ -68,7 +68,7 @@ export function Footer() {
 						<div className="flex flex-col items-end gap-1 text-right text-sm text-muted-foreground">
 							<span className="text-xs font-semibold tracking-widest text-primary">Socials</span>
 							<a
-								className="accent-link text-sm"
+								className="studio-accent-link text-sm"
 								href={INSTAGRAM_URL}
 								rel="noreferrer"
 								target="_blank">
@@ -84,12 +84,12 @@ export function Footer() {
 						<div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
 							<GiveFeedbackModalButton />
 							<Link
-								className="accent-link text-sm"
+								className="studio-accent-link text-sm"
 								to={studioSite.routes.termsAndConditions}>
 								Terms & Conditions
 							</Link>
 							<Link
-								className="accent-link text-sm"
+								className="studio-accent-link text-sm"
 								to={studioSite.routes.privacyPolicy}>
 								Privacy Policy
 							</Link>

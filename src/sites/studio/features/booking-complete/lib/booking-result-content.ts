@@ -1,12 +1,18 @@
-import type { BookingStatus } from "#studio/components/booking/BookingCompleteDevScenarioPanel";
+import { type PackageSize } from "#/domain/booking/price-constants";
+import type { BookingStatus } from "#studio/features/booking-complete/lib/booking-status";
 import { exhaustiveCheck } from "#/lib/result";
 
 export interface BookingResultContent {
 	description: string;
-	descriptionHeading?: string;
 	isBookingCompletionFailure: boolean;
 	title: string;
 }
+
+export const closedCheckoutContent: BookingResultContent = {
+	title: "This checkout session was closed",
+	description: "Please return to the booking form to start a new checkout session.",
+	isBookingCompletionFailure: false
+};
 
 export function getBookingResultContent(booking: BookingStatus): BookingResultContent {
 	const status = booking.status;
@@ -80,13 +86,13 @@ export function getBookingResultContent(booking: BookingStatus): BookingResultCo
 			};
 
 		case "abandoned":
-			throw new Error(`Unhandled booking status: ${status}`);
+			return closedCheckoutContent;
 		default:
 			return exhaustiveCheck(status);
 	}
 }
 
-export function getPackagePaidResultContent(packageSize: 4 | 8 | 12): BookingResultContent {
+export function getPackagePaidResultContent(packageSize: PackageSize): BookingResultContent {
 	return {
 		title: `${packageSize}-Session Package confirmed`,
 		description: "Your receipt and scheduling link have been sent to your email.",
@@ -95,7 +101,7 @@ export function getPackagePaidResultContent(packageSize: 4 | 8 | 12): BookingRes
 }
 
 export function getPackageScheduleEmailFailedResultContent(
-	packageSize: 4 | 8 | 12
+	packageSize: PackageSize
 ): BookingResultContent {
 	return {
 		title: `${packageSize}-Session Package confirmed`,

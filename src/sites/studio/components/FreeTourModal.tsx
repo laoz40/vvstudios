@@ -19,12 +19,8 @@ export function FreeTourModalButton({ className, label }: FreeTourModalButtonPro
 			size="lg"
 			className={className}
 			iconPosition="before"
-			renderIcon={(iconRef) => (
-				<MagnifierIcon
-					ref={iconRef}
-					strokeWidth={3}
-				/>
-			)}>
+			icon={MagnifierIcon}
+			iconProps={{ strokeWidth: 3 }}>
 			<button
 				type="button"
 				aria-haspopup="dialog"
@@ -45,8 +41,9 @@ export function FreeTourModal() {
 			description={photosPageContent.tourDialogDescription}
 			closeLabel={photosPageContent.tourDialogCloseLabel}
 			initialFocus="content"
+			maxHeight="viewport"
 			size="6xl"
-			className="max-h-[calc(100vh-2rem)] overflow-y-auto">
+			className="overflow-y-auto">
 			<div className="overflow-hidden rounded-xl border border-border bg-white">
 				<iframe
 					src={env.VITE_FREE_TOUR_URL}

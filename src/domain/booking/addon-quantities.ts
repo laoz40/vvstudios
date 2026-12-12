@@ -20,6 +20,17 @@ export type BookingAddonQuantities = Partial<Record<BookingAddonQuantityFieldNam
 
 export const QUANTITY_TRACKED_ADDONS = ADDON_OPTIONS.filter(isQuantityTrackedAddon);
 
+const EDIT_ITEM_UNIT_BY_ADDON: Record<QuantityTrackedAddon, "Video" | "Pack"> = {
+	"Essential Edit": "Video",
+	"Complete Edit": "Video",
+	"Clip Volume Pack": "Pack",
+	"Handcrafted Clips": "Pack"
+};
+
+export function formatEditingAddonItemLabel(addon: QuantityTrackedAddon, itemNumber: number) {
+	return `${EDIT_ITEM_UNIT_BY_ADDON[addon]} ${itemNumber}`;
+}
+
 export const BOOKING_ADDON_QUANTITY_FIELD_NAMES = Object.values(
 	BOOKING_ADDON_QUANTITY_FIELD_BY_ADDON
 );
@@ -59,10 +70,6 @@ export function forEachClearedAddonQuantityField(
 	}
 }
 
-export function hasEditingAddon(addons: readonly BookingAddon[]) {
-	return addons.some(isQuantityTrackedAddon);
-}
-
 export function pickBookingAddonQuantities(values: BookingAddonQuantities): BookingAddonQuantities {
 	const quantities: BookingAddonQuantities = {};
 
@@ -91,7 +98,7 @@ export function getBookingAddonQuantityForForm(
 	addon: BookingAddon,
 	quantities: BookingAddonQuantities
 ) {
-	if (!hasEditingAddon([addon])) {
+	if (!isQuantityTrackedAddon(addon)) {
 		return 1;
 	}
 

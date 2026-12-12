@@ -1,63 +1,36 @@
 import { httpRouter } from "convex/server";
+import { PAID_REVISION_PRICE_AUD } from "#/domain/revisions/rules";
 import { exhaustiveCheck } from "#/lib/result";
 import { httpAction, type ActionCtx } from "#convex/_generated/server";
 import { internal } from "#convex/_generated/api";
-import Stripe from "stripe";
-import { z } from "zod";
+import type StripeSdk from "stripe";
 import { env } from "#convex/env";
 import { completeSessionCheckoutService } from "#convex/booking/services/confirmation";
 import type { PackageAdjustmentInvoicePaymentClaimError } from "#convex/packages/lib/adjustmentInvoicePayment";
-import { completeStripeInvoicePaymentService } from "#convex/stripe/services/invoicePayment";
+import {
+	completeStripeInvoicePaymentService,
+	readCompletedCheckoutPayment,
+	verifyStripeWebhookEvent
+} from "#convex/stripe/services/invoicePayment";
 import { completePackageCheckoutService } from "#convex/packages/services/checkoutCompletion";
 import { logError } from "#convex/shared/lib/logger";
+import { fromConvexTuple } from "#convex/shared/lib/result";
 
 const http = httpRouter();
 
-const stripe = new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: "2026-03-25.dahlia" });
-
-const stripePaymentIntentIdSchema = z.union([z.string(), z.object({ id: z.string() })]);
-
-function getStripePaymentIntentId(
-	paymentIntent: Stripe.Checkout.Session["payment_intent"]
-): string | undefined {
-	const parsedPaymentIntent = stripePaymentIntentIdSchema.safeParse(paymentIntent);
-
-	if (!parsedPaymentIntent.success) {
-		return undefined;
-	}
-
-	const stringPaymentIntent = z.string().safeParse(parsedPaymentIntent.data);
-
-	if (stringPaymentIntent.success) {
-		return stringPaymentIntent.data;
-	}
-
-	const objectPaymentIntent = z.object({ id: z.string() }).safeParse(parsedPaymentIntent.data);
-
-	return objectPaymentIntent.success ? objectPaymentIntent.data.id : undefined;
-}
-
-function getCheckoutPaidAmount(session: Stripe.Checkout.Session) {
-	return session.payment_status === "paid" &&
-		session.currency === "aud" &&
-		session.amount_total !== null
-		? session.amount_total / 100
-		: undefined;
-}
-
 async function handleCompletedPackageCheckout(
 	ctx: ActionCtx,
-	event: Stripe.CheckoutSessionCompletedEvent,
+	event: StripeSdk.CheckoutSessionCompletedEvent,
 	packageId: string
 ) {
 	const session = event.data.object;
 
-	const stripePaymentIntentId = getStripePaymentIntentId(session.payment_intent);
+	const { originalPaidAmount, stripePaymentIntentId } = readCompletedCheckoutPayment(session);
 
 	const checkoutCompletion = await completePackageCheckoutService(ctx, {
 		packageId,
 		stripeSessionId: session.id,
-		originalPaidAmount: getCheckoutPaidAmount(session),
+		originalPaidAmount,
 		stripePaymentIntentId
 	});
 
@@ -106,17 +79,17 @@ async function handleCompletedPackageCheckout(
 
 async function handleCompletedSessionCheckout(
 	ctx: ActionCtx,
-	event: Stripe.CheckoutSessionCompletedEvent,
+	event: StripeSdk.CheckoutSessionCompletedEvent,
 	bookingId: string
 ) {
 	const session = event.data.object;
 
-	const stripePaymentIntentId = getStripePaymentIntentId(session.payment_intent);
+	const { originalPaidAmount, stripePaymentIntentId } = readCompletedCheckoutPayment(session);
 
 	const checkoutCompletion = await completeSessionCheckoutService(ctx, {
 		bookingId,
 		stripeSessionId: session.id,
-		originalPaidAmount: getCheckoutPaidAmount(session),
+		originalPaidAmount,
 		stripePaymentIntentId,
 		stripeEventId: event.id
 	});
@@ -172,11 +145,66 @@ async function handleCompletedSessionCheckout(
 	}
 }
 
-async function handleCompletedCheckout(
+async function handleCompletedRevisionCheckout(
 	ctx: ActionCtx,
-	event: Stripe.CheckoutSessionCompletedEvent
+	event: StripeSdk.CheckoutSessionCompletedEvent,
+	revisionRoundId: string
 ) {
 	const session = event.data.object;
+	const { originalPaidAmount: paidAmount } = readCompletedCheckoutPayment(session);
+
+	if (paidAmount !== PAID_REVISION_PRICE_AUD) {
+		logError({
+			operation: "stripe.checkout.revision.payment.verify",
+			reason: "STRIPE_REVISION_PAYMENT_UNVERIFIED",
+			eventId: event.id,
+			sessionId: session.id,
+			revisionRoundId
+		});
+
+		return new Response("revision payment not verified", { status: 200 });
+	}
+
+	const completion = await fromConvexTuple(
+		ctx.runMutation(internal.revisions.checkout.completePaidRevisionRound, {
+			revisionRoundId,
+			stripeSessionId: session.id
+		})
+	);
+
+	if (completion.isErr()) {
+		logError({
+			operation: "stripe.checkout.revision.complete",
+			reason: completion.error.reason,
+			eventId: event.id,
+			sessionId: session.id,
+			revisionRoundId
+		});
+
+		return new Response("revision activation failed", { status: 200 });
+	}
+
+	const { outcome } = completion.value;
+
+	switch (outcome) {
+		case "already_activated":
+			return new Response("already activated", { status: 200 });
+		case "activated":
+			return new Response("activated", { status: 200 });
+		default:
+			return exhaustiveCheck(outcome);
+	}
+}
+
+async function handleCompletedCheckout(
+	ctx: ActionCtx,
+	event: StripeSdk.CheckoutSessionCompletedEvent
+) {
+	const session = event.data.object;
+	const revisionRoundId = session.metadata?.revisionRoundId;
+
+	if (revisionRoundId) return handleCompletedRevisionCheckout(ctx, event, revisionRoundId);
+
 	const packageId = session.metadata?.packageId;
 
 	if (packageId) return handleCompletedPackageCheckout(ctx, event, packageId);
@@ -197,18 +225,19 @@ async function handleCompletedCheckout(
 	return handleCompletedSessionCheckout(ctx, event, bookingId);
 }
 
-function isManagedStripeInvoice(invoice: Stripe.Invoice) {
+function isManagedStripeInvoice(invoice: StripeSdk.Invoice) {
 	const metadata = invoice.metadata;
 
 	return (
 		metadata?.kind === "booking" ||
 		metadata?.kind === "package" ||
+		metadata?.kind === "package_adjustment" ||
 		metadata?.adjustmentId !== undefined
 	);
 }
 
 function shouldRetryStripeInvoicePaymentWebhook(
-	invoice: Stripe.Invoice,
+	invoice: StripeSdk.Invoice,
 	failure:
 		| { kind: "not_found" }
 		| { kind: "claim_failed"; error: PackageAdjustmentInvoicePaymentClaimError }
@@ -224,7 +253,7 @@ function shouldRetryStripeInvoicePaymentWebhook(
 	return failure.error.reason === "PACKAGE_ADJUSTMENT_INVOICE_NOT_SENT";
 }
 
-async function handlePaidInvoice(ctx: ActionCtx, event: Stripe.InvoicePaidEvent) {
+async function handlePaidInvoice(ctx: ActionCtx, event: StripeSdk.InvoicePaidEvent) {
 	const invoice = event.data.object;
 	const stripeInvoiceId = invoice.id;
 	const adjustmentId = invoice.metadata?.adjustmentId;
@@ -280,7 +309,66 @@ async function handlePaidInvoice(ctx: ActionCtx, event: Stripe.InvoicePaidEvent)
 	}
 }
 
-async function handleStripeEvent(ctx: ActionCtx, event: Stripe.Event) {
+function getExpiredCheckoutTarget(metadata: StripeSdk.Checkout.Session["metadata"]) {
+	if (metadata?.revisionRoundId) {
+		return {
+			operation: "stripe.checkout.revision.expire",
+			context: { revisionRoundId: metadata.revisionRoundId },
+			mutation: internal.revisions.checkout.expirePendingRevisionByStripeSessionId
+		};
+	}
+
+	if (metadata?.packageId) {
+		return {
+			operation: "stripe.checkout.package.expire",
+			context: { packageId: metadata.packageId },
+			mutation: internal.packages.checkout.markPackageExpiredByStripeSessionId
+		};
+	}
+
+	if (metadata?.bookingId) {
+		return {
+			operation: "stripe.checkout.booking.expire",
+			context: { bookingId: metadata.bookingId },
+			mutation: internal.sessions.checkout.markSessionExpiredByStripeSessionId
+		};
+	}
+
+	return null;
+}
+
+async function handleExpiredCheckout(ctx: ActionCtx, event: StripeSdk.CheckoutSessionExpiredEvent) {
+	const session = event.data.object;
+	const stripeSessionId = session.id;
+	const expireTarget = getExpiredCheckoutTarget(session.metadata);
+
+	if (expireTarget === null) {
+		logError({
+			operation: "stripe.checkout.expired.metadata.validate",
+			reason: "STRIPE_CHECKOUT_METADATA_MISSING",
+			eventId: event.id,
+			sessionId: stripeSessionId
+		});
+
+		return new Response("expired", { status: 200 });
+	}
+
+	const result = await fromConvexTuple(ctx.runMutation(expireTarget.mutation, { stripeSessionId }));
+
+	if (result.isErr()) {
+		logError({
+			operation: expireTarget.operation,
+			reason: result.error.reason,
+			eventId: event.id,
+			sessionId: stripeSessionId,
+			...expireTarget.context
+		});
+	}
+
+	return new Response("expired", { status: 200 });
+}
+
+async function handleStripeEvent(ctx: ActionCtx, event: StripeSdk.Event) {
 	if (event.type === "checkout.session.completed") {
 		return handleCompletedCheckout(ctx, event);
 	}
@@ -290,16 +378,7 @@ async function handleStripeEvent(ctx: ActionCtx, event: Stripe.Event) {
 	}
 
 	if (event.type === "checkout.session.expired") {
-		const stripeSessionId = event.data.object.id;
-
-		await ctx.runMutation(internal.sessions.checkout.markSessionExpiredByStripeSessionId, {
-			stripeSessionId
-		});
-		await ctx.runMutation(internal.packages.checkout.markPackageExpiredByStripeSessionId, {
-			stripeSessionId
-		});
-
-		return new Response("expired", { status: 200 });
+		return handleExpiredCheckout(ctx, event);
 	}
 
 	return new Response("ignored", { status: 200 });
@@ -316,10 +395,10 @@ http.route({
 		}
 
 		const body = await req.text();
-		let event: Stripe.Event;
+		let event: StripeSdk.Event;
 
 		try {
-			event = await stripe.webhooks.constructEventAsync(body, signature, env.STRIPE_WEBHOOK_SECRET);
+			event = await verifyStripeWebhookEvent(body, signature, env.STRIPE_WEBHOOK_SECRET);
 		} catch (error) {
 			logError(
 				{

@@ -5,7 +5,7 @@ import type Stripe from "stripe";
 
 import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
-import { checkPackageSubmitRateLimit } from "#convex/booking/services/submission";
+import { checkPackageSubmitRateLimit } from "#convex/packages/services/submission";
 import { createPendingPackage } from "#convex/packages/lib/payment";
 import {
 	parsePackageRequest,
@@ -15,7 +15,7 @@ import {
 
 import { requireBookingEmailDomain } from "#convex/shared/services/bookingEmailDomain";
 import { getStripeClient } from "#convex/stripe/lib/client";
-import type { PackageInvoiceInput } from "#studio/features/booking-invoice/lib/booking-artifacts";
+import type { PackageInvoiceInput } from "#convex/booking/lib/bookingArtifacts";
 import { type PackageCheckoutLineItems } from "#studio/features/booking-invoice/lib/stripe-checkout-line-items";
 import {
 	closeOpenStripeCheckoutSession,

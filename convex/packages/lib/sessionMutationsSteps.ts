@@ -1,26 +1,24 @@
-import { err, ok, okAsync, type Result } from "neverthrow";
+import { err, okAsync, type Result } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { getBookingAvailabilitySettings } from "#convex/booking/lib/settings";
 
 import { patchPackageExpiryReminderStateCleared } from "#convex/packages/lib/updates";
 import { scheduleDriveSetup } from "#convex/drive/lib/driveScheduling";
-import { formatDriveClientFolderName } from "#studio/lib/bookingdatetime";
+import { formatDriveClientFolderName } from "#/domain/drive/folder-names";
 
 import {
 	getCapacityConsumingPackageSessions,
-	sessionConsumesPackageCapacity,
 	getPackageSessionForToken
 } from "#convex/packages/lib/scheduling";
+import { sessionConsumesPackageCapacity } from "#/domain/booking/package-capacity";
 import { type ValidPackage } from "#convex/packages/lib/lookup";
 
-import type { SessionAvailabilitySettings } from "#convex/sessions/lib/calendarTime";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 
 import { getSessionStartAt } from "#convex/sessions/lib/adminEdit";
 import { env } from "#convex/env";
-import { getPackageSessionAddons } from "#/domain/booking/catalog";
-import type { BookingService } from "#/domain/booking/catalog";
-import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
+import { getPackageSessionAddons, type BookingService } from "#/domain/booking/catalog";
 
 type RecordingSpace = BookingService;
 
@@ -63,7 +61,7 @@ export function loadSettingsForEditableSession(
 		return err({ reason: "PACKAGE_BOOKING_NOT_FOUND" as const });
 	}
 
-	return getBookingAvailabilitySettings(ctx).map((settings: SessionAvailabilitySettings) => ({
+	return getBookingAvailabilitySettings(ctx).map((settings: BookingAvailabilitySettings) => ({
 		packageRecord,
 		session,
 		settings
@@ -143,8 +141,7 @@ export function scheduleDriveSetupAfterPackageSessionInsert(
 	return scheduleDriveSetup(ctx, {
 		bookingId,
 		sessionStartAt,
-		duration: packageFromDb.duration,
-		packageId: packageFromDb._id
+		duration: packageFromDb.duration
 	}).map(() => ({ bookingId, packageFromDb }));
 }
 
@@ -203,7 +200,7 @@ export function clearPendingPackageReminder(
 export function packageSessionAvailabilityArgs(
 	args: { date: string; time: string },
 	packageRecord: ValidPackage,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	now: number
 ) {
 	return {
@@ -215,15 +212,6 @@ export function packageSessionAvailabilityArgs(
 		time: args.time,
 		timeZone: env.GOOGLE_CALENDAR_TIMEZONE
 	};
-}
-
-export function validateRemainingPackageCapacity(
-	record: ValidPackage,
-	sessions: Doc<"bookings">[]
-): Result<null, { reason: "PACKAGE_CAPACITY_EXCEEDED" }> {
-	return sessions.length >= record.packageSize
-		? err({ reason: "PACKAGE_CAPACITY_EXCEEDED" as const })
-		: ok(null);
 }
 
 export function packageDriveClientArgs(record: ValidPackage) {

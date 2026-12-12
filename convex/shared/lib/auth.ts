@@ -59,7 +59,17 @@ export function editorUserAccessFromProfile(
 		return err({ reason: "NOT_AUTHORIZED" as const });
 	}
 
-	return ok({ role: "editor" as const, permissions: ROLE_PERMISSIONS.editor });
+	const permissions: readonly Permission[] = editor.canSendDeliverables
+		? [...ROLE_PERMISSIONS.editor, "send:deliverables-email"]
+		: ROLE_PERMISSIONS.editor;
+
+	return ok({ role: "editor" as const, permissions });
+}
+
+export function accessForIdentity(identity: UserIdentity, editor: Doc<"editorProfiles"> | null) {
+	return isAdminIdentity(identity)
+		? ok(adminUserAccessFromEditor(editor))
+		: editorUserAccessFromProfile(editor);
 }
 
 export function verifyUserPermission(permission: Permission, access: UserAccess) {
@@ -88,18 +98,6 @@ export function requireAuthenticatedIdentity(identity: UserIdentity | null) {
 
 export function getUserIdentity(ctx: Pick<QueryCtx, "auth">) {
 	return okOrThrow(ctx.auth.getUserIdentity());
-}
-
-export function getEditorByToken(
-	ctx: QueryCtx | MutationCtx,
-	token: UserIdentity["tokenIdentifier"]
-) {
-	return okOrThrow(
-		ctx.db
-			.query("editorProfiles")
-			.withIndex("by_tokenIdentifier", (query) => query.eq("tokenIdentifier", token))
-			.unique()
-	);
 }
 
 export function getEditorDetailsForIdentity(identity: UserIdentity) {

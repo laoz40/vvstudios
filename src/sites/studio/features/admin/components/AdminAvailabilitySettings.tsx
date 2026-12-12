@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { BOOKING_TIME_OPTIONS } from "#/domain/booking/availability";
+import { useState, type RefObject } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
 import { AnimatedIconButton } from "#/components/AnimatedIconButton";
@@ -11,24 +12,20 @@ import {
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
-	DialogTitle,
-	DialogTrigger
+	DialogTitle
 } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import {
 	bookingDayLabels,
-	bookingTimeOptions,
 	hoursToMinutes,
 	parseNumberSetting,
 	type BookingSettings,
 	type NumberSettingKey,
 	toBookingSettingsDraft
 } from "#studio/features/admin/lib/availability-settings";
-import {
-	DEFAULT_BOOKING_AVAILABILITY_SETTINGS,
-	formatTimeValue
-} from "#studio/lib/bookingdatetime";
+import { DEFAULT_BOOKING_AVAILABILITY_SETTINGS } from "#/domain/booking/availability";
+import { formatTimeValue } from "#/domain/time/studio-time";
 
 type TimeSelectProps = { value: string; onChange: (value: string) => void };
 
@@ -38,8 +35,8 @@ function TimeSelect({ value, onChange }: TimeSelectProps) {
 			<select
 				value={value}
 				onChange={(event) => onChange(event.target.value)}
-				className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
-				{bookingTimeOptions.map((time) => (
+				className="h-9 cursor-pointer rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm">
+				{BOOKING_TIME_OPTIONS.map((time) => (
 					<option
 						key={time}
 						value={time}>
@@ -51,21 +48,55 @@ function TimeSelect({ value, onChange }: TimeSelectProps) {
 	);
 }
 
-export function AdminAvailabilitySettings() {
-	const bookingSettings = useQuery(api.booking.settings.get, {});
+export function AdminAvailabilitySettingsButton({
+	onClick
+}: {
+	onClick: React.MouseEventHandler<HTMLButtonElement>;
+}) {
+	return (
+		<AnimatedIconButton
+			type="button"
+			onClick={onClick}
+			variant="ghost"
+			size="sm"
+			iconPosition="before"
+			icon={ClockIcon}
+			iconProps={{ "aria-hidden": true }}>
+			<button type="button">Availability settings</button>
+		</AnimatedIconButton>
+	);
+}
+
+export function AdminAvailabilitySettingsDialog({
+	isOpen,
+	setIsOpen,
+	triggerRef
+}: {
+	isOpen: boolean;
+	setIsOpen: (open: boolean) => void;
+	triggerRef: RefObject<HTMLButtonElement | null>;
+}) {
+	const bookingSettings = useQuery(api.booking.settings.get, isOpen ? {} : "skip");
 	const updateBookingSettings = useMutation(api.booking.settings.update);
-	const [draft, setDraft] = useState<BookingSettings>(DEFAULT_BOOKING_AVAILABILITY_SETTINGS);
-	const [isOpen, setIsOpen] = useState(false);
+
+	const [draft, setDraft] = useState<BookingSettings>(() =>
+		bookingSettings
+			? toBookingSettingsDraft(bookingSettings)
+			: DEFAULT_BOOKING_AVAILABILITY_SETTINGS
+	);
+
 	const [isSaving, setIsSaving] = useState(false);
 
-	useEffect(() => {
-		if (bookingSettings) {
-			setDraft(toBookingSettingsDraft(bookingSettings));
-		}
-	}, [bookingSettings]);
+	const [previousSettings, setPreviousSettings] = useState(bookingSettings);
+
+	if (bookingSettings && previousSettings !== bookingSettings) {
+		setPreviousSettings(bookingSettings);
+		setDraft(toBookingSettingsDraft(bookingSettings));
+	}
 
 	async function handleSaveSettings() {
 		setIsSaving(true);
+
 		const [error] = await tryCatch(updateBookingSettings(toBookingSettingsDraft(draft)));
 
 		if (error !== null) {
@@ -122,22 +153,12 @@ export function AdminAvailabilitySettings() {
 		<Dialog
 			open={isOpen}
 			onOpenChange={setIsOpen}>
-			<DialogTrigger asChild>
-				<AnimatedIconButton
-					type="button"
-					variant="ghost"
-					size="sm"
-					iconPosition="before"
-					renderIcon={(iconRef) => (
-						<ClockIcon
-							ref={iconRef}
-							aria-hidden
-						/>
-					)}>
-					<button type="button">Availability settings</button>
-				</AnimatedIconButton>
-			</DialogTrigger>
-			<DialogContent className="max-h-svh overflow-y-auto sm:max-w-3xl">
+			<DialogContent
+				className="max-h-svh overflow-y-auto sm:max-w-3xl"
+				onCloseAutoFocus={(event) => {
+					event.preventDefault();
+					triggerRef.current?.focus();
+				}}>
 				<DialogHeader>
 					<DialogTitle>Availability settings</DialogTitle>
 				</DialogHeader>
@@ -199,16 +220,18 @@ export function AdminAvailabilitySettings() {
 							return (
 								<div
 									key={label}
-									className="grid gap-3 border-b p-3 last:border-b-0 md:grid-cols-[80px_1fr_1fr] md:items-center">
-									<p className="text-sm font-medium">{label}</p>
-									<TimeSelect
-										value={daySchedule.startTime}
-										onChange={(value) => updateDaySchedule(day, "startTime", value)}
-									/>
-									<TimeSelect
-										value={daySchedule.endTime}
-										onChange={(value) => updateDaySchedule(day, "endTime", value)}
-									/>
+									className="flex flex-col gap-3 border-b p-3 last:border-b-0 md:flex-row md:items-center">
+									<p className="text-sm font-medium md:w-20 md:shrink-0">{label}</p>
+									<div className="grid flex-1 gap-3 md:grid-cols-2">
+										<TimeSelect
+											value={daySchedule.startTime}
+											onChange={(value) => updateDaySchedule(day, "startTime", value)}
+										/>
+										<TimeSelect
+											value={daySchedule.endTime}
+											onChange={(value) => updateDaySchedule(day, "endTime", value)}
+										/>
+									</div>
 								</div>
 							);
 						})}

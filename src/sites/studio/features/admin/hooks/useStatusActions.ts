@@ -7,7 +7,7 @@ import {
 	deliverableStatusLabelMap,
 	getDeliverableStatus,
 	type DeliverableStatus
-} from "#studio/features/admin/lib/session-edit-status";
+} from "#studio/features/sessions/lib/edit-status-display";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 
 export function useStatusActions(session: SessionRecord) {
@@ -41,6 +41,9 @@ export function useStatusActions(session: SessionRecord) {
 				case "SESSION_NOT_CONFIRMED":
 				case "SESSION_NOT_IN_PAST":
 					toast.error("Deliverables can only be updated for completed sessions.");
+					break;
+				case "EDIT_REQUIRED":
+					toast.error("This session tracks the status of each edit individually.");
 					break;
 				case "UNEXPECTED_ERROR":
 					toast.error("Something went wrong while updating the deliverables status.");

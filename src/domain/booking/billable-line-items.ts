@@ -1,57 +1,16 @@
 import {
-	DURATION_OPTIONS,
 	getCustomerAddonDisplayLabel,
-	type BookingAddon
+	isDurationOption,
+	type BookingAddon,
+	type BookingDuration
 } from "#/domain/booking/catalog";
 import { ADDON_PRICES, DURATION_PRICES, type PackageSize } from "#/domain/booking/price-constants";
-
-type BookingDuration = (typeof DURATION_OPTIONS)[number];
 
 export type BillableSessionScope = { sessionCount: 1 | PackageSize };
 
 export type BillableLineItem = { amount: number; description: string };
 
 export type PricedLineItem = BillableLineItem & { quantity: number; unitAmount: number };
-
-function getDurationIndex(duration: BookingDuration) {
-	return DURATION_OPTIONS.indexOf(duration);
-}
-
-export function isBookingDuration(value: string): value is BookingDuration {
-	return value in DURATION_PRICES;
-}
-
-export function getDurationUpgradePerSessionAmount(
-	currentDuration: BookingDuration,
-	newDuration: BookingDuration
-) {
-	const currentIndex = getDurationIndex(currentDuration);
-	const newIndex = getDurationIndex(newDuration);
-
-	if (newIndex <= currentIndex) {
-		return null;
-	}
-
-	return DURATION_PRICES[newDuration] - DURATION_PRICES[currentDuration];
-}
-
-function billableSessionCount(scope: BillableSessionScope, applyToEverySession: boolean) {
-	const appliedToEverySession = scope.sessionCount > 1 && applyToEverySession;
-
-	return appliedToEverySession ? scope.sessionCount : 1;
-}
-
-function formatDurationUpgradeDescription(
-	currentDuration: BookingDuration,
-	newDuration: BookingDuration,
-	options: { appliedToEverySession: boolean; sessionCount: number }
-) {
-	if (options.appliedToEverySession) {
-		return `Studio hire upgrade (${options.sessionCount} sessions): ${currentDuration} to ${newDuration}`;
-	}
-
-	return `Studio hire upgrade: ${currentDuration} to ${newDuration}`;
-}
 
 function formatAddonBillableDescription(
 	addon: BookingAddon,
@@ -69,31 +28,6 @@ function formatAddonBillableDescription(
 	}
 
 	return `${label} x${totalQuantity}`;
-}
-
-export function buildDurationUpgradeBillableLine(
-	scope: BillableSessionScope,
-	currentDuration: BookingDuration,
-	newDuration: BookingDuration,
-	applyToEverySession: boolean
-): BillableLineItem | null {
-	const perSessionAmount = getDurationUpgradePerSessionAmount(currentDuration, newDuration);
-
-	if (perSessionAmount === null) {
-		return null;
-	}
-
-	const appliedToEverySession = scope.sessionCount > 1 && applyToEverySession;
-	const sessionsToBill = billableSessionCount(scope, applyToEverySession);
-	const amount = perSessionAmount * sessionsToBill;
-
-	return {
-		description: formatDurationUpgradeDescription(currentDuration, newDuration, {
-			appliedToEverySession,
-			sessionCount: scope.sessionCount
-		}),
-		amount
-	};
 }
 
 export function buildAddonBillableLine(
@@ -119,11 +53,11 @@ export function buildAddonBillableLine(
 	};
 }
 
-export function buildStudioHirePricedLine(
-	duration: BookingDuration,
+function buildStudioHirePricedLine(
+	duration: BookingDuration | "",
 	quantity: number
 ): PricedLineItem {
-	const unitAmount = DURATION_PRICES[duration];
+	const unitAmount = duration ? DURATION_PRICES[duration] : 0;
 
 	return {
 		description: `Studio Hire (${duration})`,
@@ -161,7 +95,7 @@ export type SessionPriceAmounts = {
 };
 
 export function buildSessionPriceLines(input: {
-	duration: BookingDuration;
+	duration: BookingDuration | "";
 	addons: readonly BookingAddon[];
 	addonQuantity: (addon: BookingAddon) => number;
 }): PricedLineItem[] {
@@ -179,7 +113,7 @@ export function buildSessionPriceLines(input: {
 }
 
 export function getSessionPriceAmounts(input: SessionPriceInput): SessionPriceAmounts {
-	const baseAmount = isBookingDuration(input.duration)
+	const baseAmount = isDurationOption(input.duration)
 		? buildStudioHirePricedLine(input.duration, 1).amount
 		: 0;
 
@@ -199,7 +133,7 @@ export function getSessionPriceAmounts(input: SessionPriceInput): SessionPriceAm
 export type PackagePriceInput = {
 	addons: readonly BookingAddon[];
 	addonQuantityPerSession: (addon: BookingAddon) => number;
-	duration: BookingDuration;
+	duration: BookingDuration | "";
 	packageSize: PackageSize;
 };
 
@@ -225,10 +159,4 @@ export function buildPackagePriceLines(input: PackagePriceInput): PricedLineItem
 
 export function getPackagePriceSubtotalBeforeDiscount(input: PackagePriceInput): number {
 	return buildPackagePriceLines(input).reduce((total, line) => total + line.amount, 0);
-}
-
-export function getAvailableDurationUpgradeOptions(currentDuration: BookingDuration) {
-	const currentIndex = getDurationIndex(currentDuration);
-
-	return DURATION_OPTIONS.filter((_duration, index) => index > currentIndex);
 }

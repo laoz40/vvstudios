@@ -1,9 +1,16 @@
-import { CalendarClock } from "lucide-react";
+import { useState } from "react";
+import { ArrowDown, ArrowDownUp, ArrowUp, CalendarClock } from "lucide-react";
+import { Button } from "#/components/ui/button";
 import { FixedDataTable } from "#studio/components/FixedDataTable";
 import { EditorSessionTableRow } from "#studio/features/editor/components/EditorSessionTableRow";
-import type { EditorSession } from "#studio/features/editor/lib/editor-sessions";
+import {
+	getEditorSessionDue,
+	type EditorSession
+} from "#studio/features/sessions/lib/editor-sessions";
 
 type EditorSessionsEmptyState = "edits" | "history";
+
+const dueSortIcons = { ascending: ArrowUp, descending: ArrowDown };
 
 const emptyStateCopy: Record<EditorSessionsEmptyState, { title: string; description: string }> = {
 	edits: { title: "Nothing in your queue", description: "Assigned edits will appear here." },
@@ -20,6 +27,8 @@ export function EditorSessionsTable({
 	sessions: EditorSession[];
 	emptyState: EditorSessionsEmptyState;
 }) {
+	const [dueSort, setDueSort] = useState<"ascending" | "descending" | null>(null);
+
 	if (sessions.length === 0) {
 		const copy = emptyStateCopy[emptyState];
 
@@ -39,23 +48,57 @@ export function EditorSessionsTable({
 		);
 	}
 
+	const rows = sessions.map((session) => ({ session, due: getEditorSessionDue(session) }));
+
+	if (dueSort !== null) {
+		rows.sort((a, b) => {
+			if (a.due.showDue !== b.due.showDue) return a.due.showDue ? -1 : 1;
+
+			if (!a.due.showDue) return 0;
+
+			return dueSort === "ascending" ? a.due.dueAt - b.due.dueAt : b.due.dueAt - a.due.dueAt;
+		});
+	}
+
+	const DueSortIcon = dueSort === null ? ArrowDownUp : dueSortIcons[dueSort];
+
+	const columns = [
+		{ key: "deliverables", colClassName: "w-40", header: "Deliverables" },
+		{
+			key: "due",
+			colClassName: "w-36",
+			header: (
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					className="-ml-2"
+					aria-label={dueSort ? `Next Edit Due, sorted ${dueSort}` : "Sort by next edit due"}
+					onClick={() => setDueSort(dueSort === "ascending" ? "descending" : "ascending")}>
+					Next Edit Due
+					<DueSortIcon aria-hidden />
+				</Button>
+			)
+		},
+		{ key: "customer", colClassName: "w-56", header: "Customer" },
+		{ key: "session", colClassName: "w-32 md:w-24", header: "Session" },
+		{ key: "service", colClassName: "w-60 md:w-48", header: "Service" },
+		{ key: "admin-notes", colClassName: "w-72", header: "Admin notes" },
+		{ key: "editor-notes", colClassName: "w-72", header: "Editor notes" },
+		{ key: "drive", colClassName: "w-12", header: "Drive", headerClassName: "text-right" }
+	];
+
 	return (
 		<section className="overflow-x-auto border-y">
 			<FixedDataTable
-				minWidthClassName="min-w-5xl"
-				columns={[
-					{ key: "deliverables", colClassName: "w-32 md:w-28", header: "Deliverables" },
-					{ key: "customer", colClassName: "w-64", header: "Customer" },
-					{ key: "session", colClassName: "w-32 md:w-24", header: "Session" },
-					{ key: "service", colClassName: "w-60 md:w-48", header: "Service" },
-					{ key: "admin-notes", colClassName: "w-84", header: "Admin notes" },
-					{ key: "editor-notes", colClassName: "w-84", header: "Editor notes" },
-					{ key: "drive", colClassName: "md:w-12", header: "Drive", headerClassName: "text-right" }
-				]}>
-				{sessions.map((session) => (
+				minWidthClassName="min-w-6xl"
+				columns={columns}>
+				{rows.map(({ session, due }) => (
 					<EditorSessionTableRow
 						key={session._id}
+						columnCount={columns.length}
 						session={session}
+						due={due}
 						view={emptyState}
 					/>
 				))}

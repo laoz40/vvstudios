@@ -4,7 +4,7 @@ import { exhaustiveCheck } from "#/lib/result";
 import { internal } from "#convex/_generated/api";
 import type { ActionCtx } from "#convex/_generated/server";
 import { fromConvexTuple } from "#convex/shared/lib/result";
-import type { BookingClaimOutcome } from "#convex/booking/services/confirmationMutations";
+import type { BookingClaimOutcome } from "#convex/booking/lib/confirmationMutationsSteps";
 
 export type CompleteClaimedSessionSuccess = {
 	outcome:

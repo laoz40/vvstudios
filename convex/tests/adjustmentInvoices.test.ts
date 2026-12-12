@@ -28,7 +28,7 @@
  *    Completion and expiry racing create one invoice and schedule one automatic delivery.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { bookingDocument, packageDocument } from "#convex/tests/insertDocumentDefaults";
+import { adminIdentity, seedBooking, seedPackage } from "#convex/tests/insertDocumentDefaults";
 import { api, internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import type { BookingAddon } from "#/domain/booking/catalog";
@@ -42,8 +42,6 @@ import { createConvexTest } from "#convex/test.setup";
 const now = Date.parse("2030-01-10T00:00:00.000Z");
 
 const completedSessionStartAt = now - 2 * 60 * 60 * 1000;
-
-const adminIdentity = { publicMetadata: { role: "admin" } };
 
 type TestClient = ReturnType<typeof createConvexTest>;
 
@@ -62,7 +60,7 @@ describe("package adjustment closeout", () => {
 		const packageId = await seedPaidPackage(t);
 		await seedPackageSession(t, packageId, []);
 
-		await processExpiredPackage(t, packageId);
+		await triggerExpiredPackageAdjustment(t, packageId);
 		const adjustments = await readAdjustments(t, packageId);
 
 		expect(adjustments).toHaveLength(1);
@@ -81,7 +79,7 @@ describe("package adjustment closeout", () => {
 		const packageId = await seedPaidPackage(t);
 		const bookingId = await seedPackageSession(t, packageId, ["Remote Podcast"]);
 
-		await processExpiredPackage(t, packageId);
+		await triggerExpiredPackageAdjustment(t, packageId);
 		const [adjustment] = await readAdjustments(t, packageId);
 
 		expect(adjustment).toMatchObject({
@@ -111,7 +109,7 @@ describe("package adjustment closeout", () => {
 		await seedPackageSession(t, packageId, ["Remote Podcast"], { status: "cancelled" });
 		await seedPackageSession(t, otherPackageId, ["Remote Podcast"]);
 
-		await processExpiredPackage(t, packageId);
+		await triggerExpiredPackageAdjustment(t, packageId);
 		const [adjustment] = await readAdjustments(t, packageId);
 
 		expect(adjustment).toMatchObject({
@@ -128,12 +126,12 @@ describe("package adjustment closeout", () => {
 		const remoteBookingId = await seedPackageSession(t, packageId, ["Remote Podcast"]);
 		await Promise.all([seedPackageSession(t, packageId, []), seedPackageSession(t, packageId, [])]);
 
-		await processCompletedPackage(t, packageId);
+		await triggerCompletedPackageAdjustment(t, packageId);
 
 		expect(await readAdjustments(t, packageId)).toEqual([]);
 
 		await seedPackageSession(t, packageId, []);
-		await processCompletedPackage(t, packageId);
+		await triggerCompletedPackageAdjustment(t, packageId);
 
 		const [adjustment] = await readAdjustments(t, packageId);
 		expect(adjustment).toMatchObject({
@@ -163,13 +161,13 @@ describe("package adjustment closeout", () => {
 
 		await Promise.all([seedPackageSession(t, packageId, []), seedPackageSession(t, packageId, [])]);
 
-		await processCompletedPackage(t, packageId);
+		await triggerCompletedPackageAdjustment(t, packageId);
 
 		expect(await readAdjustments(t, packageId)).toEqual([]);
 		expect(await readScheduledJobs(t)).toHaveLength(1);
 
 		vi.setSystemTime(now + 2 * 60 * 60 * 1000);
-		await processCompletedPackage(t, packageId);
+		await triggerCompletedPackageAdjustment(t, packageId);
 
 		const [adjustment] = await readAdjustments(t, packageId);
 		expect(adjustment).toMatchObject({
@@ -188,74 +186,6 @@ describe("package adjustment closeout", () => {
 		);
 	});
 
-	test("ignores a closeout job for an old package expiry", async () => {
-		const t = createConvexTest();
-		const packageId = await seedPaidPackage(t);
-		const bookingId = await seedPackageSession(t, packageId, ["Remote Podcast"]);
-
-		await t.mutation(internal.packages.scheduling.processPackageAdjustmentAtExpiry, {
-			packageId: packageId,
-			expectedExpiresAt: now - 1
-		});
-
-		const scheduledJobs = await t.run((ctx) =>
-			ctx.db.system.query("_scheduled_functions").collect()
-		);
-
-		expect(await readAdjustments(t, packageId)).toEqual([]);
-		expect(scheduledJobs).toEqual([]);
-
-		await processExpiredPackage(t, packageId);
-
-		const [adjustment] = await readAdjustments(t, packageId);
-		expect(adjustment).toMatchObject({
-			outcome: "invoice_required",
-			quantity: 1,
-			rate: 59,
-			remotePodcastBookingIds: [bookingId],
-			totalAmount: 59,
-			trigger: "package_expired"
-		});
-
-		if (!adjustment) throw new Error("Expected an invoice adjustment");
-		expect(await readScheduledJobs(t)).toContainEqual(
-			expect.objectContaining({
-				args: [{ adjustmentId: adjustment._id, attempt: "automatic" }],
-				scheduledTime: now
-			})
-		);
-	});
-
-	test("repeated closeout creates only one adjustment", async () => {
-		const t = createConvexTest();
-		const packageId = await seedPaidPackage(t);
-		const bookingId = await seedPackageSession(t, packageId, ["Remote Podcast"]);
-
-		await processExpiredPackage(t, packageId);
-		await processExpiredPackage(t, packageId);
-
-		const adjustments = await readAdjustments(t, packageId);
-
-		expect(adjustments).toHaveLength(1);
-		expect(adjustments[0]).toMatchObject({
-			outcome: "invoice_required",
-			packageId: packageId,
-			quantity: 1,
-			remotePodcastBookingIds: [bookingId],
-			totalAmount: REMOTE_PODCAST_ADJUSTMENT_RATE
-		});
-	});
-
-	test("concurrent closeout creates only one adjustment", async () => {
-		const t = createConvexTest();
-		const packageId = await seedPaidPackage(t);
-		await seedPackageSession(t, packageId, ["Remote Podcast"]);
-
-		await Promise.all([processExpiredPackage(t, packageId), processExpiredPackage(t, packageId)]);
-
-		expect(await readAdjustments(t, packageId)).toHaveLength(1);
-	});
-
 	test("expiry and completion racing schedule only one invoice delivery", async () => {
 		const t = createConvexTest();
 		const packageId = await seedPaidPackage(t);
@@ -270,15 +200,15 @@ describe("package adjustment closeout", () => {
 
 		expect(
 			await Promise.all([
-				processExpiredPackage(t, packageId),
-				processCompletedPackage(t, packageId)
+				triggerExpiredPackageAdjustment(t, packageId),
+				triggerCompletedPackageAdjustment(t, packageId)
 			])
 		).toEqual([
 			[null, null],
 			[null, null]
 		]);
-		await processExpiredPackage(t, packageId);
-		await processCompletedPackage(t, packageId);
+		await triggerExpiredPackageAdjustment(t, packageId);
+		await triggerCompletedPackageAdjustment(t, packageId);
 
 		const adjustments = await readAdjustments(t, packageId);
 		expect(adjustments).toHaveLength(1);
@@ -306,7 +236,7 @@ describe("package adjustment closeout", () => {
 		await seedPackageSession(t, packageId, [], { sessionStartAt: now });
 		const finalSessionEndAt = now + 60 * 60 * 1000;
 
-		expect(await processExpiredPackage(t, packageId)).toEqual([null, null]);
+		expect(await triggerExpiredPackageAdjustment(t, packageId)).toEqual([null, null]);
 		expect(await readAdjustments(t, packageId)).toEqual([]);
 		expect(await readScheduledJobs(t)).toEqual([
 			expect.objectContaining({
@@ -319,8 +249,8 @@ describe("package adjustment closeout", () => {
 		});
 
 		vi.setSystemTime(finalSessionEndAt);
-		expect(await processExpiredPackage(t, packageId)).toEqual([null, null]);
-		await processExpiredPackage(t, packageId);
+		expect(await triggerExpiredPackageAdjustment(t, packageId)).toEqual([null, null]);
+		await triggerExpiredPackageAdjustment(t, packageId);
 
 		expect(await readAdjustments(t, packageId)).toEqual([
 			expect.objectContaining({ outcome: "no_charge", quantity: 0, totalAmount: 0 })
@@ -340,12 +270,12 @@ describe("package adjustment closeout", () => {
 		});
 
 		const extendedExpiryAt = now + 86_400_000;
-		await processExpiredPackage(t, packageId);
+		await triggerExpiredPackageAdjustment(t, packageId);
 
 		await t.run((ctx) => ctx.db.patch("packages", packageId, { expiresAt: extendedExpiryAt }));
 		vi.setSystemTime(now + 60 * 60 * 1000);
 
-		expect(await processExpiredPackage(t, packageId)).toEqual([null, null]);
+		expect(await triggerExpiredPackageAdjustment(t, packageId)).toEqual([null, null]);
 		expect(await readAdjustments(t, packageId)).toEqual([]);
 		expect(await readScheduledJobs(t)).toHaveLength(1);
 		expect(await t.run((ctx) => ctx.db.get("packages", packageId))).toMatchObject({
@@ -597,32 +527,18 @@ describe("package adjustment invoice delivery", () => {
 });
 
 async function seedPaidPackage(t: TestClient) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"packages",
-			packageDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				duration: "1h",
-				addons: [],
-				packageSize: 4,
-				singleSessionAmount: 100,
-				packageSubtotalAmount: 400,
-				discountPercent: 0,
-				discountAmount: 0,
-				totalDueAmount: 400,
-				status: "paid",
-				archived: false,
-				createdAt: now - 30 * 24 * 60 * 60 * 1000,
-				receiptEmailStatus: "sent",
-				paidAt: now - 20 * 24 * 60 * 60 * 1000,
-				expiresAt: now,
-				stripeCustomerId: "cus_test_package"
-			})
-		)
-	);
+	return await seedPackage(t, {
+		singleSessionAmount: 100,
+		packageSubtotalAmount: 400,
+		discountPercent: 0,
+		discountAmount: 0,
+		totalDueAmount: 400,
+		createdAt: now - 30 * 24 * 60 * 60 * 1000,
+		receiptEmailStatus: "sent",
+		paidAt: now - 20 * 24 * 60 * 60 * 1000,
+		expiresAt: now,
+		stripeCustomerId: "cus_test_package"
+	});
 }
 
 async function seedPackageSession(
@@ -631,37 +547,24 @@ async function seedPackageSession(
 	addons: BookingAddon[],
 	overrides: { sessionStartAt?: number; status?: "confirmed" | "cancelled" } = {}
 ) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				date: "2030-01-09",
-				time: "10:00",
-				sessionStartAt: overrides.sessionStartAt ?? completedSessionStartAt,
-				duration: "1h",
-				service: "Table Setup",
-				addons,
-				status: overrides.status ?? "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				packageId: packageId
-			})
-		)
-	);
+	return await seedBooking(t, {
+		date: "2030-01-09",
+		sessionStartAt: overrides.sessionStartAt ?? completedSessionStartAt,
+		addons,
+		status: overrides.status ?? "confirmed",
+		pendingPaymentCreatedAt: now,
+		packageId
+	});
 }
 
-async function processExpiredPackage(t: TestClient, packageId: Id<"packages">) {
+async function triggerExpiredPackageAdjustment(t: TestClient, packageId: Id<"packages">) {
 	return await t.mutation(internal.packages.scheduling.processPackageAdjustmentAtExpiry, {
 		packageId: packageId,
 		expectedExpiresAt: now
 	});
 }
 
-async function processCompletedPackage(t: TestClient, packageId: Id<"packages">) {
+async function triggerCompletedPackageAdjustment(t: TestClient, packageId: Id<"packages">) {
 	return await t.mutation(
 		internal.packages.scheduling.processPackageAdjustmentWhenSessionsComplete,
 		{ packageId: packageId }

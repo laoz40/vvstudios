@@ -1,7 +1,7 @@
 import type { calendar_v3 } from "googleapis/build/src/apis/calendar/v3";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { SessionCalendarEventDetails } from "#convex/sessions/lib/calendarEventPayload";
-import type { SessionAvailabilitySettings } from "#convex/sessions/lib/calendarTime";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 
 type GoogleCalendarLike = Pick<calendar_v3.Calendar, "events">;
 
@@ -20,7 +20,7 @@ export type SessionTimingSyncArgs = {
 	details: SessionCalendarEventDetails;
 	duration: string;
 	createMissingEvent?: boolean;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 	time: string;
 };
 

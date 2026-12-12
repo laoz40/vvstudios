@@ -1,4 +1,4 @@
-import { err, ok, okAsync, type Result } from "neverthrow";
+import { err, ok, type Result } from "neverthrow";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
@@ -15,16 +15,6 @@ export function clientDriveSharingTargets(setup: ReadyBookingDriveFolders) {
 	const dismissed = isClientFolderSharingDismissed(setup.driveClient.clientFolderPermission);
 
 	return { dismissed: dismissed ? [setup] : [], active: dismissed ? [] : [setup] };
-}
-
-export function writeClientDriveFailureStatus(
-	ctx: ActionCtx,
-	setup: ReadyBookingDriveFolders,
-	error: DriveClientPermissionsError
-) {
-	if (error.reason === "GOOGLE_DRIVE_SHARE_TARGET_MISSING") return okAsync(null);
-
-	return writeClientDrivePermissionsStatus(ctx, { bookingId: setup.booking._id, status: "failed" });
 }
 
 export function recoverNonSendableClientAssetsEmail(
@@ -134,8 +124,13 @@ export function requireReadyBookingDriveFolders(
 	return ready === null ? err({ reason: "DRIVE_FOLDERS_NOT_READY" as const }) : ok(ready);
 }
 
-export function loadDriveSetup(ctx: ActionCtx, bookingId: Id<"bookings">) {
-	return fromConvexTuple(ctx.runQuery(internal.sessions.drive.getDriveSetup, { bookingId }));
+export function syncBookingDriveClientIdForRetryOperation(
+	ctx: ActionCtx,
+	bookingId: Id<"bookings">
+) {
+	return fromConvexTuple(
+		ctx.runMutation(internal.sessions.drive.syncBookingDriveClientIdFromSession, { bookingId })
+	);
 }
 
 export function writeClientDrivePermission(

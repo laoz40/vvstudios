@@ -15,7 +15,9 @@
 		"scripts/*.mjs",
 		// Invoked by convex deploy --cmd in GitHub Actions
 		"scripts/prepare-convex-preview.ts",
-		"tools/type-contract/neverthrow-endpoints.ts"
+		"tools/type-contract/neverthrow-endpoints.ts",
+		// Discovered and executed by scripts/lint.ts
+		"tools/checks/*.ts"
 	],
 	"ignoreExports": [
 		// shadcn/ui barrels export more than the app uses today
@@ -36,7 +38,9 @@
 		// used by react-email dev preview, not imported from app code
 		"@react-email/ui",
 		// only imported from convex tests
-		"convex-test"
+		"convex-test",
+		// Oxlint discovers and runs the tsrs-lint binary.
+		"tsrs"
 	],
 	"rules": {
 		"unused-files": "error",
@@ -52,9 +56,7 @@
 			// local oxlint plugin tooling
 			"tools/oxlint/**",
 			// email templates repeat layout/copy by design
-			"src/sites/studio/features/**/*email*/**",
-			"src/sites/studio/features/**/email/**",
-			"src/sites/studio/components/email/**",
+			"src/sites/studio/emails/**",
 			"scripts/preview-*-email.tsx"
 		]
 	}

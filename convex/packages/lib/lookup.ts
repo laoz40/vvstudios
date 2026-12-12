@@ -3,20 +3,13 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import { internal } from "#convex/_generated/api";
 import type { ActionCtx, MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
+import { isPaidPackageStatus } from "#convex/shared/lib/status";
 
 export type PackageLookupError = { reason: "PACKAGE_NOT_FOUND" };
 
-export function packageFromDbOrNotFound(packageFromDb: Doc<"packages"> | null) {
-	if (!packageFromDb) {
-		return err({ reason: "PACKAGE_NOT_FOUND" as const } satisfies PackageLookupError);
-	}
-
-	return ok(packageFromDb);
-}
-
-export function packageFromActionOrNotFound(packageFromDb: Doc<"packages"> | null) {
+export function packageOrNotFound(packageFromDb: Doc<"packages"> | null) {
 	if (packageFromDb === null) {
-		return err({ reason: "PACKAGE_NOT_FOUND" as const });
+		return err({ reason: "PACKAGE_NOT_FOUND" as const } satisfies PackageLookupError);
 	}
 
 	return ok(packageFromDb);
@@ -84,7 +77,7 @@ export function validPackageByToken(
 ): Result<ValidPackage, ValidPackageByTokenError> {
 	if (!packageFromDb) return err({ reason: "PACKAGE_LINK_INVALID" });
 
-	if (packageFromDb.status !== "paid" && packageFromDb.status !== "schedule_email_failed") {
+	if (!isPaidPackageStatus(packageFromDb.status)) {
 		return err({ reason: "PACKAGE_NOT_PAID" });
 	}
 

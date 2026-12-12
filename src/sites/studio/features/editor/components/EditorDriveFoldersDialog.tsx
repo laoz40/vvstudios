@@ -1,4 +1,4 @@
-import { ExternalLink, FolderOpen } from "lucide-react";
+import { formatDriveClientHeaderLabel } from "#studio/features/sessions/lib/drive-client-label";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -8,42 +8,9 @@ import {
 	DialogHeader,
 	DialogTitle
 } from "#/components/ui/dialog";
-import type { EditorSession } from "#studio/features/editor/lib/editor-sessions";
-import {
-	formatDriveSessionMediaFolderName,
-	getBookingStartTimestamp
-} from "#studio/lib/bookingdatetime";
-
-type DriveFolderLinkProps = { description: string | null; label: string; url: string };
-
-function DriveFolderLink({ description, label, url }: DriveFolderLinkProps) {
-	return (
-		<div className="flex flex-col gap-1">
-			<Button
-				variant="outline"
-				className="justify-start"
-				asChild>
-				<a
-					href={url}
-					target="_blank"
-					rel="noreferrer">
-					<FolderOpen
-						data-icon="inline-start"
-						aria-hidden
-					/>
-					{label}
-					<ExternalLink
-						data-icon="inline-end"
-						aria-hidden
-					/>
-				</a>
-			</Button>
-			{description === null ? null : (
-				<p className="px-1 text-xs text-muted-foreground">{description}</p>
-			)}
-		</div>
-	);
-}
+import type { EditorSession } from "#studio/features/sessions/lib/editor-sessions";
+import { DriveFoldersGrid } from "#studio/features/sessions/components/DriveFoldersGrid";
+import { getBookingStartTimestamp } from "#/domain/booking/editor-due";
 
 export function EditorDriveFoldersDialog({
 	session,
@@ -56,11 +23,7 @@ export function EditorDriveFoldersDialog({
 }) {
 	const folders = session.driveFolders;
 	const sessionStartAt = getBookingStartTimestamp(session.date, session.time);
-	const clientName = session.name.trim();
-	const accountName = session.accountName.trim();
-
-	const clientLabel =
-		accountName && accountName !== clientName ? `${clientName} · ${accountName}` : clientName;
+	const clientLabel = formatDriveClientHeaderLabel(session.name, session.accountName);
 
 	return (
 		<Dialog
@@ -77,30 +40,14 @@ export function EditorDriveFoldersDialog({
 						does not appear soon.
 					</p>
 				) : (
-					<div className="flex flex-col gap-2">
-						<DriveFolderLink
-							label="_Assets"
-							description="The client may upload logos, brand guidelines, and other files they want in the edit."
-							url={folders.assets.url}
-						/>
-						<DriveFolderLink
-							label={folders.sessionFolderName}
-							description={null}
-							url={folders.session.url}
-						/>
-						<div className="ml-3 flex flex-col gap-2 border-l pl-3">
-							<DriveFolderLink
-								label={formatDriveSessionMediaFolderName("Raw Media", sessionStartAt)}
-								description="Download the recorded footage from here."
-								url={folders.rawMedia.url}
-							/>
-							<DriveFolderLink
-								label={formatDriveSessionMediaFolderName("Deliverables", sessionStartAt)}
-								description="Upload the edited files here."
-								url={folders.deliverables.url}
-							/>
-						</div>
-					</div>
+					<DriveFoldersGrid
+						sessionStartAt={sessionStartAt}
+						targets={{
+							rawMedia: { kind: "link", url: folders.rawMedia.url },
+							assets: { kind: "link", url: folders.assets.url },
+							deliverables: { kind: "link", url: folders.deliverables.url }
+						}}
+					/>
 				)}
 				<DialogFooter>
 					<Button

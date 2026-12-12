@@ -42,10 +42,10 @@ export function archiveSessionWhenFullyDone(
 		const summary = yield* loadSessionInvoiceSummary(ctx, session);
 
 		return ok(yield* archiveSessionIfEligible(ctx, bookingId, now, summary));
-	}).orElse(() => okAsync(null));
+	});
 }
 
-export function runArchivePastDeadCheckoutBatch(
+export function archivePastDeadCheckoutBatch(
 	ctx: MutationCtx,
 	cursor: string | null,
 	numItems?: number

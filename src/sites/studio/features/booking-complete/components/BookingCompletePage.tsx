@@ -1,30 +1,21 @@
 import { type ReactNode } from "react";
 import { Navigate } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
-import {
-	BookingCompleteDevScenarioPanel,
-	buildDevBooking,
-	type BookingCompleteSearch
-} from "#studio/components/booking/BookingCompleteDevScenarioPanel";
+import type { BookingCompleteSearch } from "#studio/features/booking-complete/lib/booking-complete-search";
 import { StudioLoadingState } from "#studio/components/StudioLoadingState";
 import { BookingResult } from "#studio/features/booking-complete/components/BookingResult";
 import { BookingStatusLayout } from "#studio/features/booking-complete/components/BookingStatusLayout";
-import { PackageCompleteStatus } from "#studio/features/booking-complete/components/PackageCompleteStatus";
+import { exhaustiveCheck } from "#/lib/result";
 import {
 	canCreateFailedBookingRescheduleLink,
+	closedCheckoutContent,
 	getBookingResultContent,
-	getPackagePaidResultContent
+	getPackagePaidResultContent,
+	getPackageScheduleEmailFailedResultContent
 } from "#studio/features/booking-complete/lib/booking-result-content";
 import { api } from "#convex/_generated/api";
-import type { Id } from "#convex/_generated/dataModel";
+import type { Doc } from "#convex/_generated/dataModel";
 import { studioSite } from "#/config/sites";
-import { z } from "zod";
-
-const packageIdSchema = z.custom<Id<"packages">>(
-	(value) => z.string().min(1).safeParse(value).success
-);
-
-const DEV_PACKAGE_ID = packageIdSchema.parse("dev-package");
 
 function getUsableStripeSessionId(sessionId: string | undefined) {
 	if ([undefined, "", "{CHECKOUT_SESSION_ID}"].includes(sessionId)) {
@@ -35,13 +26,11 @@ function getUsableStripeSessionId(sessionId: string | undefined) {
 }
 
 function useBookingCompletePageData(search: BookingCompleteSearch) {
-	const activeDevScenario = import.meta.env.DEV ? search.dev_scenario : undefined;
 	const usableStripeSessionId = getUsableStripeSessionId(search.session_id);
 
-	const stripeQueryArgs: "skip" | { stripeSessionId: string } =
-		usableStripeSessionId && !activeDevScenario
-			? { stripeSessionId: usableStripeSessionId }
-			: "skip";
+	const stripeQueryArgs: "skip" | { stripeSessionId: string } = usableStripeSessionId
+		? { stripeSessionId: usableStripeSessionId }
+		: "skip";
 
 	const liveBookingResult = useQuery(
 		api.sessions.admin.getSessionStatusByStripeSessionId,
@@ -62,48 +51,26 @@ function useBookingCompletePageData(search: BookingCompleteSearch) {
 		(liveBooking === undefined || (liveBooking === null && livePackage === undefined));
 
 	return {
-		booking: activeDevScenario ? buildDevBooking(activeDevScenario) : liveBooking,
-		hasCheckoutRequest: Boolean(search.session_id || activeDevScenario),
+		booking: liveBooking,
+		hasCheckoutRequest: Boolean(search.session_id),
 		isLoading,
 		package: livePackage,
-		previewStripeSessionId:
-			usableStripeSessionId ?? (activeDevScenario ? "dev_checkout_session" : null),
 		usableStripeSessionId
 	};
 }
 
 export function BookingCompletePage({ search }: { search: BookingCompleteSearch }): ReactNode {
-	const activeDevScenario = import.meta.env.DEV ? search.dev_scenario : undefined;
-
 	const {
 		booking,
 		hasCheckoutRequest,
 		isLoading,
 		package: packageRecord,
-		previewStripeSessionId,
 		usableStripeSessionId
 	} = useBookingCompletePageData(search);
-
-	if (activeDevScenario === "package_request") {
-		return (
-			<BookingStatusLayout
-				bookingStatus="confirmed"
-				instagramPromptTarget={{ kind: "package", packageId: DEV_PACKAGE_ID }}
-				stripeSessionId={previewStripeSessionId}>
-				<BookingResult
-					booking={null}
-					content={getPackagePaidResultContent(8)}
-					invoiceDownloadTarget={{ kind: "package", packageId: DEV_PACKAGE_ID }}
-					showBookingDetails={false}
-				/>
-			</BookingStatusLayout>
-		);
-	}
 
 	if (!hasCheckoutRequest) {
 		return (
 			<BookingStatusLayout>
-				{import.meta.env.DEV ? <BookingCompleteDevScenarioPanel /> : null}
 				<BookingResult
 					booking={null}
 					content={{
@@ -129,7 +96,6 @@ export function BookingCompletePage({ search }: { search: BookingCompleteSearch 
 		return (
 			<PackageCompleteStatus
 				packageRecord={packageRecord}
-				previewStripeSessionId={previewStripeSessionId}
 				usableStripeSessionId={usableStripeSessionId}
 			/>
 		);
@@ -174,16 +140,79 @@ export function BookingCompletePage({ search }: { search: BookingCompleteSearch 
 		<BookingStatusLayout
 			bookingStatus={booking.status}
 			canCreateRescheduleLink={canCreateRescheduleLink}
-			stripeSessionId={previewStripeSessionId}>
+			stripeSessionId={usableStripeSessionId}>
 			<BookingResult
-				booking={booking}
+				booking={booking.status === "abandoned" ? null : booking}
 				content={resultContent}
-				invoiceDownloadTarget={
-					previewStripeSessionId
-						? { kind: "booking", stripeSessionId: previewStripeSessionId }
+				receiptTarget={
+					usableStripeSessionId &&
+					(booking.status === "confirmed" || booking.status === "email_failed")
+						? { kind: "booking", stripeSessionId: usableStripeSessionId }
 						: undefined
 				}
 			/>
 		</BookingStatusLayout>
 	);
+}
+
+type PackageCompleteStatusRecord = Pick<Doc<"packages">, "_id" | "status" | "packageSize">;
+
+function PackageCompleteStatus({
+	packageRecord,
+	usableStripeSessionId
+}: {
+	packageRecord: PackageCompleteStatusRecord;
+	usableStripeSessionId: string | null;
+}): ReactNode {
+	const packageStatus = packageRecord.status;
+
+	switch (packageStatus) {
+		case "pending_payment":
+			return (
+				<BookingStatusLayout showActions={false}>
+					<StudioLoadingState label="Confirming your package..." />
+				</BookingStatusLayout>
+			);
+		case "paid":
+		case "schedule_email_failed": {
+			const emailFailed = packageStatus === "schedule_email_failed";
+
+			const packageTarget = { kind: "package", packageId: packageRecord._id } as const;
+
+			return (
+				<BookingStatusLayout
+					bookingStatus={emailFailed ? "failed" : "confirmed"}
+					instagramPromptTarget={packageTarget}>
+					<BookingResult
+						booking={null}
+						content={
+							emailFailed
+								? getPackageScheduleEmailFailedResultContent(packageRecord.packageSize)
+								: getPackagePaidResultContent(packageRecord.packageSize)
+						}
+						receiptTarget={packageTarget}
+					/>
+				</BookingStatusLayout>
+			);
+		}
+
+		case "expired":
+			return (
+				<Navigate
+					to={studioSite.routes.bookingExpired}
+					search={{ session_id: usableStripeSessionId ?? undefined }}
+				/>
+			);
+		case "abandoned":
+			return (
+				<BookingStatusLayout>
+					<BookingResult
+						booking={null}
+						content={closedCheckoutContent}
+					/>
+				</BookingStatusLayout>
+			);
+		default:
+			return exhaustiveCheck(packageStatus);
+	}
 }

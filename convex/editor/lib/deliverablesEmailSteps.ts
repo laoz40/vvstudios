@@ -7,8 +7,14 @@ import type { Result as ConvexResult } from "#/lib/result";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { DriveError, ListedDriveChild } from "#convex/drive/lib/googleDrive";
 import type { DriveSetupInfo } from "#convex/drive/lib/sessionFolders/driveSetupInfo";
+import type {
+	EditActionError,
+	DeliverablesEmailRecipient,
+	DeliverablesEmailOutcome
+} from "#convex/editor/lib/editDelivery";
 
 export type SendDeliverablesError =
+	| EditActionError
 	| { reason: "NOT_AUTHENTICATED" }
 	| { reason: "NOT_AUTHORIZED" }
 	| { reason: "BOOKING_NOT_FOUND" }
@@ -44,12 +50,49 @@ export function requireNonEmptyDeliverablesFolder(
 	return okAsync(folder);
 }
 
-export function queryDeliverablesSetup(ctx: ActionCtx, bookingId: Id<"bookings">) {
-	return fromConvexTuple(ctx.runQuery(internal.sessions.drive.getDriveSetup, { bookingId }));
-}
-
 export function queryDeliverablesCustomerType(ctx: ActionCtx, session: Doc<"bookings">) {
 	return fromConvexTuple<Promise<ConvexResult<DeliverablesCustomerType, SendDeliverablesError>>>(
 		ctx.runQuery(internal.sessions.admin.detectDeliverablesCustomerType, { bookingId: session._id })
+	);
+}
+
+export type DeliverablesEmailLock = {
+	bookingId: Id<"bookings">;
+	editId: Id<"edits">;
+	recipient: DeliverablesEmailRecipient;
+	lockId: string;
+	revisionRoundIds?: Id<"revisionRounds">[];
+};
+
+export function buildDeliverablesIdempotencyKey(
+	edit: Pick<DeliverablesEmailLock, "editId">,
+	recipient: DeliverablesEmailLock["recipient"],
+	selectedRoundNumbers: readonly number[],
+	previousDeliveryAt?: number
+) {
+	const scope = recipient === "client" ? "client" : "studio";
+
+	if (selectedRoundNumbers.length > 0) {
+		return `revision-edit:${scope}:${edit.editId}:${selectedRoundNumbers.join(",")}`;
+	}
+
+	const baseKey = `initial-edit:${scope}:${edit.editId}`;
+
+	return previousDeliveryAt === undefined ? baseKey : `${baseKey}:${previousDeliveryAt}`;
+}
+
+export function requestDeliverablesEmailLock(ctx: ActionCtx, lock: DeliverablesEmailLock) {
+	return fromConvexTuple(
+		ctx.runMutation(internal.editor.editStatus.lockEditForDeliverablesEmail, lock)
+	);
+}
+
+export function submitDeliverablesEmailResult(
+	ctx: ActionCtx,
+	lock: DeliverablesEmailLock,
+	outcome: DeliverablesEmailOutcome
+) {
+	return fromConvexTuple(
+		ctx.runMutation(internal.editor.editStatus.recordDeliverablesEmailResult, { ...lock, outcome })
 	);
 }

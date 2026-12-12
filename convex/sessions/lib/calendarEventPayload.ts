@@ -1,16 +1,12 @@
 import type { calendar_v3 } from "googleapis/build/src/apis/calendar/v3";
 import { BOOKING_INVOICE_BUSINESS } from "#studio/features/booking-invoice/lib/constants";
-import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
+import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { type BookingAddon } from "#/domain/booking/catalog";
 import { formatEditingAddonList } from "#/domain/booking/addon-quantities";
-import type { Result } from "neverthrow";
 
-import {
-	buildEventWindow,
-	formatCalendarEventDate,
-	formatCalendarEventTime
-} from "#convex/sessions/lib/calendarTime";
+import { buildEventWindow, formatCalendarEventTime } from "#convex/sessions/lib/calendarTime";
+import { formatCalendarEventDate } from "#/domain/time/studio-time";
 
 export type SessionCalendarEventDetails = {
 	addons: BookingAddon[];
@@ -18,7 +14,7 @@ export type SessionCalendarEventDetails = {
 	email: string;
 	name: string;
 	service: string;
-} & BookingAddonQuantitiesArgs;
+} & BookingAddonQuantities;
 
 export type SessionCalendarEventRecord = {
 	date: string;
@@ -36,6 +32,19 @@ export type GoogleCalendarEventClient = {
 	timeZone: string;
 };
 
+export function toSessionCalendarEventDetails(
+	source: SessionCalendarEventDetails
+): SessionCalendarEventDetails {
+	return {
+		addons: source.addons,
+		duration: source.duration,
+		email: source.email,
+		name: source.name,
+		service: source.service,
+		...pickBookingAddonQuantities(source)
+	};
+}
+
 interface BuildSessionCalendarEventPayloadArgs {
 	date: string;
 	details: SessionCalendarEventDetails;
@@ -48,7 +57,7 @@ export function buildSessionCalendarEventPayload({
 	details,
 	time,
 	timeZone
-}: BuildSessionCalendarEventPayloadArgs): Result<calendar_v3.Schema$Event, { reason: string }> {
+}: BuildSessionCalendarEventPayloadArgs) {
 	return buildEventWindow(date, time, details.duration, timeZone).map(
 		({ startDateTime, endDateTime }) => {
 			const bookingDate = formatCalendarEventDate(startDateTime, timeZone);

@@ -1,8 +1,9 @@
-import { useEffect, type RefObject } from "react";
+import { type RefObject } from "react";
 import { useSelector } from "@tanstack/react-store";
+import { useMountEffect } from "#/lib/use-mount-effect";
 import { FieldError } from "#/components/ui/field";
 import { BookingDateTimePicker } from "#studio/features/booking-form/components/BookingDateTimePicker";
-import { useBookingAvailability } from "#studio/features/booking-form/hooks/useBookingAvailability";
+import { useBookingCalendar } from "#studio/features/booking-form/hooks/useBookingCalendar";
 import { useBookingFormContext } from "#studio/features/booking-form/lib/booking-form-context";
 import {
 	bookingFieldBlurValidator,
@@ -10,15 +11,17 @@ import {
 	toFieldErrorObjects
 } from "#studio/features/booking-form/lib/booking-form-model";
 
-type BookingDateTimeSectionProps = {
-	dateTimeSectionRef: RefObject<HTMLDivElement | null>;
-	setAvailabilityErrorRef?: RefObject<((message: string) => void) | null>;
-};
+type BookingDateTimeSectionProps = { dateTimeSectionRef: RefObject<HTMLDivElement | null> };
 
-export function BookingDateTimeSection({
-	dateTimeSectionRef,
-	setAvailabilityErrorRef
-}: BookingDateTimeSectionProps) {
+function BookingInvalidTimeReset({ onReset }: { onReset: () => void }) {
+	useMountEffect(() => {
+		onReset();
+	});
+
+	return null;
+}
+
+export function BookingDateTimeSection({ dateTimeSectionRef }: BookingDateTimeSectionProps) {
 	const formApi = useBookingFormContext();
 	const bookingMode = useSelector(formApi.store, (state) => state.values.bookingMode);
 	const date = useSelector(formApi.store, (state) => state.values.date);
@@ -31,19 +34,10 @@ export function BookingDateTimeSection({
 		formApi.setFieldValue("time", "");
 	}
 
-	const availability = useBookingAvailability({
-		date,
-		duration,
-		onSelectedTimeInvalidated: handleSelectedTimeInvalidated,
-		selectedTime: time
+	const availability = useBookingCalendar({
+		source: { kind: "booking" },
+		selection: { date, time, duration }
 	});
-
-	// Wire dev tooling without rerendering the page shell.
-	useEffect(() => {
-		if (setAvailabilityErrorRef) {
-			setAvailabilityErrorRef.current = availability.setAvailabilityError;
-		}
-	}, [availability, setAvailabilityErrorRef]);
 
 	const timeSelectionMessage = getBookingTimeSelectionMessage({
 		hasDate: Boolean(date),
@@ -59,6 +53,12 @@ export function BookingDateTimeSection({
 		<div
 			ref={dateTimeSectionRef}
 			className="scroll-mt-32 sm:scroll-mt-40">
+			{availability.invalidSelection !== null && (
+				<BookingInvalidTimeReset
+					key={availability.invalidSelection}
+					onReset={handleSelectedTimeInvalidated}
+				/>
+			)}
 			<section className="mt-0 flex flex-col gap-4">
 				<formApi.Field
 					name="date"

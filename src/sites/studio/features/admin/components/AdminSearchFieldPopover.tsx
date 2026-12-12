@@ -4,7 +4,7 @@ import CopyIcon from "#/components/ui/copy-icon";
 import MagnifierIcon from "#/components/ui/magnifier-icon";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
 import { cn } from "#/lib/utils";
-import { copyText } from "#studio/features/admin/components/AdminDashboardTableUtils";
+import { copyText } from "#studio/features/admin/lib/clipboard";
 import { formatAdminSearchNarrowQuery } from "#studio/features/admin/lib/admin-search-narrow";
 
 export type AdminSearchFieldPopoverExtraField = {
@@ -47,13 +47,8 @@ function AdminSearchFieldPopoverSection({
 					size="sm"
 					iconPosition="before"
 					className="text-foreground"
-					renderIcon={(iconRef) => (
-						<CopyIcon
-							ref={iconRef}
-							size={14}
-							aria-hidden
-						/>
-					)}>
+					icon={CopyIcon}
+					iconProps={{ size: 14, "aria-hidden": true }}>
 					<button
 						type="button"
 						aria-label={`Copy ${fieldLabel}`}
@@ -67,13 +62,8 @@ function AdminSearchFieldPopoverSection({
 					size="sm"
 					iconPosition="before"
 					className="text-foreground"
-					renderIcon={(iconRef) => (
-						<MagnifierIcon
-							ref={iconRef}
-							size={14}
-							aria-hidden
-						/>
-					)}>
+					icon={MagnifierIcon}
+					iconProps={{ size: 14, "aria-hidden": true }}>
 					<button
 						type="button"
 						aria-label={`Search by ${fieldLabel}`}

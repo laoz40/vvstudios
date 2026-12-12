@@ -1,5 +1,4 @@
 import { LoaderCircle } from "lucide-react";
-import { useEffect, useRef } from "react";
 
 type InfiniteScrollSentinelProps = {
 	canLoadMore: boolean;
@@ -12,12 +11,8 @@ export function InfiniteScrollSentinel({
 	isLoadingMore,
 	onLoadMore
 }: InfiniteScrollSentinelProps) {
-	const sentinelRef = useRef<HTMLDivElement>(null);
-
 	// Load the next page when the sentinel scrolls into view.
-	useEffect(() => {
-		const element = sentinelRef.current;
-
+	function attachSentinel(element: HTMLDivElement | null) {
 		if (!element || !canLoadMore || isLoadingMore) {
 			return undefined;
 		}
@@ -34,7 +29,7 @@ export function InfiniteScrollSentinel({
 		observer.observe(element);
 
 		return () => observer.disconnect();
-	}, [canLoadMore, isLoadingMore, onLoadMore]);
+	}
 
 	if (!canLoadMore && !isLoadingMore) {
 		return null;
@@ -42,7 +37,7 @@ export function InfiniteScrollSentinel({
 
 	return (
 		<div
-			ref={sentinelRef}
+			ref={attachSentinel}
 			className="flex justify-center py-4">
 			{isLoadingMore ? (
 				<div className="flex items-center gap-2 text-sm text-muted-foreground">

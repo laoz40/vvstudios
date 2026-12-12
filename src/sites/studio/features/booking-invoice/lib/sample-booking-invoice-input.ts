@@ -23,11 +23,11 @@ export const SAMPLE_BOOKING_INVOICE_INPUT: BookingInvoiceBuilderInput = {
 	service: "Table Setup",
 	addons: ["4K UHD Recording", "Clip Volume Pack", "Remote Podcast"],
 	leadTimeMinutes: 12 * 60,
-	createdAt: Date.UTC(2026, 3, 19, 2, 0, 0),
+	createdAt: Temporal.Instant.from("2026-04-19T02:00:00Z").epochMilliseconds,
 	rescheduleUrl: "https://vvstudios.example/reschedule/preview-token"
 };
 
-const SAMPLE_PACKAGE_CREATED_AT = Date.UTC(2026, 3, 19, 2, 0, 0);
+const SAMPLE_PACKAGE_CREATED_AT = Temporal.Instant.from("2026-04-19T02:00:00Z").epochMilliseconds;
 
 const SAMPLE_PACKAGE_ADDONS: BookingInvoiceBuilderInput["addons"] = [
 	"4K UHD Recording",

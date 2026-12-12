@@ -1,11 +1,10 @@
-import { parseCalendarDate } from "#studio/lib/calendarDate";
+import { parseCalendarDate, getTimeZoneDateKey, STUDIO_TIME_ZONE } from "#/domain/time/studio-time";
+import { getEditorEditDueAt } from "#/domain/booking/editor-due";
 import { err, errAsync, ok, okAsync, type ResultAsync, type Result } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
 
 import {
-	editorProfileDisplayName,
-	lookupEditorProfileByToken,
 	requireActiveEditor,
 	patchBookingEditorAssignment,
 	patchEditorProfileLastAssignedAt,
@@ -13,6 +12,11 @@ import {
 	scheduleEditorDriveAccessUpdate
 } from "#convex/editor/lib/editorAssignments";
 import { type BookingSearchBlobPatch } from "#convex/shared/lib/adminSearch/adminSearchBlob";
+import {
+	getEditorDisplayName,
+	lookupEditorProfileByToken
+} from "#convex/shared/lib/editorProfiles";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
 export function validateEditorDueDate(editorDueDate: string | undefined) {
 	if (editorDueDate !== undefined && parseCalendarDate(editorDueDate) === null) {
@@ -23,7 +27,7 @@ export function validateEditorDueDate(editorDueDate: string | undefined) {
 }
 
 export function isEditorAssignableSession(session: Doc<"bookings">): boolean {
-	return session.status === "confirmed" || session.status === "email_failed";
+	return isConfirmedSessionStatus(session.status);
 }
 
 export function requireEditorAssignableSession(
@@ -36,18 +40,33 @@ export function requireEditorAssignableSession(
 	return ok(session);
 }
 
-export function patchEditorAssignmentAfterSearch(
+export function saveEditorAssignment(
 	ctx: MutationCtx,
 	session: Doc<"bookings">,
 	editor: Doc<"editorProfiles"> | undefined,
 	adminNotes: string,
 	editorDueDate: string | undefined,
-	searchBlobPatch: BookingSearchBlobPatch
+	searchBlobPatch: BookingSearchBlobPatch,
+	editing: {
+		editStatusScope: Doc<"bookings">["editStatusScope"];
+		editDeliveryMode?: Doc<"bookings">["editDeliveryMode"];
+	}
 ) {
-	return patchBookingEditorAssignment(ctx, session._id, {
+	const hasIndividualEdits = editing.editStatusScope === "edit";
+	let dueDate = editorDueDate;
+
+	if (hasIndividualEdits) {
+		dueDate ??= session.editorDueDate;
+		dueDate ??= getTimeZoneDateKey(getEditorEditDueAt(session.sessionStartAt), STUDIO_TIME_ZONE);
+	}
+
+	return patchBookingEditorAssignment(ctx, session, {
 		adminNotes: adminNotes.trim() || undefined,
-		editorDueDate: editor === undefined ? undefined : editorDueDate,
+		editorDueDate: editor === undefined && !hasIndividualEdits ? undefined : dueDate,
 		assignedEditorTokenIdentifier: editor?.tokenIdentifier,
+		editStatusScope: editing.editStatusScope,
+		editDeliveryMode: editing.editDeliveryMode,
+		editStatus: hasIndividualEdits && session.editStatusScope !== "edit" ? "to_edit" : undefined,
 		searchBlobPatch
 	});
 }
@@ -69,11 +88,11 @@ export function scheduleDriveAccessRemovalIfNeeded(
 	previousEditorNeedsAccessRemoved: boolean,
 	previousEditorTokenIdentifier: string | undefined
 ) {
-	if (!previousEditorNeedsAccessRemoved) {
+	if (!previousEditorNeedsAccessRemoved || previousEditorTokenIdentifier === undefined) {
 		return okAsync(null);
 	}
 
-	return scheduleEditorDriveAccessUpdate(ctx, sessionId, previousEditorTokenIdentifier!);
+	return scheduleEditorDriveAccessUpdate(ctx, sessionId, previousEditorTokenIdentifier);
 }
 
 export function scheduleFirstAssignmentDriveSetup(
@@ -97,8 +116,7 @@ export function editorAssignmentAccessState(
 	const previousEditorTokenIdentifier =
 		session.assignedEditorTokenIdentifier ?? driveSession?.editorDrivePermissionsTokenIdentifier;
 
-	const assignedEditorDisplayName =
-		editor !== undefined ? editorProfileDisplayName(editor) : undefined;
+	const assignedEditorDisplayName = editor !== undefined ? getEditorDisplayName(editor) : undefined;
 
 	const editorChanged = previousEditorTokenIdentifier !== editor?.tokenIdentifier;
 

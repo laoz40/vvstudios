@@ -1,4 +1,5 @@
 import { Armchair, EllipsisVertical, Globe, Music } from "lucide-react";
+import type { KeyboardEvent } from "react";
 import { Badge } from "#/components/ui/badge";
 import {
 	DropdownMenu,
@@ -6,16 +7,22 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger
 } from "#/components/ui/dropdown-menu";
-import type { Id } from "#convex/_generated/dataModel";
-import type { FunctionReturnType } from "convex/server";
-import { api } from "#convex/_generated/api";
-import { isPackageSessionLocked } from "#studio/features/booking-form/lib/package-scheduling-rules";
-import { selectablePillButtonClassName } from "#studio/features/booking-form/lib/booking-form-styles";
+import type {
+	PackageData,
+	PackageSession
+} from "#studio/features/booking-form/lib/package-scheduling-types";
+import type { PackageScheduleRow } from "#studio/features/booking-form/lib/package-scheduling-rules";
 import {
-	formatBookingDateCompact,
-	formatBookingTimeRange,
-	formatBookingTimestampDateLong
-} from "#studio/lib/bookingdatetime";
+	closePackageScheduleModal,
+	openPackageSessionEditor,
+	openPackageUnscheduleConfirmation,
+	usePackageScheduleStore
+} from "#studio/features/booking-form/lib/package-schedule-store";
+import { isPackageSessionLocked } from "#/domain/booking/availability";
+import { selectablePillButtonClassName } from "#studio/features/booking-form/lib/booking-form-styles";
+import { formatBookingTimeRange } from "#/domain/time/studio-time";
+import { formatBookingDateCompact } from "#studio/lib/bookingdatetime";
+import { formatTimestampDateLong } from "#/domain/time/studio-time";
 import { cn } from "#/lib/utils";
 
 const SESSION_STATUS_DETAILS = {
@@ -24,39 +31,19 @@ const SESSION_STATUS_DETAILS = {
 	completed: { label: "Completed", textClassName: "text-foreground" }
 } as const;
 
-type PackageData = NonNullable<
-	FunctionReturnType<typeof api.packages.scheduling.getPackageByToken>[1]
->;
-
-type PackageBooking = PackageData["sessions"][number];
-
-type PackageSession =
-	| { booking: PackageBooking; key: string; status: "completed" | "upcoming" }
-	| { booking: null; key: string; status: "dateRequired" };
-
-interface PackageSessionActionHandlers {
-	onRequestUnschedule: (bookingId: Id<"bookings">, date: string) => void;
-	onSessionClose: () => void;
-	onSessionSelect: (sessionKey: string, dateValue?: string, time?: string) => void;
-}
-
 interface PackageSessionListItemProps {
-	actions: PackageSessionActionHandlers;
-	activeSessionKey: string | null;
 	currentTimestamp: number;
+	defaultSpace: PackageData["defaultSpace"];
 	duration: PackageData["duration"];
-	highlightedBookingId: Id<"bookings"> | null;
 	leadTimeMinutes: number;
-	session: PackageSession;
+	session: PackageScheduleRow;
 	sessionNumber: number;
 }
 
 export function PackageSessionListItem({
-	actions,
-	activeSessionKey,
 	currentTimestamp,
+	defaultSpace,
 	duration,
-	highlightedBookingId,
 	leadTimeMinutes,
 	session,
 	sessionNumber
@@ -67,9 +54,15 @@ export function PackageSessionListItem({
 		booking !== null &&
 		isPackageSessionLocked(booking.sessionStartAt, leadTimeMinutes, currentTimestamp);
 
-	const isActive = activeSessionKey === session.key;
+	const isActive = usePackageScheduleStore(
+		({ modal }) => modal.kind === "editor" && modal.sessionKey === session.key
+	);
+
+	const isHighlighted = usePackageScheduleStore(
+		({ highlightedBookingId }) => highlightedBookingId === booking?._id
+	);
+
 	const canEdit = !isSessionLocked;
-	const isHighlighted = highlightedBookingId === booking?._id;
 	const statusDetails = SESSION_STATUS_DETAILS[session.status];
 
 	function handleOpenSession() {
@@ -78,24 +71,24 @@ export function PackageSessionListItem({
 		}
 
 		if (isActive) {
-			actions.onSessionClose();
+			closePackageScheduleModal();
 
 			return;
 		}
 
-		actions.onSessionSelect(session.key, booking?.date, booking?.time);
+		openPackageSessionEditor(session.key, booking, defaultSpace);
 	}
 
 	return (
 		<div
 			data-slot="package-session-item"
 			className={cn(
-				"rounded-xl border bg-surface-subtle px-4 text-card-foreground shadow-lg transition-colors duration-500 last:border-b sm:px-6",
+				"rounded-xl border bg-surface-subtle px-4 text-card-foreground shadow-lg transition-colors duration-300 last:border-b sm:px-6",
 				session.status === "completed" && "border-muted bg-background opacity-70 shadow-none!",
 				isHighlighted && "border-primary"
 			)}>
 			<div className="flex min-h-24 w-full items-center justify-between gap-4 py-5 sm:gap-6 md:py-6">
-				<span className="shrink-0 text-sm text-muted-foreground">{sessionNumber}</span>
+				<span className="shrink-0 text-sm text-muted-foreground tabular-nums">{sessionNumber}</span>
 				<span className="flex min-w-0 flex-1 flex-col items-start gap-1">
 					<Badge
 						variant="ghost"
@@ -115,11 +108,9 @@ export function PackageSessionListItem({
 					) : null}
 					{canEdit ? (
 						<PackageSessionActions
-							actions={actions}
 							booking={booking}
 							isActive={isActive}
 							onToggleSession={handleOpenSession}
-							sessionKey={session.key}
 							sessionNumber={sessionNumber}
 						/>
 					) : null}
@@ -129,7 +120,7 @@ export function PackageSessionListItem({
 	);
 }
 
-function RecordingSpaceServiceIcon({ service }: { service: PackageBooking["service"] }) {
+function RecordingSpaceServiceIcon({ service }: { service: PackageSession["service"] }) {
 	if (service === "Table Setup") {
 		return (
 			<svg
@@ -168,12 +159,12 @@ function PackageSessionBookingDetails({
 	booking,
 	duration
 }: {
-	booking: PackageBooking | null;
+	booking: PackageSession | null;
 	duration: PackageData["duration"];
 }) {
 	if (!booking) {
 		return (
-			<span className="block text-left text-base text-muted-foreground transition-colors duration-500 select-text!">
+			<span className="block text-left text-base text-muted-foreground transition-colors duration-300 select-text!">
 				<span className="md:hidden">Set your session date</span>
 				<span className="hidden md:inline">Pick a date to confirm your session</span>
 			</span>
@@ -181,12 +172,10 @@ function PackageSessionBookingDetails({
 	}
 
 	return (
-		<span className="block text-left text-base text-muted-foreground transition-colors duration-500 select-text!">
+		<span className="block text-left text-base text-muted-foreground transition-colors duration-300 select-text!">
 			<span className="font-semibold text-foreground">
 				<span className="md:hidden">{formatBookingDateCompact(booking.date)}</span>
-				<span className="hidden md:inline">
-					{formatBookingTimestampDateLong(booking.sessionStartAt)}
-				</span>
+				<span className="hidden md:inline">{formatTimestampDateLong(booking.sessionStartAt)}</span>
 			</span>{" "}
 			· {formatBookingTimeRange(booking.time, duration)}
 			<span className="ml-2 inline-flex items-center gap-1.5 align-text-bottom text-foreground">
@@ -207,20 +196,29 @@ function PackageSessionBookingDetails({
 }
 
 interface PackageSessionActionsProps {
-	actions: PackageSessionActionHandlers;
-	booking: PackageBooking | null;
+	booking: PackageSession | null;
 	isActive: boolean;
 	onToggleSession: () => void;
-	sessionKey: string;
 	sessionNumber: number;
 }
 
+function handleUnscheduleKeyDown(
+	event: KeyboardEvent<HTMLSpanElement>,
+	selectedBooking: PackageSession
+) {
+	if (event.key !== "Enter" && event.key !== " ") {
+		return;
+	}
+
+	event.preventDefault();
+	event.stopPropagation();
+	openPackageUnscheduleConfirmation(selectedBooking._id, selectedBooking.date);
+}
+
 function PackageSessionActions({
-	actions,
 	booking,
 	isActive,
 	onToggleSession,
-	sessionKey,
 	sessionNumber
 }: PackageSessionActionsProps) {
 	let editButtonLabel = "Schedule";
@@ -233,6 +231,15 @@ function PackageSessionActions({
 		editButtonLabel = "Close";
 	}
 
+	function handleToggleSessionKeyDown(event: KeyboardEvent<HTMLSpanElement>) {
+		if (event.key !== "Enter" && event.key !== " ") {
+			return;
+		}
+
+		event.preventDefault();
+		onToggleSession();
+	}
+
 	return (
 		<>
 			{booking ? (
@@ -242,7 +249,7 @@ function PackageSessionActions({
 							role="button"
 							tabIndex={0}
 							aria-label={`Open session ${sessionNumber} actions`}
-							className="inline-flex size-9 items-center justify-center rounded-lg border border-foreground/15 bg-background/30 text-foreground/85 shadow-md hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden md:hidden"
+							className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-foreground/15 bg-background/30 text-foreground/85 shadow-md hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden md:hidden"
 							onClick={(event) => {
 								event.stopPropagation();
 							}}
@@ -253,22 +260,13 @@ function PackageSessionActions({
 						</span>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
-						<DropdownMenuItem
-							onSelect={() => {
-								if (isActive) {
-									actions.onSessionClose();
-
-									return;
-								}
-
-								actions.onSessionSelect(sessionKey, booking.date, booking.time);
-							}}>
+						<DropdownMenuItem onSelect={onToggleSession}>
 							{isActive ? "Close" : "Edit"}
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							variant="destructive"
 							onSelect={() => {
-								actions.onRequestUnschedule(booking._id, booking.date);
+								openPackageUnscheduleConfirmation(booking._id, booking.date);
 							}}>
 							Unschedule
 						</DropdownMenuItem>
@@ -280,23 +278,15 @@ function PackageSessionActions({
 					role="button"
 					tabIndex={0}
 					className={cn(
-						"peer/unschedule hidden min-h-8 min-w-16 items-center justify-center px-3 py-1 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:inline-flex",
+						"peer/unschedule hidden min-h-8 min-w-16 cursor-pointer items-center justify-center px-3 py-1 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:inline-flex",
 						selectablePillButtonClassName
 					)}
 					onClick={(event) => {
 						event.preventDefault();
 						event.stopPropagation();
-						actions.onRequestUnschedule(booking._id, booking.date);
+						openPackageUnscheduleConfirmation(booking._id, booking.date);
 					}}
-					onKeyDown={(event) => {
-						if (event.key !== "Enter" && event.key !== " ") {
-							return;
-						}
-
-						event.preventDefault();
-						event.stopPropagation();
-						actions.onRequestUnschedule(booking._id, booking.date);
-					}}>
+					onKeyDown={(event) => handleUnscheduleKeyDown(event, booking)}>
 					Unschedule
 				</span>
 			) : null}
@@ -304,21 +294,14 @@ function PackageSessionActions({
 				role="button"
 				tabIndex={0}
 				className={cn(
-					"min-h-8 min-w-16 cursor-pointer items-center justify-center px-3 py-1 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+					"min-h-8 min-w-16 cursor-pointer items-center justify-center px-3 py-1 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
 					booking ? "hidden md:inline-flex" : "inline-flex",
 					!booking && !isActive
 						? "rounded-lg border border-primary bg-primary text-sm font-medium text-primary-foreground shadow-md transition-all duration-200 ease-in hover:darker-bg-primary"
 						: cn(selectablePillButtonClassName, "peer-hover/unschedule:text-foreground/85")
 				)}
 				onClick={onToggleSession}
-				onKeyDown={(event) => {
-					if (event.key !== "Enter" && event.key !== " ") {
-						return;
-					}
-
-					event.preventDefault();
-					onToggleSession();
-				}}>
+				onKeyDown={handleToggleSessionKeyDown}>
 				{editButtonLabel}
 			</span>
 		</>

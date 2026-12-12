@@ -15,12 +15,13 @@ type DeliverablesEditAccess = { identity: UserIdentity; session: Doc<"bookings">
 export function writeSessionEditStatusWithHostNotification(
 	ctx: MutationCtx,
 	access: DeliverablesEditAccess,
-	editStatus: "to_edit" | "editing" | "review" | "completed"
+	editStatus: NonNullable<Doc<"bookings">["editStatus"]>,
+	deliverablesClientNotes?: string
 ) {
 	const { identity, session } = access;
 
 	return safeTry(async function* () {
-		yield* saveSessionEditStatus(ctx, session, editStatus);
+		yield* saveSessionEditStatus(ctx, session, editStatus, deliverablesClientNotes);
 
 		const emailArgs = yield* loadDeliverablesReviewHostEmailArgs(
 			ctx,
@@ -29,7 +30,10 @@ export function writeSessionEditStatusWithHostNotification(
 			editStatus
 		);
 
-		const driveSession = yield* loadDriveSessionRowByBookingId(ctx, emailArgs?.bookingId ?? null);
+		const driveSession = yield* loadDriveSessionRowByBookingId(
+			ctx,
+			emailArgs === null ? null : session._id
+		);
 
 		yield* scheduleDeliverablesReviewHostEmail(
 			ctx,

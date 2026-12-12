@@ -1,10 +1,7 @@
+import { type BOOKING_INVOICE_CURRENCY } from "#/domain/booking/price-constants";
 import type { GenericId } from "convex/values";
-import type { BookingAddon, BookingService, DURATION_OPTIONS } from "#/domain/booking/catalog";
+import type { BookingAddon, BookingDuration, BookingService } from "#/domain/booking/catalog";
 import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
-
-export type { BookingService };
-
-export type BookingDuration = (typeof DURATION_OPTIONS)[number];
 
 export type BookingInvoiceBuilderInput = {
 	bookingId: GenericId<"bookings"> | GenericId<"packages">;
@@ -31,7 +28,7 @@ export type BookingInvoiceBuilderInput = {
 export interface BookingInvoiceMoneyAmounts {
 	addonsAmount: number;
 	baseAmount: number;
-	currency: "AUD";
+	currency: typeof BOOKING_INVOICE_CURRENCY;
 	depositAmount: number;
 	subtotalAmount: number;
 	totalDueAmount: number;
@@ -52,7 +49,7 @@ export type BookingReceiptBuilderInput = Omit<
 export interface BookingReceiptMoneyAmounts {
 	addonsAmount: number;
 	baseAmount: number;
-	currency: "AUD";
+	currency: typeof BOOKING_INVOICE_CURRENCY;
 	subtotalAmount: number;
 	totalPaidAmount: number;
 }
@@ -94,7 +91,7 @@ export type BookingReceiptData =
 	| (BookingReceiptSharedData & {
 			kind: "package";
 			leadTimeMinutes: number;
-			package: { size: number };
+			package: { size: number; discountAmount: number };
 			scheduleExpiresAtLabel?: string;
 			scheduleUrl?: string;
 	  });
@@ -139,6 +136,6 @@ export interface BookingInvoiceData {
 		payId: string;
 		payIdLabel: string;
 	};
-	package?: { size: number };
+	package?: { size: number; discountAmount: number };
 	rescheduleUrl?: string;
 }

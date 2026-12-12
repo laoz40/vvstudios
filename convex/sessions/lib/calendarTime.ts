@@ -1,15 +1,24 @@
-import { err, ok, type Result } from "neverthrow";
+import { getDurationMinutes } from "#/domain/booking/catalog";
 import {
+	type BookingAvailabilitySettings,
+	type BookingDaySchedule,
+	overlapsBufferedBusyPeriod,
+	type BusyDayWindow,
+	type BusyPeriod,
 	BOOKING_EVENT_BUFFER_MINUTES,
 	BOOKING_TIME_OPTIONS
-} from "#studio/lib/bookingAvailabilitySettings";
-import { getTimeZoneDateKey, getUtcDateForZonedParts } from "#studio/lib/zonedDateTime";
+} from "#/domain/booking/availability";
+import { err, ok, type Result } from "neverthrow";
 import {
-	type CalendarDate,
-	type TimeOfDay,
+	getTimeZoneDateKey,
+	getUtcInstantForZonedParts,
 	parseCalendarDate,
-	parseTimeOfDay
-} from "#studio/lib/calendarDate";
+	parseTimeOfDay,
+	parseTimeToMinutes,
+	startOfToday,
+	addDays,
+	parseDateValue as parseLocalDateValue
+} from "#/domain/time/studio-time";
 
 export interface BusyWindow {
 	calendarId?: string;
@@ -17,19 +26,6 @@ export interface BusyWindow {
 	eventId?: string;
 	start: string;
 }
-
-export interface BusyDayWindow {
-	date: string;
-	label: string;
-	busyPeriods: Array<{ calendarId?: string; end: string; eventId?: string; start: string }>;
-}
-
-export type SessionAvailabilitySettings = {
-	eventBufferMinutes: number;
-	leadTimeMinutes: number;
-	maxDaysAhead: number;
-	weekSchedule: Array<{ endTime: string; startTime: string }>;
-};
 
 export type SessionAvailabilityValidationError = {
 	reason:
@@ -54,64 +50,17 @@ export type SessionAvailabilityArgs = {
 	duration: string;
 	latestBookableDate?: Date;
 	now?: number;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 	time: string;
 	timeZone: string;
 };
 
-export type SessionAvailabilityDayInput = {
-	args: SessionAvailabilityArgs;
-	durationMinutes: number;
-	daySchedule: { endTime: string; startTime: string };
-};
-
-export function availabilityNow(args: SessionAvailabilityArgs) {
-	return args.now ?? Date.now();
-}
-
-export function validateAvailabilityDateRange(args: SessionAvailabilityArgs, bookingDate: Date) {
-	return validateBookingDateRange(
-		bookingDate,
-		args.latestBookableDate,
-		availabilityNow(args),
-		args.settings
-	);
-}
-
-export function validateAvailabilityDay(input: SessionAvailabilityDayInput) {
-	return validateBookingDaySchedule(input.durationMinutes, input.args.time, input.daySchedule);
-}
-
-export function validateAvailabilityLeadTime(args: SessionAvailabilityArgs, bookingStart: Date) {
-	return validateBookingLeadTime(
-		bookingStart,
-		availabilityNow(args),
-		args.settings.leadTimeMinutes
-	);
-}
-
 export function parseDurationMinutes(
 	duration: string
 ): Result<number, { reason: "BOOKING_INVALID_DURATION" }> {
-	if (duration === "1h") return ok(60);
+	const minutes = getDurationMinutes(duration);
 
-	if (duration === "2h") return ok(120);
-
-	if (duration === "3h") return ok(180);
-
-	return err({ reason: "BOOKING_INVALID_DURATION" });
-}
-
-export function parseDate(date: string): Result<CalendarDate, { reason: "BOOKING_INVALID_DATE" }> {
-	const calendarDate = parseCalendarDate(date);
-
-	return calendarDate ? ok(calendarDate) : err({ reason: "BOOKING_INVALID_DATE" });
-}
-
-export function parseTime(time: string): Result<TimeOfDay, { reason: "BOOKING_INVALID_TIME" }> {
-	const timeOfDay = parseTimeOfDay(time);
-
-	return timeOfDay ? ok(timeOfDay) : err({ reason: "BOOKING_INVALID_TIME" });
+	return minutes === null ? err({ reason: "BOOKING_INVALID_DURATION" }) : ok(minutes);
 }
 
 // turn a local date and time in a timezone into a real utc date
@@ -132,32 +81,14 @@ export function getUtcDateForZonedDateTime(
 		return err({ reason: "BOOKING_INVALID_TIME" });
 	}
 
-	return getUtcDateForZonedParts({
+	return getUtcInstantForZonedParts({
 		day: calendarDate.day,
 		hours: timeOfDay.hours,
 		minutes: timeOfDay.minutes,
 		month: calendarDate.month,
 		timeZone,
 		year: calendarDate.year
-	});
-}
-
-function nextCalendarDate(date: string) {
-	const calendarDate = parseCalendarDate(date);
-
-	if (!calendarDate) {
-		return date;
-	}
-
-	const nextDate = new Date(
-		Date.UTC(calendarDate.year, calendarDate.month - 1, calendarDate.day + 1, 0, 0, 0, 0)
-	);
-
-	const nextYear = nextDate.getUTCFullYear();
-	const nextMonth = String(nextDate.getUTCMonth() + 1).padStart(2, "0");
-	const nextDay = String(nextDate.getUTCDate()).padStart(2, "0");
-
-	return `${nextYear}-${nextMonth}-${nextDay}`;
+	}).map((instant) => new Date(instant.epochMilliseconds));
 }
 
 export function mapDateAvailabilityRangeFromStartStep(
@@ -172,7 +103,7 @@ export function mapDateAvailabilityRangeFromStartStep(
 }
 
 export function getDateAvailabilityEndDateTime(endDate: string, timeZone: string) {
-	return getUtcDateForZonedDateTime(nextCalendarDate(endDate), "00:00", timeZone);
+	return getUtcDateForZonedDateTime(shiftCalendarDate(endDate, 1), "00:00", timeZone);
 }
 
 export function buildEventWindow(
@@ -248,7 +179,12 @@ export function doSessionWindowsOverlap({
 	const firstEndAt = firstStartAt + firstDurationResult.value * 60 * 1000;
 	const secondEndAt = secondStartAt + secondDurationResult.value * 60 * 1000;
 
-	return firstStartAt < secondEndAt + bufferMs && firstEndAt + bufferMs > secondStartAt;
+	return overlapsBufferedBusyPeriod({
+		startAt: firstStartAt,
+		endAt: firstEndAt,
+		busyPeriod: { startAt: secondStartAt, endAt: secondEndAt },
+		bufferMs
+	});
 }
 
 export function isTimeSlotAvailable({
@@ -265,59 +201,44 @@ export function isTimeSlotAvailable({
 		return false;
 	}
 
-	const startMs = Date.parse(eventWindowResult.value.startDateTime);
-	const endMs = Date.parse(eventWindowResult.value.endDateTime);
+	const startAt = Date.parse(eventWindowResult.value.startDateTime);
+	const endAt = Date.parse(eventWindowResult.value.endDateTime);
+	const bufferMs = eventBufferMinutes * 60 * 1000;
 
-	return !busyWindows.some((window) => {
-		const busyStartMs = Date.parse(window.start) - eventBufferMinutes * 60 * 1000;
-		const busyEndMs = Date.parse(window.end) + eventBufferMinutes * 60 * 1000;
-
-		return startMs < busyEndMs && endMs > busyStartMs;
-	});
+	return !busyWindows.some((window) =>
+		overlapsBufferedBusyPeriod({
+			startAt,
+			endAt,
+			busyPeriod: { startAt: Date.parse(window.start), endAt: Date.parse(window.end) },
+			bufferMs
+		})
+	);
 }
 
 // wider search range for google calendar
 // this helps catch events that start the night before or end the next day
 // and still block time on the selected date
+function plainDateToLocalDate(plainDate: Temporal.PlainDate) {
+	return new Date(plainDate.year, plainDate.month - 1, plainDate.day);
+}
+
 export function parseDateValue(value: string): Result<Date, { reason: "BOOKING_INVALID_DATE" }> {
-	const calendarDate = parseCalendarDate(value);
+	const date = parseLocalDateValue(value);
 
-	if (!calendarDate) {
-		return err({ reason: "BOOKING_INVALID_DATE" });
-	}
-
-	return ok(new Date(calendarDate.year, calendarDate.month - 1, calendarDate.day));
-}
-
-function parseTimeToMinutes(time: string) {
-	const timeOfDay = parseTimeOfDay(time);
-
-	if (!timeOfDay) {
-		return null;
-	}
-
-	return timeOfDay.hours * 60 + timeOfDay.minutes;
-}
-
-function startOfToday(now = new Date()) {
-	return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-}
-
-function addDays(date: Date, days: number) {
-	const result = new Date(date);
-	result.setDate(result.getDate() + days);
-
-	return result;
+	return date ? ok(plainDateToLocalDate(date)) : err({ reason: "BOOKING_INVALID_DATE" });
 }
 
 export function validateBookingDateRange(
 	bookingDate: Date,
 	latestBookableDate: Date | undefined,
-	now: number,
-	settings: SessionAvailabilitySettings
-): Result<{ endTime: string; startTime: string }, SessionAvailabilityValidationError> {
-	const today = startOfToday(new Date(now));
-	const lastBookableDate = latestBookableDate ?? addDays(today, settings.maxDaysAhead);
+	now: number | undefined,
+	settings: BookingAvailabilitySettings
+): Result<BookingDaySchedule, SessionAvailabilityValidationError> {
+	const today = plainDateToLocalDate(startOfToday(now ?? Date.now()));
+
+	const lastBookableDate =
+		latestBookableDate ??
+		plainDateToLocalDate(addDays(startOfToday(now ?? Date.now()), settings.maxDaysAhead));
 
 	if (bookingDate < today) {
 		return err({ reason: "BOOKING_TOO_SOON" });
@@ -339,10 +260,10 @@ export function validateBookingDateRange(
 
 export function validateBookingLeadTime(
 	bookingStart: Date,
-	now: number,
+	now: number | undefined,
 	leadTimeMinutes: number
 ): Result<null, SessionAvailabilityValidationError> {
-	const earliestStartAt = now + leadTimeMinutes * 60 * 1000;
+	const earliestStartAt = (now ?? Date.now()) + leadTimeMinutes * 60 * 1000;
 
 	if (bookingStart.getTime() < earliestStartAt) {
 		return err({ reason: "BOOKING_TOO_SOON" as const });
@@ -354,7 +275,7 @@ export function validateBookingLeadTime(
 export function validateBookingDaySchedule(
 	durationMinutes: number,
 	time: string,
-	daySchedule: { endTime: string; startTime: string }
+	daySchedule: BookingDaySchedule
 ): Result<null, SessionAvailabilityValidationError> {
 	const startMinutes = parseTimeToMinutes(time);
 	const dayStartMinutes = parseTimeToMinutes(daySchedule.startTime);
@@ -375,8 +296,8 @@ export function validateBookingDaySchedule(
 
 export function getAvailabilityRange(date: string) {
 	return {
-		timeMin: getUtcDateForBufferedQuery(getPreviousDate(date), "00:00").toISOString(),
-		timeMax: getUtcDateForBufferedQuery(getNextDate(date), "23:59").toISOString()
+		timeMin: getUtcDateForBufferedQuery(shiftCalendarDate(date, -1), "00:00").toISOString(),
+		timeMax: getUtcDateForBufferedQuery(shiftCalendarDate(date, 1), "23:59").toISOString()
 	};
 }
 
@@ -392,8 +313,13 @@ export function groupBusyWindowsByDay(
 
 		while (segmentStartMs < windowEndMs) {
 			const segmentStartDate = new Date(segmentStartMs);
-			const localDateKey = getLocalDateKey(segmentStartDate, timeZone);
-			const dayEndResult = getUtcDateForZonedDateTime(getNextDate(localDateKey), "00:00", timeZone);
+			const localDateKey = getTimeZoneDateKey(segmentStartMs, timeZone);
+
+			const dayEndResult = getUtcDateForZonedDateTime(
+				shiftCalendarDate(localDateKey, 1),
+				"00:00",
+				timeZone
+			);
 
 			if (dayEndResult.isErr()) {
 				return err(dayEndResult.error);
@@ -403,12 +329,14 @@ export function groupBusyWindowsByDay(
 			const segmentEndMs = Math.min(windowEndMs, dayEndMs);
 			const bucket = getOrCreateDayBucket(dayBuckets, localDateKey, timeZone);
 
-			const busyPeriod: BusyWindow = {
+			const busyPeriod: BusyPeriod = {
 				end: formatTimeInTimeZone(
 					new Date(segmentEndMs === dayEndMs ? segmentEndMs - 60 * 1000 : segmentEndMs),
 					timeZone
 				),
-				start: formatTimeInTimeZone(segmentStartDate, timeZone)
+				endAt: segmentEndMs,
+				start: formatTimeInTimeZone(segmentStartDate, timeZone),
+				startAt: segmentStartMs
 			};
 
 			if (window.calendarId) {
@@ -466,25 +394,7 @@ function getUtcDateForBufferedQuery(date: string, time: string) {
 	return new Date(`${date}T${time}:00.000Z`);
 }
 
-function getPreviousDate(date: string) {
-	const calendarDate = parseCalendarDate(date);
-
-	if (!calendarDate) {
-		return date;
-	}
-
-	const previousDate = new Date(
-		Date.UTC(calendarDate.year, calendarDate.month - 1, calendarDate.day - 1, 0, 0, 0, 0)
-	);
-
-	const previousYear = previousDate.getUTCFullYear();
-	const previousMonth = String(previousDate.getUTCMonth() + 1).padStart(2, "0");
-	const previousDay = String(previousDate.getUTCDate()).padStart(2, "0");
-
-	return `${previousYear}-${previousMonth}-${previousDay}`;
-}
-
-function getNextDate(date: string) {
+function shiftCalendarDate(date: string, deltaDays: number) {
 	const calendarDate = parseCalendarDate(date);
 
 	if (!calendarDate) {
@@ -492,7 +402,7 @@ function getNextDate(date: string) {
 	}
 
 	const nextDate = new Date(
-		Date.UTC(calendarDate.year, calendarDate.month - 1, calendarDate.day + 1, 0, 0, 0, 0)
+		Date.UTC(calendarDate.year, calendarDate.month - 1, calendarDate.day + deltaDays, 0, 0, 0, 0)
 	);
 
 	const nextYear = nextDate.getUTCFullYear();
@@ -500,10 +410,6 @@ function getNextDate(date: string) {
 	const nextDay = String(nextDate.getUTCDate()).padStart(2, "0");
 
 	return `${nextYear}-${nextMonth}-${nextDay}`;
-}
-
-function getLocalDateKey(date: Date, timeZone: string) {
-	return getTimeZoneDateKey(date, timeZone);
 }
 
 function getOrCreateDayBucket(
@@ -517,7 +423,13 @@ function getOrCreateDayBucket(
 		return existingBucket;
 	}
 
-	const bucket: BusyDayWindow = { busyPeriods: [], date, label: formatDayLabel(date, timeZone) };
+	const bucket: BusyDayWindow = {
+		busyPeriods: [],
+		date,
+		label: formatDayLabel(date, timeZone),
+		timeZone
+	};
+
 	dayBuckets.set(date, bucket);
 
 	return bucket;
@@ -545,16 +457,6 @@ function formatTimeInTimeZone(date: Date, timeZone: string) {
 	}).format(date);
 }
 
-export function formatCalendarEventDate(dateTime: string, timeZone: string) {
-	return new Intl.DateTimeFormat("en-AU", {
-		weekday: "long",
-		month: "long",
-		day: "numeric",
-		year: "numeric",
-		timeZone
-	}).format(new Date(dateTime));
-}
-
 export function formatCalendarEventTime(dateTime: string, timeZone: string) {
 	return new Intl.DateTimeFormat("en-AU", {
 		hour: "numeric",
@@ -562,63 +464,4 @@ export function formatCalendarEventTime(dateTime: string, timeZone: string) {
 		hour12: true,
 		timeZone
 	}).format(new Date(dateTime));
-}
-
-export function formatSessionDateLong(date: string) {
-	const calendarDate = parseCalendarDate(date);
-
-	if (!calendarDate) {
-		return date;
-	}
-
-	return new Intl.DateTimeFormat("en-AU", {
-		weekday: "long",
-		month: "long",
-		day: "numeric",
-		year: "numeric"
-	}).format(new Date(calendarDate.year, calendarDate.month - 1, calendarDate.day));
-}
-
-export function formatSessionDateWithoutYear(date: string) {
-	const calendarDate = parseCalendarDate(date);
-
-	if (!calendarDate) {
-		return date;
-	}
-
-	const { day, month } = calendarDate;
-	const suffix = getOrdinalSuffix(day);
-
-	const monthLabel = new Intl.DateTimeFormat("en-AU", { month: "long" }).format(
-		new Date(2000, month - 1, day)
-	);
-
-	return `${day}${suffix} ${monthLabel}`;
-}
-
-function getOrdinalSuffix(day: number) {
-	if (day >= 11 && day <= 13) {
-		return "th";
-	}
-
-	switch (day % 10) {
-		case 1:
-			return "st";
-		case 2:
-			return "nd";
-		case 3:
-			return "rd";
-		default:
-			return "th";
-	}
-}
-
-export function formatSessionDateShort(date: string) {
-	const [year, month, day] = date.split("-");
-
-	if (!year || !month || !day) {
-		return date;
-	}
-
-	return `${day}/${month}/${year.slice(-2)}`;
 }

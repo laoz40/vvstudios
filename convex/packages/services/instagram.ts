@@ -1,7 +1,7 @@
 import { ok, safeTry } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
-import { patchPackageSessionBookingsContactSearch } from "#convex/shared/services/adminSearch";
+import { patchPackageSessionBookingsContactSearch } from "#convex/packages/services/contactSearch";
 import { validateActivePackageForInstagramUpdate } from "#convex/packages/lib/checkout";
 import { patchPackageRowInstagramHandle } from "#convex/packages/lib/updates";
 import { getPackageFromDb } from "#convex/packages/services/lookup";

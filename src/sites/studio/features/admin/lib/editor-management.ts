@@ -21,6 +21,7 @@ export type ManagedEditor = {
 	displayName: string;
 	email: string;
 	isActive: boolean;
+	canSendDeliverables: boolean;
 	lastAssignedAt: number | null;
 	notes?: string;
 	totalEdits: number;
@@ -101,7 +102,5 @@ export function getEditorAccessErrorMessage(reason: EditorAccessErrorReason) {
 }
 
 export function formatLastAssignedAt(lastAssignedAt: number | null) {
-	return lastAssignedAt === null
-		? "Never"
-		: assignmentDateFormatter.format(new Date(lastAssignedAt));
+	return lastAssignedAt === null ? "Never" : assignmentDateFormatter.format(lastAssignedAt);
 }

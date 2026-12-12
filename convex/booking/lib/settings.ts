@@ -4,44 +4,39 @@ import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import {
 	DEFAULT_BOOKING_AVAILABILITY_SETTINGS,
 	type BookingAvailabilitySettings
-} from "#studio/lib/bookingAvailabilitySettings";
-import { parseScheduleTime, scheduleTimeStringSchema } from "#studio/lib/calendarDate";
+} from "#/domain/booking/availability";
+import { parseScheduleTime, parseTimeToMinutes } from "#/domain/time/studio-time";
 import { okOrThrow } from "#convex/shared/lib/result";
 
-export async function readBookingAvailabilitySettings(ctx: QueryCtx) {
-	const settings = await ctx.db
-		.query("bookingSettings")
-		.withIndex("by_key", (query) => query.eq("key", "main"))
-		.unique();
-
-	return settings ?? DEFAULT_BOOKING_AVAILABILITY_SETTINGS;
-}
-
-export function getBookingAvailabilitySettings(ctx: QueryCtx) {
+function getMainBookingSettingsRow(ctx: QueryCtx | MutationCtx) {
 	return okOrThrow(
 		ctx.db
 			.query("bookingSettings")
 			.withIndex("by_key", (query) => query.eq("key", "main"))
 			.unique()
-	).map((settings) => settings ?? DEFAULT_BOOKING_AVAILABILITY_SETTINGS);
+	);
 }
 
-function getTimeMinutes(value: string) {
-	const timeOfDay = parseScheduleTime(value);
+export async function readBookingAvailabilitySettings(ctx: QueryCtx) {
+	const result = await getMainBookingSettingsRow(ctx);
 
-	if (!timeOfDay) {
-		return null;
-	}
+	return result.isOk() && result.value !== null
+		? result.value
+		: DEFAULT_BOOKING_AVAILABILITY_SETTINGS;
+}
 
-	return timeOfDay.hours * 60 + timeOfDay.minutes;
+export function getBookingAvailabilitySettings(ctx: QueryCtx) {
+	return getMainBookingSettingsRow(ctx).map(
+		(settings) => settings ?? DEFAULT_BOOKING_AVAILABILITY_SETTINGS
+	);
 }
 
 function isValidScheduleWindow(startTime: string, endTime: string) {
-	if (!scheduleTimeStringSchema.safeParse(startTime).success) {
+	if (!parseScheduleTime(startTime)) {
 		return false;
 	}
 
-	if (!scheduleTimeStringSchema.safeParse(endTime).success) {
+	if (!parseScheduleTime(endTime)) {
 		return false;
 	}
 
@@ -50,8 +45,8 @@ function isValidScheduleWindow(startTime: string, endTime: string) {
 		return true;
 	}
 
-	const startMinutes = getTimeMinutes(startTime);
-	const endMinutes = getTimeMinutes(endTime);
+	const startMinutes = parseTimeToMinutes(startTime);
+	const endMinutes = parseTimeToMinutes(endTime);
 
 	return startMinutes !== null && endMinutes !== null && startMinutes < endMinutes;
 }
@@ -76,12 +71,7 @@ export function validateBookingSettings(settings: BookingAvailabilitySettings) {
 }
 
 export function lookupBookingAvailabilitySettingsRow(ctx: MutationCtx) {
-	return okOrThrow(
-		ctx.db
-			.query("bookingSettings")
-			.withIndex("by_key", (indexQuery) => indexQuery.eq("key", "main"))
-			.unique()
-	);
+	return getMainBookingSettingsRow(ctx);
 }
 
 export function patchBookingAvailabilitySettingsRow(

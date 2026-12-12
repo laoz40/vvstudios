@@ -1,12 +1,12 @@
-import { ConvexError } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
-import { v } from "convex/values";
+import { sessionEditStatusValidator } from "#convex/schema";
 import { ok, safeTry } from "neverthrow";
 import { tupleErr, tupleOk } from "#/lib/result";
 import { loadDeliverablesCustomerTypeForBooking } from "#convex/editor/services/loadSessionForDeliverables";
 import { internalMutation, internalQuery, mutation, query } from "#convex/_generated/server";
 import { requirePermission } from "#convex/shared/services/auth";
-import { runArchivePastDeadCheckoutBatch } from "#convex/sessions/services/archive";
+import { archivePastDeadCheckoutBatch } from "#convex/sessions/services/archive";
 import { listSessionsService } from "#convex/sessions/services/adminList";
 import {
 	listActiveEditorsForAdmin,
@@ -126,11 +126,7 @@ export const archivePastDeadCheckoutSessions = mutation({
 		safeTry(async function* () {
 			yield* requirePermission(ctx, "archive:sessions");
 
-			const archivedSessions = yield* runArchivePastDeadCheckoutBatch(
-				ctx,
-				args.cursor,
-				args.numItems
-			);
+			const archivedSessions = yield* archivePastDeadCheckoutBatch(ctx, args.cursor, args.numItems);
 
 			return ok(archivedSessions);
 		}).match(tupleOk, tupleErr)
@@ -149,12 +145,8 @@ export const updateSessionNotes = mutation({
 export const updateSessionEditStatus = mutation({
 	args: {
 		bookingId: v.id("bookings"),
-		editStatus: v.union(
-			v.literal("to_edit"),
-			v.literal("editing"),
-			v.literal("review"),
-			v.literal("completed")
-		)
+		editStatus: sessionEditStatusValidator,
+		deliverablesClientNotes: v.optional(v.string())
 	},
 	handler: (ctx, args) => writeSessionEditStatusFromEditor(ctx, args).match(tupleOk, tupleErr)
 });

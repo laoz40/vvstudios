@@ -1,3 +1,4 @@
+import { getDurationMinutes } from "#/domain/booking/catalog";
 import { okAsync, err, ok } from "neverthrow";
 import { okOrThrow } from "#convex/shared/lib/result";
 import type { Doc, Id } from "#convex/_generated/dataModel";
@@ -147,16 +148,9 @@ export function evaluatePackageAdjustment(
 }
 
 function getPackageSessionEndAt(booking: Pick<Doc<"bookings">, "duration" | "sessionStartAt">) {
-	switch (booking.duration) {
-		case "1h":
-			return booking.sessionStartAt + MILLISECONDS_PER_HOUR;
-		case "2h":
-			return booking.sessionStartAt + 2 * MILLISECONDS_PER_HOUR;
-		case "3h":
-			return booking.sessionStartAt + 3 * MILLISECONDS_PER_HOUR;
-		default:
-			return null;
-	}
+	const minutes = getDurationMinutes(booking.duration);
+
+	return minutes === null ? null : booking.sessionStartAt + minutes * 60 * 1000;
 }
 
 type ReadyPackageAdjustment = Extract<PackageAdjustmentEvaluation, { kind: "ready" }>;

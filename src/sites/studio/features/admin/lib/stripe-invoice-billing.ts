@@ -1,5 +1,5 @@
 import type { Doc } from "#convex/_generated/dataModel";
-import { formatCustomInvoiceCurrency } from "#studio/features/admin/lib/custom-invoices";
+import { formatAud } from "#/domain/booking/money";
 
 export type StripeInvoiceBillingLink = "invoicePdf" | "receipt";
 
@@ -14,7 +14,7 @@ export function formatStripeInvoiceKindLabel(kind: Doc<"stripeInvoices">["kind"]
 }
 
 export function formatStripeInvoiceAmount(invoice: Pick<Doc<"stripeInvoices">, "totalAmount">) {
-	return formatCustomInvoiceCurrency(invoice.totalAmount);
+	return formatAud(invoice.totalAmount);
 }
 
 export function getStripeInvoiceAmountClassName(
@@ -43,31 +43,4 @@ export function getStripeInvoiceBillingLinks(
 	}
 
 	return ["invoicePdf"];
-}
-
-type StripeInvoicesQueryResult =
-	| undefined
-	| readonly [{ reason: string }, null]
-	| readonly [null, Doc<"stripeInvoices">[]];
-
-export function getStripeBillingInvoicesState(
-	stripeInvoicesResult: StripeInvoicesQueryResult,
-	isDialogOpen: boolean
-) {
-	const stripeInvoices = stripeInvoicesResult?.[1];
-
-	const hasStripeBillingInvoices =
-		stripeInvoicesResult !== undefined &&
-		stripeInvoicesResult[0] === null &&
-		stripeInvoices !== null &&
-		stripeInvoices !== undefined &&
-		stripeInvoices.length > 0;
-
-	return {
-		hasStripeBillingInvoices,
-		stripeBillingInvoices:
-			isDialogOpen && stripeInvoices !== null && stripeInvoices !== undefined
-				? stripeInvoices
-				: undefined
-	};
 }

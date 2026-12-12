@@ -1,64 +1,45 @@
 "use node";
 
-import { ok, safeTry, type ResultAsync } from "neverthrow";
+import { ok, safeTry } from "neverthrow";
 
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import { sendBookingReceiptEmailsForBooking } from "#convex/booking/services/receiptEmails";
-import { validateConfirmedSessionForReceiptResend } from "#convex/booking/lib/receipt";
+import { requireConfirmedBookingSession } from "#convex/sessions/lib/adminList";
 import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo";
 
 import { createRescheduleUrlForSession } from "#convex/sessions/lib/rescheduleLinks";
 import { getSessionFromQuery } from "#convex/sessions/services/lookup";
-import type { BookingAvailabilitySettings } from "#studio/lib/bookingAvailabilitySettings";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import {
 	recordReceiptNumberMutation,
-	ensureReceiptNumberMutation,
+	assignReceiptNumberMutation,
 	markReceiptResendSent
 } from "#convex/booking/lib/receiptResendSteps";
-
-function recordReceiptNumberBeforeResendSent(
-	ctx: ActionCtx,
-	session: Doc<"bookings">,
-	receiptNumber: string
-) {
-	return safeTry(async function* () {
-		yield* recordReceiptNumberMutation(ctx, session, receiptNumber);
-		const result = yield* markReceiptResendSent(ctx, session);
-
-		return ok(result);
-	});
-}
 
 export function loadConfirmedSessionForReceiptResend(
 	ctx: ActionCtx,
 	args: { bookingId: Id<"bookings"> }
-): ResultAsync<Doc<"bookings">, { reason: string }> {
+) {
 	return safeTry(async function* () {
 		yield* requirePermissionActions(ctx, "send:receipt-emails");
 		const session = yield* getSessionFromQuery(ctx, args.bookingId);
-		const confirmedSession = yield* validateConfirmedSessionForReceiptResend(session);
+		const confirmedSession = yield* requireConfirmedBookingSession(session);
 
 		return ok(confirmedSession);
 	});
 }
 
-export function writeStandaloneBookingReceiptNumber(
-	ctx: ActionCtx,
-	session: Doc<"bookings">
-): ResultAsync<Doc<"bookings">, { reason: string }> {
+export function writeStandaloneBookingReceiptNumber(ctx: ActionCtx, session: Doc<"bookings">) {
 	return safeTry(async function* () {
-		yield* ensureReceiptNumberMutation(ctx, session);
+		yield* assignReceiptNumberMutation(ctx, session);
 
 		return ok(session);
 	});
 }
 
-export function sendBookingReceiptEmailToCustomer(
-	ctx: ActionCtx,
-	session: Doc<"bookings">
-): ResultAsync<{ receiptNumber: string; session: Doc<"bookings"> }, { reason: string }> {
+export function sendBookingReceiptEmailToCustomer(ctx: ActionCtx, session: Doc<"bookings">) {
 	return safeTry(async function* () {
 		const settings: BookingAvailabilitySettings = yield* queryBookingAvailabilitySettings(ctx);
 		const sessionFromDb = yield* getSessionFromQuery(ctx, session._id);
@@ -74,9 +55,14 @@ export function sendBookingReceiptEmailToCustomer(
 	});
 }
 
-export function recordBookingReceiptResendOutcome(
+export function recordReceiptNumberBeforeResendSent(
 	ctx: ActionCtx,
 	args: { receiptNumber: string; session: Doc<"bookings"> }
-): ResultAsync<null, { reason: string }> {
-	return recordReceiptNumberBeforeResendSent(ctx, args.session, args.receiptNumber);
+) {
+	return safeTry(async function* () {
+		yield* recordReceiptNumberMutation(ctx, args.session, args.receiptNumber);
+		const result = yield* markReceiptResendSent(ctx, args.session);
+
+		return ok(result);
+	});
 }

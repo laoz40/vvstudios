@@ -1,5 +1,6 @@
 import { validateEditorDueDate } from "#convex/sessions/lib/editorAssignmentSteps";
 import { resetSessionForNextDeliverables } from "#convex/editor/lib/editorSessions";
+import { requireSessionLevelEditing } from "#convex/editor/lib/editDelivery";
 import { resetEditorAssignmentEmail } from "#convex/drive/lib/driveEditor";
 import { loadDriveSessionRowByBookingId } from "#convex/drive/lib/driveBookingDriveClient";
 import { scheduleEditorDriveAccessSetup } from "#convex/editor/lib/editorAssignments";
@@ -10,16 +11,17 @@ import type { MutationCtx } from "#convex/_generated/server";
 import { setBookingArchived } from "#convex/shared/lib/archiveState";
 import { updateSessionEditorAssignment } from "#convex/sessions/services/editorAssignment";
 import {
+	getSessionEditStatusPermission,
 	requireDeliverablesEligibility,
 	requireDeliverablesOwnership,
 	saveSessionAdminNotes,
 	saveSessionEditorNotes
 } from "#convex/editor/lib/editorSessions";
-import { archiveDeadCheckoutBooking } from "#convex/sessions/services/archive";
+import { mergeDeadCheckoutBookingUpdates, patchBookingFields } from "#convex/sessions/lib/archive";
+import { writeSessionEditStatusWithHostNotification } from "#convex/sessions/services/deliverables";
 import { getSessionByStripeSessionId, getSessionFromDb } from "#convex/sessions/services/lookup";
 import { requirePermission } from "#convex/shared/services/auth";
 import { requireConfirmedBookingSession } from "#convex/sessions/lib/adminList";
-import { writeSessionEditStatusWithHostNotification } from "#convex/sessions/services/deliverables";
 import { writeSessionInstagramHandle } from "#convex/sessions/services/adminList";
 import {
 	loadEditorForAdminNotesNotification,
@@ -130,19 +132,27 @@ export function writeSessionEditorNotesFromEditor(
 
 export function writeSessionEditStatusFromEditor(
 	ctx: MutationCtx,
-	args: { bookingId: Id<"bookings">; editStatus: "to_edit" | "editing" | "review" | "completed" }
+	args: {
+		bookingId: Id<"bookings">;
+		editStatus: NonNullable<Doc<"bookings">["editStatus"]>;
+		deliverablesClientNotes?: string;
+	}
 ) {
 	return safeTry(async function* () {
-		const identity = yield* requirePermission(ctx, "update:deliverables");
+		const identity = yield* requirePermission(ctx, getSessionEditStatusPermission(args.editStatus));
 		const access = yield* loadDeliverablesAccessStep(ctx, args.bookingId, identity);
 		const ownedAccess = yield* requireDeliverablesOwnership(access);
 
-		const eligibleAccess = yield* requireDeliverablesEligibility(ownedAccess).map(
-			() => ownedAccess
-		);
+		yield* requireDeliverablesEligibility(ownedAccess);
+		yield* requireSessionLevelEditing(ownedAccess.session);
 
 		return ok(
-			yield* writeSessionEditStatusWithHostNotification(ctx, eligibleAccess, args.editStatus)
+			yield* writeSessionEditStatusWithHostNotification(
+				ctx,
+				ownedAccess,
+				args.editStatus,
+				args.deliverablesClientNotes
+			)
 		);
 	});
 }
@@ -152,15 +162,22 @@ export function cancelSessionAfterCalendarEventDeleted(
 	bookingId: Id<"bookings">
 ) {
 	return safeTry(async function* () {
-		yield* getSessionFromDb(ctx, bookingId);
+		const session = yield* getSessionFromDb(ctx, bookingId);
 
 		return ok(
-			yield* archiveDeadCheckoutBooking(ctx, bookingId, {
-				bookingFailureCode: undefined,
-				googleCalendarId: undefined,
-				googleEventId: undefined,
-				status: "cancelled"
-			})
+			yield* patchBookingFields(
+				ctx,
+				bookingId,
+				mergeDeadCheckoutBookingUpdates(session, {
+					bookingFailureCode: undefined,
+					googleCalendarId: undefined,
+					googleEventId: undefined,
+					reminderEmailClaimedAt: undefined,
+					reminderEmailSentAt: undefined,
+					reminderEmailFailureCode: undefined,
+					status: "cancelled"
+				})
+			)
 		);
 	});
 }
@@ -178,6 +195,7 @@ export function restartSessionEditingAfterDelivery(
 			| "SESSION_NOT_ASSIGNED_TO_EDITOR"
 			| "SESSION_NOT_CONFIRMED"
 			| "SESSION_NOT_IN_PAST"
+			| "EDIT_REQUIRED"
 			| "INVALID_EDITOR_DUE_DATE";
 	}
 > {
@@ -187,6 +205,7 @@ export function restartSessionEditingAfterDelivery(
 		const ownedAccess = yield* requireDeliverablesOwnership(access);
 		const session = yield* requireDeliverablesEligibility(ownedAccess);
 
+		yield* requireSessionLevelEditing(session);
 		yield* validateEditorDueDate(args.editorDueDate);
 		yield* resetSessionForNextDeliverables(ctx, session, args.editorDueDate);
 

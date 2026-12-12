@@ -18,12 +18,6 @@ export function requireActiveEditor(
 	return ok(editor);
 }
 
-export function editorProfileDisplayName(
-	editor: Pick<Doc<"editorProfiles">, "displayName" | "email">
-) {
-	return editor.displayName || editor.email;
-}
-
 export function listBookingsAssignedToEditor(ctx: MutationCtx, editorTokenIdentifier: string) {
 	return okOrThrow(
 		ctx.db
@@ -52,29 +46,8 @@ export function listActiveEditorProfiles(ctx: QueryCtx) {
 	);
 }
 
-export async function getEditorDisplayNamesByToken(ctx: QueryCtx, tokenIdentifiers: string[]) {
-	const displayNamesByToken = new Map<string, string>();
-
-	await Promise.all(
-		tokenIdentifiers.map(async (tokenIdentifier) => {
-			const editor = await ctx.db
-				.query("editorProfiles")
-				.withIndex("by_tokenIdentifier", (query) => query.eq("tokenIdentifier", tokenIdentifier))
-				.unique();
-
-			if (editor === null) {
-				return;
-			}
-
-			displayNamesByToken.set(tokenIdentifier, editor.displayName || editor.email);
-		})
-	);
-
-	return displayNamesByToken;
-}
-
 // TODO(scale): This indexed lookup runs once per active editor; persist workload counters if that becomes inefficient at scale.
-export function buildActiveEditorProjection(ctx: QueryCtx, editor: Doc<"editorProfiles">) {
+export function loadEditorAssignmentOption(ctx: QueryCtx, editor: Doc<"editorProfiles">) {
 	return getEditorWorkStatus(ctx, editor.tokenIdentifier).map((workStatus) => ({
 		tokenIdentifier: editor.tokenIdentifier,
 		displayName: editor.displayName,
@@ -84,35 +57,38 @@ export function buildActiveEditorProjection(ctx: QueryCtx, editor: Doc<"editorPr
 	}));
 }
 
-export function lookupEditorProfileByToken(ctx: MutationCtx, editorTokenIdentifier: string) {
-	return okOrThrow(
-		ctx.db
-			.query("editorProfiles")
-			.withIndex("by_tokenIdentifier", (query) =>
-				query.eq("tokenIdentifier", editorTokenIdentifier)
-			)
-			.unique()
-	);
-}
-
 export function patchBookingEditorAssignment(
 	ctx: MutationCtx,
-	bookingId: Id<"bookings">,
+	session: Doc<"bookings">,
 	patch: {
 		adminNotes?: string;
 		editorDueDate?: string;
 		assignedEditorDisplayName?: string;
 		assignedEditorTokenIdentifier?: string;
+		editStatusScope?: Doc<"bookings">["editStatusScope"];
+		editDeliveryMode?: Doc<"bookings">["editDeliveryMode"];
+		editStatus?: Doc<"bookings">["editStatus"];
 		searchBlobPatch: BookingSearchBlobPatch;
 	}
 ) {
+	const editStatusScope =
+		patch.editStatusScope ??
+		session.editStatusScope ??
+		(session.assignedEditorTokenIdentifier === undefined ? undefined : "session");
+
 	return okOrThrow(
 		ctx.db
-			.patch("bookings", bookingId, {
+			.patch("bookings", session._id, {
 				adminNotes: patch.adminNotes,
-				editorDueDate: patch.editorDueDate,
+				editorDueDate:
+					editStatusScope === "edit"
+						? (patch.editorDueDate ?? session.editorDueDate)
+						: patch.editorDueDate,
 				assignedEditorDisplayName: patch.assignedEditorDisplayName,
 				assignedEditorTokenIdentifier: patch.assignedEditorTokenIdentifier,
+				editStatusScope,
+				editDeliveryMode: patch.editDeliveryMode ?? session.editDeliveryMode,
+				editStatus: patch.editStatus ?? session.editStatus,
 				...patch.searchBlobPatch
 			})
 			.then(() => null)

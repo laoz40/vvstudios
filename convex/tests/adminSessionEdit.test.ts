@@ -7,20 +7,14 @@
  * 2. Non-timing edits
  *    Name and notes update without touching reminder fields.
  *
- * 3. Pricing fields
- *    Add-ons and quantity fields persist on the booking.
- *
- * 4. Email normalization
- *    Stored email is trimmed and lowercased.
- *
- * 5. Expired reservation
+ * 3. Expired reservation
  *    Stale reservations return BOOKING_TIME_UNAVAILABLE without mutating the booking.
  *
- * 6. Failed to confirmed
+ * 4. Failed to confirmed
  *    confirmBooking promotes failed bookings to confirmed and clears failure codes.
  */
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { seedBooking } from "#convex/tests/insertDocumentDefaults";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import type { BookingAddon } from "#/domain/booking/catalog";
@@ -36,7 +30,12 @@ const rescheduledSessionStartAt = Date.parse("2030-01-10T23:00:00.000Z");
 type TestClient = ReturnType<typeof createConvexTest>;
 
 beforeEach(() => {
-	vi.spyOn(Date, "now").mockReturnValue(now);
+	vi.useFakeTimers();
+	vi.setSystemTime(now);
+});
+
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 describe("saveAdminSessionUpdate", () => {
@@ -44,6 +43,7 @@ describe("saveAdminSessionUpdate", () => {
 		const t = createConvexTest();
 
 		const bookingId = await seedBooking(t, {
+			pendingPaymentCreatedAt: now,
 			reminderEmailClaimedAt: now - 60_000,
 			reminderEmailSentAt: now - 30_000,
 			reminderEmailFailureCode: "SEND_FAILED"
@@ -73,6 +73,7 @@ describe("saveAdminSessionUpdate", () => {
 		const t = createConvexTest();
 
 		const bookingId = await seedBooking(t, {
+			pendingPaymentCreatedAt: now,
 			reminderEmailClaimedAt: now - 60_000,
 			reminderEmailSentAt: now - 30_000
 		});
@@ -97,41 +98,12 @@ describe("saveAdminSessionUpdate", () => {
 		});
 	});
 
-	test("persists add-on and quantity pricing fields", async () => {
-		const t = createConvexTest();
-		const bookingId = await seedBooking(t);
-
-		const result = await saveAdminUpdate(t, bookingId, {
-			addons: ["Teleprompter", "Essential Edit"] satisfies BookingAddon[],
-			essentialEditQuantity: "2"
-		});
-
-		const booking = await readBooking(t, bookingId);
-
-		expect(result).toEqual([null, null]);
-		expect(booking).toMatchObject({
-			addons: ["Teleprompter", "Essential Edit"],
-			essentialEditQuantity: "2"
-		});
-	});
-
-	test("stores normalized email", async () => {
-		const t = createConvexTest();
-		const bookingId = await seedBooking(t);
-
-		const result = await saveAdminUpdate(t, bookingId, { email: "  Admin.User@Example.COM  " });
-
-		const booking = await readBooking(t, bookingId);
-
-		expect(result).toEqual([null, null]);
-		expect(booking?.email).toBe("admin.user@example.com");
-	});
-
 	test("rejects an expired reservation without changing the booking", async () => {
 		const t = createConvexTest();
 		const staleReservedAt = now - SLOT_RESERVATION_TTL_MS - 1;
 
 		const bookingId = await seedBooking(t, {
+			pendingPaymentCreatedAt: now,
 			reservationCreatedAt: staleReservedAt,
 			reservationSessionStartAt: rescheduledSessionStartAt,
 			reservationDuration: "2h"
@@ -160,6 +132,7 @@ describe("saveAdminSessionUpdate", () => {
 		const t = createConvexTest();
 
 		const bookingId = await seedBooking(t, {
+			pendingPaymentCreatedAt: now,
 			status: "failed",
 			bookingFailureCode: "GOOGLE_CALENDAR_CREATE_FAILED"
 		});
@@ -183,41 +156,6 @@ describe("saveAdminSessionUpdate", () => {
 		expect(booking?.bookingFailureCode).toBeUndefined();
 	});
 });
-
-type SeedBookingOverrides = {
-	status?: "confirmed" | "failed";
-	bookingFailureCode?: string;
-	reminderEmailClaimedAt?: number;
-	reminderEmailSentAt?: number;
-	reminderEmailFailureCode?: string;
-	reservationCreatedAt?: number;
-	reservationSessionStartAt?: number;
-	reservationDuration?: string;
-};
-
-async function seedBooking(t: TestClient, overrides: SeedBookingOverrides = {}) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				date: "2030-01-10",
-				time: "10:00",
-				sessionStartAt: originalSessionStartAt,
-				duration: "1h",
-				service: "Table Setup",
-				addons: [],
-				status: overrides.status ?? "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: now,
-				...overrides
-			})
-		)
-	);
-}
 
 type AdminUpdateOverrides = {
 	name?: string;

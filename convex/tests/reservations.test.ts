@@ -14,8 +14,8 @@
  *    A request with the current reservation can save the new time and remove the
  *    reservation fields from the booking.
  */
-import { describe, expect, test } from "vitest";
-import { bookingDocument } from "#convex/tests/insertDocumentDefaults";
+import { describe, expect, test, vi } from "vitest";
+import { seedBooking as seedDefaultBooking } from "#convex/tests/insertDocumentDefaults";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { createConvexTest } from "#convex/test.setup";
@@ -100,7 +100,15 @@ describe("booking time reservations", () => {
 		});
 	});
 
-	test("matching finalization saves the target and clears its reservation", async () => {
+	test("matching finalization saves the target and clears its reservation", async ({
+		onTestFinished
+	}) => {
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+
 		const t = createConvexTest();
 		const bookingId = await seedBooking(t, "confirmed", "customer@example.com");
 		const reservationResult = await createReservation(t, bookingId, targetStartAt, now);
@@ -148,26 +156,13 @@ async function seedBooking(
 	email: string,
 	startOffset = 0
 ) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email,
-				date: "2030-01-10",
-				time: "10:00",
-				sessionStartAt: originalStartAt + startOffset,
-				duration: "1h",
-				service: "Remote Podcast",
-				addons: [],
-				status,
-				archived: false,
-				pendingPaymentCreatedAt: now
-			})
-		)
-	);
+	return await seedDefaultBooking(t, {
+		email,
+		sessionStartAt: originalStartAt + startOffset,
+		service: "Remote Podcast",
+		status,
+		pendingPaymentCreatedAt: now
+	});
 }
 
 async function readBooking(t: TestClient, bookingId: Id<"bookings">) {

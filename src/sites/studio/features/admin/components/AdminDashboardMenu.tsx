@@ -1,3 +1,4 @@
+import type { MouseEventHandler } from "react";
 import { Menu } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import { DashboardSignOutButton } from "#studio/components/DashboardSignOutButton";
@@ -9,12 +10,16 @@ import {
 	SheetTitle,
 	SheetTrigger
 } from "#/components/ui/sheet";
-import { AdminAvailabilitySettings } from "#studio/features/admin/components/AdminAvailabilitySettings";
+import { AdminAvailabilitySettingsButton } from "#studio/features/admin/components/AdminAvailabilitySettings";
 import { AdminPrivacyToggle } from "#studio/features/admin/components/AdminPrivacyToggle";
+import { DashboardHandbookButton } from "#studio/components/DashboardHandbookButton";
 
-type AdminDashboardMenuProps = { email: string | null };
+type AdminDashboardMenuProps = {
+	email: string | null;
+	onOpenAvailabilitySettings: MouseEventHandler<HTMLButtonElement>;
+};
 
-export function AdminDashboardMenu({ email }: AdminDashboardMenuProps) {
+export function AdminDashboardMenu({ email, onOpenAvailabilitySettings }: AdminDashboardMenuProps) {
 	return (
 		<Sheet>
 			<SheetTrigger asChild>
@@ -33,8 +38,12 @@ export function AdminDashboardMenu({ email }: AdminDashboardMenuProps) {
 					<SheetDescription>Signed in as {email ?? "Unknown user"}.</SheetDescription>
 				</SheetHeader>
 				<div className="flex flex-col items-start gap-2 px-4">
+					<DashboardHandbookButton
+						handbookRole="admin"
+						allowRoleSwitch
+					/>
 					<AdminPrivacyToggle />
-					<AdminAvailabilitySettings />
+					<AdminAvailabilitySettingsButton onClick={onOpenAvailabilitySettings} />
 					<DashboardSignOutButton />
 				</div>
 			</SheetContent>

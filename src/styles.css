@@ -38,12 +38,17 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@custom-variant dark (&:where(.studio-site, .studio-site *));
+
 @theme inline {
+	--animate-spin: spin 0.4s linear infinite;
+
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-card: var(--card);
 	--color-card-foreground: var(--card-foreground);
 	--color-surface-subtle: var(--surface-subtle);
+	--color-footer: var(--color-neutral-950);
 	--color-popover: var(--popover);
 	--color-popover-foreground: var(--popover-foreground);
 	--color-primary: var(--primary);
@@ -59,6 +64,8 @@
 	--color-not-started: var(--not-started);
 	--color-green: var(--green);
 	--color-orange: var(--orange);
+	--color-revision: var(--revision);
+	--color-admin-review: var(--admin-review);
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
@@ -79,6 +86,9 @@
 	--font-sans: var(--font-sans);
 	--font-mono: var(--font-mono);
 	--font-serif: var(--font-serif);
+
+	--text-landing-hero: 2.9rem;
+	--text-booking-callout: 10px;
 
 	--radius-sm: calc(var(--radius) - 4px);
 	--radius-md: calc(var(--radius) - 2px);
@@ -102,6 +112,10 @@
 /* darker background utility */
 @utility darker-bg-* {
 	background-color: oklch(from --value(--color-*) calc(l* 0.9) c h);
+}
+
+@utility transition-booking-addon {
+	@apply transition-[background-color,border-color,box-shadow];
 }
 
 @layer base {
@@ -165,4 +179,27 @@ input,
 textarea {
 	font: inherit;
 	touch-action: manipulation;
+}
+
+@keyframes accordion-chevron-bounce {
+	0%,
+	100% {
+		transform: translateY(0);
+	}
+
+	50% {
+		transform: translateY(6px);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	[data-slot="accordion-trigger"]:is(:hover, :focus-visible) .accordion-chevron-icon {
+		animation: accordion-chevron-bounce 800ms ease-in-out;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-slot="accordion-trigger"] [data-slot="accordion-chevron"] {
+		transition: none;
+	}
 }

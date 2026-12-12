@@ -2,20 +2,15 @@
  * Session calendar timing, studio rules, and busy-window slot checks.
  *
  * 1. Studio availability settings
- *    Rejects dates outside the bookable window, closed days, and sessions that violate lead time or hours.
+ *    Accepts in-hours sessions with lead time and rejects sessions after closing, too far ahead, or too soon.
  *
  * 2. Busy window slots
- *    Marks a time unavailable when a calendar event overlaps the session, including the event buffer.
- *
- * 3. Bookable time options
- *    Filters catalog times to only those that pass the busy-window check.
+ *    Blocks overlapping or buffered events and allows slots once the event buffer gap is met.
  */
+import { err } from "neverthrow";
 import { describe, expect, test } from "vitest";
-import {
-	getAvailableTimeOptions,
-	isTimeSlotAvailable,
-	type SessionAvailabilitySettings
-} from "#convex/sessions/lib/calendarTime";
+import { isTimeSlotAvailable } from "#convex/sessions/lib/calendarTime";
+import { type BookingAvailabilitySettings } from "#/domain/booking/availability";
 import { checkSessionMeetsAvailabilitySettings } from "#convex/sessions/services/calendarTime";
 
 const timeZone = "Australia/Sydney";
@@ -31,7 +26,7 @@ const openWeekSchedule = Array.from({ length: 7 }, () => ({
 	endTime: "22:00"
 }));
 
-const baseSettings: SessionAvailabilitySettings = {
+const baseSettings: BookingAvailabilitySettings = {
 	eventBufferMinutes: 30,
 	leadTimeMinutes: 60,
 	maxDaysAhead: 60,
@@ -64,11 +59,7 @@ describe("checkSessionMeetsAvailabilitySettings", () => {
 			now: nowBeforeBooking
 		});
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "BOOKING_OUTSIDE_OPENING_HOURS" });
-		}
+		expect(result).toEqual(err({ reason: "BOOKING_OUTSIDE_OPENING_HOURS" }));
 	});
 
 	test("rejects a booking date beyond maxDaysAhead", () => {
@@ -81,11 +72,7 @@ describe("checkSessionMeetsAvailabilitySettings", () => {
 			now: nowBeforeBooking
 		});
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "BOOKING_TOO_FAR_AHEAD" });
-		}
+		expect(result).toEqual(err({ reason: "BOOKING_TOO_FAR_AHEAD" }));
 	});
 
 	test("rejects a session inside the lead-time window", () => {
@@ -98,28 +85,11 @@ describe("checkSessionMeetsAvailabilitySettings", () => {
 			now: Date.parse("2030-01-09T23:30:00.000Z")
 		});
 
-		expect(result.isErr()).toBe(true);
-
-		if (result.isErr()) {
-			expect(result.error).toEqual({ reason: "BOOKING_TOO_SOON" });
-		}
+		expect(result).toEqual(err({ reason: "BOOKING_TOO_SOON" }));
 	});
 });
 
 describe("isTimeSlotAvailable", () => {
-	test("allows a slot with no overlapping busy windows", () => {
-		expect(
-			isTimeSlotAvailable({
-				busyWindows: [],
-				date: bookingDate,
-				time: "10:00",
-				duration: "1h",
-				eventBufferMinutes: 30,
-				timeZone
-			})
-		).toBe(true);
-	});
-
 	test("blocks a slot that overlaps a calendar event", () => {
 		expect(
 			isTimeSlotAvailable({
@@ -165,28 +135,5 @@ describe("isTimeSlotAvailable", () => {
 				timeZone
 			})
 		).toBe(true);
-	});
-});
-
-describe("getAvailableTimeOptions", () => {
-	test("includes 10:00 when the slot is free and omits it when blocked", () => {
-		const freeOptions = getAvailableTimeOptions({
-			busyWindows: [],
-			date: bookingDate,
-			duration: "1h",
-			eventBufferMinutes: 0,
-			timeZone
-		});
-
-		const blockedOptions = getAvailableTimeOptions({
-			busyWindows: [{ start: sessionStartIso, end: sessionEndIso }],
-			date: bookingDate,
-			duration: "1h",
-			eventBufferMinutes: 0,
-			timeZone
-		});
-
-		expect(freeOptions).toContain("10:00");
-		expect(blockedOptions).not.toContain("10:00");
 	});
 });

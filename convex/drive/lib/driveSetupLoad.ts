@@ -1,12 +1,17 @@
 import { okAsync, ResultAsync } from "neverthrow";
+import { internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
-import type { QueryCtx } from "#convex/_generated/server";
-import { okOrThrow } from "#convex/shared/lib/result";
+import type { ActionCtx, QueryCtx } from "#convex/_generated/server";
+import { fromConvexTuple, okOrThrow } from "#convex/shared/lib/result";
 import {
 	loadDriveClientRow,
 	loadDriveSessionRowByBookingId
 } from "#convex/drive/lib/driveBookingDriveClient";
 import { loadPackageBookings } from "#convex/drive/lib/driveLookup";
+
+export function queryDriveSetup(ctx: ActionCtx, bookingId: Id<"bookings">) {
+	return fromConvexTuple(ctx.runQuery(internal.sessions.drive.getDriveSetup, { bookingId }));
+}
 
 export function loadDriveSetupPackageRecord(
 	ctx: QueryCtx,

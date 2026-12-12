@@ -1,3 +1,5 @@
+import { exhaustiveCheck } from "#/lib/result";
+
 type InstagramRepostState = { kind: "editing" | "saving" | "submitted"; instagramHandle: string };
 
 type InstagramRepostEvent =
@@ -24,10 +26,7 @@ export function reduceInstagramRepost(
 			return { ...state, kind: "submitted" };
 		case "saveFailed":
 			return { ...state, kind: "editing" };
-		default: {
-			const exhaustive: never = event;
-
-			return exhaustive;
-		}
+		default:
+			return exhaustiveCheck(event);
 	}
 }

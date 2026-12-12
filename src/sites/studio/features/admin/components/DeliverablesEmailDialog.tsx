@@ -1,15 +1,10 @@
-import { ExternalLink, FolderOpen, LoaderCircle, X } from "lucide-react";
+import { EditDeliveryDescription } from "#studio/features/sessions/components/EditDeliveryDescription";
+import { BusyDialog } from "#studio/features/admin/components/BusyDialog";
+import { ExternalLink, FolderOpen, LoaderCircle } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "#/components/ui/radio-group";
 import { Input } from "#/components/ui/input";
-import {
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle
-} from "#/components/ui/dialog";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "#/components/ui/dialog";
 import {
 	Field,
 	FieldDescription,
@@ -19,13 +14,41 @@ import {
 	FieldLegend
 } from "#/components/ui/field";
 import { Textarea } from "#/components/ui/textarea";
+import { exhaustiveCheck } from "#/lib/result";
 import { SessionCustomerSummary } from "#studio/features/admin/components/SessionCustomerSummary";
-import { EDITOR_EDIT_DUE_DAYS_AFTER_SESSION } from "#studio/lib/bookingdatetime";
+import { RevisionRoundSelectionFieldset } from "#studio/features/sessions/components/RevisionRoundSelectionFieldset";
+import {
+	getActiveSelectedRoundIds,
+	shouldShowRevisionRoundSelection,
+	type DeliverableRevisionRound
+} from "#studio/features/sessions/lib/edit-revisions";
+import { EDITOR_EDIT_DUE_DAYS_AFTER_SESSION } from "#/domain/booking/editor-due";
 import type { Doc } from "#convex/_generated/dataModel";
 
-type DeliverablesRecipient = { visibility: "shown"; email: string } | { visibility: "hidden" };
+type SessionDeliveryOutcome = {
+	kind: "session";
+	markAsSentAfterSending: boolean;
+	editorDueDate: string;
+	onEditorDueDateChange: (date: string) => void;
+	isStatusRepair: boolean;
+	hasAssignedEditor: boolean;
+	onMarkAsSentAfterSendingChange: (markAsSentAfterSending: boolean) => void;
+};
 
-export type DeliverablesEmailDialogProps = {
+type EditRevisionDeliveryOutcome = {
+	kind: "edit_revision";
+	label: string;
+	deliverableRounds: ReadonlyArray<DeliverableRevisionRound>;
+	selectedRoundIds: ReadonlyArray<DeliverableRevisionRound["_id"]>;
+	onToggleRound: (roundId: DeliverableRevisionRound["_id"], checked: boolean) => void;
+};
+
+type DeliverablesOutcome =
+	| SessionDeliveryOutcome
+	| { kind: "edit"; label: string }
+	| EditRevisionDeliveryOutcome;
+
+type DeliverablesEmailDialogProps = {
 	bookingId: Doc<"bookings">["_id"];
 	bookingName: string;
 	deliverablesFolderName: string;
@@ -33,25 +56,60 @@ export type DeliverablesEmailDialogProps = {
 	editorNotes: string;
 	isFolderStatusLoading: boolean;
 	isSending: boolean;
-	markAsSentAfterSending: boolean;
-	editorDueDate: string;
-	onEditorDueDateChange: (date: string) => void;
-	isStatusRepair: boolean;
-	hasAssignedEditor: boolean;
+	outcome: DeliverablesOutcome;
 	onEditorNotesChange: (editorNotes: string) => void;
-	onMarkAsSentAfterSendingChange: (markAsSentAfterSending: boolean) => void;
-	onOpenChange: (open: boolean) => void;
+	onClose: () => void;
 	onSend: () => void;
-	open: boolean;
-	recipient: DeliverablesRecipient;
+	recipient: string;
 };
+
+function getDialogTitle(outcome: DeliverablesOutcome) {
+	switch (outcome.kind) {
+		case "session":
+			return "Deliver deliverables";
+		case "edit":
+			return "Send deliverables?";
+		case "edit_revision":
+			return "Send revision?";
+		default:
+			return exhaustiveCheck(outcome);
+	}
+}
+
+function DeliveryDialogDescription({ outcome }: { outcome: DeliverablesOutcome }) {
+	if (outcome.kind === "session") return null;
+
+	return (
+		<DialogDescription>
+			<EditDeliveryDescription
+				label={outcome.label}
+				rounds={outcome.kind === "edit_revision" ? outcome.deliverableRounds : undefined}
+				showAdminReview
+			/>
+		</DialogDescription>
+	);
+}
+
+function canSendOutcome(outcome: DeliverablesOutcome) {
+	switch (outcome.kind) {
+		case "edit":
+			return true;
+		case "edit_revision":
+			return (
+				getActiveSelectedRoundIds(outcome.deliverableRounds, outcome.selectedRoundIds).length > 0
+			);
+		case "session":
+			return (
+				outcome.markAsSentAfterSending ||
+				(outcome.editorDueDate !== "" && outcome.hasAssignedEditor)
+			);
+		default:
+			return exhaustiveCheck(outcome);
+	}
+}
 
 export function DeliverablesEmailDialog({
 	bookingId,
-	editorDueDate,
-	onEditorDueDateChange,
-	isStatusRepair,
-	hasAssignedEditor,
 	bookingName,
 	deliverablesFolderName,
 	deliverablesFolderUrl,
@@ -59,141 +117,125 @@ export function DeliverablesEmailDialog({
 	isFolderStatusLoading,
 	isSending,
 	onEditorNotesChange,
-	onMarkAsSentAfterSendingChange,
-	onOpenChange,
+	outcome,
+	onClose,
 	onSend,
-	open,
-	recipient,
-	markAsSentAfterSending
+	recipient
 }: DeliverablesEmailDialogProps) {
-	const sendButtonLabel = getSendButtonLabel({ isSending, isStatusRepair, markAsSentAfterSending });
+	const isStatusRepair = outcome.kind === "session" && outcome.isStatusRepair;
+	const sendButtonLabel = getSendButtonLabel(isSending, outcome);
+	const canSend = deliverablesFolderUrl !== undefined && !isSending && canSendOutcome(outcome);
 
-	const canSend =
-		deliverablesFolderUrl !== undefined &&
-		!isFolderStatusLoading &&
-		!isSending &&
-		(markAsSentAfterSending || (editorDueDate !== "" && hasAssignedEditor));
+	const activeSelectedRoundIds =
+		outcome.kind === "edit_revision"
+			? getActiveSelectedRoundIds(outcome.deliverableRounds, outcome.selectedRoundIds)
+			: [];
+
+	const hasNoSelectedRounds =
+		outcome.kind === "edit_revision" && activeSelectedRoundIds.length === 0;
+
+	const showRoundSelection =
+		outcome.kind === "edit_revision" &&
+		shouldShowRevisionRoundSelection(outcome.deliverableRounds, activeSelectedRoundIds);
 
 	return (
-		<Dialog
-			open={open}
-			onOpenChange={(nextOpen) => {
-				if (isSending && !nextOpen) {
-					return;
-				}
+		<BusyDialog
+			onClose={onClose}
+			closeLabel="Close deliverables email dialog"
+			className="max-h-9/10"
+			isBusy={isSending}>
+			<DialogHeader className="text-left">
+				<DialogTitle>{getDialogTitle(outcome)}</DialogTitle>
+				<DeliveryDialogDescription outcome={outcome} />
+			</DialogHeader>
 
-				onOpenChange(nextOpen);
-			}}>
-			<DialogContent
-				className="max-h-[90dvh] overflow-y-auto"
-				onInteractOutside={(event) => {
-					if (isSending) {
-						event.preventDefault();
-					}
-				}}
-				onEscapeKeyDown={(event) => {
-					if (isSending) {
-						event.preventDefault();
-					}
-				}}>
-				<DialogClose asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						className="absolute top-2 right-2"
-						aria-label="Close deliverables email dialog"
-						disabled={isSending}>
-						<X />
-					</Button>
-				</DialogClose>
+			<SessionCustomerSummary
+				bookingName={bookingName}
+				bookingEmail={recipient}
+			/>
 
-				<DialogHeader className="text-left">
-					<DialogTitle>Deliver deliverables</DialogTitle>
-				</DialogHeader>
-
-				{recipient.visibility === "shown" ? (
-					<SessionCustomerSummary
-						bookingName={bookingName}
-						bookingEmail={recipient.email}
+			<FieldGroup>
+				{showRoundSelection ? (
+					<RevisionRoundSelectionFieldset
+						deliverableRounds={outcome.deliverableRounds}
+						selectedRoundIds={outcome.selectedRoundIds}
+						hasNoSelectedRounds={hasNoSelectedRounds}
+						isSending={isSending}
+						showAdminReviewBadge
+						onToggleRound={outcome.onToggleRound}
 					/>
 				) : null}
 
-				<FieldGroup>
-					<Field>
-						<FieldLabel>Deliverables folder</FieldLabel>
-						{deliverablesFolderUrl ? (
-							<Button
-								variant="outline"
-								className="w-full justify-start"
-								asChild>
-								<a
-									href={deliverablesFolderUrl}
-									target="_blank"
-									rel="noreferrer">
-									<FolderOpen
-										data-icon="inline-start"
-										aria-hidden
-									/>
-									{deliverablesFolderName}
-									<ExternalLink
-										data-icon="inline-end"
-										aria-hidden
-									/>
-								</a>
-							</Button>
-						) : (
-							<p className="text-sm text-muted-foreground">
-								{isFolderStatusLoading
-									? "Loading the Deliverables folder."
-									: "This session has no Deliverables folder yet."}
-							</p>
-						)}
-					</Field>
+				<Field>
+					<FieldLabel>Deliverables folder</FieldLabel>
+					{deliverablesFolderUrl ? (
+						<Button
+							variant="outline"
+							className="w-full justify-start"
+							asChild>
+							<a
+								href={deliverablesFolderUrl}
+								target="_blank"
+								rel="noreferrer">
+								<FolderOpen
+									data-icon="inline-start"
+									aria-hidden
+								/>
+								{deliverablesFolderName}
+								<ExternalLink
+									data-icon="inline-end"
+									aria-hidden
+								/>
+							</a>
+						</Button>
+					) : (
+						<p className="text-sm text-muted-foreground">
+							{isFolderStatusLoading
+								? "Loading the Deliverables folder."
+								: "This session has no Deliverables folder yet."}
+						</p>
+					)}
+				</Field>
 
-					<Field>
-						<FieldLabel htmlFor={`deliverables-editor-notes-${bookingId}`}>
-							Notes to the client (optional)
-						</FieldLabel>
-						<Textarea
-							id={`deliverables-editor-notes-${bookingId}`}
-							placeholder="Add any notes for the customer..."
-							value={editorNotes}
-							onChange={(event) => onEditorNotesChange(event.target.value)}
-							disabled={isSending || isStatusRepair}
-						/>
-					</Field>
+				<Field>
+					<FieldLabel htmlFor={`deliverables-editor-notes-${bookingId}`}>
+						Notes to the client (optional)
+					</FieldLabel>
+					<Textarea
+						id={`deliverables-editor-notes-${bookingId}`}
+						placeholder="Add any notes for the customer..."
+						value={editorNotes}
+						onChange={(event) => onEditorNotesChange(event.target.value)}
+						disabled={isSending || isStatusRepair}
+					/>
+				</Field>
 
+				{outcome.kind === "session" ? (
 					<DeliveryOutcomeFields
 						bookingId={bookingId}
-						markAsSentAfterSending={markAsSentAfterSending}
-						onMarkAsSentAfterSendingChange={onMarkAsSentAfterSendingChange}
-						editorDueDate={editorDueDate}
-						onEditorDueDateChange={onEditorDueDateChange}
 						isSending={isSending}
-						isStatusRepair={isStatusRepair}
-						hasAssignedEditor={hasAssignedEditor}
+						{...outcome}
 					/>
-				</FieldGroup>
+				) : null}
+			</FieldGroup>
 
-				<DialogFooter>
-					<Button
-						type="button"
-						variant="outline"
-						onClick={() => onOpenChange(false)}
-						disabled={isSending}>
-						Cancel
-					</Button>
-					<Button
-						type="button"
-						onClick={onSend}
-						disabled={!canSend}>
-						{isSending ? <LoaderCircle className="size-4 animate-spin" /> : null}
-						{sendButtonLabel}
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+			<DialogFooter>
+				<Button
+					type="button"
+					variant="outline"
+					onClick={onClose}
+					disabled={isSending}>
+					Cancel
+				</Button>
+				<Button
+					type="button"
+					onClick={onSend}
+					disabled={!canSend}>
+					{isSending ? <LoaderCircle className="size-4 animate-spin" /> : null}
+					{sendButtonLabel}
+				</Button>
+			</DialogFooter>
+		</BusyDialog>
 	);
 }
 
@@ -206,17 +248,8 @@ function DeliveryOutcomeFields({
 	isSending,
 	isStatusRepair,
 	hasAssignedEditor
-}: Pick<
-	DeliverablesEmailDialogProps,
-	| "bookingId"
-	| "markAsSentAfterSending"
-	| "onMarkAsSentAfterSendingChange"
-	| "editorDueDate"
-	| "onEditorDueDateChange"
-	| "isSending"
-	| "isStatusRepair"
-	| "hasAssignedEditor"
->) {
+}: Omit<SessionDeliveryOutcome, "kind"> &
+	Pick<DeliverablesEmailDialogProps, "bookingId" | "isSending">) {
 	return (
 		<>
 			<FieldSet disabled={isSending || isStatusRepair}>
@@ -288,14 +321,19 @@ function DeliveryOutcomeFields({
 	);
 }
 
-function getSendButtonLabel({
-	isSending,
-	isStatusRepair,
-	markAsSentAfterSending
-}: Pick<DeliverablesEmailDialogProps, "isSending" | "isStatusRepair" | "markAsSentAfterSending">) {
+function getSendButtonLabel(isSending: boolean, outcome: DeliverablesOutcome) {
 	if (isSending) return "Sending";
 
-	if (isStatusRepair) return "Retry assignment update";
+	switch (outcome.kind) {
+		case "edit":
+			return "Send deliverables";
+		case "edit_revision":
+			return "Send revision";
+		case "session":
+			if (outcome.isStatusRepair) return "Retry assignment update";
 
-	return markAsSentAfterSending ? "Send and mark as sent" : "Send and restart editing";
+			return outcome.markAsSentAfterSending ? "Send and mark as sent" : "Send and restart editing";
+		default:
+			return exhaustiveCheck(outcome);
+	}
 }

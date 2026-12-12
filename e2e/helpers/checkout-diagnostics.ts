@@ -25,7 +25,7 @@ declare global {
 }
 
 /** Maps untrusted browser text to fixed labels so reports never include payloads or customer data. */
-export function classifyCheckoutDiagnostic(text: string): CheckoutDiagnosticKind {
+function classifyCheckoutDiagnostic(text: string): CheckoutDiagnosticKind {
 	const normalized = text.toLowerCase();
 
 	if (normalized.includes("time was just taken") || normalized.includes("time unavailable")) {

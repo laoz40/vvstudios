@@ -1,4 +1,3 @@
-import { useCallback } from "react";
 import { useAction } from "convex/react";
 import { toast } from "sonner";
 import { api } from "#convex/_generated/api";
@@ -13,26 +12,11 @@ export function useBookingCheckoutClose() {
 		api.packages.payment.closeEmbeddedPackageCheckoutSession
 	);
 
-	const closeOpenCheckoutSession = useCallback(
-		async (activeCheckoutSession: EmbeddedCheckoutSession) => {
-			if (activeCheckoutSession.kind === "package") {
-				const [error] = await tryCatch(
-					closeEmbeddedPackageCheckoutSession({
-						packageId: activeCheckoutSession.packageId,
-						stripeSessionId: activeCheckoutSession.stripeSessionId
-					})
-				);
-
-				if (error !== null) {
-					toast.error(closeCheckoutToastMessages[error.reason]);
-				}
-
-				return;
-			}
-
+	async function handlePaymentModalClose(activeCheckoutSession: EmbeddedCheckoutSession) {
+		if (activeCheckoutSession.kind === "package") {
 			const [error] = await tryCatch(
-				closeEmbeddedCheckoutSession({
-					bookingId: activeCheckoutSession.bookingId,
+				closeEmbeddedPackageCheckoutSession({
+					packageId: activeCheckoutSession.packageId,
 					stripeSessionId: activeCheckoutSession.stripeSessionId
 				})
 			);
@@ -40,16 +24,21 @@ export function useBookingCheckoutClose() {
 			if (error !== null) {
 				toast.error(closeCheckoutToastMessages[error.reason]);
 			}
-		},
-		[closeEmbeddedCheckoutSession, closeEmbeddedPackageCheckoutSession]
-	);
 
-	const handlePaymentModalClose = useCallback(
-		(activeCheckoutSession: EmbeddedCheckoutSession) => {
-			void closeOpenCheckoutSession(activeCheckoutSession);
-		},
-		[closeOpenCheckoutSession]
-	);
+			return;
+		}
 
-	return { handlePaymentModalClose };
+		const [error] = await tryCatch(
+			closeEmbeddedCheckoutSession({
+				bookingId: activeCheckoutSession.bookingId,
+				stripeSessionId: activeCheckoutSession.stripeSessionId
+			})
+		);
+
+		if (error !== null) {
+			toast.error(closeCheckoutToastMessages[error.reason]);
+		}
+	}
+
+	return handlePaymentModalClose;
 }

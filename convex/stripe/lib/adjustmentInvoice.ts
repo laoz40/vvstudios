@@ -24,6 +24,24 @@ function packageAdjustmentInvoiceIdempotencyKey(
 	return `package-adjustment-invoice-${step}-${adjustmentId}`;
 }
 
+function handleAdjustmentStripeError(
+	cause: unknown,
+	operation: string,
+	adjustmentId?: Id<"packageAdjustments">
+) {
+	const failure = stripeApiFailureReason(cause);
+
+	if (!isExpectedStripeError(cause)) {
+		if (adjustmentId === undefined) {
+			logError({ operation, ...failure }, cause);
+		} else {
+			logError({ operation, adjustmentId, ...failure }, cause);
+		}
+	}
+
+	return failure;
+}
+
 export function createPackageAdjustmentStripeInvoice(
 	stripe: StripeClient,
 	adjustmentId: Id<"packageAdjustments">,
@@ -34,22 +52,8 @@ export function createPackageAdjustmentStripeInvoice(
 			stripe.invoices.create(params, {
 				idempotencyKey: packageAdjustmentInvoiceIdempotencyKey(adjustmentId, "create")
 			}),
-		catch: (cause) => {
-			const failure = stripeApiFailureReason(cause);
-
-			if (!isExpectedStripeError(cause)) {
-				logError(
-					{
-						operation: "stripe.packageAdjustment.invoice.create",
-						reason: failure.reason,
-						adjustmentId
-					},
-					cause
-				);
-			}
-
-			return failure;
-		}
+		catch: (cause) =>
+			handleAdjustmentStripeError(cause, "stripe.packageAdjustment.invoice.create", adjustmentId)
 	}).map((invoice) => invoice.id);
 }
 
@@ -59,18 +63,7 @@ export function findPackageAdjustmentStripeProduct(
 ) {
 	return tryPromise({
 		try: () => stripe.products.search(params),
-		catch: (cause) => {
-			const failure = stripeApiFailureReason(cause);
-
-			if (!isExpectedStripeError(cause)) {
-				logError(
-					{ operation: "stripe.packageAdjustment.product.search", reason: failure.reason },
-					cause
-				);
-			}
-
-			return failure;
-		}
+		catch: (cause) => handleAdjustmentStripeError(cause, "stripe.packageAdjustment.product.search")
 	}).map((products) => products.data[0]?.id);
 }
 
@@ -80,18 +73,7 @@ export function createPackageAdjustmentStripeProduct(
 ) {
 	return tryPromise({
 		try: () => stripe.products.create(params),
-		catch: (cause) => {
-			const failure = stripeApiFailureReason(cause);
-
-			if (!isExpectedStripeError(cause)) {
-				logError(
-					{ operation: "stripe.packageAdjustment.product.create", reason: failure.reason },
-					cause
-				);
-			}
-
-			return failure;
-		}
+		catch: (cause) => handleAdjustmentStripeError(cause, "stripe.packageAdjustment.product.create")
 	}).map((product) => product.id);
 }
 
@@ -105,22 +87,12 @@ export function createPackageAdjustmentStripeInvoiceItem(
 			stripe.invoiceItems.create(params, {
 				idempotencyKey: packageAdjustmentInvoiceIdempotencyKey(adjustmentId, "item")
 			}),
-		catch: (cause) => {
-			const failure = stripeApiFailureReason(cause);
-
-			if (!isExpectedStripeError(cause)) {
-				logError(
-					{
-						operation: "stripe.packageAdjustment.invoiceItem.create",
-						reason: failure.reason,
-						adjustmentId
-					},
-					cause
-				);
-			}
-
-			return failure;
-		}
+		catch: (cause) =>
+			handleAdjustmentStripeError(
+				cause,
+				"stripe.packageAdjustment.invoiceItem.create",
+				adjustmentId
+			)
 	}).map(() => null);
 }
 
@@ -134,22 +106,8 @@ export function finalizePackageAdjustmentStripeInvoice(
 			stripe.invoices.finalizeInvoice(stripeInvoiceId, undefined, {
 				idempotencyKey: packageAdjustmentInvoiceIdempotencyKey(adjustmentId, "finalize")
 			}),
-		catch: (cause) => {
-			const failure = stripeApiFailureReason(cause);
-
-			if (!isExpectedStripeError(cause)) {
-				logError(
-					{
-						operation: "stripe.packageAdjustment.invoice.finalize",
-						reason: failure.reason,
-						adjustmentId
-					},
-					cause
-				);
-			}
-
-			return failure;
-		}
+		catch: (cause) =>
+			handleAdjustmentStripeError(cause, "stripe.packageAdjustment.invoice.finalize", adjustmentId)
 	}).map((invoice) => invoice.id);
 }
 
@@ -163,21 +121,7 @@ export function sendPackageAdjustmentStripeInvoice(
 			stripe.invoices.sendInvoice(stripeInvoiceId, undefined, {
 				idempotencyKey: packageAdjustmentInvoiceIdempotencyKey(adjustmentId, "send")
 			}),
-		catch: (cause) => {
-			const failure = stripeApiFailureReason(cause);
-
-			if (!isExpectedStripeError(cause)) {
-				logError(
-					{
-						operation: "stripe.packageAdjustment.invoice.send",
-						reason: failure.reason,
-						adjustmentId
-					},
-					cause
-				);
-			}
-
-			return failure;
-		}
+		catch: (cause) =>
+			handleAdjustmentStripeError(cause, "stripe.packageAdjustment.invoice.send", adjustmentId)
 	}).map(() => null);
 }

@@ -1,3 +1,4 @@
+import { mergeInvoiceAddonQuantities } from "#studio/features/admin/lib/admin-edit-draft";
 import type { Doc } from "#convex/_generated/dataModel";
 import { tupleErr, tupleOk, type Result } from "#/lib/result";
 import { toAdminSessionDuration } from "#studio/features/admin/lib/admin-sessions";
@@ -9,7 +10,7 @@ import {
 	pickBookingAddonQuantities,
 	type BookingAddonQuantities
 } from "#/domain/booking/addon-quantities";
-import type { BookingService } from "#studio/features/booking-invoice/lib/types";
+import type { BookingService } from "#/domain/booking/catalog";
 
 export type DownloadAdminBookingInvoiceInput = {
 	session: Doc<"bookings">;
@@ -46,13 +47,7 @@ function getInvoiceFormValues(input: DownloadAdminBookingInvoiceInput) {
 		duration: input.duration ?? toAdminSessionDuration(session.duration),
 		service: session.service,
 		addons: input.addons ?? [...session.addons],
-		...pickBookingAddonQuantities({
-			clipsPackageQuantity: input.clipsPackageQuantity ?? session.clipsPackageQuantity ?? "",
-			completeEditQuantity: input.completeEditQuantity ?? session.completeEditQuantity ?? "",
-			essentialEditQuantity: input.essentialEditQuantity ?? session.essentialEditQuantity ?? "",
-			handcraftedClipsQuantity:
-				input.handcraftedClipsQuantity ?? session.handcraftedClipsQuantity ?? ""
-		}),
+		...mergeInvoiceAddonQuantities(input, session, ""),
 		notes: session.notes ?? ""
 	};
 }

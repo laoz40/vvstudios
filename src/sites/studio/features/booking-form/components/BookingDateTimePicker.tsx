@@ -1,4 +1,5 @@
 import { LoaderCircle } from "lucide-react";
+import { BOOKING_EVENT_BUFFER_MINUTES, type BusyPeriod } from "#/domain/booking/availability";
 import { exhaustiveCheck } from "#/lib/result";
 import { Calendar } from "#/components/ui/calendar";
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "#/components/ui/field";
@@ -12,16 +13,10 @@ import {
 } from "#studio/features/booking-form/lib/booking-form-styles";
 import { BookingSelectionCheck } from "#studio/features/booking-form/components/BookingSelectionCheck";
 import type { BookingTimeSelectionMessage } from "#studio/features/booking-form/lib/booking-form-model";
-import type { BookingAvailabilityPickerState } from "#studio/features/booking-form/hooks/useBookingAvailability";
-import {
-	formatBookingTimeRange,
-	formatDateValue,
-	formatTimeValue,
-	getTimeValueMinutes,
-	startOfMonth,
-	toOptionId,
-	type BusyPeriod
-} from "#studio/lib/bookingdatetime";
+import type { AvailabilityPickerState } from "#studio/features/booking-form/hooks/useBookingCalendar";
+import { formatBookingTimeRange, formatTimeValue } from "#/domain/time/studio-time";
+import { getTimeValueMinutes, startOfMonth, toOptionId } from "#studio/lib/bookingdatetime";
+import { formatDateValue } from "#/domain/time/studio-time";
 import { cn } from "#/lib/utils";
 
 const copy = {
@@ -30,12 +25,11 @@ const copy = {
 	pastDatesUnavailable: "Past dates are unavailable.",
 	loadingAvailability: "Loading availability...",
 	noTimesAvailable: "No times available for this date.",
-	bookingBufferNote:
-		"Sessions require a 30-minute buffer between bookings to allow time for studio setup."
+	bookingBufferNote: `Sessions require a ${BOOKING_EVENT_BUFFER_MINUTES}-minute buffer between bookings to allow time for studio setup.`
 } as const;
 
 export interface BookingDateTimePickerProps {
-	availability: BookingAvailabilityPickerState;
+	availability: AvailabilityPickerState;
 	dateError?: React.ReactNode;
 	disabled?: boolean;
 	duration: string;
@@ -44,6 +38,24 @@ export interface BookingDateTimePickerProps {
 	selectedTime: string;
 	timeError?: React.ReactNode;
 	timeSelectionMessage: BookingTimeSelectionMessage | null;
+}
+
+function plainDateToCalendarDate(date: Temporal.PlainDate) {
+	const instant = date.toZonedDateTime(Temporal.Now.timeZoneId()).toInstant();
+
+	return new Date(instant.epochMilliseconds);
+}
+
+function calendarDateToPlainDate(date: {
+	getDate(): number;
+	getFullYear(): number;
+	getMonth(): number;
+}) {
+	return Temporal.PlainDate.from({
+		day: date.getDate(),
+		month: date.getMonth() + 1,
+		year: date.getFullYear()
+	});
 }
 
 export function BookingDateTimePicker({
@@ -80,7 +92,8 @@ export function BookingDateTimePicker({
 					<FieldLabel className={sectionHeadingClassName}>{copy.dateLabel}</FieldLabel>
 					<div className="flex overflow-hidden rounded-lg border border-border bg-card shadow-lg shadow-background/25 xl:h-128">
 						<Calendar
-							className="h-full bg-transparent p-5 [--cell-size:--spacing(12)] xl:p-6 xl:[--cell-size:--spacing(16)]"
+							size="lg"
+							className="h-full bg-transparent p-5 xl:p-6"
 							classNames={{
 								months: "relative flex h-full w-full flex-col gap-4 md:flex-row",
 								month: "flex h-full w-full min-w-0 flex-col gap-3",
@@ -99,21 +112,30 @@ export function BookingDateTimePicker({
 							}}
 							mode="single"
 							required
-							modifiers={{ unavailable: unavailableDates }}
+							modifiers={{ unavailable: (date) => unavailableDates(calendarDateToPlainDate(date)) }}
 							modifiersClassNames={{
 								unavailable:
 									"!opacity-100 [&_button]:!bg-surface-subtle [&_button]:!text-muted-foreground [&_button]:!shadow-none"
 							}}
 							disabled={
-								disabled ? () => true : (date) => disabledDates(date) || unavailableDates(date)
+								disabled
+									? () => true
+									: (date) => {
+											const plainDate = calendarDateToPlainDate(date);
+
+											return disabledDates(plainDate) || unavailableDates(plainDate);
+										}
 							}
 							disableNavigation={disabled}
-							month={calendarMonth}
-							onMonthChange={disabled ? undefined : setCalendarMonth}
-							selected={selectedDate}
+							month={plainDateToCalendarDate(calendarMonth)}
+							onMonthChange={
+								disabled ? undefined : (date) => setCalendarMonth(calendarDateToPlainDate(date))
+							}
+							selected={selectedDate ? plainDateToCalendarDate(selectedDate) : undefined}
 							onSelect={(date) => {
-								setCalendarMonth(startOfMonth(date));
-								onDateChange(formatDateValue(date));
+								const plainDate = calendarDateToPlainDate(date);
+								setCalendarMonth(startOfMonth(plainDate));
+								onDateChange(formatDateValue(plainDate));
 							}}
 						/>
 					</div>
@@ -145,7 +167,7 @@ interface TimeSelectionFieldProps {
 	disabled: boolean;
 	duration: string;
 	isLoadingMonthAvailability: boolean;
-	selectedBusyPeriods: BookingAvailabilityPickerState["selectedBusyPeriods"];
+	selectedBusyPeriods: AvailabilityPickerState["selectedBusyPeriods"];
 	isSelectedDateInPast: boolean;
 	isViewingSelectedMonth: boolean;
 	onTimeChange: (time: string) => void;
@@ -223,11 +245,11 @@ function TimeSelectionField({
 								))}
 							</div>
 						</RadioGroup>
-						{selectedBusyPeriods.length > 0 ? (
+						{selectedBusyPeriods.length > 0 && (
 							<FieldDescription className="mt-auto! pt-4 text-xs">
 								{copy.bookingBufferNote}
 							</FieldDescription>
-						) : null}
+						)}
 					</div>
 				) : null}
 				{availabilityError ? (

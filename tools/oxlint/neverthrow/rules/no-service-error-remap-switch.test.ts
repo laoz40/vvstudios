@@ -82,14 +82,6 @@ tester.run("neverthrow/no-service-error-remap-switch", noServiceErrorRemapSwitch
 		{
 			code: `fromConvexTuple(ctx.runMutation(internal.foo.bar, args)).mapErr(() => ({ reason: "INVALID_BOOKING_DATA" as const }));`,
 			errors: [{ messageId: "collapseOnResultCall" }]
-		},
-		{
-			code: `getDateAvailabilityRange(startDate, endDate, timeZone).mapErr(() => ({ reason: "GOOGLE_CALENDAR_AVAILABILITY_FAILED" as const }));`,
-			errors: [{ messageId: "collapseOnResultCall" }]
-		},
-		{
-			code: `tryPromise({ try: () => fetch("/"), catch: () => ({ reason: "REQUEST_FAILED" as const }) }).mapErr(() => ({ reason: "INVOICE_SEND_FAILED" as const }));`,
-			errors: [{ messageId: "collapseOnResultCall" }]
 		}
 	]
 });

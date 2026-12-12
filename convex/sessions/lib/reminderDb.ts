@@ -3,6 +3,7 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { REMINDER_BATCH_SIZE } from "#convex/shared/lib/reminderScheduleTime";
 import { okOrThrow } from "#convex/shared/lib/result";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
 type ReminderBookingArgs = { bookingId: Id<"bookings"> };
 
@@ -12,7 +13,7 @@ export function validateSendableUnclaimedReminder(
 	Doc<"bookings">,
 	{ reason: "BOOKING_NOT_SENDABLE" } | { reason: "BOOKING_ALREADY_CLAIMED_OR_SENT" }
 > {
-	if (session.status !== "confirmed" && session.status !== "email_failed") {
+	if (!isConfirmedSessionStatus(session.status)) {
 		return err({ reason: "BOOKING_NOT_SENDABLE" });
 	}
 

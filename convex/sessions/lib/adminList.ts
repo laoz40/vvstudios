@@ -6,6 +6,7 @@ import {
 	searchBlobPatchForBookingAsync,
 	type BookingSearchBlobPatch
 } from "#convex/shared/lib/adminSearch/adminSearchBlob";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
 export function buildPublicSessionStatusResponse(session: Doc<"bookings">) {
 	return {
@@ -28,7 +29,7 @@ export function buildPublicSessionStatusResponse(session: Doc<"bookings">) {
 }
 
 export function requireConfirmedBookingSession(session: Doc<"bookings">) {
-	if (session.status !== "confirmed" && session.status !== "email_failed") {
+	if (!isConfirmedSessionStatus(session.status)) {
 		return err({ reason: "BOOKING_NOT_CONFIRMED" as const });
 	}
 

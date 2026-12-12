@@ -1,3 +1,4 @@
+import { install as installTemporalPolyfill } from "temporal-polyfill/shim";
 import { type ReactNode } from "react";
 import {
 	HeadContent,
@@ -17,6 +18,8 @@ import { Button } from "#/components/ui/button";
 import { Toaster } from "#/components/ui/sonner";
 import appCss from "#/styles.css?url";
 import studioCss from "#/sites/studio/styles.css?url";
+
+installTemporalPolyfill();
 
 export const Route = createRootRoute({
 	notFoundComponent: NotFoundPage,
@@ -56,9 +59,24 @@ export const Route = createRootRoute({
 	shellComponent: RootDocument
 });
 
+function filterPrivateTelemetryEvent<T extends { url: string }>(event: T): T | null {
+	try {
+		if (new URL(event.url).pathname.startsWith(studioSite.privateRoutePrefixes.revisions)) {
+			return null;
+		}
+	} catch {
+		if (event.url.includes(studioSite.privateRoutePrefixes.revisions)) {
+			return null;
+		}
+	}
+
+	return event;
+}
+
 function RootDocument({ children }: { children: ReactNode }) {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const isDashboardPage = pathname === studioSite.routes.dashboard;
+	const isPrivateRevisionRoute = pathname.startsWith(studioSite.privateRoutePrefixes.revisions);
 
 	return (
 		<html
@@ -70,8 +88,12 @@ function RootDocument({ children }: { children: ReactNode }) {
 			<body className={isDashboardPage ? "studio-site studio-site-admin" : "studio-site"}>
 				{children}
 				<Toaster />
-				<Analytics />
-				<SpeedInsights />
+				{isPrivateRevisionRoute ? null : (
+					<>
+						<Analytics beforeSend={filterPrivateTelemetryEvent} />
+						<SpeedInsights beforeSend={filterPrivateTelemetryEvent} />
+					</>
+				)}
 				<Scripts />
 			</body>
 		</html>

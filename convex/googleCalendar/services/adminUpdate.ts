@@ -5,14 +5,16 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo";
 import { getSessionFromQuery } from "#convex/sessions/services/lookup";
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import {
-	clearSessionSlotReservation,
-	reserveSessionSlot,
-	saveAdminSessionUpdate
-} from "#convex/sessions/lib/calendarActionBoundaries";
+	clearSessionReservation,
+	requireAvailableReservation,
+	reserveSessionReservation
+} from "#convex/sessions/lib/slotReservationAction";
+import { saveAdminSessionUpdate } from "#convex/sessions/lib/calendarActionBoundaries";
+import { insertGoogleCalendarEvent } from "#convex/googleCalendar/lib/googleCalendarEventCalls";
+import { toSessionCalendarEventDetails } from "#convex/sessions/lib/calendarEventPayload";
 import { updateSessionTimingWithGoogleCalendar } from "#convex/googleCalendar/services/calendarTimingSync";
-import type { SessionAvailabilitySettings } from "#convex/sessions/lib/calendarTime";
 import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import {
 	getSessionStartAt,
@@ -26,17 +28,13 @@ import {
 } from "#convex/sessions/services/adminEdit";
 import { notifyHostOfAdminSessionReschedule } from "#convex/sessions/services/rescheduleEmails";
 import {
-	eventDetails,
+	buildFailedSessionEventPayload,
 	requireSchedulableFailedSession,
-	mapFailedSessionPayloadResult,
-	insertFailedSessionGoogleEvent,
 	loadAdminEditGoogleClient,
 	saveAdminFieldsOnly,
 	saveConfirmedTimingUpdate,
 	resolveConfirmedGoogleSyncOutcome,
-	requireAvailableAdminReservation,
 	failedSessionAvailabilityArgs,
-	requestFailedSessionEventPayload,
 	promotedSessionSaveArgs,
 	cleanupPromotedEventAfterSaveFailure,
 	selectFailedAdminSessions,
@@ -81,14 +79,6 @@ function verifyFailedSessionNewSlot(context: AdminUpdateContext) {
 	});
 }
 
-function buildFailedSessionGoogleEventPayload(context: AdminUpdateContext) {
-	return safeTry(async function* () {
-		const payloadResult = yield* requestFailedSessionEventPayload(context);
-
-		return ok(yield* mapFailedSessionPayloadResult(payloadResult));
-	});
-}
-
 function compensatePromotedSaveFailure(
 	context: PromotedAdminUpdateContext,
 	error: AdminSessionUpdateError
@@ -108,10 +98,15 @@ function savePromotedFailedSession(context: PromotedAdminUpdateContext) {
 
 function insertAndSaveFailedSession(
 	context: AdminUpdateContext,
-	requestBody: Parameters<typeof insertFailedSessionGoogleEvent>[0]["requestBody"]
+	requestBody: Parameters<typeof insertGoogleCalendarEvent>[0]["requestBody"]
 ) {
 	return safeTry(async function* () {
-		const event = yield* insertFailedSessionGoogleEvent({ client: context.client, requestBody });
+		const event = yield* insertGoogleCalendarEvent({
+			calendar: context.client.calendar,
+			calendarId: context.client.calendarId,
+			requestBody,
+			operation: "googleCalendar.adminFailedSessionEvent.insert"
+		});
 
 		return ok(
 			yield* savePromotedFailedSession({ ...context, googleEventId: event.data.id ?? undefined })
@@ -122,7 +117,7 @@ function insertAndSaveFailedSession(
 function promoteFailedSession(context: AdminUpdateContext) {
 	return safeTry(async function* () {
 		yield* verifyFailedSessionNewSlot(context);
-		const requestBody = yield* buildFailedSessionGoogleEventPayload(context);
+		const requestBody = yield* buildFailedSessionEventPayload(context);
 		yield* insertAndSaveFailedSession(context, requestBody);
 
 		return ok({ googleOutcome: "createdFromFailed" as const });
@@ -136,7 +131,7 @@ function updateConfirmedGoogleEvent(context: AdminUpdateContext) {
 			session: context.session,
 			client: context.client,
 			date: context.args.date,
-			details: eventDetails(context.args),
+			details: toSessionCalendarEventDetails(context.args),
 			duration: context.args.duration,
 			settings: context.settings,
 			time: context.args.time
@@ -199,14 +194,14 @@ function syncConfirmedAdminSession(context: AdminUpdateContext) {
 
 function reserveAdminSlot(context: AdminUpdateContext, sessionStartAt: number) {
 	return safeTry(async function* () {
-		const reservation = yield* reserveSessionSlot(context.ctx, {
+		const reservation = yield* reserveSessionReservation(context.ctx, {
 			bookingId: context.session._id,
 			duration: context.args.duration,
 			eventBufferMinutes: context.settings.eventBufferMinutes,
 			sessionStartAt
 		});
 
-		return ok(yield* requireAvailableAdminReservation(reservation));
+		return ok(yield* requireAvailableReservation(reservation));
 	});
 }
 
@@ -228,10 +223,7 @@ function compensateFailedAdminUpdate(
 	error: AdminSessionUpdateError
 ) {
 	return safeTry(async function* () {
-		yield* clearSessionSlotReservation(context.ctx, {
-			bookingId: context.session._id,
-			reservation
-		});
+		yield* clearSessionReservation(context.ctx, { bookingId: context.session._id, reservation });
 
 		return err(error);
 	});
@@ -251,14 +243,6 @@ function reserveAndSyncAdminSession(context: AdminUpdateContext) {
 	});
 }
 
-export function attachAdminUpdateContext(
-	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
-	result: AdminSessionUpdateResult
-) {
-	return { result, session, settings };
-}
-
 export function syncAdminBookingGoogleCalendarAndDb(context: AdminUpdateContext) {
 	return ResultAsync.combine([
 		...selectAdminSessionsWithTimingChanges(context).map(reserveAndSyncAdminSession),
@@ -270,20 +254,13 @@ export function notifyHostIfNeeded(
 	ctx: ActionCtx,
 	args: AdminSessionUpdateArgs,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
 	result: AdminSessionUpdateResult
 ) {
 	return ResultAsync.combine(
-		selectAdminSessionsNeedingHostNotification(args, session, settings, result).map(
-			({
-				args: eligibleArgs,
-				session: eligibleSession,
-				settings: eligibleSettings,
-				result: eligibleResult
-			}) =>
+		selectAdminSessionsNeedingHostNotification(args, session, result).map(
+			({ args: eligibleArgs, session: eligibleSession, result: eligibleResult }) =>
 				notifyHostOfAdminSessionReschedule(ctx, {
 					bookingId: eligibleArgs.bookingId,
-					leadTimeMinutes: eligibleSettings.leadTimeMinutes,
 					originalDate: eligibleSession.date,
 					originalTime: eligibleSession.time,
 					result: eligibleResult
@@ -291,3 +268,9 @@ export function notifyHostIfNeeded(
 		)
 	).map((results) => results[0] ?? result);
 }
+
+export type UpdateSessionFromAdminError =
+	| AdminSessionUpdateError
+	| { reason: "NOT_AUTHENTICATED" }
+	| { reason: "NOT_AUTHORIZED" }
+	| { reason: "BOOKING_NOT_FOUND" };

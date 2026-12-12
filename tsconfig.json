@@ -18,7 +18,7 @@
 			"#studio/*": ["./src/sites/studio/*"]
 		},
 		"lib": ["ES2023", "DOM", "DOM.Iterable"],
-		"types": ["vite/client"],
+		"types": ["vite/client", "temporal-polyfill/types/global"],
 
 		/* Bundler mode */
 		"moduleResolution": "bundler",

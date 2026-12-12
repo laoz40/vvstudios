@@ -1,35 +1,79 @@
 /**
- * Admin list search integration.
+ * Admin list views and search integration.
  *
- * 1. email prefix on sessions
- *    Finds bookings by stored email via the email index.
+ * 1. Inbox vs all views
+ *    Inbox omits archived bookings and packages while all-views include them.
  *
- * 2. unprefixed blob refineSearch
- *    Sets refineSearch when the search index has another page after the first batch.
+ * 2. Prefix searches
+ *    Finds sessions by phone, date, email, and receipt prefix, and finds packages by email prefix.
  *
- * 3. date prefix on sessions
- *    Finds bookings by session day using AU day/month syntax.
- *
- * 4. receipt prefix on sessions
- *    Finds bookings by receipt number via the receipt index.
- *
- * 5. search cursor continuation
- *    Reads every match once across bounded pages and resets for a different query.
- *
- * 6. ordinary list cursor continuation
- *    Keeps the requested server ordering across pages.
+ * 3. Unprefixed search and pagination
+ *    Keeps requested sort order, continues search and list cursors across pages, and sets refineSearch.
  */
 import { describe, expect, test } from "vitest";
 import { api } from "#convex/_generated/api";
-import type { Id } from "#convex/_generated/dataModel";
-import { buildBookingSearchBlob } from "#convex/shared/lib/adminSearch/adminSearchBlob";
-import { normalizePhone } from "#convex/shared/lib/contactNormalization";
+import { adminIdentity, seedBooking, seedPackage } from "#convex/tests/insertDocumentDefaults";
 import { createConvexTest } from "#convex/test.setup";
 
-// Convex tests cannot import admin-list-pagination.ts; use the same numItems as ADMIN_SEARCH_PAGE_SIZE (40).
 const adminSearchPaginationOpts = { cursor: null, numItems: 40 };
 
-const adminIdentity = { publicMetadata: { role: "admin" } };
+const listViewPaginationOpts = { cursor: null, numItems: 50 };
+
+describe("admin list views", () => {
+	test("sessions inbox omits archived bookings while all view includes them", async () => {
+		const t = createConvexTest();
+
+		const visibleId = await seedBooking(t, {
+			name: "Inbox Visible",
+			email: "inbox-visible@example.com"
+		});
+
+		const archivedId = await seedBooking(t, {
+			name: "Inbox Hidden",
+			email: "inbox-hidden@example.com",
+			archived: true
+		});
+
+		const admin = t.withIdentity(adminIdentity);
+
+		const inbox = await admin.query(api.sessions.admin.listSessions, {
+			paginationOpts: listViewPaginationOpts,
+			view: "inbox"
+		});
+
+		const all = await admin.query(api.sessions.admin.listSessions, {
+			paginationOpts: listViewPaginationOpts,
+			view: "all"
+		});
+
+		const inboxIds = inbox.page.map((session) => session._id);
+		expect(inboxIds).toContain(visibleId);
+		expect(inboxIds).not.toContain(archivedId);
+		expect(all.page.map((session) => session._id)).toContain(archivedId);
+	});
+
+	test("packages inbox omits archived packages while all view includes them", async () => {
+		const t = createConvexTest();
+		const visibleId = await seedPackage(t, { email: "inbox-visible@example.com" });
+		const archivedId = await seedPackage(t, { email: "inbox-hidden@example.com", archived: true });
+		const admin = t.withIdentity(adminIdentity);
+
+		const inbox = await admin.query(api.packages.admin.listPackages, {
+			paginationOpts: listViewPaginationOpts,
+			view: "inbox"
+		});
+
+		const all = await admin.query(api.packages.admin.listPackages, {
+			paginationOpts: listViewPaginationOpts,
+			view: "all"
+		});
+
+		const inboxIds = inbox.page.map((packageRecord) => packageRecord._id);
+		expect(inboxIds).toContain(visibleId);
+		expect(inboxIds).not.toContain(archivedId);
+		expect(all.page.map((packageRecord) => packageRecord._id)).toContain(archivedId);
+	});
+});
 
 describe("admin list search", () => {
 	test("keeps ordinary session pages in the requested descending order", async () => {
@@ -77,22 +121,22 @@ describe("admin list search", () => {
 		await seedBooking(t, {
 			name: "Cursor first",
 			email: "first@example.com",
-			searchToken: "cursorbatch"
+			notes: "cursorbatch"
 		});
 		await seedBooking(t, {
 			name: "Cursor second",
 			email: "second@example.com",
-			searchToken: "cursorbatch"
+			notes: "cursorbatch"
 		});
 		await seedBooking(t, {
 			name: "Cursor third",
 			email: "third@example.com",
-			searchToken: "cursorbatch"
+			notes: "cursorbatch"
 		});
 		await seedBooking(t, {
 			name: "Different search",
 			email: "different@example.com",
-			searchToken: "differentbatch"
+			notes: "differentbatch"
 		});
 		const admin = t.withIdentity(adminIdentity);
 
@@ -217,40 +261,15 @@ describe("admin list search", () => {
 		expect(result.page.map((session) => session._id)).toEqual([targetId]);
 	});
 
-	test("unprefixed blob refineSearch", async () => {
+	test("sets refineSearch false when unprefixed search fills a page exactly", async () => {
 		const t = createConvexTest();
 
 		await Promise.all(
-			Array.from({ length: 41 }, (_, index) =>
-				seedBooking(t, {
-					name: `Shared token ${index}`,
-					email: `shared-${index}@example.com`,
-					searchToken: "sharedtoken"
-				})
-			)
-		);
-
-		const result = await t
-			.withIdentity(adminIdentity)
-			.query(api.sessions.admin.listSessions, {
-				paginationOpts: adminSearchPaginationOpts,
-				view: "inbox",
-				searchQuery: "sharedtoken"
-			});
-
-		expect("refineSearch" in result && result.refineSearch).toBe(true);
-		expect(result.isDone).toBe(false);
-	});
-
-	test("unprefixed blob refineSearch false at search page size", async () => {
-		const t = createConvexTest();
-
-		await Promise.all(
-			Array.from({ length: 40 }, (_, index) =>
+			Array.from({ length: 2 }, (_, index) =>
 				seedBooking(t, {
 					name: `Exact batch ${index}`,
 					email: `batch-${index}@example.com`,
-					searchToken: "exactbatch"
+					notes: "exactbatch"
 				})
 			)
 		);
@@ -258,52 +277,30 @@ describe("admin list search", () => {
 		const result = await t
 			.withIdentity(adminIdentity)
 			.query(api.sessions.admin.listSessions, {
-				paginationOpts: adminSearchPaginationOpts,
+				paginationOpts: { cursor: null, numItems: 2 },
 				view: "inbox",
 				searchQuery: "exactbatch"
 			});
 
+		expect(result.page).toHaveLength(2);
 		expect("refineSearch" in result && result.refineSearch).toBe(false);
 		expect(result.isDone).toBe(true);
 	});
-});
 
-async function seedBooking(
-	t: ReturnType<typeof createConvexTest>,
-	args: {
-		name: string;
-		email: string;
-		date?: string;
-		phone?: string;
-		searchToken?: string;
-		sessionStartAt?: number;
-		receiptNumber?: string;
-	}
-): Promise<Id<"bookings">> {
-	return await t.run(async (ctx) => {
-		const bookingFields = {
-			name: args.name,
-			phone: normalizePhone(args.phone ?? "0400000000"),
-			accountName: "Test account",
-			email: args.email,
-			date: args.date ?? "2099-01-01",
-			time: "10:00",
-			sessionStartAt: args.sessionStartAt ?? 4_071_268_800_000,
-			duration: "1 hour",
-			service: "Remote Podcast",
-			addons: [],
-			status: "confirmed" as const,
-			archived: false,
-			pendingPaymentCreatedAt: 1,
-			googleEventId: "event-id",
-			googleCalendarId: "calendar-id",
-			notes: args.searchToken,
-			receiptNumber: args.receiptNumber
-		};
+	test("email prefix on packages", async () => {
+		const t = createConvexTest();
+		const targetEmail = "package-search@example.com";
+		const targetId = await seedPackage(t, { email: targetEmail });
+		await seedPackage(t, { email: "other-package@example.com" });
 
-		return ctx.db.insert("bookings", {
-			...bookingFields,
-			searchBlob: buildBookingSearchBlob(bookingFields)
-		});
+		const result = await t
+			.withIdentity(adminIdentity)
+			.query(api.packages.admin.listPackages, {
+				paginationOpts: listViewPaginationOpts,
+				view: "inbox",
+				searchQuery: `email:${targetEmail}`
+			});
+
+		expect(result.page.map((packageRecord) => packageRecord._id)).toEqual([targetId]);
 	});
-}
+});

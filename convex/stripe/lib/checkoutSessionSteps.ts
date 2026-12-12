@@ -5,13 +5,13 @@ import type Stripe from "stripe";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
-import type { BookingAddonQuantitiesArgs } from "#convex/booking/lib/addonQuantities";
+import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import type { BookingAddon } from "#/domain/booking/catalog";
 
 import { fromConvexTuple } from "#convex/shared/lib/result";
 
 import {
-	publicBookingSchema,
+	bookingSchema,
 	type BookingFormValues
 } from "#studio/features/booking-form/lib/booking-form-model";
 
@@ -27,7 +27,7 @@ export type CreateEmbeddedCheckoutSessionArgs = {
 	service: string;
 	addons: BookingAddon[];
 	notes?: string;
-} & BookingAddonQuantitiesArgs;
+} & BookingAddonQuantities;
 
 export function enforceSessionSubmitRateLimit(
 	ctx: ActionCtx,
@@ -64,7 +64,7 @@ export function resolveClosedBookingCheckoutSession(
 export function parsePublicCheckoutBooking(
 	args: CreateEmbeddedCheckoutSessionArgs
 ): ResultAsync<BookingFormValues, { reason: "BOOKING_INVALID_INPUT" }> {
-	const parsed = publicBookingSchema.safeParse({ ...args, bookingMode: "single", packageSize: "" });
+	const parsed = bookingSchema.safeParse({ ...args, bookingMode: "single", packageSize: "" });
 
 	return parsed.success ? okAsync(parsed.data) : errAsync({ reason: "BOOKING_INVALID_INPUT" });
 }

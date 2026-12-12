@@ -1,10 +1,10 @@
+import type { PaginationOptions } from "convex/server";
 import { err, ok, type ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
 import { listActiveEditorJobs } from "#convex/editor/lib/activeJobs";
-
-const EDITOR_LIMIT = 200;
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
 export function assertEditorProfileFound(editor: Doc<"editorProfiles"> | null) {
 	if (editor === null) {
@@ -18,8 +18,16 @@ const ASSIGNED_SESSION_LIMIT = 500;
 
 type EditorWorkStatus = "assigned" | "editing" | "unassigned";
 
-export function listEditorProfiles(ctx: QueryCtx) {
-	return okOrThrow(ctx.db.query("editorProfiles").take(EDITOR_LIMIT));
+export function listEditorProfiles(
+	ctx: QueryCtx,
+	args: { isActive: boolean; paginationOpts: PaginationOptions }
+) {
+	return okOrThrow(
+		ctx.db
+			.query("editorProfiles")
+			.withIndex("by_isActive", (query) => query.eq("isActive", args.isActive))
+			.paginate(args.paginationOpts)
+	);
 }
 
 function isCurrentAssignedSession(booking: Doc<"bookings">) {
@@ -27,7 +35,7 @@ function isCurrentAssignedSession(booking: Doc<"bookings">) {
 		return false;
 	}
 
-	return booking.status === "confirmed" || booking.status === "email_failed";
+	return isConfirmedSessionStatus(booking.status);
 }
 
 export function getEditorWorkStatus(
@@ -69,19 +77,15 @@ function getEditorWorkStatusFromBookings(bookings: Doc<"bookings">[]): EditorWor
 		if (!isCurrentAssignedSession(booking)) continue;
 		hasAssignedSession = true;
 
-		if (booking.editStatus === "editing") return "editing";
+		if (
+			booking.editStatus === "downloading" ||
+			booking.editStatus === "editing" ||
+			booking.editStatus === "uploading"
+		)
+			return "editing";
 	}
 
 	return hasAssignedSession ? "assigned" : "unassigned";
-}
-
-export function lookupEditorProfileByToken(ctx: MutationCtx, tokenIdentifier: string) {
-	return okOrThrow(
-		ctx.db
-			.query("editorProfiles")
-			.withIndex("by_tokenIdentifier", (query) => query.eq("tokenIdentifier", tokenIdentifier))
-			.unique()
-	);
 }
 
 export function patchEditorAccess(
@@ -95,5 +99,15 @@ export function patchEditorAccess(
 export function patchEditorNotes(ctx: MutationCtx, editorId: Id<"editorProfiles">, notes: string) {
 	return okOrThrow(
 		ctx.db.patch("editorProfiles", editorId, { notes: notes.trim() || undefined }).then(() => null)
+	);
+}
+
+export function patchEditorDeliveryPermission(
+	ctx: MutationCtx,
+	editorId: Id<"editorProfiles">,
+	canSendDeliverables: boolean
+) {
+	return okOrThrow(
+		ctx.db.patch("editorProfiles", editorId, { canSendDeliverables }).then(() => null)
 	);
 }

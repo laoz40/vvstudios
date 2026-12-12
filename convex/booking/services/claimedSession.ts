@@ -4,23 +4,24 @@ import { ok, ResultAsync, safeTry } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo";
-import { reserveClaimedBookingSession } from "#convex/booking/lib/confirmationActionBoundaries";
+import { reserveSessionReservation } from "#convex/sessions/lib/slotReservationAction";
 import {
 	saveConfirmedBooking,
 	sendConfirmedBookingInvoice
 } from "#convex/booking/services/confirmationWorkflow";
-import { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
-import type { SessionAvailabilitySettings } from "#convex/sessions/lib/calendarTime";
+import { loadGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
+import { insertGoogleCalendarEvent } from "#convex/googleCalendar/lib/googleCalendarEventCalls";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import { verifySessionCanBeScheduled } from "#convex/sessions/services/adminEdit";
 import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import { getSessionFromQuery } from "#convex/sessions/services/lookup";
-import type { CompleteClaimedSessionSuccess } from "#convex/booking/services/confirmation";
+import type { CompleteClaimedSessionSuccess } from "#convex/booking/lib/confirmationSteps";
 import {
 	requireClaimed,
 	loadedClaimedSessionFromPending,
 	finishVerifyClaimedBookingSchedule,
 	finishReserveClaimedBookingSlot,
-	prepareClaimedCalendarEvent,
+	buildClaimedCalendarEventOrFail,
 	selectReadyClaimedCalendarPayloads,
 	resolveClaimedCalendarCreation,
 	selectConfirmedClaimedBookings,
@@ -30,7 +31,6 @@ import {
 	selectPendingClaimedSessions,
 	resolveClaimedSessionCompletion,
 	failCalendarCreateForClaimedBooking,
-	insertClaimedCalendarEvent,
 	type CompleteClaimedSessionError as ClaimedError,
 	type LoadedClaimedSession as LoadedSession,
 	type GoogleCalendarClient,
@@ -39,7 +39,7 @@ import {
 	type InsertClaimedBookingCalendarEventResult
 } from "#convex/booking/lib/claimedSessionSteps";
 
-export type CompleteClaimedSessionError = ClaimedError;
+type CompleteClaimedSessionError = ClaimedError;
 
 export type LoadedClaimedSession = LoadedSession;
 
@@ -59,7 +59,7 @@ export function loadClaimedSession(
 export function verifyClaimedBookingSchedule(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	calendarClient: GoogleCalendarClient
 ): ResultAsync<VerifyClaimedBookingScheduleResult, CompleteClaimedSessionError> {
 	return safeTry(async function* () {
@@ -80,10 +80,10 @@ export function verifyClaimedBookingSchedule(
 export function reserveClaimedBookingSlot(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings
+	settings: BookingAvailabilitySettings
 ): ResultAsync<ReserveClaimedBookingSlotResult, CompleteClaimedSessionError> {
 	return safeTry(async function* () {
-		const reservation = yield* reserveClaimedBookingSession(ctx, {
+		const reservation = yield* reserveSessionReservation(ctx, {
 			bookingId: session._id,
 			duration: session.duration,
 			eventBufferMinutes: settings.eventBufferMinutes,
@@ -101,10 +101,16 @@ function insertAndHandleClaimedCalendarEvent(
 	session: Doc<"bookings">,
 	client: GoogleCalendarClient,
 	reservation: SessionReservation,
-	body: Parameters<typeof insertClaimedCalendarEvent>[1]
+	body: Parameters<typeof insertGoogleCalendarEvent>[0]["requestBody"]
 ): ResultAsync<InsertClaimedBookingCalendarEventResult, CompleteClaimedSessionError> {
 	return safeTry(async function* () {
-		const createdEvent = yield* insertClaimedCalendarEvent(client, body, session._id);
+		const createdEvent = yield* insertGoogleCalendarEvent({
+			calendar: client.calendar,
+			calendarId: client.calendarId,
+			requestBody: body,
+			operation: "calendar.createBookingEvent",
+			logContext: { bookingId: session._id }
+		});
 
 		return ok({ kind: "created" as const, googleEventId: createdEvent.data.id ?? undefined });
 	}).orElse((error) => failCalendarCreateForClaimedBooking(ctx, session, reservation, error));
@@ -117,22 +123,22 @@ export function createClaimedBookingCalendarEvent(
 	reservation: SessionReservation
 ): ResultAsync<InsertClaimedBookingCalendarEventResult, CompleteClaimedSessionError> {
 	return safeTry(async function* () {
-		const prepared = yield* prepareClaimedCalendarEvent(ctx, session, client, reservation);
+		const calendarEvent = yield* buildClaimedCalendarEventOrFail(ctx, session, client, reservation);
 
 		const creations = yield* ResultAsync.combine(
-			selectReadyClaimedCalendarPayloads(prepared).map((body) =>
+			selectReadyClaimedCalendarPayloads(calendarEvent).map((body) =>
 				insertAndHandleClaimedCalendarEvent(ctx, session, client, reservation, body)
 			)
 		);
 
-		return ok(resolveClaimedCalendarCreation(prepared, creations));
+		return ok(resolveClaimedCalendarCreation(calendarEvent, creations));
 	});
 }
 
 export function saveConfirmedClaimedBookingAndSendInvoice(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	client: GoogleCalendarClient,
 	reservation: SessionReservation,
 	eventId: string | undefined
@@ -152,7 +158,7 @@ export function saveConfirmedClaimedBookingAndSendInvoice(
 function finishClaimedSessionAfterCalendarEvent(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	client: GoogleCalendarClient,
 	reservation: SessionReservation,
 	calendar: InsertClaimedBookingCalendarEventResult
@@ -178,7 +184,7 @@ function finishClaimedSessionAfterCalendarEvent(
 function createAndContinueClaimedSession(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	client: GoogleCalendarClient,
 	reservation: SessionReservation
 ) {
@@ -201,7 +207,7 @@ function createAndContinueClaimedSession(
 function continueClaimedSessionAfterReservation(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	client: GoogleCalendarClient,
 	hold: ReserveClaimedBookingSlotResult
 ) {
@@ -219,7 +225,7 @@ function continueClaimedSessionAfterReservation(
 function reserveAndContinueClaimedSession(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	client: GoogleCalendarClient
 ) {
 	return safeTry(async function* () {
@@ -240,7 +246,7 @@ function reserveAndContinueClaimedSession(
 function continueClaimedSessionAfterScheduleCheck(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	client: GoogleCalendarClient,
 	schedule: VerifyClaimedBookingScheduleResult
 ) {
@@ -259,7 +265,7 @@ function runClaimedSessionWithSettings(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
 	client: GoogleCalendarClient,
-	settings: SessionAvailabilitySettings
+	settings: BookingAvailabilitySettings
 ) {
 	return safeTry(async function* () {
 		const schedule = yield* verifyClaimedBookingSchedule(ctx, session, settings, client);
@@ -276,11 +282,10 @@ function runClaimedSessionWithSettings(
 	});
 }
 
-function runCompleteClaimedSessionWhenPending(ctx: ActionCtx, session: Doc<"bookings">) {
-	const calendarClient = getGoogleCalendarClient();
-
+function completePendingClaimedSession(ctx: ActionCtx, session: Doc<"bookings">) {
 	return safeTry(async function* () {
-		const settings: SessionAvailabilitySettings = yield* queryBookingAvailabilitySettings(ctx);
+		const calendarClient = yield* loadGoogleCalendarClient("GOOGLE_CALENDAR_AVAILABILITY_FAILED");
+		const settings: BookingAvailabilitySettings = yield* queryBookingAvailabilitySettings(ctx);
 		const result = yield* runClaimedSessionWithSettings(ctx, session, calendarClient, settings);
 
 		return ok(result);
@@ -291,7 +296,7 @@ function completeClaimedSessionFromLoaded(ctx: ActionCtx, loaded: LoadedClaimedS
 	return safeTry(async function* () {
 		const completions = yield* ResultAsync.combine(
 			selectPendingClaimedSessions(loaded).map((session) =>
-				runCompleteClaimedSessionWhenPending(ctx, session)
+				completePendingClaimedSession(ctx, session)
 			)
 		);
 
@@ -299,7 +304,7 @@ function completeClaimedSessionFromLoaded(ctx: ActionCtx, loaded: LoadedClaimedS
 	});
 }
 
-export function runCompleteClaimedSession(
+export function completeClaimedBookingSession(
 	ctx: ActionCtx,
 	bookingId: Id<"bookings">
 ): ResultAsync<CompleteClaimedSessionSuccess, CompleteClaimedSessionError> {

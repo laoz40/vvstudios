@@ -1,4 +1,6 @@
-import { useEffect, useState, useTransition } from "react";
+import { tryCatch } from "#/lib/result";
+import { useMountEffect } from "#/lib/use-mount-effect";
+import { useState, useTransition } from "react";
 import { useMutation } from "convex/react";
 import { api } from "#convex/_generated/api";
 import { DashboardLoadingState } from "#studio/features/auth/components/DashboardLoadingState";
@@ -13,11 +15,11 @@ export function EditorProvisioningGate() {
 	const [outcome, setOutcome] = useState<EditorProvisioningOutcome | null>(null);
 
 	// Create or refresh the editor profile before checking dashboard access.
-	useEffect(() => {
+	useMountEffect(() => {
 		let isCurrent = true;
 
 		startProvisioning(async () => {
-			const [error] = await createEditorUser({});
+			const [error] = await tryCatch(createEditorUser({}));
 
 			if (!isCurrent) {
 				return;
@@ -29,7 +31,7 @@ export function EditorProvisioningGate() {
 		return () => {
 			isCurrent = false;
 		};
-	}, [createEditorUser, startProvisioning]);
+	});
 
 	if (outcome === "failed") {
 		return <BackendAuthErrorPage />;

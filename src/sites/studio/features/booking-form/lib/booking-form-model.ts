@@ -1,3 +1,4 @@
+import { PACKAGE_SIZES } from "#/domain/booking/price-constants";
 import { z } from "zod";
 import { bookingPhoneSchema } from "#studio/features/booking-form/lib/booking-phone";
 import {
@@ -132,9 +133,14 @@ const addons = z
 		message: "Duplicate add-ons are not allowed."
 	});
 
-const notes = z.string().trim().max(200, "Please keep this under 200 characters.");
+export const BOOKING_NOTES_MAX_LENGTH = 200;
 
-const requiredPackageSize = z.union([z.literal(4), z.literal(8), z.literal(12)]);
+const notes = z
+	.string()
+	.trim()
+	.max(BOOKING_NOTES_MAX_LENGTH, `Please keep this under ${BOOKING_NOTES_MAX_LENGTH} characters.`);
+
+const requiredPackageSize = z.literal(PACKAGE_SIZES);
 
 const optionalPackageSize = z.union([z.literal(""), requiredPackageSize]);
 
@@ -235,13 +241,13 @@ export const bookingSchema = z
 
 export type BookingFormValues = z.input<typeof bookingSchema>;
 
-export const publicBookingSchema = bookingSchema;
+export type ValidatedBookingValues = z.output<typeof bookingSchema>;
 
 function getBookingFieldBlurError(
 	fieldName: keyof BookingFormValues,
 	formValues: BookingFormValues
 ): string | undefined {
-	const validationResult = publicBookingSchema.safeParse(formValues);
+	const validationResult = bookingSchema.safeParse(formValues);
 
 	if (validationResult.success) {
 		return undefined;

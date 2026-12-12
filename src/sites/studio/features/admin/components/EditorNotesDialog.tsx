@@ -29,7 +29,7 @@ type EditorNotesDialogProps = {
 type EditorNotesDialogFormProps = { editor: ManagedEditor; onOpenChange: (open: boolean) => void };
 
 function EditorNotesDialogForm({ editor, onOpenChange }: EditorNotesDialogFormProps) {
-	const updateEmployeeNotes = useMutation(api.employees.admin.updateEmployeeNotes);
+	const updateContractorNotes = useMutation(api.contractors.admin.updateContractorNotes);
 	const [notes, setNotes] = useState(editor.notes ?? "");
 	const [isSaving, setIsSaving] = useState(false);
 
@@ -37,7 +37,7 @@ function EditorNotesDialogForm({ editor, onOpenChange }: EditorNotesDialogFormPr
 		setIsSaving(true);
 
 		const [error] = await tryCatch(
-			updateEmployeeNotes({ tokenIdentifier: editor.tokenIdentifier, notes })
+			updateContractorNotes({ tokenIdentifier: editor.tokenIdentifier, notes })
 		);
 
 		setIsSaving(false);

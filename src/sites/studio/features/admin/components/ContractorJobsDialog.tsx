@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "convex/react";
 import { XIcon } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
@@ -11,7 +12,6 @@ import {
 	DialogTitle
 } from "#/components/ui/dialog";
 import { TableCell, TableRow } from "#/components/ui/table";
-import { cn } from "#/lib/utils";
 import { api } from "#convex/_generated/api";
 import { FixedDataTable } from "#studio/components/FixedDataTable";
 import { PrivacySensitiveText } from "#studio/features/admin/components/PrivacySensitiveText";
@@ -21,17 +21,11 @@ import {
 	deliverableStatusBadgeVariantMap,
 	deliverableStatusLabelMap,
 	type DeliverableStatus
-} from "#studio/features/admin/lib/session-edit-status";
+} from "#studio/features/sessions/lib/edit-status-display";
+import { EditDueCell } from "#studio/features/sessions/components/SessionEditCells";
 import { SessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
-import {
-	formatBookingDateMedium,
-	formatBookingTimeLabel,
-	formatEditorEditDueLabel,
-	formatShortMonthFullDate,
-	getEditorEditDueAt,
-	getEditorEditDueDayDifference,
-	getEditorEditDueSubtitleClassName
-} from "#studio/lib/bookingdatetime";
+import { formatBookingDateMedium, formatBookingTimeLabel } from "#studio/lib/bookingdatetime";
+import { getEditorEditDueAt } from "#/domain/booking/editor-due";
 
 type ContractorJobsDialogProps = {
 	editor: ManagedEditor;
@@ -40,8 +34,10 @@ type ContractorJobsDialogProps = {
 };
 
 function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: boolean }) {
+	const [referenceDate] = useState(() => Temporal.Now.instant());
+
 	const result = useQuery(
-		api.employees.admin.listActiveJobs,
+		api.contractors.admin.listActiveJobs,
 		open ? { tokenIdentifier: editor.tokenIdentifier } : "skip"
 	);
 
@@ -74,9 +70,9 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 	}
 
 	return (
-		<div className="max-h-[min(65vh,36rem)] overflow-auto rounded-md border">
+		<div className="min-h-0 flex-1 overflow-auto rounded-md border">
 			<FixedDataTable
-				minWidthClassName="min-w-[80rem]"
+				minWidthClassName="min-w-7xl"
 				columns={[
 					{
 						key: "status",
@@ -110,26 +106,19 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 					},
 					{
 						key: "admin-notes",
-						colClassName: "w-[16.5rem]",
+						colClassName: "w-66",
 						header: "Admin notes",
 						headerClassName: "sticky top-0 z-10 bg-background"
 					},
 					{
 						key: "editor-notes",
-						colClassName: "w-[16.5rem]",
+						colClassName: "w-66",
 						header: "Editor notes",
 						headerClassName: "sticky top-0 z-10 bg-background"
 					}
 				]}>
 				{jobs.map((job) => {
 					const status: DeliverableStatus = job.editStatus ?? "to_edit";
-
-					const daysUntilDue = getEditorEditDueDayDifference(
-						job.sessionStartAt,
-						new Date(),
-						job.editorDueDate
-					);
-
 					const dueAt = getEditorEditDueAt(job.sessionStartAt, job.editorDueDate);
 
 					return (
@@ -178,27 +167,18 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 								/>
 							</TableCell>
 							<TableCell className="align-top">
-								<div className="flex flex-col gap-1 whitespace-normal">
-									<p className="font-medium">{formatShortMonthFullDate(dueAt)}</p>
-									{status !== "review" || daysUntilDue === null || daysUntilDue > 0 ? (
-										<p
-											className={cn(
-												"text-sm",
-												daysUntilDue === null
-													? "text-muted-foreground"
-													: getEditorEditDueSubtitleClassName(daysUntilDue, "edits")
-											)}>
-											{daysUntilDue === null
-												? "Due timing unavailable"
-												: formatEditorEditDueLabel(daysUntilDue)}
-										</p>
-									) : null}
-								</div>
+								<EditDueCell
+									dueAt={dueAt}
+									referenceDate={referenceDate}
+									view="edits"
+									dateOnly
+									hideOverdueLabel={status === "review"}
+								/>
 							</TableCell>
-							<TableCell className="align-top [overflow-wrap:anywhere] whitespace-pre-wrap text-muted-foreground">
+							<TableCell className="align-top wrap-anywhere whitespace-pre-wrap text-muted-foreground">
 								{job.adminNotes?.trim() || "-"}
 							</TableCell>
-							<TableCell className="align-top [overflow-wrap:anywhere] whitespace-pre-wrap text-muted-foreground">
+							<TableCell className="align-top wrap-anywhere whitespace-pre-wrap text-muted-foreground">
 								{job.editorNotes?.trim() || "-"}
 							</TableCell>
 						</TableRow>
@@ -214,7 +194,7 @@ export function ContractorJobsDialog({ editor, onOpenChange, open }: ContractorJ
 		<Dialog
 			open={open}
 			onOpenChange={onOpenChange}>
-			<DialogContent className="grid-rows-[auto_minmax(0,1fr)] gap-4 sm:max-w-7xl">
+			<DialogContent className="flex flex-col gap-4">
 				<DialogHeader className="pr-8">
 					<DialogTitle>Active jobs</DialogTitle>
 					<DialogDescription>

@@ -1,11 +1,11 @@
 import { ok, safeTry } from "neverthrow";
 import type { Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
+import { scheduleExpiredPackageAdjustmentCheck } from "#convex/packages/lib/adjustmentJobs";
 import {
 	buildPaidPackageResult,
 	patchPackagePaidAfterSchedulingDetails,
-	rejectAlreadyPaidPackage,
-	schedulePackageAdjustmentAtExpiry
+	rejectAlreadyPaidPackage
 } from "#convex/packages/lib/paidLifecycle";
 import { createPackageSchedulingDetails } from "#convex/packages/lib/scheduling";
 import { getPackageFromDb } from "#convex/packages/services/lookup";
@@ -26,7 +26,11 @@ export function markPackagePaidWithScheduleToken(
 			schedulingDetails
 		);
 
-		yield* schedulePackageAdjustmentAtExpiry(ctx, args.packageId, paidPackage.expiresAt);
+		yield* scheduleExpiredPackageAdjustmentCheck(
+			ctx,
+			{ packageId: args.packageId, expectedExpiresAt: paidPackage.expiresAt },
+			paidPackage.expiresAt
+		);
 
 		return ok(buildPaidPackageResult(paidPackage, args.paidAt));
 	});

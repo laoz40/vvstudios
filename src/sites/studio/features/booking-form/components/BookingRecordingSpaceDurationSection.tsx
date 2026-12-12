@@ -16,7 +16,7 @@ import {
 } from "#studio/features/booking-form/lib/booking-form-model";
 import { isDurationOption } from "#/domain/booking/catalog";
 import { DURATION_PRICES } from "#/domain/booking/price-constants";
-import { formatBookingPrice } from "#studio/features/booking-form/lib/booking-pricing";
+import { formatBookingPrice } from "#/domain/booking/money";
 import { syncAddonsForService } from "#studio/features/booking-form/lib/sync-addons-for-service";
 import { toOptionId } from "#studio/lib/bookingdatetime";
 import { cn } from "#/lib/utils";
@@ -33,7 +33,6 @@ type DurationOption = {
 	label: string;
 	originalPrice: string;
 	discountedPrice: string;
-	priceNote?: string;
 	badgeLabel?: string;
 };
 
@@ -41,21 +40,20 @@ const durationOptions: DurationOption[] = [
 	{
 		value: "1h" as const,
 		label: "1 Hour",
-		originalPrice: "$200",
-		discountedPrice: formatBookingPrice(DURATION_PRICES["1h"]),
-		priceNote: "Standard rate"
+		originalPrice: formatBookingPrice(DURATION_PRICES["1h"]),
+		discountedPrice: formatBookingPrice(DURATION_PRICES["1h"])
 	},
 	{
 		value: "2h" as const,
 		label: "2 Hours",
-		originalPrice: "$400",
+		originalPrice: formatBookingPrice(DURATION_PRICES["1h"] * 2),
 		discountedPrice: formatBookingPrice(DURATION_PRICES["2h"]),
 		badgeLabel: "MOST POPULAR"
 	},
 	{
 		value: "3h" as const,
 		label: "3 Hours",
-		originalPrice: "$600",
+		originalPrice: formatBookingPrice(DURATION_PRICES["1h"] * 3),
 		discountedPrice: formatBookingPrice(DURATION_PRICES["3h"])
 	}
 ] as const;
@@ -113,7 +111,7 @@ export function BookingRecordingSpaceDurationSection() {
 													isSelected && "shadow-primary/20"
 												)}>
 												{option.badgeLabel ? (
-													<span className="absolute -top-2 -right-2 rounded-full bg-primary px-3 py-1 text-[10px] leading-none font-semibold text-primary-foreground">
+													<span className="absolute -top-2 -right-2 rounded-full bg-primary px-3 py-1 text-booking-callout leading-none font-semibold text-primary-foreground">
 														{option.badgeLabel}
 													</span>
 												) : null}

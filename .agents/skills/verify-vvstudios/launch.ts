@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import {
 	BASE_URL,
-	ensureStateDir,
+	createStateDir,
 	fetchHomeTitle,
 	getPortListenerPid,
 	isProcessAlive,
@@ -18,7 +18,7 @@ import {
 	writeSpawnPid
 } from "./lib.ts";
 
-const HELP = `verify-vvstudios launch — start bun run dev when port 3000 is free or already ours
+const HELP = `verify-vvstudios launch. Start bun run dev when port 3000 is free or already ours
 
 Usage:
   bun .agents/skills/verify-vvstudios/launch.ts
@@ -48,7 +48,7 @@ if (missing.length > 0) {
 
 loadProjectEnv();
 
-ensureStateDir();
+createStateDir();
 
 const listenerPid = await getPortListenerPid();
 

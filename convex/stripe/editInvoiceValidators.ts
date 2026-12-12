@@ -1,5 +1,6 @@
+import { PACKAGE_SIZES } from "#/domain/booking/price-constants";
 import { v, type Infer } from "convex/values";
-import { bookingDetailsFieldsValidator } from "#convex/booking/services/formValidators";
+import { bookingDetailsFieldsValidator } from "#convex/sessions/checkout";
 
 export const editInvoiceDraftValidator = v.union(
 	v.object({
@@ -17,7 +18,7 @@ export const editInvoiceDraftValidator = v.union(
 		values: v.object({
 			...bookingDetailsFieldsValidator,
 			packageId: v.id("packages"),
-			packageSize: v.union(v.literal(4), v.literal(8), v.literal(12)),
+			packageSize: v.union(...PACKAGE_SIZES.map((size) => v.literal(size))),
 			expiresAt: v.optional(v.number())
 		})
 	})

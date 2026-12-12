@@ -1,13 +1,14 @@
 "use node";
 
 import { errAsync, type ResultAsync } from "neverthrow";
-import Stripe from "stripe";
+import type Stripe from "stripe";
 import { internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { env } from "#convex/env";
 import { logError } from "#convex/shared/lib/logger";
 import { fromConvexTuple, tryPromise } from "#convex/shared/lib/result";
+import { audToStripeUnitAmount } from "#convex/stripe/lib/client";
 import type { SessionAvailabilityValidationError } from "#convex/sessions/lib/calendarTime";
 import type {
 	BuildSessionCheckoutLineItemsInput,
@@ -169,10 +170,6 @@ type StripePackageCheckoutDraft = PackageCheckoutDraft & {
 	session: Stripe.Checkout.Session;
 };
 
-function audToStripeUnitAmount(amount: number) {
-	return Math.round(amount * 100);
-}
-
 export function createStripeCheckoutDiscountCoupon(
 	stripe: Stripe,
 	discount: PackageCheckoutDiscount
@@ -243,22 +240,27 @@ type StripeCheckoutCloseArgs = {
 	stripeSessionId: string;
 	bookingId?: Id<"bookings">;
 	packageId?: Id<"packages">;
+	revisionRoundId?: Id<"revisionRounds">;
 };
+
+async function expireCheckoutSessionOrReadTerminal(stripe: Stripe, stripeSessionId: string) {
+	return stripe.checkout.sessions.expire(stripeSessionId).catch(async (expireError) => {
+		const current = await stripe.checkout.sessions.retrieve(stripeSessionId);
+
+		if (current.status !== "open") {
+			return current;
+		}
+
+		throw expireError;
+	});
+}
 
 export function closeOpenStripeCheckoutSession(
 	stripe: Stripe,
 	args: StripeCheckoutCloseArgs
 ): ResultAsync<Stripe.Checkout.Session, StripeCheckoutCloseFailed> {
 	return tryPromise({
-		try: async () => {
-			const session = await stripe.checkout.sessions.retrieve(args.stripeSessionId);
-
-			if (session.status === "open") {
-				await stripe.checkout.sessions.expire(args.stripeSessionId);
-			}
-
-			return session;
-		},
+		try: () => expireCheckoutSessionOrReadTerminal(stripe, args.stripeSessionId),
 		catch: (cause) => {
 			const failure = { reason: "STRIPE_CHECKOUT_CLOSE_FAILED" } as const;
 
@@ -268,6 +270,7 @@ export function closeOpenStripeCheckoutSession(
 					stripeSessionId: args.stripeSessionId,
 					bookingId: args.bookingId,
 					packageId: args.packageId,
+					revisionRoundId: args.revisionRoundId,
 					...failure
 				},
 				cause

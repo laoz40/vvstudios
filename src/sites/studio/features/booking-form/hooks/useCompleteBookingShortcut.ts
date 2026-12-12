@@ -1,50 +1,48 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useSyncExternalStore, type RefObject } from "react";
 
 type UseCompleteBookingShortcutParams = {
 	completeBookingTargetRef: RefObject<HTMLElement | null>;
 	dateTimeSectionRef: RefObject<HTMLElement | null>;
 	isDateTimeIncomplete: boolean;
+	visible: boolean;
 };
 
 export function useCompleteBookingShortcut({
 	completeBookingTargetRef,
 	dateTimeSectionRef,
-	isDateTimeIncomplete
+	isDateTimeIncomplete,
+	visible
 }: UseCompleteBookingShortcutParams) {
-	const [showScrollToCompleteBooking, setShowScrollToCompleteBooking] = useState(false);
-	const [hasReachedCompleteBooking, setHasReachedCompleteBooking] = useState(false);
-
 	// Track whether the submit section is visible only while the scroll cue is shown.
-	useEffect(() => {
-		if (!showScrollToCompleteBooking) {
-			setHasReachedCompleteBooking(false);
+	const hasReachedCompleteBooking = useSyncExternalStore(
+		(onStoreChange) => {
+			if (!visible || typeof window === "undefined") {
+				return () => {};
+			}
 
-			return undefined;
-		}
+			window.addEventListener("scroll", onStoreChange, { passive: true });
+			window.addEventListener("resize", onStoreChange);
 
-		const updateHasReachedCompleteBooking = () => {
+			return () => {
+				window.removeEventListener("scroll", onStoreChange);
+				window.removeEventListener("resize", onStoreChange);
+			};
+		},
+		() => {
+			if (!visible || typeof window === "undefined") {
+				return false;
+			}
+
 			const completeBookingTarget = completeBookingTargetRef.current;
 
 			if (!completeBookingTarget) {
-				setHasReachedCompleteBooking(false);
-
-				return;
+				return false;
 			}
 
-			const hasReached = completeBookingTarget.getBoundingClientRect().top <= window.innerHeight;
-
-			setHasReachedCompleteBooking((current) => (current === hasReached ? current : hasReached));
-		};
-
-		updateHasReachedCompleteBooking();
-		window.addEventListener("scroll", updateHasReachedCompleteBooking, { passive: true });
-		window.addEventListener("resize", updateHasReachedCompleteBooking);
-
-		return () => {
-			window.removeEventListener("scroll", updateHasReachedCompleteBooking);
-			window.removeEventListener("resize", updateHasReachedCompleteBooking);
-		};
-	}, [completeBookingTargetRef, showScrollToCompleteBooking]);
+			return completeBookingTarget.getBoundingClientRect().top <= window.innerHeight;
+		},
+		() => false
+	);
 
 	function handleScrollToCompleteBooking() {
 		const scrollTarget = isDateTimeIncomplete
@@ -57,10 +55,5 @@ export function useCompleteBookingShortcut({
 		});
 	}
 
-	return {
-		handleScrollToCompleteBooking,
-		hasReachedCompleteBooking,
-		setShowScrollToCompleteBooking,
-		showScrollToCompleteBooking
-	};
+	return { handleScrollToCompleteBooking, hasReachedCompleteBooking };
 }

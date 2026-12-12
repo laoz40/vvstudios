@@ -1,14 +1,25 @@
 {
 	"$schema": "./node_modules/oxlint/configuration_schema.json",
 	"jsPlugins": [
+		{ "name": "project", "specifier": "./tools/oxlint/project/index.ts" },
+		{ "name": "naming", "specifier": "./tools/oxlint/naming/index.ts" },
 		{ "name": "anti-slop", "specifier": "./tools/oxlint/anti-slop/index.ts" },
 		{ "name": "neverthrow", "specifier": "./tools/oxlint/neverthrow/index.ts" },
 		{ "name": "convex-layers", "specifier": "./tools/oxlint/convex-layers/index.ts" },
-		"@convex-dev/eslint-plugin"
+		{ "name": "landmines", "specifier": "@interfere/landmines" },
+		"@convex-dev/eslint-plugin",
+		"@shadcn/lint",
+		"systomic"
 	],
 	"plugins": ["eslint", "oxc", "typescript", "unicorn", "react", "import", "jsx-a11y"],
 	"categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
 	"options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
+	"settings": {
+		"systomic": {
+			"alias": { "#/": "src/", "#studio/": "src/sites/studio/" },
+			"stylesheets": ["src/styles.css", "src/sites/studio/styles.css"]
+		}
+	},
 	"env": { "builtin": true },
 	"ignorePatterns": [
 		"out/**",
@@ -20,6 +31,7 @@
 		"tools/oxlint/convex-layers/**"
 	],
 	"rules": {
+		"systomic/prefer-temporal-over-libraries": "error",
 		"@typescript-eslint/ban-ts-comment": "error",
 		"no-array-constructor": "error",
 		"no-restricted-properties": [
@@ -79,6 +91,8 @@
 		"class-methods-use-this": "error",
 		"no-undef": "error",
 		"no-unreachable": "error",
+		"project/no-em-dash": "error",
+		"naming/no-vague-function-names": "error",
 		"anti-slop/no-array-filter-map": "error",
 		"anti-slop/no-chained-type-assertions": "error",
 		"anti-slop/no-widen-then-assert": "error",
@@ -95,9 +109,37 @@
 		"anti-slop/no-object-parameters": "error",
 		"anti-slop/no-conditional-empty-object-spread": "error",
 		"anti-slop/no-reduce-accumulator-copy": "error",
-		"anti-slop/require-readable-spacing": "error"
+		"anti-slop/require-readable-spacing": "error",
+		"landmines/no-silent-catch": "error",
+		"landmines/no-conditional-expect": "error",
+		"landmines/no-imported-mutation": "error",
+		"landmines/no-parameter-branch": "error",
+		"landmines/no-cold-import-in-test": "error",
+		"landmines/no-flake-masking": "error",
+		"landmines/no-test-doubles": "error",
+		"landmines/strict-msw": "error",
+		"landmines/no-stale-render-assertion": "error",
+		"landmines/no-project-max-workers": "error",
+		"landmines/no-self-container-query": "error",
+		"landmines/no-fixed-sleep": "error",
+		"landmines/no-unsignaled-poll": "error",
+		"landmines/no-shared-signal": "error",
+		"landmines/no-elapsed-time-bound": "error",
+		"landmines/no-styling-class-assertion": "error",
+		"landmines/no-clipboard-read-text": "error",
+		"landmines/no-inline-hex-encoding": "error",
+		"landmines/no-github-scripts": "error",
+		"landmines/package-exports": "error"
 	},
 	"overrides": [
+		{
+			"files": ["src/**/*.{jsx,tsx}"],
+			"rules": {
+				"anti-slop/no-branching-inline-event-handler": "error",
+				"anti-slop/no-stacked-jsx-ternary": "error",
+				"anti-slop/prefer-jsx-and-over-null-ternary": "error"
+			}
+		},
 		{
 			"files": ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
 			"rules": {
@@ -165,6 +207,9 @@
 		{
 			"files": ["src/**"],
 			"rules": {
+				"project/no-direct-env": "error",
+				"project/no-barrel-files": "error",
+				"project/no-use-effect": "error",
 				"no-restricted-imports": [
 					"error",
 					{
@@ -174,6 +219,11 @@
 					}
 				]
 			}
+		},
+		{ "files": ["src/env.ts"], "rules": { "project/no-direct-env": "off" } },
+		{
+			"files": ["src/lib/use-mount-effect.ts"],
+			"rules": { "project/no-use-effect": "off", "react-hooks/exhaustive-deps": "off" }
 		},
 		{
 			"files": ["convex/**"],
@@ -276,13 +326,75 @@
 				"@convex-dev/no-top-of-hour-crons": "error",
 				"@convex-dev/no-schema-import-cycle": "error",
 				"@convex-dev/no-duplicate-indexes": "error",
-				"@convex-dev/no-process-env": "error"
+				"@convex-dev/no-process-env": "error",
+				"project/no-barrel-files": "error"
 			}
+		},
+		{ "files": ["convex/env.ts"], "rules": { "@convex-dev/no-process-env": "off" } },
+		{
+			"files": ["src/**/*.{ts,tsx}"],
+			"rules": {
+				"systomic/prefer-temporal": "error",
+				"systomic/input-font-size": "error",
+				"systomic/focus-visible": "error",
+				"systomic/dropdown-scroll-padding": "error",
+				"systomic/animation-duration": "error",
+				"systomic/animated-icon-swap": "error",
+				"systomic/tabular-nums": "error",
+				"systomic/max-blur": "error",
+				"systomic/component-overrides": "error",
+				"systomic/concentric-radius": [
+					"error",
+					{ "radii": { "sm": 8, "md": 10, "lg": 12, "xl": 16 } }
+				],
+				"systomic/origin-aware-scale": ["error", { "requireVariable": true }],
+				"systomic/required-parts": [
+					"error",
+					{
+						"parts": {
+							"Accordion": ["AccordionItem"],
+							"AccordionItem": ["AccordionTrigger", "AccordionContent"],
+							"Dialog": ["DialogContent", "DialogTitle"],
+							"DropdownMenu": ["DropdownMenuTrigger", "DropdownMenuContent"],
+							"DropdownMenuSub": ["DropdownMenuSubTrigger", "DropdownMenuSubContent"],
+							"Popover": [["PopoverTrigger", "PopoverAnchor"], "PopoverContent"],
+							"RadioGroup": ["RadioGroupItem"],
+							"Select": ["SelectTrigger", "SelectContent"],
+							"SelectContent": ["SelectItem"],
+							"SelectTrigger": ["SelectValue"],
+							"Sheet": ["SheetContent", "SheetTitle"],
+							"Tabs": ["TabsList", "TabsTrigger"],
+							"Tooltip": ["TooltipTrigger", "TooltipContent"]
+						}
+					}
+				],
+				"shadcn/no-raw-colors": "error",
+				"shadcn/no-arbitrary-values": "error",
+				"shadcn/no-restyle": [
+					"error",
+					{
+						"allow": ["*"],
+						"contracts": [
+							{
+								"pattern": "^(Checkbox|Input|RadioGroupItem|SelectItem|SelectValue|Switch|Textarea)$",
+								"allow": ["layout"]
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"files": ["src/sites/studio/features/{admin,editor,handbook,sessions}/**/*.tsx"],
+			"rules": { "systomic/hit-slop": "error" }
 		},
 		{
 			"files": ["src/components/ui/**"],
 			"plugins": ["jsx-a11y"],
 			"rules": {
+				"project/no-use-effect": "off",
+				"shadcn/no-arbitrary-values": "off",
+				"shadcn/no-restyle": "off",
 				"no-restricted-imports": "off",
 				"jsx-a11y/prefer-tag-over-role": "off",
 				"jsx-a11y/no-noninteractive-tabindex": "off",
@@ -290,10 +402,15 @@
 			}
 		},
 		{
-			"files": [
-				"src/sites/studio/components/Modal.tsx",
-				"src/sites/studio/components/photos/ImageViewer.tsx"
-			],
+			"files": ["src/sites/studio/components/Modal.tsx"],
+			"plugins": ["jsx-a11y"],
+			"rules": {
+				"shadcn/no-arbitrary-values": "off",
+				"jsx-a11y/no-noninteractive-element-interactions": "off"
+			}
+		},
+		{
+			"files": ["src/sites/studio/components/photos/ImageViewer.tsx"],
 			"plugins": ["jsx-a11y"],
 			"rules": { "jsx-a11y/no-noninteractive-element-interactions": "off" }
 		},

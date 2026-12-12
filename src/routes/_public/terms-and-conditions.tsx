@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { buildSeoHead, seoMetadata } from "#/lib/seo";
 import { StudioLegalPage } from "#studio/components/StudioLegalPage";
-import { terms } from "#studio/features/booking-form/components/TermsDialog";
+import { terms } from "#studio/content/terms";
 
 const lastUpdated = "16 October 2026";
 

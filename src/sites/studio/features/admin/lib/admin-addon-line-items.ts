@@ -1,6 +1,5 @@
 import {
 	ADDON_OPTIONS,
-	DELIVERABLE_COUNT_OPTIONS,
 	isDeliverableCountOption,
 	resolveAddonSelection,
 	type BookingAddon
@@ -102,10 +101,4 @@ export function getAdminAddonLineItemQuantityValue(draft: AdminAddonLineItemDraf
 	}
 
 	return draft.quantity;
-}
-
-export function isAdminAddonQuantity(
-	value: string
-): value is (typeof DELIVERABLE_COUNT_OPTIONS)[number] {
-	return isDeliverableCountOption(value);
 }

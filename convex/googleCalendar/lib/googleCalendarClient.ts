@@ -5,11 +5,9 @@ import { google } from "googleapis";
 import { env } from "#convex/env";
 import { getGoogleOAuthClient } from "#convex/googleCalendar/lib/googleAuth";
 import {
-	calendarErrorSchema,
-	mapCalendarErrorCode,
+	logAndMapCalendarError,
 	type CalendarFallbackCode
 } from "#convex/googleCalendar/lib/googleCalendarErrors";
-import { logError } from "#convex/shared/lib/logger";
 import { tryPromise } from "#convex/shared/lib/result";
 
 function parseGoogleCalendarAvailabilityIds(calendarId: string) {
@@ -22,19 +20,7 @@ function parseGoogleCalendarAvailabilityIds(calendarId: string) {
 export function loadGoogleCalendarClient<T extends CalendarFallbackCode>(fallbackReason: T) {
 	return tryPromise({
 		try: () => Promise.resolve().then(() => getGoogleCalendarClient()),
-		catch: (error) => {
-			const parsedError = calendarErrorSchema.safeParse(error);
-
-			const failure = {
-				reason: parsedError.success
-					? mapCalendarErrorCode(parsedError.data, fallbackReason)
-					: fallbackReason
-			};
-
-			logError({ operation: "googleCalendar.client.load", ...failure }, error);
-
-			return failure;
-		}
+		catch: (error) => logAndMapCalendarError(error, fallbackReason, "googleCalendar.client.load")
 	});
 }
 

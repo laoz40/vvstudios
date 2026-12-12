@@ -1,11 +1,29 @@
 import { err, ok } from "neverthrow";
+import type { BookingAddon, BookingDuration, BookingService } from "#/domain/booking/catalog";
+import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { getBusyWindows } from "#convex/googleCalendar/lib/googleCalendarAvailability";
-import { tryGoogleCalendarAvailability } from "#convex/googleCalendar/lib/googleCalendarErrors";
-import type { PackageCalendarDetails } from "#convex/googleCalendar/lib/packageDetails";
+import {
+	type GoogleCalendarWriteError,
+	tryGoogleCalendarAvailability
+} from "#convex/googleCalendar/lib/googleCalendarErrors";
 import type { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
 import type { SessionCalendarEventRecord } from "#convex/sessions/lib/calendarEventPayload";
 import { isTimeSlotAvailable } from "#convex/sessions/lib/calendarTime";
-import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
+
+export type PackageCalendarDetails = BookingAddonQuantities & {
+	addons: BookingAddon[];
+	date: string;
+	duration: BookingDuration;
+	email: string;
+	eventBufferMinutes: number;
+	name: string;
+	service: BookingService;
+	time: string;
+};
+
+export type PackageCalendarWriteError =
+	| { reason: "BOOKING_TIME_UNAVAILABLE" }
+	| GoogleCalendarWriteError;
 
 type PackageCalendarClient = Pick<
 	ReturnType<typeof getGoogleCalendarClient>,
@@ -30,17 +48,6 @@ export function packageCalendarIdPatchFromUpdate(
 	if (googleEventId) patch.googleEventId = googleEventId;
 
 	return patch;
-}
-
-export function packageCalendarEventDetails(details: PackageCalendarDetails) {
-	return {
-		addons: details.addons,
-		duration: details.duration,
-		email: details.email,
-		name: details.name,
-		service: details.service,
-		...pickBookingAddonQuantities(details)
-	};
 }
 
 export function loadPackageBusyWindows(

@@ -1,6 +1,9 @@
+import {
+	openSessionAssignmentModal,
+	type ActiveEditor
+} from "#studio/features/admin/lib/admin-session-modal-store";
 import type { FunctionReturnType } from "convex/server";
-import { ConvexError } from "convex/values";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -24,39 +27,19 @@ import { api } from "#convex/_generated/api";
 import { Input } from "#/components/ui/input";
 import {
 	EDITOR_EDIT_DUE_DAYS_AFTER_SESSION,
-	getEditorEditDueAt,
-	getSydneyDateValue
-} from "#studio/lib/bookingdatetime";
+	getEditorEditDueAt
+} from "#/domain/booking/editor-due";
+import { getSydneyDateValue } from "#studio/lib/bookingdatetime";
 import { Field, FieldDescription, FieldLabel } from "#/components/ui/field";
 import { Textarea } from "#/components/ui/textarea";
 import { exhaustiveCheck, tryCatch, type UnexpectedError } from "#/lib/result";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
-
-type ActiveEditorsResult = FunctionReturnType<typeof api.sessions.admin.listActiveEditors>;
-
-type ActiveEditor = NonNullable<ActiveEditorsResult[1]>[number];
-
-type SessionEditorAssignmentProps = { isMenuOpen: boolean; session: SessionRecord };
-
-type AssignmentConfirmation =
-	| { status: "closed" }
-	| { status: "open"; nextEditor: ActiveEditor | null };
 
 type AssignmentError =
 	| NonNullable<FunctionReturnType<typeof api.sessions.admin.assignSessionEditor>[0]>
 	| UnexpectedError;
 
 const UNASSIGNED_VALUE = "__unassigned__";
-
-function activeEditorsFromResult(result: ActiveEditorsResult | undefined) {
-	if (result === undefined) return undefined;
-
-	const [error, editors] = result;
-
-	if (error) throw new ConvexError(error);
-
-	return editors;
-}
 
 function showAssignmentError(error: AssignmentError) {
 	const reason = error.reason;
@@ -118,16 +101,16 @@ function EditorDetails({ editor, label }: { editor: ActiveEditor; label: string 
 type EditorSelectProps = {
 	activeEditors: ActiveEditor[];
 	isLoadingEditors: boolean;
+	isEditorListUnavailable: boolean;
 	session: SessionRecord;
-	isSaving: boolean;
 	onSelect: (value: string) => void;
 };
 
 function EditorSelect({
 	activeEditors,
 	isLoadingEditors,
+	isEditorListUnavailable,
 	session,
-	isSaving,
 	onSelect
 }: EditorSelectProps) {
 	const assignedEditorTokenIdentifier = session.assignedEditorTokenIdentifier;
@@ -143,10 +126,19 @@ function EditorSelect({
 		);
 	}
 
+	if (isEditorListUnavailable) {
+		return (
+			<p
+				role="status"
+				className="text-sm text-muted-foreground">
+				Unable to load editors.
+			</p>
+		);
+	}
+
 	return (
 		<Select
 			value={assignedEditorTokenIdentifier ?? UNASSIGNED_VALUE}
-			disabled={isSaving}
 			onValueChange={onSelect}>
 			<SelectTrigger
 				size="sm"
@@ -155,14 +147,7 @@ function EditorSelect({
 				onPointerDown={(event) => {
 					event.preventDefault();
 				}}>
-				{isSaving ? (
-					<>
-						<LoaderCircle className="animate-spin" />
-						Assigning
-					</>
-				) : (
-					<SelectValue placeholder="No editor assigned" />
-				)}
+				<SelectValue placeholder="No editor assigned" />
 			</SelectTrigger>
 			<SelectContent className="bg-background">
 				<SelectGroup>
@@ -180,36 +165,35 @@ function EditorSelect({
 	);
 }
 
-export function SessionEditorAssignment({ isMenuOpen, session }: SessionEditorAssignmentProps) {
-	const assignSessionEditor = useMutation(api.sessions.admin.assignSessionEditor);
+function useAdminNotesDraft(notes: string | undefined) {
+	const [adminNotes, setAdminNotes] = useState(notes ?? "");
+	const [previousNotes, setPreviousNotes] = useState(notes);
 
+	if (previousNotes !== notes) {
+		setPreviousNotes(notes);
+		setAdminNotes(notes ?? "");
+	}
+
+	return [adminNotes, setAdminNotes] as const;
+}
+
+export function SessionEditorAssignment({
+	isMenuOpen,
+	session
+}: {
+	isMenuOpen: boolean;
+	session: SessionRecord;
+}) {
 	const activeEditorsResult = useQuery(
 		api.sessions.admin.listActiveEditors,
 		isMenuOpen ? {} : "skip"
 	);
 
-	const activeEditors = activeEditorsFromResult(activeEditorsResult) ?? [];
-	const isLoadingEditors = isMenuOpen && activeEditorsResult === undefined;
-	const [isSaving, setIsSaving] = useState(false);
-	const dialogTitleRef = useRef<HTMLHeadingElement>(null);
-	const [editorDueDate, setEditorDueDate] = useState("");
-	const [adminNotes, setAdminNotes] = useState(session.adminNotes ?? "");
-	const [confirmation, setConfirmation] = useState<AssignmentConfirmation>({ status: "closed" });
-
-	const currentEditor = activeEditors.find(
-		(editor) => editor.tokenIdentifier === session.assignedEditorTokenIdentifier
-	);
-
-	// Keep the draft current when notes are changed from the separate admin-notes action.
-	useEffect(() => {
-		setAdminNotes(session.adminNotes ?? "");
-	}, [session.adminNotes]);
+	const activeEditors = activeEditorsResult?.[1] ?? [];
 
 	function requestAssignment(selectedValue: string) {
 		const nextEditor =
-			selectedValue === UNASSIGNED_VALUE
-				? null
-				: (activeEditors.find((editor) => editor.tokenIdentifier === selectedValue) ?? null);
+			activeEditors.find((editor) => editor.tokenIdentifier === selectedValue) ?? null;
 
 		if (selectedValue !== UNASSIGNED_VALUE && nextEditor === null) {
 			toast.error("That editor is no longer available.");
@@ -217,18 +201,58 @@ export function SessionEditorAssignment({ isMenuOpen, session }: SessionEditorAs
 			return;
 		}
 
-		setEditorDueDate(
-			session.editorDueDate ??
-				getSydneyDateValue(new Date(getEditorEditDueAt(session.sessionStartAt)))
-		);
-		setConfirmation({ status: "open", nextEditor });
+		openSessionAssignmentModal({
+			session,
+			nextEditor,
+			currentEditor: activeEditors.find(
+				(editor) => editor.tokenIdentifier === session.assignedEditorTokenIdentifier
+			)
+		});
 	}
 
-	async function confirmAssignment() {
-		if (confirmation.status !== "open") return;
+	return (
+		<EditorSelect
+			activeEditors={activeEditors}
+			isLoadingEditors={activeEditorsResult === undefined}
+			isEditorListUnavailable={Boolean(activeEditorsResult?.[0])}
+			session={session}
+			onSelect={requestAssignment}
+		/>
+	);
+}
 
+export function SessionEditorAssignmentDialog({
+	session,
+	nextEditor,
+	currentEditor,
+	onClose
+}: {
+	session: SessionRecord;
+	nextEditor: ActiveEditor | null;
+	currentEditor: ActiveEditor | undefined;
+	onClose: () => void;
+}) {
+	const assignSessionEditor = useMutation(api.sessions.admin.assignSessionEditor);
+	const activeEditorsResult = useQuery(api.sessions.admin.listActiveEditors, {});
+
+	const availableEditors = activeEditorsResult?.[1] ?? (currentEditor ? [currentEditor] : []);
+
+	const assignedEditor = availableEditors.find(
+		(editor) => editor.tokenIdentifier === session.assignedEditorTokenIdentifier
+	);
+
+	const [isSaving, setIsSaving] = useState(false);
+	const dialogTitleRef = useRef<HTMLHeadingElement>(null);
+
+	const [editorDueDate, setEditorDueDate] = useState(
+		() => session.editorDueDate ?? getSydneyDateValue(getEditorEditDueAt(session.sessionStartAt))
+	);
+
+	const [adminNotes, setAdminNotes] = useAdminNotesDraft(session.adminNotes);
+
+	async function confirmAssignment() {
 		setIsSaving(true);
-		const editorTokenIdentifier = confirmation.nextEditor?.tokenIdentifier ?? null;
+		const editorTokenIdentifier = nextEditor?.tokenIdentifier ?? null;
 
 		const [error] = await tryCatch(
 			assignSessionEditor({
@@ -242,7 +266,7 @@ export function SessionEditorAssignment({ isMenuOpen, session }: SessionEditorAs
 		setIsSaving(false);
 
 		if (error === null) {
-			setConfirmation({ status: "closed" });
+			onClose();
 			toast.success(editorTokenIdentifier === null ? "Editor unassigned." : "Editor assigned.");
 
 			return;
@@ -251,113 +275,104 @@ export function SessionEditorAssignment({ isMenuOpen, session }: SessionEditorAs
 		showAssignmentError(error);
 	}
 
-	const nextEditor = confirmation.status === "open" ? confirmation.nextEditor : null;
-	const isReassignment = currentEditor !== undefined;
+	const isReassignment = session.assignedEditorTokenIdentifier !== undefined;
+
 	let dialogTitle = "Assign editor?";
 
 	if (isReassignment) dialogTitle = nextEditor === null ? "Unassign editor?" : "Reassign editor?";
+
 	const confirmButtonLabel = nextEditor === null ? "Confirm unassignment" : "Confirm assignment";
 
 	return (
-		<>
-			<EditorSelect
-				activeEditors={activeEditors}
-				isLoadingEditors={isLoadingEditors}
-				session={session}
-				isSaving={isSaving}
-				onSelect={requestAssignment}
-			/>
-
-			<Dialog
-				open={confirmation.status === "open"}
-				onOpenChange={(open) => {
-					if (!open && !isSaving) setConfirmation({ status: "closed" });
+		<Dialog
+			open
+			onOpenChange={(open) => {
+				if (!open && !isSaving) onClose();
+			}}>
+			<DialogContent
+				onOpenAutoFocus={(event) => {
+					event.preventDefault();
+					dialogTitleRef.current?.focus();
 				}}>
-				<DialogContent
-					onOpenAutoFocus={(event) => {
-						event.preventDefault();
-						dialogTitleRef.current?.focus();
-					}}>
-					<DialogHeader>
-						<DialogTitle
-							ref={dialogTitleRef}
-							tabIndex={-1}>
-							{dialogTitle}
-						</DialogTitle>
-					</DialogHeader>
+				<DialogHeader>
+					<DialogTitle
+						ref={dialogTitleRef}
+						tabIndex={-1}>
+						{dialogTitle}
+					</DialogTitle>
+				</DialogHeader>
 
-					<div className="flex flex-col gap-3">
-						{currentEditor ? (
-							<EditorDetails
-								editor={currentEditor}
-								label="Currently assigned"
-							/>
-						) : null}
-						{nextEditor ? (
-							<EditorDetails
-								editor={nextEditor}
-								label={isReassignment ? "Switching to" : "Assigning"}
-							/>
-						) : (
-							<p className="rounded-lg border p-3 text-sm text-muted-foreground">
-								This session will have no editor assigned.
-							</p>
-						)}
-						{nextEditor ? (
-							<Field>
-								<FieldLabel htmlFor={`assignment-due-date-${session._id}`}>Due date</FieldLabel>
-								<Input
-									id={`assignment-due-date-${session._id}`}
-									type="date"
-									value={editorDueDate}
-									disabled={isSaving}
-									aria-describedby={`assignment-due-date-help-${session._id}`}
-									onChange={(event) => setEditorDueDate(event.target.value)}
-								/>
-								<FieldDescription id={`assignment-due-date-help-${session._id}`}>
-									Default is {EDITOR_EDIT_DUE_DAYS_AFTER_SESSION} days after the session.
-								</FieldDescription>
-							</Field>
-						) : null}
+				<div className="flex flex-col gap-3">
+					{assignedEditor ? (
+						<EditorDetails
+							editor={assignedEditor}
+							label="Currently assigned"
+						/>
+					) : null}
+					{nextEditor ? (
+						<EditorDetails
+							editor={nextEditor}
+							label={isReassignment ? "Switching to" : "Assigning"}
+						/>
+					) : (
+						<p className="rounded-lg border p-3 text-sm text-muted-foreground">
+							This session will have no editor assigned.
+						</p>
+					)}
+					{nextEditor ? (
 						<Field>
-							<FieldLabel htmlFor={`assignment-admin-notes-${session._id}`}>Admin notes</FieldLabel>
-							<Textarea
-								id={`assignment-admin-notes-${session._id}`}
-								className="min-h-40"
-								value={adminNotes}
+							<FieldLabel htmlFor={`assignment-due-date-${session._id}`}>Due date</FieldLabel>
+							<Input
+								id={`assignment-due-date-${session._id}`}
+								type="date"
+								value={editorDueDate}
 								disabled={isSaving}
-								placeholder="Add instructions for the editor..."
-								onChange={(event) => setAdminNotes(event.target.value)}
+								aria-describedby={`assignment-due-date-help-${session._id}`}
+								onChange={(event) => setEditorDueDate(event.target.value)}
 							/>
+							<FieldDescription id={`assignment-due-date-help-${session._id}`}>
+								Default is {EDITOR_EDIT_DUE_DAYS_AFTER_SESSION} days after the session.
+							</FieldDescription>
 						</Field>
-					</div>
+					) : null}
+					<Field>
+						<FieldLabel htmlFor={`assignment-admin-notes-${session._id}`}>Admin notes</FieldLabel>
+						<Textarea
+							id={`assignment-admin-notes-${session._id}`}
+							className="min-h-40"
+							value={adminNotes}
+							disabled={isSaving}
+							placeholder="Add instructions for the editor..."
+							onChange={(event) => setAdminNotes(event.target.value)}
+						/>
+					</Field>
+				</div>
 
-					<DialogFooter>
-						<Button
-							variant="outline"
-							disabled={isSaving}
-							onClick={() => setConfirmation({ status: "closed" })}>
-							Cancel
-						</Button>
-						<Button
-							variant={isReassignment ? "destructive" : "default"}
-							disabled={isSaving}
-							onClick={() => void confirmAssignment()}>
-							{isSaving ? (
-								<>
-									<LoaderCircle
-										data-icon="inline-start"
-										className="animate-spin"
-									/>
-									Assigning
-								</>
-							) : (
-								confirmButtonLabel
-							)}
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
-		</>
+				<DialogFooter>
+					<Button
+						variant="outline"
+						disabled={isSaving}
+						onClick={onClose}>
+						Cancel
+					</Button>
+					<Button
+						variant={isReassignment ? "destructive" : "default"}
+						disabled={isSaving}
+						onClick={() => void confirmAssignment()}>
+						{isSaving ? (
+							<>
+								<LoaderCircle
+									data-icon="inline-start"
+									className="animate-spin"
+								/>
+								{nextEditor === null ? "Unassigning" : "Assigning"}
+							</>
+						) : (
+							confirmButtonLabel
+						)}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
 	);
 }

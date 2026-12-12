@@ -5,6 +5,7 @@ import type { MutationCtx } from "#convex/_generated/server";
 import { getBookingRow } from "#convex/sessions/lib/lookup";
 import { listStripeInvoicesForBooking, summarizeStripeInvoices } from "#convex/stripe/lib/invoices";
 import { setBookingArchived } from "#convex/shared/lib/archiveState";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 import { okOrThrow } from "#convex/shared/lib/result";
 import type { StripeInvoiceAmountSummary } from "#convex/stripe/lib/invoices";
 
@@ -12,22 +13,17 @@ const DEAD_CHECKOUT_STATUSES = ["cancelled", "expired", "abandoned"] as const;
 
 const PAST_DEAD_CHECKOUT_ARCHIVE_BATCH_SIZE = 25;
 
-export type DeadCheckoutStatus = (typeof DEAD_CHECKOUT_STATUSES)[number];
+type DeadCheckoutStatus = (typeof DEAD_CHECKOUT_STATUSES)[number];
 
 export function getDeadCheckoutArchiveBatchSize(numItems: number | undefined) {
 	return numItems ?? PAST_DEAD_CHECKOUT_ARCHIVE_BATCH_SIZE;
 }
 
-export function isDeadCheckoutStatus(
-	status: Doc<"bookings">["status"]
-): status is DeadCheckoutStatus {
+function isDeadCheckoutStatus(status: Doc<"bookings">["status"]): status is DeadCheckoutStatus {
 	return status === "cancelled" || status === "expired" || status === "abandoned";
 }
 
-export function shouldArchiveDeadCheckoutBooking(
-	sessionStartAt: number,
-	now = Date.now()
-): boolean {
+function shouldArchiveDeadCheckoutBooking(sessionStartAt: number, now = Date.now()): boolean {
 	return sessionStartAt < now;
 }
 
@@ -106,7 +102,7 @@ export function isSessionEligibleForAutoArchive(
 	stripeSummary: StripeInvoiceAmountSummary | null,
 	now = Date.now()
 ): boolean {
-	if (session.status !== "confirmed" && session.status !== "email_failed") {
+	if (!isConfirmedSessionStatus(session.status)) {
 		return false;
 	}
 
@@ -169,7 +165,7 @@ export function unarchiveSessionForNewUnpaidInvoice(
 		return okAsync(null);
 	}
 
-	if (session.status !== "confirmed" && session.status !== "email_failed") {
+	if (!isConfirmedSessionStatus(session.status)) {
 		return okAsync(null);
 	}
 

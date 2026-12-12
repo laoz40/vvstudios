@@ -3,12 +3,10 @@ import { internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx, MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { env } from "#convex/env";
-import { bytesToHex } from "#convex/shared/lib/crypto/bytesToHex";
 import { fromConvexTuple, okOrThrow } from "#convex/shared/lib/result";
+import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
 export const RESCHEDULE_LINK_INVALIDATION_BATCH_SIZE = 100;
-
-const rescheduleTokenByteLength = 32;
 
 export type SessionRescheduleLinkStatus = "active" | "used" | "expired";
 
@@ -44,31 +42,6 @@ export type ValidRescheduleLinkAndSession = {
 	link: Doc<"bookingRescheduleLinks">;
 };
 
-export function generateRescheduleToken() {
-	const bytes = new Uint8Array(rescheduleTokenByteLength);
-	crypto.getRandomValues(bytes);
-
-	return bytesToHex(bytes);
-}
-
-export function hashRescheduleTokenAsync(token: string): ResultAsync<string, never> {
-	const encodedToken = new TextEncoder().encode(token);
-
-	return okOrThrow(
-		crypto.subtle
-			.digest("SHA-256", encodedToken)
-			.then((hashBuffer) => bytesToHex(new Uint8Array(hashBuffer)))
-	);
-}
-
-export async function hashRescheduleToken(token: string) {
-	const result = await hashRescheduleTokenAsync(token);
-
-	if (result.isErr()) throw new Error("hashRescheduleToken failed");
-
-	return result.value;
-}
-
 export function buildRescheduleUrl(baseUrl: string, token: string) {
 	const url = new URL(`/reschedule/${encodeURIComponent(token)}`, baseUrl);
 
@@ -103,7 +76,7 @@ export function validateRescheduleLinkSession(
 }
 
 export function isSessionReschedulable(session: Doc<"bookings">) {
-	if (session.status === "confirmed" || session.status === "email_failed") return true;
+	if (isConfirmedSessionStatus(session.status)) return true;
 
 	return (
 		session.status === "failed" &&
@@ -260,4 +233,32 @@ export function patchRescheduleLinkRow(
 	patch: Partial<Pick<Doc<"bookingRescheduleLinks">, "status" | "usedAt" | "expiresAt">>
 ) {
 	return okOrThrow(ctx.db.patch("bookingRescheduleLinks", linkId, patch).then(() => null));
+}
+
+type UnlockRescheduleLinkError =
+	| { reason: "RESCHEDULE_LINK_NOT_FOUND" }
+	| { reason: "RESCHEDULE_LINK_USED" };
+
+type UnlockRescheduleLinkPatch = { status: "active"; usedAt: undefined; expiresAt?: number };
+
+export function unlockRescheduleLinkIfLocked(
+	ctx: MutationCtx,
+	args: { linkId: Doc<"bookingRescheduleLinks">["_id"]; lockedAt: number; expiresAt?: number },
+	link: Doc<"bookingRescheduleLinks"> | null
+) {
+	if (link === null) {
+		return err<never, UnlockRescheduleLinkError>({ reason: "RESCHEDULE_LINK_NOT_FOUND" });
+	}
+
+	if (link.status !== "used" || link.usedAt !== args.lockedAt) {
+		return err<never, UnlockRescheduleLinkError>({ reason: "RESCHEDULE_LINK_USED" });
+	}
+
+	const patch: UnlockRescheduleLinkPatch = { status: "active", usedAt: undefined };
+
+	if (args.expiresAt !== undefined) {
+		patch.expiresAt = args.expiresAt;
+	}
+
+	return patchRescheduleLinkRow(ctx, args.linkId, patch);
 }

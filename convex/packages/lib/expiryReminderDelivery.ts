@@ -3,12 +3,8 @@ import { internal } from "#convex/_generated/api";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { hasSentPackageReminder } from "#convex/packages/lib/reminders";
-import {
-	getTimeZoneDate,
-	getTimeZoneDayRange,
-	REMINDER_BATCH_SIZE,
-	REMINDER_TIME_ZONE
-} from "#convex/shared/lib/reminderScheduleTime";
+import { REMINDER_BATCH_SIZE, REMINDER_TIME_ZONE } from "#convex/shared/lib/reminderScheduleTime";
+import { getTimeZoneDate, getTimeZoneDayRange } from "#/domain/time/studio-time";
 import { fromConvexTuple } from "#convex/shared/lib/result";
 import { logError } from "#convex/shared/lib/logger";
 
@@ -25,7 +21,7 @@ export function eligibleExpiryCandidates(args: { limit?: number }, records: Doc<
 }
 
 function calendarDay(timestamp: number) {
-	const { year, month, day } = getTimeZoneDate(new Date(timestamp), REMINDER_TIME_ZONE);
+	const { year, month, day } = getTimeZoneDate(timestamp, REMINDER_TIME_ZONE);
 
 	return Date.UTC(year, month - 1, day) / (24 * 60 * 60 * 1000);
 }
@@ -78,7 +74,15 @@ export function markExpiryReminderSent(
 		})
 	)
 		.map(() => null)
-		.orElse(() => okAsync(null));
+		.orElse((error) => {
+			logError({
+				operation: "reminders.markPackageSent",
+				packageId: record._id,
+				reason: error.reason
+			});
+
+			return okAsync(null);
+		});
 }
 
 export function markExpiryReminderFailed(
@@ -94,7 +98,15 @@ export function markExpiryReminderFailed(
 		})
 	)
 		.map(() => null)
-		.orElse(() => okAsync(null));
+		.orElse((updateError) => {
+			logError({
+				operation: "reminders.markPackageFailed",
+				packageId: record._id,
+				reason: updateError.reason
+			});
+
+			return okAsync(null);
+		});
 }
 
 export function isolateExpiryReminder(
@@ -120,8 +132,8 @@ export function isolateExpiryReminder(
 }
 
 export function queryDueExpiryCandidates(ctx: ActionCtx, nowDate: Date) {
-	const today = getTimeZoneDayRange(nowDate, REMINDER_TIME_ZONE);
-	const expiryRange = getTimeZoneDayRange(nowDate, REMINDER_TIME_ZONE, 12 * 7);
+	const today = getTimeZoneDayRange(nowDate.getTime(), REMINDER_TIME_ZONE);
+	const expiryRange = getTimeZoneDayRange(nowDate.getTime(), REMINDER_TIME_ZONE, 12 * 7);
 
 	return fromConvexTuple(
 		ctx.runQuery(internal.packages.reminders.listPackagesPotentiallyDueForExpiryReminder, {

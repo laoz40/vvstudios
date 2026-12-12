@@ -1,47 +1,56 @@
 # AGENTS.md
 
-These instructions apply during implementation. For user-requested code reviews, use the installed global `code-review` skill for the workflow and [CODING_STANDARDS.md](./docs/CODING_STANDARDS.md) for repository review rules. Load those review instructions and run review subagents only for requested reviews.
-
 ## Project
 
-Booking website for a podcast studio, plus an internal dashboard for admins to manage bookings.
-Operational priorities: accessibility, fast first paint on marketing pages, and SEO.
+Podcast studio booking site and internal admin/editor dashboard.
+Priorities: accessibility, fast first paint on marketing pages, SEO, mobile responsiveness, minimal skimmable UI copy.
+Default to shadcn (`src/components/ui`) for UI primitives.
 
-## Stack
-
-- Bun
-- Convex backend
-- Default to shadcn for UI
-- t3env for env variables
+Read [GLOSSARY.md](./GLOSSARY.md) before naming domain concepts or writing customer/dashboard copy.
 
 ## Behaviour
 
 - Ask before making assumptions that change behavior, UX, or architecture.
-- If a task would produce a very large commit, split into smaller commits per major change or file group.
-- Never use oxlint ignore comments to bypass the linter; fix or restructure instead.
+- Do not run `build` unless asked.
+- Do not start the dev server if one is already running.
+- Do not start a long-running `convex dev`.
 
-- When adding a new feature, always avoid feature creep and over-engineering
-    - Reach for the simplest thing that works
-    - Suggest issues from edge cases before you implement fixes for them or build for hypothetical futures.
-    - Do not assume backwards compatibility, migrations, or backfills are needed. Check if the feature is actually in the main branch already
-    - Make sure not to write low value tests that don't relate to the core behaviour
-    - Make sure not to add unecessary fields to the db schema
-- Use YAGNI and DRY principles
+## Dashboard handbooks
 
-Writing code is cheap for you, which makes over-engineering easy. Counter it by borrowing a human maintainer's fatigue. Aim for the most result with the least code and complexity. If a human developer would find the code exhausting to maintain, it is a bad solution. Be lazy. Stay simple.
+- Update the relevant handbook in the same change whenever visible admin or editor dashboard UI or behavior changes (check both for shared changes): [Editor Handbook](./src/sites/studio/features/handbook/components/HandbookSections.tsx), [Admin Handbook](./src/sites/studio/features/handbook/components/AdminHandbookSections.tsx).
+- Match dashboard labels, controls, and behavior in instructions and interactive previews; keep teaching cues as overlays separate from mock controls.
 
 ## Verify changes
 
-- After code changes and before opening a PR, run `bun run verify`.
-- Add `--convex` when Convex functions changed, following the [Convex deployment workflow](./docs/convex-three-layers.md#workflow). Sync must finish before E2E.
-- Run E2E only immediately before creating a PR. Before selecting E2E flows, verifying browser behavior, or investigating failed CI checks, read the [verification skill](./.agents/skills/verify-vvstudios/SKILL.md) for commands, browser prerequisites, and evidence requirements.
-- Do not run `build` unless asked.
-- Do not start the dev server if one is already running.
+- Non-functional edits (comments, docs, wording): skip checks.
+- Small, low-risk code changes: run relevant checks (`lint:fix`, `format`, `typecheck`).
+- Substantive changes and pre-PR: run `bun run verify` (add `--convex` when Convex functions changed; sync must finish before E2E).
+- Read [verify-vvstudios](./.agents/skills/verify-vvstudios/SKILL.md) before creating a PR with functional changes, verifying browser behavior, or investigating failed CI.
+
+## Code maintainability
+
+- Restructure to remove complexity instead of adding bandaids; prefer deletion when refactoring.
+- Every extraction must own real responsibility; avoid pass-through wrappers and factory helpers. Keep call hierarchies within three layers.
+- Build the simplest thing that works. Ask before handling speculative edge cases or adding unnecessary DB schema fields.
+- Check `production` before adding backwards compatibility, migrations, or backfills.
+- Name functions for their exact action and side effects, and types/variables for the data they hold (e.g. `emailData`, not `Context`).
+- Put pure calculations, formatting, draft transformations, and value checks in the nearest `lib/` file.
+
+## React, Tailwind, and TypeScript
+
+- React Compiler handles memoization; avoid manual `useMemo` and `useCallback` unless there is a specific need.
+- Keep components focused on rendering and interactions; extract data fetching, reusable stateful logic, and external sync into hooks or modules.
+- Prefer `useReducer` (passing `dispatch` directly) and explicit discriminated-union state machines over implicit boolean/optional flags.
+- Prefer derived state and event handlers over `useEffect`; use effects only to synchronize with external systems.
+- Loading states use an animated spinner icon and a concise label (`Saving`) without trailing ellipses.
+- Parse boundary data once with Zod.
 
 ## Convex
 
-Before implementing, debugging, or reviewing code under `convex/`, including schemas, handlers, services, and lib, read the [Convex guidelines](./convex/_generated/ai/guidelines.md), then the [project Convex guide](./docs/convex-three-layers.md). The project guide defines deployment workflow, layer boundaries, naming, and error handling.
+- Read [docs/convex-three-layers.md](./docs/convex-three-layers.md) before implementing, debugging, or reviewing code under `convex/`.
+- Read [docs/convex-logging.md](./docs/convex-logging.md) before adding or changing error logging under `convex/`.
 
-## Tests
+## Testing
 
-Write or change tests only with explicit user approval. Otherwise record candidates in [test proposals](./docs/test-proposals.md) and continue implementation without test changes. Before proposing, writing, or reviewing tests, read the [tests skill](./.agents/skills/tests/SKILL.md) for proposal criteria and approved-test conventions.
+- Read [tests skill](./.agents/skills/tests/SKILL.md) before proposing or updating tests.
+- Do not write new tests without explicit user approval; record candidates in [docs/test-proposals.md](./docs/test-proposals.md) and continue implementation.

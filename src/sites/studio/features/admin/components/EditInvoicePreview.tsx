@@ -1,5 +1,5 @@
 import type { EditInvoiceQuote } from "#convex/stripe/lib/editInvoiceBilling";
-import { formatAudAmount } from "#studio/features/admin/lib/remaining-balance";
+import { formatAudAmount } from "#/domain/booking/money";
 
 export function EditInvoicePreview({
 	quote

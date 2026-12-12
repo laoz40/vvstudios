@@ -3,7 +3,7 @@ import { ok, safeTry, type ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx, QueryCtx } from "#convex/_generated/server";
 import { requirePermission } from "#convex/shared/services/auth";
-import { requirePermissionActions } from "#convex/shared/services/requirePermissionActions";
+import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import {
 	detectDeliverablesCustomerType,
 	type DeliverablesCustomerType,
@@ -11,6 +11,7 @@ import {
 	requireDeliverablesOwnership
 } from "#convex/editor/lib/editorSessions";
 import { getSessionFromDb, getSessionFromQuery } from "#convex/sessions/services/lookup";
+import { requireSessionLevelEditing } from "#convex/editor/lib/editDelivery";
 
 export type LoadSessionForDeliverablesError =
 	| { reason: "NOT_AUTHENTICATED" }
@@ -33,7 +34,7 @@ function withDeliverablesAccess(
 	});
 }
 
-export function loadSessionForDeliverables(
+function loadSessionForDeliverables(
 	ctx: QueryCtx,
 	bookingId: Id<"bookings">
 ): ResultAsync<Doc<"bookings">, LoadSessionForDeliverablesError> {
@@ -61,14 +62,11 @@ export function loadDeliverablesCustomerTypeForBooking(
 	});
 }
 
-export function loadSessionForDeliverablesFromAction(
-	ctx: ActionCtx,
-	bookingId: Id<"bookings">
-): ResultAsync<Doc<"bookings">, LoadSessionForDeliverablesError> {
+export function loadSessionForSessionWideDelivery(ctx: ActionCtx, bookingId: Id<"bookings">) {
 	return safeTry(async function* () {
 		const identity = yield* requirePermissionActions(ctx, "send:deliverables-email");
 		const session = yield* withDeliverablesAccess(identity, getSessionFromQuery(ctx, bookingId));
 
-		return ok(session);
+		return ok(yield* requireSessionLevelEditing(session));
 	});
 }

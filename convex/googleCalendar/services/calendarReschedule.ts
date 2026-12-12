@@ -9,26 +9,28 @@ import { loadGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalen
 import { getBookingSubmitRateLimitKey } from "#convex/booking/lib/submission";
 import { checkBookingSubmitRateLimit } from "#convex/shared/services/rateLimits";
 import {
-	clearSessionSlotReservation,
 	loadValidRescheduleLinkAndSession,
 	lockRescheduleLink,
-	reserveSessionSlot,
-	saveClientSessionReschedule,
 	unlockRescheduleLink,
 	type ValidRescheduleDetails as LibValidRescheduleDetails
 } from "#convex/sessions/lib/calendarActionBoundaries";
+import {
+	clearSessionReservation,
+	requireAvailableReservation,
+	reserveSessionReservation,
+	saveClientSessionReschedule
+} from "#convex/sessions/lib/slotReservationAction";
 import {
 	buildRescheduleCalendarTimingArgs,
 	buildSaveClientSessionRescheduleArgs,
 	logRescheduleReservationCleanupFailureResult,
 	logRescheduleUnlockFailureResult,
-	resolveRescheduleReservation,
 	updatedRescheduledBooking
 } from "#convex/googleCalendar/lib/calendarReschedule";
 import { updateSessionTimingWithGoogleCalendar } from "#convex/googleCalendar/services/calendarTimingSync";
 import { getSessionStartAt } from "#convex/sessions/lib/adminEdit";
 import { validateSessionTimingEdit } from "#convex/sessions/services/adminEdit";
-import type { SessionAvailabilitySettings } from "#convex/sessions/lib/calendarTime";
+import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 import { sendBookingRescheduledEmailsForBooking } from "#convex/sessions/services/rescheduleEmails";
 import { getRescheduleUrlForToken } from "#convex/sessions/lib/rescheduleLinks";
 import type { AdminSessionUpdateError } from "#convex/sessions/lib/adminEdit";
@@ -50,7 +52,7 @@ export type RescheduleState = {
 	lockedAt: number;
 	reservation: RescheduleReservation;
 	session: Doc<"bookings">;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 };
 
 type RescheduledSessionTimingUpdate = {
@@ -63,7 +65,7 @@ export type ValidatedRescheduleTarget = {
 	calendarClient: ReturnType<typeof getGoogleCalendarClient>;
 	details: ValidRescheduleDetails;
 	sessionStartAt: number;
-	settings: SessionAvailabilitySettings;
+	settings: BookingAvailabilitySettings;
 };
 
 function enforceRescheduleSubmitRateLimit(
@@ -106,7 +108,7 @@ function loadLink(
 function validateRescheduleTargetForCalendarClient(
 	args: RescheduleSessionArgs,
 	details: ValidRescheduleDetails,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 
 	calendarClient: ReturnType<typeof getGoogleCalendarClient>
 ) {
@@ -122,7 +124,7 @@ function validateRescheduleTargetWithSettings(
 	args: RescheduleSessionArgs,
 	details: ValidRescheduleDetails,
 
-	settings: SessionAvailabilitySettings
+	settings: BookingAvailabilitySettings
 ) {
 	return safeTry(async function* () {
 		const calendarClient = yield* loadGoogleCalendarClient("GOOGLE_CALENDAR_AVAILABILITY_FAILED");
@@ -163,7 +165,7 @@ export function loadRescheduleTargetAndValidate(ctx: ActionCtx, args: Reschedule
 export function validateRescheduleTiming(
 	args: RescheduleSessionArgs,
 	session: Doc<"bookings">,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	calendarClient: ReturnType<typeof getGoogleCalendarClient>
 ): ResultAsync<null, AdminSessionUpdateError> {
 	return validateSessionTimingEdit({
@@ -186,18 +188,20 @@ function reserveSessionSlotAfterLock(
 	ctx: ActionCtx,
 	details: ValidRescheduleDetails,
 	lockedAt: number,
-	settings: SessionAvailabilitySettings,
+	settings: BookingAvailabilitySettings,
 	sessionStartAt: number
 ) {
 	return safeTry(async function* () {
-		const reservationResult = yield* reserveSessionSlot(ctx, {
+		const reservationResult = yield* reserveSessionReservation(ctx, {
 			bookingId: details.session._id,
 			duration: details.session.duration,
 			eventBufferMinutes: settings.eventBufferMinutes,
 			sessionStartAt
 		});
 
-		return ok(yield* resolveRescheduleReservation(details, lockedAt, settings, reservationResult));
+		const reservation = yield* requireAvailableReservation(reservationResult);
+
+		return ok({ link: details.link, lockedAt, reservation, session: details.session, settings });
 	});
 }
 
@@ -205,7 +209,7 @@ export function lockAndReserve(
 	ctx: ActionCtx,
 	details: ValidRescheduleDetails,
 	sessionStartAt: number,
-	settings: SessionAvailabilitySettings
+	settings: BookingAvailabilitySettings
 ): ResultAsync<RescheduleState, RescheduleSessionError> {
 	const lockedAt = Date.now();
 
@@ -245,7 +249,7 @@ function releaseRescheduleLink(
 
 function clearReservationThenUnlock(ctx: ActionCtx, state: RescheduleState) {
 	return safeTry(async function* () {
-		yield* clearSessionSlotReservation(ctx, {
+		yield* clearSessionReservation(ctx, {
 			bookingId: state.session._id,
 			reservation: state.reservation
 		}).orElse((error: AdminSessionUpdateError) =>
@@ -256,11 +260,7 @@ function clearReservationThenUnlock(ctx: ActionCtx, state: RescheduleState) {
 	});
 }
 
-function rollbackRescheduleOnCalendarError(
-	ctx: ActionCtx,
-	state: RescheduleState,
-	error: RescheduleSessionError
-) {
+function rollbackReschedule(ctx: ActionCtx, state: RescheduleState, error: RescheduleSessionError) {
 	return safeTry(async function* () {
 		yield* clearReservationThenUnlock(ctx, state);
 
@@ -281,22 +281,7 @@ export function syncCalendar(
 		buildRescheduleCalendarTimingArgs(state, calendarClient, args, state.settings)
 	)
 		.map((timingUpdate: RescheduledSessionTimingUpdate) => ({ ...state, timingUpdate }))
-		.orElse((error: RescheduleSessionError) =>
-			rollbackRescheduleOnCalendarError(ctx, state, error)
-		);
-}
-
-function rollbackRescheduleOnSaveError(
-	ctx: ActionCtx,
-	state: RescheduleState & { timingUpdate: RescheduledSessionTimingUpdate },
-
-	error: RescheduleSessionError
-) {
-	return safeTry(async function* () {
-		yield* clearReservationThenUnlock(ctx, state);
-
-		return err(error);
-	});
+		.orElse((error: RescheduleSessionError) => rollbackReschedule(ctx, state, error));
 }
 
 function saveReschedule(
@@ -306,7 +291,7 @@ function saveReschedule(
 ) {
 	return saveClientSessionReschedule(ctx, buildSaveClientSessionRescheduleArgs(state, args))
 		.map(() => state)
-		.orElse((error: RescheduleSessionError) => rollbackRescheduleOnSaveError(ctx, state, error));
+		.orElse((error: RescheduleSessionError) => rollbackReschedule(ctx, state, error));
 }
 
 function unlockSavedRescheduleLink(
@@ -338,13 +323,11 @@ export function saveClientRescheduleAndUnlockLink(
 export function finishReschedule(
 	session: Doc<"bookings">,
 	args: RescheduleSessionArgs,
-	timingUpdate: RescheduledSessionTimingUpdate,
-	settings: SessionAvailabilitySettings
+	timingUpdate: RescheduledSessionTimingUpdate
 ) {
 	return sendBookingRescheduledEmailsForBooking(
 		updatedRescheduledBooking(session, args, timingUpdate),
 		{
-			leadTimeMinutes: settings.leadTimeMinutes,
 			originalDate: session.date,
 			originalTime: session.time,
 			rescheduleUrl: getRescheduleUrlForToken(args.token)
