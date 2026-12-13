@@ -6,7 +6,7 @@ Podcast studio booking site and internal admin/editor dashboard.
 Priorities: accessibility, fast first paint on marketing pages, SEO, mobile responsiveness, minimal skimmable UI copy.
 Default to shadcn (`src/components/ui`) for UI primitives.
 
-Read [GLOSSARY.md](./GLOSSARY.md) before naming domain concepts or writing customer/dashboard copy.
+Read [GLOSSARY.md](./GLOSSARY.md) before naming domain concepts or writing customer/dashboard copy. See [ARCHITECTURE.md](./ARCHITECTURE.md) for cross-cutting architectural decisions.
 
 ## Behaviour
 
