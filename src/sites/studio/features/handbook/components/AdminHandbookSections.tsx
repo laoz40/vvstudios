@@ -93,7 +93,8 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 					bar at the bottom. Click a field to narrow your search, click{" "}
 					<strong className="text-foreground">All</strong> (or the active chip again) to search all
 					fields, and use <strong className="text-foreground">Load all</strong> when more than 20
-					matches are available.
+					matches are available. Fields marked with <strong className="text-foreground">*</strong>{" "}
+					require an exact match (or a supported date format for <PrefixChip>date:</PrefixChip>).
 				</p>
 				<HandbookReferenceTable
 					headers={["Prefix", "Matches", "Available in"]}

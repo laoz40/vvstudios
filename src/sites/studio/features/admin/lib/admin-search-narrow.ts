@@ -1,27 +1,66 @@
 import { parseAdminSearchQuery } from "#/domain/admin-search/adminSearchQuery";
 
-export type AdminSearchNarrowField = { label: string; prefix: string };
+export type AdminSearchNarrowField =
+	| { exactMatch?: false; exactMatchHint?: undefined; label: string; prefix: string }
+	| { exactMatch: true; exactMatchHint: string; label: string; prefix: string };
+
+const ADMIN_SEARCH_NARROW_FIELD_MAP = {
+	name: { prefix: "name", label: "Name" },
+	account: { prefix: "account", label: "Account" },
+	email: {
+		prefix: "email",
+		label: "Email",
+		exactMatch: true,
+		exactMatchHint: "* Requires exact match (e.g. alex@studio.com)"
+	},
+	phone: {
+		prefix: "phone",
+		label: "Phone",
+		exactMatch: true,
+		exactMatchHint: "* Requires exact match (e.g. 0412 345 678)"
+	},
+	receipt: {
+		prefix: "receipt",
+		label: "Receipt",
+		exactMatch: true,
+		exactMatchHint: "* Requires exact match (e.g. VV-20260327-ABCD)"
+	},
+	ig: { prefix: "ig", label: "IG" },
+	editor: { prefix: "editor", label: "Editor" },
+	abn: {
+		prefix: "abn",
+		label: "ABN",
+		exactMatch: true,
+		exactMatchHint: "* Requires exact match (11 digits)"
+	},
+	date: {
+		prefix: "date",
+		label: "Date",
+		exactMatch: true,
+		exactMatchHint: "* Requires exact format (e.g. today, 12/04/2026, apr 2026)"
+	}
+} as const satisfies Record<string, AdminSearchNarrowField>;
 
 export const ADMIN_SESSION_SEARCH_NARROW_FIELDS: AdminSearchNarrowField[] = [
-	{ prefix: "name", label: "Name" },
-	{ prefix: "account", label: "Account" },
-	{ prefix: "email", label: "Email" },
-	{ prefix: "phone", label: "Phone" },
-	{ prefix: "receipt", label: "Receipt" },
-	{ prefix: "ig", label: "IG" },
-	{ prefix: "editor", label: "Editor" },
-	{ prefix: "abn", label: "ABN" },
-	{ prefix: "date", label: "Date" }
+	ADMIN_SEARCH_NARROW_FIELD_MAP.name,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.account,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.email,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.phone,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.receipt,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.ig,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.editor,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.abn,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.date
 ];
 
 export const ADMIN_PACKAGE_SEARCH_NARROW_FIELDS: AdminSearchNarrowField[] = [
-	{ prefix: "name", label: "Name" },
-	{ prefix: "account", label: "Account" },
-	{ prefix: "email", label: "Email" },
-	{ prefix: "phone", label: "Phone" },
-	{ prefix: "receipt", label: "Receipt" },
-	{ prefix: "ig", label: "IG" },
-	{ prefix: "abn", label: "ABN" }
+	ADMIN_SEARCH_NARROW_FIELD_MAP.name,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.account,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.email,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.phone,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.receipt,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.ig,
+	ADMIN_SEARCH_NARROW_FIELD_MAP.abn
 ];
 
 export function getActiveAdminSearchPrefix(
