@@ -17,6 +17,12 @@ type AdminSearchRefineBannerProps = {
 	positioning?: "fixed" | "inline";
 };
 
+const DEFAULT_EXACT_MATCH_FOOTER_NOTE = "* Exact match";
+
+function formatExactMatchTooltip(exactMatchHint: string): string {
+	return exactMatchHint.replace(/^\*\s*/, "");
+}
+
 export function AdminSearchRefineBanner({
 	narrowFields,
 	onConfirmLoadAll,
@@ -26,6 +32,13 @@ export function AdminSearchRefineBanner({
 	positioning = "fixed"
 }: AdminSearchRefineBannerProps) {
 	const activePrefix = getActiveAdminSearchPrefix(searchQuery, narrowFields);
+
+	const activeField =
+		activePrefix === null ? undefined : narrowFields.find((field) => field.prefix === activePrefix);
+
+	const exactMatchFooterNote = activeField?.exactMatch
+		? activeField.exactMatchHint
+		: DEFAULT_EXACT_MATCH_FOOTER_NOTE;
 
 	function handleClearPrefix() {
 		if (activePrefix === null) {
@@ -73,9 +86,14 @@ export function AdminSearchRefineBanner({
 					{narrowFields.map((field) => {
 						const isActive = activePrefix === field.prefix;
 
+						const exactMatchTooltip = field.exactMatch
+							? formatExactMatchTooltip(field.exactMatchHint)
+							: undefined;
+
 						return (
 							<Button
 								key={field.prefix}
+								aria-label={exactMatchTooltip ? `${field.label}: ${exactMatchTooltip}` : undefined}
 								aria-pressed={isActive}
 								className={
 									isActive
@@ -83,28 +101,32 @@ export function AdminSearchRefineBanner({
 										: "h-auto px-2.5 py-1 text-sm text-foreground"
 								}
 								size="sm"
+								title={exactMatchTooltip}
 								type="button"
 								variant={isActive ? "default" : "ghost"}
 								onClick={() => handleSelectPrefix(field.prefix)}>
-								{field.label}
+								{field.exactMatch ? `${field.label}*` : field.label}
 							</Button>
 						);
 					})}
 				</div>
-				{showLoadAllPrompt && onConfirmLoadAll ? (
-					<div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2 text-xs text-muted-foreground">
-						<span>Showing first {DASHBOARD_PAGE_SIZE} matches</span>
-						<span aria-hidden="true">·</span>
-						<Button
-							className="h-auto p-0 text-xs text-destructive"
-							size="xs"
-							type="button"
-							variant="link"
-							onClick={onConfirmLoadAll}>
-							Load all
-						</Button>
-					</div>
-				) : null}
+				<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border/60 pt-2 text-xs text-muted-foreground">
+					{showLoadAllPrompt && onConfirmLoadAll ? (
+						<div className="flex flex-wrap items-center gap-1.5">
+							<span>Showing first {DASHBOARD_PAGE_SIZE} matches</span>
+							<span aria-hidden="true">·</span>
+							<Button
+								className="h-auto p-0 text-xs text-destructive"
+								size="xs"
+								type="button"
+								variant="link"
+								onClick={onConfirmLoadAll}>
+								Load all
+							</Button>
+						</div>
+					) : null}
+					<span className="ml-auto text-right">{exactMatchFooterNote}</span>
+				</div>
 			</div>
 		</div>
 	);
