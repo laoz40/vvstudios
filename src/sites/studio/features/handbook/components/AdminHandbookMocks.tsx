@@ -73,7 +73,6 @@ export function AdminSearchPrefixesMock() {
 	const [sessions, setSessions] = useState<MockAdminSession[]>(INITIAL_MOCK_ADMIN_SESSIONS);
 	const [view, setView] = useState<"inbox" | "all">("all");
 	const [query, setQuery] = useState("Sam");
-	const [bannerDismissed, setBannerDismissed] = useState(false);
 
 	const filteredRows = sessions.filter((row) => {
 		if (view === "inbox" && row.archived) return false;
@@ -82,9 +81,6 @@ export function AdminSearchPrefixesMock() {
 	});
 
 	const trimmedQuery = query.trim();
-
-	const showRefineBanner =
-		!bannerDismissed && trimmedQuery.length > 0 && !trimmedQuery.includes(":");
 
 	function handleUpdateSession(id: string, patch: Partial<MockAdminSession>) {
 		setSessions((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
@@ -98,22 +94,18 @@ export function AdminSearchPrefixesMock() {
 				onViewChange={setView}
 				searchQuery={query}
 				columns={SEARCH_COLUMNS}
-				onSearchQueryChange={(nextQuery) => {
-					setQuery(nextQuery);
-					setBannerDismissed(false);
-				}}
+				onSearchQueryChange={setQuery}
 				onUpdateSession={handleUpdateSession}
 			/>
 
-			{showRefineBanner ? (
+			{trimmedQuery.length > 0 && (
 				<AdminSearchRefineBanner
 					positioning="inline"
 					narrowFields={ADMIN_SESSION_SEARCH_NARROW_FIELDS}
-					searchQuery={trimmedQuery}
+					searchQuery={query}
 					onNarrowSearch={setQuery}
-					onConfirmLoadAll={() => setBannerDismissed(true)}
 				/>
-			) : null}
+			)}
 		</div>
 	);
 }

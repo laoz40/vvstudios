@@ -84,9 +84,17 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 		id: "search-prefixes",
 		label: "Search prefixes",
 		title: "Search prefixes",
-		tryIt: "Try typing date:12/05/2026, date:may, or editor:Sam in Search sessions.",
+		tryIt:
+			"Type in Search sessions and click a chip in the Filter by: bar below, or try date:12/05/2026, date:may, or editor:Sam.",
 		renderGuide: () => (
 			<div className="flex flex-col gap-4">
+				<p className="text-sm text-muted-foreground">
+					Typing in the search box opens the <strong className="text-foreground">Filter by:</strong>{" "}
+					bar at the bottom. Click a field to narrow your search, click{" "}
+					<strong className="text-foreground">All</strong> (or the active chip again) to search all
+					fields, and use <strong className="text-foreground">Load all</strong> when more than 20
+					matches are available.
+				</p>
 				<HandbookReferenceTable
 					headers={["Prefix", "Matches", "Available in"]}
 					rows={[

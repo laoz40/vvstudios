@@ -101,6 +101,9 @@ export function AdminTableView({
 	}
 
 	const pagination = useAdminTableSearchPagination({ searchKey, status, resultCount });
+	const trimmedSearch = search.trim();
+	const showSearchPrefixBanner = trimmedSearch.length > 0;
+	const showLoadAllPrompt = trimmedSearch === searchKey && pagination.showLoadAllPrompt;
 
 	return (
 		<>
@@ -135,12 +138,13 @@ export function AdminTableView({
 			{pagination.shouldAutoBatchLoad ? (
 				<AdminSearchAutoBatchLoader onLoadMore={() => loadMore(DASHBOARD_PAGE_SIZE)} />
 			) : null}
-			{pagination.showRefineSearchBanner ? (
+			{showSearchPrefixBanner ? (
 				<AdminSearchRefineBanner
 					narrowFields={
 						isSessions ? ADMIN_SESSION_SEARCH_NARROW_FIELDS : ADMIN_PACKAGE_SEARCH_NARROW_FIELDS
 					}
 					searchQuery={search}
+					showLoadAllPrompt={showLoadAllPrompt}
 					onConfirmLoadAll={pagination.loadAllMatches}
 					onNarrowSearch={setSearch}
 				/>
