@@ -39,8 +39,7 @@ export function useAdminTableSearchPagination({
 
 	const isSearchBatchPaused = hasActiveSearch && batchKind === "paused" && canLoadMore;
 
-	const showRefineSearchBanner =
-		hasActiveSearch && batchKind === "awaitingConfirmation" && canLoadMore;
+	const showLoadAllPrompt = hasActiveSearch && batchKind === "awaitingConfirmation" && canLoadMore;
 
 	const isSearchQueryLoading = hasActiveSearch && (status === "LoadingFirstPage" || isLoadingMore);
 
@@ -57,7 +56,7 @@ export function useAdminTableSearchPagination({
 		isSearchBatchPaused,
 		loadedMatchCount: resultCount,
 		shouldAutoBatchLoad,
-		showRefineSearchBanner,
+		showLoadAllPrompt,
 		showSearchLoadingControls: isSearchQueryLoading || isSearchBatchLoading || isSearchBatchPaused,
 		showSearchLoadingStop: isSearchBatchLoading,
 		stopSearchBatchLoading

@@ -24,7 +24,23 @@ export const ADMIN_PACKAGE_SEARCH_NARROW_FIELDS: AdminSearchNarrowField[] = [
 	{ prefix: "abn", label: "ABN" }
 ];
 
-function adminSearchNarrowValue(rawQuery: string): string {
+export function getActiveAdminSearchPrefix(
+	rawQuery: string,
+	narrowFields: readonly AdminSearchNarrowField[]
+): string | null {
+	const trimmed = rawQuery.trim();
+	const colonIndex = trimmed.indexOf(":");
+
+	if (colonIndex === -1) {
+		return null;
+	}
+
+	const prefix = trimmed.slice(0, colonIndex).trim().toLowerCase();
+
+	return narrowFields.some((field) => field.prefix === prefix) ? prefix : null;
+}
+
+export function stripAdminSearchPrefix(rawQuery: string): string {
 	const trimmed = rawQuery.trim();
 
 	if (trimmed.length === 0) {
@@ -33,15 +49,29 @@ function adminSearchNarrowValue(rawQuery: string): string {
 
 	const parsed = parseAdminSearchQuery(trimmed);
 
-	if (parsed.kind === "blob") {
-		return parsed.text;
+	if (parsed.kind !== "blob") {
+		return parsed.value;
 	}
 
-	return parsed.value;
+	const colonIndex = trimmed.indexOf(":");
+
+	if (colonIndex !== -1) {
+		const prefix = trimmed.slice(0, colonIndex).trim().toLowerCase();
+		const value = trimmed.slice(colonIndex + 1).trim();
+
+		if (
+			value.length === 0 &&
+			ADMIN_SESSION_SEARCH_NARROW_FIELDS.some((field) => field.prefix === prefix)
+		) {
+			return "";
+		}
+	}
+
+	return parsed.text;
 }
 
 export function formatAdminSearchNarrowQuery(prefix: string, rawQuery: string): string {
-	const value = adminSearchNarrowValue(rawQuery);
+	const value = stripAdminSearchPrefix(rawQuery);
 
 	if (value.length === 0) {
 		return `${prefix}:`;

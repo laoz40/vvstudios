@@ -1,13 +1,19 @@
 import { LoaderCircle } from "lucide-react";
 import { Button } from "#/components/ui/button";
+import { DASHBOARD_PAGE_SIZE } from "#studio/features/sessions/lib/pagination";
 import type { AdminSearchNarrowField } from "#studio/features/admin/lib/admin-search-narrow";
-import { formatAdminSearchNarrowQuery } from "#studio/features/admin/lib/admin-search-narrow";
+import {
+	formatAdminSearchNarrowQuery,
+	getActiveAdminSearchPrefix,
+	stripAdminSearchPrefix
+} from "#studio/features/admin/lib/admin-search-narrow";
 
 type AdminSearchRefineBannerProps = {
 	narrowFields: AdminSearchNarrowField[];
-	onConfirmLoadAll: () => void;
+	onConfirmLoadAll?: () => void;
 	onNarrowSearch: (searchQuery: string) => void;
 	searchQuery: string;
+	showLoadAllPrompt?: boolean;
 	positioning?: "fixed" | "inline";
 };
 
@@ -16,8 +22,29 @@ export function AdminSearchRefineBanner({
 	onConfirmLoadAll,
 	onNarrowSearch,
 	searchQuery,
+	showLoadAllPrompt = false,
 	positioning = "fixed"
 }: AdminSearchRefineBannerProps) {
+	const activePrefix = getActiveAdminSearchPrefix(searchQuery, narrowFields);
+
+	function handleClearPrefix() {
+		if (activePrefix === null) {
+			return;
+		}
+
+		onNarrowSearch(stripAdminSearchPrefix(searchQuery));
+	}
+
+	function handleSelectPrefix(prefix: string) {
+		if (activePrefix === prefix) {
+			onNarrowSearch(stripAdminSearchPrefix(searchQuery));
+
+			return;
+		}
+
+		onNarrowSearch(formatAdminSearchNarrowQuery(prefix, searchQuery));
+	}
+
 	return (
 		<div
 			className={
@@ -26,34 +53,58 @@ export function AdminSearchRefineBanner({
 					: "sticky bottom-0 z-10 flex justify-center pt-2"
 			}
 			role="region"
-			aria-label="Search refinement">
-			<div className="pointer-events-auto flex w-full max-w-3xl flex-col gap-2 rounded-lg border bg-surface-subtle p-4 shadow-lg">
-				<p className="text-sm text-foreground">
-					This search has many matches. Before you continue, narrow it down by:
-				</p>
-				<div className="flex flex-wrap items-center gap-x-1 gap-y-1">
-					{narrowFields.map((field) => (
-						<Button
-							key={field.prefix}
-							className="h-auto px-2 py-1 text-sm text-foreground"
-							size="sm"
-							type="button"
-							variant="ghost"
-							onClick={() =>
-								onNarrowSearch(formatAdminSearchNarrowQuery(field.prefix, searchQuery))
-							}>
-							{field.label}
-						</Button>
-					))}
+			aria-label="Search filters">
+			<div className="pointer-events-auto flex w-full max-w-3xl flex-col gap-2 rounded-lg border bg-surface-subtle px-4 py-3 shadow-lg">
+				<div className="flex flex-wrap items-center gap-1">
+					<span className="mr-1 text-sm font-medium text-muted-foreground">Filter by:</span>
 					<Button
-						className="h-auto px-2 py-1 text-sm text-destructive hover:bg-transparent hover:text-destructive"
+						aria-pressed={activePrefix === null}
+						className={
+							activePrefix === null
+								? "h-auto px-2.5 py-1 text-sm"
+								: "h-auto px-2.5 py-1 text-sm text-foreground"
+						}
 						size="sm"
 						type="button"
-						variant="ghost"
-						onClick={onConfirmLoadAll}>
-						Load everything
+						variant={activePrefix === null ? "default" : "ghost"}
+						onClick={handleClearPrefix}>
+						All
 					</Button>
+					{narrowFields.map((field) => {
+						const isActive = activePrefix === field.prefix;
+
+						return (
+							<Button
+								key={field.prefix}
+								aria-pressed={isActive}
+								className={
+									isActive
+										? "h-auto px-2.5 py-1 text-sm"
+										: "h-auto px-2.5 py-1 text-sm text-foreground"
+								}
+								size="sm"
+								type="button"
+								variant={isActive ? "default" : "ghost"}
+								onClick={() => handleSelectPrefix(field.prefix)}>
+								{field.label}
+							</Button>
+						);
+					})}
 				</div>
+				{showLoadAllPrompt && onConfirmLoadAll ? (
+					<div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2 text-xs text-muted-foreground">
+						<span>Showing first {DASHBOARD_PAGE_SIZE} matches</span>
+						<span aria-hidden="true">·</span>
+						<Button
+							className="h-auto p-0 text-xs text-destructive"
+							size="xs"
+							type="button"
+							variant="link"
+							onClick={onConfirmLoadAll}>
+							Load all
+						</Button>
+					</div>
+				) : null}
 			</div>
 		</div>
 	);
