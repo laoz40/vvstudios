@@ -96,7 +96,7 @@ export function AdminSearchRefineBanner({
 						<span>Showing first {DASHBOARD_PAGE_SIZE} matches</span>
 						<span aria-hidden="true">·</span>
 						<Button
-							className="h-auto p-0 text-xs"
+							className="h-auto p-0 text-xs text-destructive"
 							size="xs"
 							type="button"
 							variant="link"
