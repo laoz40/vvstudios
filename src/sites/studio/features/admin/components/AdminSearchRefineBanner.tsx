@@ -17,7 +17,7 @@ type AdminSearchRefineBannerProps = {
 	positioning?: "fixed" | "inline";
 };
 
-const DEFAULT_EXACT_MATCH_FOOTER_NOTE = "* Exact match";
+const DEFAULT_EXACT_MATCH_FOOTER_NOTE = "* Requires exact match";
 
 function formatExactMatchTooltip(exactMatchHint: string): string {
 	return exactMatchHint.replace(/^\*\s*/, "");

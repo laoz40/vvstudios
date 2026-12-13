@@ -11,19 +11,19 @@ const ADMIN_SEARCH_NARROW_FIELD_MAP = {
 		prefix: "email",
 		label: "Email",
 		exactMatch: true,
-		exactMatchHint: "* Exact match (e.g. alex@studio.com)"
+		exactMatchHint: "* Requires exact match (e.g. alex@studio.com)"
 	},
 	phone: {
 		prefix: "phone",
 		label: "Phone",
 		exactMatch: true,
-		exactMatchHint: "* Exact match (e.g. 0412 345 678)"
+		exactMatchHint: "* Requires exact match (e.g. 0412 345 678)"
 	},
 	receipt: {
 		prefix: "receipt",
 		label: "Receipt",
 		exactMatch: true,
-		exactMatchHint: "* Exact match (e.g. VV-20260327-ABCD)"
+		exactMatchHint: "* Requires exact match (e.g. VV-20260327-ABCD)"
 	},
 	ig: { prefix: "ig", label: "IG" },
 	editor: { prefix: "editor", label: "Editor" },
@@ -31,13 +31,13 @@ const ADMIN_SEARCH_NARROW_FIELD_MAP = {
 		prefix: "abn",
 		label: "ABN",
 		exactMatch: true,
-		exactMatchHint: "* Exact match (11 digits)"
+		exactMatchHint: "* Requires exact match (11 digits)"
 	},
 	date: {
 		prefix: "date",
 		label: "Date",
 		exactMatch: true,
-		exactMatchHint: "* Exact format (e.g. today, 12/04/2026, apr 2026)"
+		exactMatchHint: "* Requires exact format (e.g. today, 12/04/2026, apr 2026)"
 	}
 } as const satisfies Record<string, AdminSearchNarrowField>;
 
