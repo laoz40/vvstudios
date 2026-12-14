@@ -139,7 +139,7 @@ function Calendar({
 						: "flex h-8 items-center gap-1 rounded-md pr-1 pl-2 text-sm [&>svg]:size-3.5 [&>svg]:text-muted-foreground",
 					defaultClassNames.caption_label
 				),
-				table:
+				month_grid:
 					"w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-1 md:border-spacing-y-1.5",
 				weekdays: defaultClassNames.weekdays,
 				weekday: cn(
