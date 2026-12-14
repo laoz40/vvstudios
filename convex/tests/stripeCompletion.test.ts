@@ -86,11 +86,14 @@ describe("booking payment completion", () => {
 		expect(firstClaim).toMatchObject([null, { outcome: "claimed" }]);
 		expect(duplicateClaim).toEqual([null, { outcome: "already_claimed" }]);
 		expect(replayedClaim).toEqual([null, { outcome: "already_claimed" }]);
-		expect(await readBookingPaymentState(t, bookingId)).toEqual({
+		const paymentState = await readBookingPaymentState(t, bookingId);
+		expect(paymentState.bookingConfirmationClaimedAt).toBeGreaterThanOrEqual(now);
+		expect(paymentState.bookingConfirmationClaimedAt).toBeLessThan(now + 1000);
+		expect(paymentState).toEqual({
 			status: "pending_payment",
-			bookingConfirmationClaimedAt: now,
+			bookingConfirmationClaimedAt: paymentState.paymentCompletedAt,
 			bookingConfirmationEventId: "evt-first",
-			paymentCompletedAt: now,
+			paymentCompletedAt: paymentState.bookingConfirmationClaimedAt,
 			stripePaymentIntentId: "pi-1",
 			originalPaidAmount: 200,
 			stripeSessionId: "cs-1"

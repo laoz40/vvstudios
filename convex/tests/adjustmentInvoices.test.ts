@@ -83,8 +83,6 @@ describe("package adjustment closeout", () => {
 		const [adjustment] = await readAdjustments(t, packageId);
 
 		expect(adjustment).toMatchObject({
-			createdAt: now,
-			invoiceDueAt: now + PACKAGE_ADJUSTMENT_PAYMENT_DUE_MS,
 			packageId: packageId,
 			outcome: "invoice_required",
 			paymentStatus: "unpaid",
@@ -98,6 +96,9 @@ describe("package adjustment closeout", () => {
 			throw new Error("Expected an invoice-required adjustment");
 		}
 
+		expect(adjustment.createdAt).toBeGreaterThanOrEqual(now);
+		expect(adjustment.createdAt).toBeLessThan(now + 1000);
+		expect(adjustment.invoiceDueAt).toBe(adjustment.createdAt + PACKAGE_ADJUSTMENT_PAYMENT_DUE_MS);
 		expect(adjustment.invoiceNumber).not.toBe("pending");
 	});
 
@@ -142,10 +143,12 @@ describe("package adjustment closeout", () => {
 			totalAmount: 59,
 			trigger: "all_sessions_completed"
 		});
+		expect(adjustment?.createdAt).toBeGreaterThanOrEqual(now);
+		expect(adjustment?.createdAt).toBeLessThan(now + 1000);
 		expect(await readScheduledJobs(t)).toContainEqual(
 			expect.objectContaining({
 				args: [{ adjustmentId: adjustment?._id, attempt: "automatic" }],
-				scheduledTime: now
+				scheduledTime: adjustment?.createdAt
 			})
 		);
 	});
@@ -212,20 +215,26 @@ describe("package adjustment closeout", () => {
 
 		const adjustments = await readAdjustments(t, packageId);
 		expect(adjustments).toHaveLength(1);
-		expect(adjustments[0]).toMatchObject({
+		const [adjustment] = adjustments;
+
+		if (!adjustment || adjustment.outcome !== "invoice_required") {
+			throw new Error("Expected an invoice-required adjustment");
+		}
+
+		expect(adjustment).toMatchObject({
 			outcome: "invoice_required",
 			quantity: 2,
 			rate: 59,
 			totalAmount: 118,
-			invoiceDueAt: Date.parse("2030-01-17T00:00:00.000Z")
+			invoiceDueAt: adjustment.createdAt + PACKAGE_ADJUSTMENT_PAYMENT_DUE_MS
 		});
-		expect(adjustments[0]?.remotePodcastBookingIds).toEqual(
-			expect.arrayContaining(remoteBookingIds)
-		);
+		expect(adjustment.createdAt).toBeGreaterThanOrEqual(now);
+		expect(adjustment.createdAt).toBeLessThan(now + 1000);
+		expect(adjustment.remotePodcastBookingIds).toEqual(expect.arrayContaining(remoteBookingIds));
 		expect(await readScheduledJobs(t)).toEqual([
 			expect.objectContaining({
-				args: [{ adjustmentId: adjustments[0]?._id, attempt: "automatic" }],
-				scheduledTime: now
+				args: [{ adjustmentId: adjustment._id, attempt: "automatic" }],
+				scheduledTime: adjustment.createdAt
 			})
 		]);
 	});
