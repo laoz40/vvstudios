@@ -7,7 +7,7 @@ const stripePromise = loadStripe(env.VITE_STRIPE_PUBLISHABLE_KEY);
 
 const closeButtonLabel = "Close payment modal";
 
-export interface BookingPaymentModalProps {
+interface BookingPaymentModalProps {
 	clientSecret: string;
 	description?: string;
 	onClose: () => void;

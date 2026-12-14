@@ -24,7 +24,7 @@ type PackageInstagramSaveErrorReason =
 	  >["reason"]
 	| "UNEXPECTED_ERROR";
 
-export interface InstagramRepostPromptProps {
+interface InstagramRepostPromptProps {
 	target: InstagramPromptTarget;
 }
 

@@ -1,10 +1,10 @@
 import { PACKAGE_SIZES } from "#/domain/booking/price-constants";
-import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { ok, safeTry } from "neverthrow";
 import { tupleErr, tupleOk } from "#/lib/result";
 import { internalMutation, internalQuery, mutation, query } from "#convex/_generated/server";
 import { bookingDetailsFieldsValidator } from "#convex/sessions/checkout";
+import { adminListQueryArgsValidator } from "#convex/shared/adminListValidators";
 import {
 	archivePackageFromAdmin,
 	createPendingPackageRecord,
@@ -54,13 +54,7 @@ export const createPendingPackage = internalMutation({
 });
 
 export const listPackages = query({
-	args: {
-		paginationOpts: paginationOptsValidator,
-		sortDirection: v.optional(v.union(v.literal("asc"), v.literal("desc"))),
-		view: v.optional(v.union(v.literal("inbox"), v.literal("all"))),
-		includeStale: v.optional(v.boolean()),
-		searchQuery: v.optional(v.string())
-	},
+	args: adminListQueryArgsValidator,
 	handler: async (ctx, args) => {
 		const page = await safeTry(async function* () {
 			yield* requirePermission(ctx, "view:packages");

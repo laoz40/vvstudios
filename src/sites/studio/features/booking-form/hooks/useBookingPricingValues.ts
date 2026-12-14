@@ -2,7 +2,7 @@ import { useSelector } from "@tanstack/react-store";
 import { useBookingFormContext } from "#studio/features/booking-form/lib/booking-form-context";
 import type { BookingFormValues } from "#studio/features/booking-form/lib/booking-form-model";
 
-export type BookingPricingFields = Pick<
+type BookingPricingFields = Pick<
 	BookingFormValues,
 	| "addons"
 	| "bookingMode"

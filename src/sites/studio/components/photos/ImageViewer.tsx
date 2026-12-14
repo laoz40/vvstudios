@@ -9,7 +9,7 @@ import { useModalDialog } from "#studio/lib/use-modal-dialog";
 const imageViewerOpenButtonClassName =
 	"absolute right-6 bottom-6 rounded-full bg-background/80 opacity-100 shadow-md backdrop-blur transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100";
 
-export interface ImageViewerOpenButtonProps {
+interface ImageViewerOpenButtonProps {
 	className?: string;
 	image: PhotoGalleryImage;
 	onSelect: (image: PhotoGalleryImage) => void;
@@ -34,7 +34,7 @@ export function ImageViewerOpenButton({ className, image, onSelect }: ImageViewe
 	);
 }
 
-export interface ImageViewerTriggerProps {
+interface ImageViewerTriggerProps {
 	className?: string;
 	image: PhotoGalleryImage;
 	imageClassName?: string;
@@ -81,7 +81,7 @@ export function ImageViewerTrigger({
 	);
 }
 
-export interface ImageViewerProps {
+interface ImageViewerProps {
 	image: PhotoGalleryImage | null;
 	onClose: () => void;
 }

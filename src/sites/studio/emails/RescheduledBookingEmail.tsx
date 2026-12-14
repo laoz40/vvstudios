@@ -21,7 +21,7 @@ import {
 	StudioLocationSection
 } from "#studio/emails/StudioEmailLayout";
 
-export interface RescheduledBookingEmailProps {
+interface RescheduledBookingEmailProps {
 	addonsLine: string;
 	bookingDate: string;
 	bookingTime: string;

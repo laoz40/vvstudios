@@ -30,11 +30,11 @@ type SessionUpdateInput = {
 	notes?: string;
 };
 
-export type ParsedSessionEditDraft =
+type ParsedSessionEditDraft =
 	| { status: "booking-invalid"; message: string }
 	| { status: "ok"; parsedValues: ParsedSessionValues };
 
-export type SessionEditSaveOutcome = "error" | "replacement-created" | "updated";
+type SessionEditSaveOutcome = "error" | "replacement-created" | "updated";
 
 export const sessionUpdateErrorMessageMap = {
 	NOT_AUTHENTICATED: "You are not signed in.",

@@ -11,7 +11,7 @@ const cancelButtonLabel = "Cancel";
 
 const confirmButtonLabel = "Agree & Book";
 
-export interface TermsDialogProps {
+interface TermsDialogProps {
 	isSubmitting: boolean;
 	onConfirm: () => void;
 	open: boolean;

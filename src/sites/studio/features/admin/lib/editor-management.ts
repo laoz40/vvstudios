@@ -9,7 +9,7 @@ export type AdminEditorProfile = {
 	isActive: boolean;
 };
 
-export type EditorAccessErrorReason =
+type EditorAccessErrorReason =
 	| "EDITOR_NOT_FOUND"
 	| "EDITOR_PROFILE_INACTIVE"
 	| "NOT_AUTHENTICATED"
@@ -46,7 +46,7 @@ const assignmentDateFormatter = new Intl.DateTimeFormat("en-AU", {
 	timeStyle: "short"
 });
 
-export type InviteUserErrorReason =
+type InviteUserErrorReason =
 	| "INVALID_EMAIL"
 	| "EMAIL_DOMAIN_INVALID"
 	| "USER_EXISTS"

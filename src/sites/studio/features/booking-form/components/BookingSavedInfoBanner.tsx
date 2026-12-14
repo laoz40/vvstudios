@@ -10,7 +10,7 @@ const sectionCopy = {
 	removeAction: "Delete data?"
 } as const;
 
-export interface BookingSavedInfoBannerProps {
+interface BookingSavedInfoBannerProps {
 	onRemove: () => void;
 	onReuse: () => void;
 }

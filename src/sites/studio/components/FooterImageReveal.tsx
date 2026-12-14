@@ -3,7 +3,7 @@ import ArrowNarrowRightIcon from "#/components/ui/arrow-narrow-right-icon";
 import { AnimatedIconButton } from "#/components/AnimatedIconButton";
 import { studioSite } from "#/config/sites";
 
-export type FooterImageRevealProps = { showCta?: boolean };
+type FooterImageRevealProps = { showCta?: boolean };
 
 export function FooterImageReveal({ showCta = true }: FooterImageRevealProps) {
 	return (
