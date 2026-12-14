@@ -36,8 +36,7 @@ import {
 	syncCalendar
 } from "#convex/googleCalendar/services/calendarReschedule";
 import type { CancelBookingFromAdminError } from "#convex/googleCalendar/services/cancelBookingFromAdmin";
-import { bookingAddonQuantitiesValidator } from "#convex/sessions/checkout";
-import { bookingAddonsValidator } from "#convex/schema";
+import { bookingDetailsFieldsValidator } from "#convex/sessions/checkout";
 import {
 	loadValidatedDriveSetup,
 	markDriveSetupSuccessful,
@@ -200,18 +199,10 @@ export const rescheduleSession = action({
 export const updateSessionFromAdmin = action({
 	args: {
 		bookingId: v.id("bookings"),
-		name: v.string(),
-		phone: v.string(),
-		accountName: v.string(),
-		abn: v.optional(v.string()),
-		email: v.string(),
+		...bookingDetailsFieldsValidator,
 		date: v.string(),
 		time: v.string(),
-		duration: v.string(),
-		service: v.string(),
-		addons: bookingAddonsValidator,
-		...bookingAddonQuantitiesValidator,
-		notes: v.optional(v.string())
+		service: v.string()
 	},
 	handler: (ctx, args) =>
 		safeTry(async function* () {

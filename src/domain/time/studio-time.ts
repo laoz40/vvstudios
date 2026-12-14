@@ -46,7 +46,7 @@ const yearMonthSchema = yearMonthStringSchema
 	})
 	.pipe(z.object({ month: finiteInt.min(1).max(12), year: finiteInt.min(1) }));
 
-export type YearMonth = z.infer<typeof yearMonthSchema>;
+type YearMonth = z.infer<typeof yearMonthSchema>;
 
 const timeOfDayFieldsSchema = z.object({
 	hours: finiteInt.min(0).max(23),
@@ -63,7 +63,7 @@ const timeOfDaySchema = timeOfDayStringSchema
 	})
 	.pipe(timeOfDayFieldsSchema);
 
-export type TimeOfDay = z.infer<typeof timeOfDaySchema>;
+type TimeOfDay = z.infer<typeof timeOfDaySchema>;
 
 const scheduleTimeStringSchema = z.string().regex(/^([01]\d|2[0-3]):(00|30)$/);
 
@@ -99,7 +99,7 @@ export function parseScheduleTime(value: string): TimeOfDay | null {
 	return result.success ? result.data : null;
 }
 
-export type ZonedDateTimeParts = {
+type ZonedDateTimeParts = {
 	day: number;
 	hours: number;
 	minutes: number;
@@ -109,7 +109,7 @@ export type ZonedDateTimeParts = {
 	year: number;
 };
 
-export type TimeZoneParts = {
+type TimeZoneParts = {
 	day: number;
 	hours: number;
 	minutes: number;

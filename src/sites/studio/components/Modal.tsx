@@ -11,9 +11,9 @@ import { Button } from "#/components/ui/button";
 import { cn } from "#/lib/utils";
 import { getFocusableElements, useModalDialog } from "#studio/lib/use-modal-dialog";
 
-export type ModalSize = "md" | "2xl" | "3xl" | "4xl" | "5xl" | "6xl";
+type ModalSize = "md" | "2xl" | "3xl" | "4xl" | "5xl" | "6xl";
 
-export interface ModalProps {
+interface ModalProps {
 	bodyClassName?: string;
 	children?: ReactNode;
 	className?: string;

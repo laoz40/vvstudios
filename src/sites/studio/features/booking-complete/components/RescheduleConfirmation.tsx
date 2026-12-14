@@ -4,7 +4,7 @@ import {
 	type BookingDetailsData
 } from "#studio/features/booking-complete/components/BookingDetails";
 
-export interface RescheduleConfirmationProps {
+interface RescheduleConfirmationProps {
 	booking: BookingDetailsData;
 }
 

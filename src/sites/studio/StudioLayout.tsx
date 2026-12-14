@@ -7,7 +7,7 @@ import { FooterImageReveal } from "#studio/components/FooterImageReveal";
 import { ModalHost } from "#studio/components/ModalHost";
 import { SiteNavbar } from "#studio/components/NavBar";
 
-export type StudioLayoutProps = { children: ReactNode; pathname: string };
+type StudioLayoutProps = { children: ReactNode; pathname: string };
 
 const minimalLayoutRoutes = new Set([
 	studioSite.routes.dashboard,

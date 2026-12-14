@@ -28,7 +28,7 @@ const copy = {
 	bookingBufferNote: `Sessions require a ${BOOKING_EVENT_BUFFER_MINUTES}-minute buffer between bookings to allow time for studio setup.`
 } as const;
 
-export interface BookingDateTimePickerProps {
+interface BookingDateTimePickerProps {
 	availability: AvailabilityPickerState;
 	dateError?: React.ReactNode;
 	disabled?: boolean;

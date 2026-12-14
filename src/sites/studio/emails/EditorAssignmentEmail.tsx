@@ -9,7 +9,7 @@ import {
 import { Button, Heading, Section, Text } from "@react-email/components";
 import { StudioEmailLayout, EmailSignoff } from "#studio/emails/StudioEmailLayout";
 
-export type EditorAssignmentEmailProps = {
+type EditorAssignmentEmailProps = {
 	clientName: string;
 	deliverablesFolderName: string;
 	dueDateLabel: string;

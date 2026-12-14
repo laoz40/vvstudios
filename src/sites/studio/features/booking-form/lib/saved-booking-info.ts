@@ -29,7 +29,7 @@ const savedBookingInfoSchema = z.object({
 	notes: z.string()
 });
 
-export type SavedBookingInfo = z.infer<typeof savedBookingInfoSchema>;
+type SavedBookingInfo = z.infer<typeof savedBookingInfoSchema>;
 
 function parseSavedBookingInfo(rawValue: string | null) {
 	if (!rawValue) {

@@ -8,7 +8,7 @@ import { formatMonthKey } from "#studio/lib/bookingdatetime";
 
 export type BusyWindowsByMonth = Partial<Record<string, BusyDayWindow[]>>;
 
-export interface BookableRangeBusyWindowsResult {
+interface BookableRangeBusyWindowsResult {
 	busyWindowsByMonth: Record<string, BusyDayWindow[]>;
 }
 

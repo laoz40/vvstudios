@@ -93,7 +93,7 @@
 		"@vitejs/plugin-react": "^6.3.1",
 		"babel-plugin-react-compiler": "^1.0.0",
 		"convex-test": "^0.0.76",
-		"fallow": "3.33.1",
+		"fallow": "3.57.0",
 		"msw": "^3.0.10",
 		"nitro": "^3.0.260522-beta",
 		"oxlint": "1.94.0",

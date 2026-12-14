@@ -3,7 +3,7 @@ import { create } from "zustand";
 import type { ValidatedBookingValues } from "#studio/features/booking-form/lib/booking-form-model";
 import type { EmbeddedCheckoutSession } from "#studio/features/booking-form/lib/checkout-session";
 
-export type BookingModalState =
+type BookingModalState =
 	| { modal: "none" }
 	| { modal: "clipsPackageRequirement"; reason: "clipsDeselected" | "selectionBlocked" }
 	| { modal: "payment"; checkoutSession: EmbeddedCheckoutSession }

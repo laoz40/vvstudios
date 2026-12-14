@@ -23,7 +23,7 @@ type RescheduleAvailabilityError = Exclude<
 	RescheduleLinkLookupError
 >;
 
-export type RescheduleUpdateToastError =
+type RescheduleUpdateToastError =
 	| NonNullable<FunctionReturnType<typeof api.googleCalendar.calendar.rescheduleSession>[0]>
 	| UnexpectedError;
 

@@ -129,12 +129,9 @@ export type SessionSortId = "session" | "createdAt";
 
 export type SessionSorting = { id: SessionSortId; desc: boolean }[];
 
-export type SessionListSortDirection = "asc" | "desc";
+type SessionListSortDirection = "asc" | "desc";
 
-export type SessionListQuerySort = {
-	sortBy: SessionSortId;
-	sortDirection: SessionListSortDirection;
-};
+type SessionListQuerySort = { sortBy: SessionSortId; sortDirection: SessionListSortDirection };
 
 export type AdminSessionsView = "inbox" | "all";
 

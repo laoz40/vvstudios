@@ -9,7 +9,7 @@ type FeedbackSessionResult = FunctionReturnType<
 
 export type FeedbackSessionData = NonNullable<FeedbackSessionResult[1]>;
 
-export type FeedbackSessionError = NonNullable<FeedbackSessionResult[0]>;
+type FeedbackSessionError = NonNullable<FeedbackSessionResult[0]>;
 
 type SubmitRevisionResult = FunctionReturnType<typeof api.revisions.public.submitFreeRevisionRound>;
 
@@ -17,7 +17,7 @@ type CreatePaidRevisionCheckoutResult = FunctionReturnType<
 	typeof api.revisions.payment.createRevisionCheckoutSession
 >;
 
-export type SubmitRevisionError =
+type SubmitRevisionError =
 	| NonNullable<SubmitRevisionResult[0]>
 	| NonNullable<CreatePaidRevisionCheckoutResult[0]>;
 

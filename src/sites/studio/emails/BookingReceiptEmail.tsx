@@ -17,7 +17,7 @@ import {
 import { formatNoticeWindowLabel } from "#/domain/booking/availability";
 import { formatBookingTimeRange } from "#/domain/time/studio-time";
 
-export interface BookingReceiptEmailProps {
+interface BookingReceiptEmailProps {
 	data: BookingReceiptData;
 }
 

@@ -23,7 +23,7 @@ export interface PhotoGalleryImage {
 	caption?: string;
 }
 
-export interface PhotosPageContent {
+interface PhotosPageContent {
 	title: string;
 	lead: string;
 	bookCta: string;
