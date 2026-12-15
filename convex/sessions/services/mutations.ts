@@ -78,7 +78,7 @@ export function assignSessionEditorFromAdmin(
 			args.editorDueDate
 		);
 		yield* ResultAsync.fromSafePromise(
-			appendStaffMessage(ctx, session, identity, args.adminNotes.trim())
+			appendStaffMessage(ctx, session._id, identity, args.adminNotes.trim())
 		);
 
 		return ok(null);

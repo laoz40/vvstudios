@@ -1,13 +1,12 @@
 import { v } from "convex/values";
 import { err, ok, safeTry } from "neverthrow";
 import { tupleErr, tupleOk } from "#/lib/result";
-import { internalMutation, mutation, query } from "#convex/_generated/server";
+import { mutation, query } from "#convex/_generated/server";
 import {
 	readConversation,
 	postMessage,
 	notifyEditor,
-	notifyAdmin,
-	migrateNotes
+	notifyAdmin
 } from "#convex/sessions/services/messages";
 
 export const list = query({
@@ -27,9 +26,4 @@ export const send = mutation({
 
 			return ok(yield* notify(ctx, session, message));
 		}).match(tupleOk, tupleErr)
-});
-
-export const importNotesBatch = internalMutation({
-	args: { cursor: v.union(v.string(), v.null()) },
-	handler: (ctx, { cursor }) => migrateNotes(ctx, cursor)
 });

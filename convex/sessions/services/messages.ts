@@ -5,11 +5,8 @@ import { isAdminIdentity } from "#convex/shared/lib/auth";
 import { requirePermission } from "#convex/shared/services/auth";
 import { requireDeliverablesOwnership } from "#convex/editor/lib/editorSessions";
 import { getSessionFromDb } from "#convex/sessions/services/lookup";
-import {
-	appendStaffMessage,
-	conversationHistory,
-	importNotesPage
-} from "#convex/sessions/lib/messages";
+import { appendStaffMessage, conversationHistory } from "#convex/sessions/lib/messages";
+import { importLegacySessionNotes } from "#convex/sessions/lib/notesMigration";
 import {
 	loadEditorForAdminNotesNotification,
 	scheduleAdminNotesEmail,
@@ -22,7 +19,7 @@ export function readConversation(ctx: QueryCtx, bookingId: Id<"bookings">) {
 		const session = yield* getSessionFromDb(ctx, bookingId);
 		yield* requireDeliverablesOwnership({ identity, session });
 
-		return ok(yield* ResultAsync.fromSafePromise(conversationHistory(ctx, session)));
+		return ok(yield* ResultAsync.fromSafePromise(conversationHistory(ctx, session._id)));
 	});
 }
 
@@ -31,7 +28,7 @@ export function postMessage(ctx: MutationCtx, bookingId: Id<"bookings">, text: s
 		const identity = yield* requirePermission(ctx, "update:deliverables");
 		const session = yield* getSessionFromDb(ctx, bookingId);
 		yield* requireDeliverablesOwnership({ identity, session });
-		yield* ResultAsync.fromSafePromise(appendStaffMessage(ctx, session, identity, text));
+		yield* ResultAsync.fromSafePromise(appendStaffMessage(ctx, session._id, identity, text));
 
 		return ok({ session, admin: isAdminIdentity(identity) });
 	});
@@ -49,6 +46,6 @@ export function notifyAdmin(ctx: MutationCtx, session: Doc<"bookings">, text: st
 	return scheduleEditorNotesEmail(ctx, session, text);
 }
 
-export function migrateNotes(ctx: MutationCtx, cursor: string | null) {
-	return importNotesPage(ctx, cursor);
+export function backfillSessionNotes(ctx: MutationCtx, session: Doc<"bookings">) {
+	return importLegacySessionNotes(ctx, session);
 }

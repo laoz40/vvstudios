@@ -81,7 +81,7 @@ export function searchBlobPatchForBookingAsync(
 
 	return ResultAsync.combine([
 		editor,
-		ResultAsync.fromSafePromise(latestClientNotes(ctx, booking))
+		ResultAsync.fromSafePromise(latestClientNotes(ctx, booking._id))
 	]).map(([assignedEditorDisplayName, notes]) => ({
 		searchBlob: buildBookingSearchBlob({ ...merged, notes }, { assignedEditorDisplayName }),
 		assignedEditorDisplayName

@@ -10,7 +10,7 @@ import { latestClientNotes } from "#convex/sessions/lib/messages";
 export async function bookingWithClientNotes(ctx: QueryCtx, booking: Doc<"bookings"> | null) {
 	if (!booking) return null;
 
-	return { ...booking, notes: await latestClientNotes(ctx, booking) };
+	return { ...booking, notes: await latestClientNotes(ctx, booking._id) };
 }
 
 export function requireBookingRow(

@@ -38,7 +38,7 @@ export async function buildPackageTokenCustomerView(
 					date: session.date,
 					time: session.time,
 					sessionStartAt: session.sessionStartAt,
-					notes: (await latestClientNotes(ctx, session)) ?? "",
+					notes: (await latestClientNotes(ctx, session._id)) ?? "",
 					service: session.service,
 					addons: session.addons
 				};

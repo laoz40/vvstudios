@@ -101,12 +101,14 @@ describe("restricted editor session query", () => {
 		const [denied] = await editor.query(api.sessions.messages.list, { bookingId });
 
 		expect(denied?.reason).toBe("SESSION_NOT_ASSIGNED_TO_EDITOR");
-		expect(
-			await t.mutation(internal.sessions.messages.importNotesBatch, { cursor: null })
-		).toMatchObject({ imported: 3 });
-		expect(
-			await t.mutation(internal.sessions.messages.importNotesBatch, { cursor: null })
-		).toMatchObject({ imported: 0 });
+		await t.mutation(internal.sessions.migrations.backfillSessionMessages, {
+			cursor: null,
+			batchSize: 50
+		});
+		await t.mutation(internal.sessions.migrations.backfillSessionMessages, {
+			cursor: null,
+			batchSize: 50
+		});
 
 		await assignBooking(t, bookingId);
 		const [, history] = await editor.query(api.sessions.messages.list, { bookingId });

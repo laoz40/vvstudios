@@ -422,8 +422,8 @@ async function loadAdminSessionListRows(ctx: QueryCtx, sessionsPage: Doc<"bookin
 					getDriveWorkflowFailureForBooking(ctx, session),
 					listStripeInvoicesForBooking(ctx, session._id),
 					loadSessionEditsWithRevisions(ctx, session),
-					conversationSummary(ctx, session),
-					latestClientNotes(ctx, session)
+					conversationSummary(ctx, session._id),
+					latestClientNotes(ctx, session._id)
 				]);
 
 			const invoices = stripeInvoicesResult.unwrapOr([]);

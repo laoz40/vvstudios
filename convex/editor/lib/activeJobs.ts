@@ -49,7 +49,7 @@ export function loadActiveJobRows(ctx: QueryCtx, active: Doc<"bookings">[]) {
 				clipsPackageQuantity,
 				handcraftedClipsQuantity,
 				editorDueDate,
-				conversation: await conversationSummary(ctx, booking),
+				conversation: await conversationSummary(ctx, booking._id),
 				editStatus,
 				sessionStartAt
 			};

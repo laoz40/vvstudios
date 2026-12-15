@@ -98,7 +98,7 @@ export function writeBookingClaimPatch(
 		stripePaymentIntentId: args.stripePaymentIntentId
 	}).map(async () => ({
 		outcome: "claimed" as const,
-		session: buildClaimedBookingSession(session, await latestClientNotes(ctx, session))
+		session: buildClaimedBookingSession(session, await latestClientNotes(ctx, session._id))
 	}));
 }
 

@@ -119,7 +119,7 @@ export function markActiveRescheduleLinksUsedForBooking(
 export function loadRescheduleLinkForAction(ctx: QueryCtx, args: { now: number; token: string }) {
 	return safeTry(async function* () {
 		const { link, session } = yield* loadValidRescheduleLinkAndSession(ctx, args);
-		const notes = yield* ResultAsync.fromSafePromise(latestClientNotes(ctx, session));
+		const notes = yield* ResultAsync.fromSafePromise(latestClientNotes(ctx, session._id));
 
 		return ok({ link, session: { ...session, notes } });
 	});

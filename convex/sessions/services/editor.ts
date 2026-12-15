@@ -33,7 +33,7 @@ function loadEditorDashboardRow(ctx: QueryCtx, session: Doc<"bookings">) {
 	return ResultAsync.combine([
 		loadEditorSessionDriveFolders(ctx, session),
 		loadSessionEditsWithRevisions(ctx, session),
-		ResultAsync.fromSafePromise(conversationSummary(ctx, session))
+		ResultAsync.fromSafePromise(conversationSummary(ctx, session._id))
 	]).map(([driveFolders, edits, conversation]) => ({
 		_id: session._id,
 		name: session.name,

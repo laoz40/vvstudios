@@ -252,6 +252,7 @@ import type * as sessions_lib_listAdminSessions from "../sessions/lib/listAdminS
 import type * as sessions_lib_lookup from "../sessions/lib/lookup.js";
 import type * as sessions_lib_messages from "../sessions/lib/messages.js";
 import type * as sessions_lib_notesEmail from "../sessions/lib/notesEmail.js";
+import type * as sessions_lib_notesMigration from "../sessions/lib/notesMigration.js";
 import type * as sessions_lib_notesNotification from "../sessions/lib/notesNotification.js";
 import type * as sessions_lib_pendingCheckoutSession from "../sessions/lib/pendingCheckoutSession.js";
 import type * as sessions_lib_reminderCron from "../sessions/lib/reminderCron.js";
@@ -266,6 +267,7 @@ import type * as sessions_lib_schedulingSave from "../sessions/lib/schedulingSav
 import type * as sessions_lib_schedulingSaveSteps from "../sessions/lib/schedulingSaveSteps.js";
 import type * as sessions_lib_slotReservationAction from "../sessions/lib/slotReservationAction.js";
 import type * as sessions_messages from "../sessions/messages.js";
+import type * as sessions_migrations from "../sessions/migrations.js";
 import type * as sessions_notesEmail from "../sessions/notesEmail.js";
 import type * as sessions_reminderEmail from "../sessions/reminderEmail.js";
 import type * as sessions_reminders from "../sessions/reminders.js";
@@ -606,6 +608,7 @@ declare const fullApi: ApiFromModules<{
   "sessions/lib/lookup": typeof sessions_lib_lookup;
   "sessions/lib/messages": typeof sessions_lib_messages;
   "sessions/lib/notesEmail": typeof sessions_lib_notesEmail;
+  "sessions/lib/notesMigration": typeof sessions_lib_notesMigration;
   "sessions/lib/notesNotification": typeof sessions_lib_notesNotification;
   "sessions/lib/pendingCheckoutSession": typeof sessions_lib_pendingCheckoutSession;
   "sessions/lib/reminderCron": typeof sessions_lib_reminderCron;
@@ -620,6 +623,7 @@ declare const fullApi: ApiFromModules<{
   "sessions/lib/schedulingSaveSteps": typeof sessions_lib_schedulingSaveSteps;
   "sessions/lib/slotReservationAction": typeof sessions_lib_slotReservationAction;
   "sessions/messages": typeof sessions_messages;
+  "sessions/migrations": typeof sessions_migrations;
   "sessions/notesEmail": typeof sessions_notesEmail;
   "sessions/reminderEmail": typeof sessions_reminderEmail;
   "sessions/reminders": typeof sessions_reminders;
