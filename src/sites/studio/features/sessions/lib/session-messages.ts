@@ -7,6 +7,12 @@ export type SessionMessage = NonNullable<
 
 export const messageRoleLabels = { admin: "Admin", editor: "Editor", client: "Client notes" };
 
+export const messageRoleClassNames = {
+	admin: "text-destructive",
+	editor: "text-primary",
+	client: "text-admin-review"
+} satisfies Record<SessionMessage["role"], string>;
+
 export function sessionMessageText(message: SessionMessage) {
 	return message.role === "client" && !message.text.trim() ? "Client notes cleared" : message.text;
 }

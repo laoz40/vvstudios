@@ -22,6 +22,7 @@ import {
 	formatShortMonthFullDate
 } from "#studio/lib/bookingdatetime";
 import {
+	messageRoleClassNames,
 	messageRoleLabels,
 	sessionMessageText,
 	type SessionMessage
@@ -139,8 +140,8 @@ export function SessionMessagesDialog({
 					</span>
 				</Button>
 			</DialogTrigger>
-			<DialogContent className="flex flex-col gap-3 sm:max-w-md">
-				<DialogHeader className="gap-1 pr-8">
+			<DialogContent className="flex h-5/6 flex-col gap-3 overflow-hidden sm:max-w-4xl">
+				<DialogHeader className="shrink-0 gap-1 pr-8">
 					<DialogTitle>Messages</DialogTitle>
 					<DialogDescription className="wrap-anywhere">{sessionLabel}</DialogDescription>
 				</DialogHeader>
@@ -203,7 +204,7 @@ export function MessageHistory({
 			<div
 				role="log"
 				aria-label="Session messages"
-				className="max-h-88 min-h-16 overflow-y-auto overscroll-contain">
+				className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2">
 				{messages.length === 0 && <p className="py-3 text-muted-foreground">No messages yet.</p>}
 				{messages.map((message) => (
 					<div
@@ -211,7 +212,9 @@ export function MessageHistory({
 						ref={message === messages.at(-1) ? scrollToLatestMessage : undefined}
 						className="border-t py-3 wrap-anywhere">
 						<div className="mb-1 flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
-							<strong className="text-foreground">{messageRoleLabels[message.role]}</strong>
+							<strong className={messageRoleClassNames[message.role]}>
+								{messageRoleLabels[message.role]}
+							</strong>
 							{message.sender !== messageRoleLabels[message.role] && <span>{message.sender}</span>}
 							{message.sentAt !== undefined && (
 								<time
@@ -227,15 +230,15 @@ export function MessageHistory({
 				))}
 			</div>
 			<Textarea
-				rows={2}
-				className="field-sizing-fixed resize-none"
+				rows={4}
+				className="max-h-64 min-h-24 shrink-0"
 				aria-label="Write a message"
 				placeholder="Write a message"
 				value={draft}
 				disabled={sending}
 				onChange={(event) => setDraft(event.target.value)}
 			/>
-			<div className="flex items-center justify-between gap-3">
+			<div className="flex shrink-0 items-center justify-between gap-3">
 				<p className="text-xs text-muted-foreground">
 					{viewer === "admin"
 						? "If assigned, the editor gets an email."
