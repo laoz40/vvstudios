@@ -10,7 +10,10 @@ import {
 import { startOfToday } from "#/domain/time/studio-time";
 import { startOfMonth } from "#studio/lib/bookingdatetime";
 import { getAvailabilityPicker } from "#studio/features/booking-form/lib/availability-picker-machine";
-import { getBookingTimeSelectionMessage } from "#studio/features/booking-form/lib/booking-form-model";
+import {
+	getBookingTimeSelectionMessage,
+	type BookingTimeSelectionMessage
+} from "#studio/features/booking-form/lib/booking-form-model";
 import {
 	excludeBusyEvent,
 	getBookableMonthKeys
@@ -19,10 +22,24 @@ import {
 	resetPackageSchedule,
 	usePackageScheduleStore
 } from "#studio/features/booking-form/lib/package-schedule-store";
-import type { PackageData } from "#studio/features/booking-form/lib/package-scheduling-types";
+import type {
+	PackageData,
+	PackageSession
+} from "#studio/features/booking-form/lib/package-scheduling-types";
+import type { AvailabilityPickerState } from "#studio/features/booking-form/hooks/useBookingCalendar";
 import { usePackageCalendarBusyWindows } from "#studio/features/booking-form/hooks/usePackageCalendarBusyWindows";
 
-export function usePackageSchedule(packageData: PackageData, token: string) {
+export interface PackageSchedule {
+	activeBooking: PackageSession | undefined;
+	availability: AvailabilityPickerState;
+	currentTimestamp: number;
+	invalidateCalendarCache: () => void;
+	leadTimeMinutes: number;
+	noticeWindowLabel: string;
+	timeSelectionMessage: BookingTimeSelectionMessage | null;
+}
+
+export function usePackageSchedule(packageData: PackageData, token: string): PackageSchedule {
 	const settings = useQuery(api.booking.settings.get, {}) ?? DEFAULT_BOOKING_AVAILABILITY_SETTINGS;
 	const modal = usePackageScheduleStore((state) => state.modal);
 	const currentTimestamp = useMinuteClock();

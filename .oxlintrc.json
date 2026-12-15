@@ -106,6 +106,7 @@
 		"no-undef": "error",
 		"no-unreachable": "error",
 		"project/no-em-dash": "error",
+		"project/no-indexed-return-type": "error",
 		"project/no-intersection-types": "error",
 		"naming/no-vague-function-names": "error",
 		"anti-slop/no-array-filter-map": "error",

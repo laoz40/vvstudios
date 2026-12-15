@@ -6,7 +6,7 @@ import {
 	type GoogleCalendarWriteError,
 	tryGoogleCalendarAvailability
 } from "#convex/googleCalendar/lib/googleCalendarErrors";
-import type { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
+import type { GoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
 import type { SessionCalendarEventRecord } from "#convex/sessions/lib/calendarEventPayload";
 import { isTimeSlotAvailable } from "#convex/sessions/lib/calendarTime";
 
@@ -26,7 +26,7 @@ export type PackageCalendarWriteError =
 	| GoogleCalendarWriteError;
 
 export interface PackageCalendarClient {
-	calendar: ReturnType<typeof getGoogleCalendarClient>["calendar"];
+	calendar: GoogleCalendarClient["calendar"];
 	calendarId: string;
 	calendarIds: string[];
 	timeZone: string;

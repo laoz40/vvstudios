@@ -1,4 +1,3 @@
-import type { pdf } from "@react-pdf/renderer";
 import { z } from "zod";
 
 const pdfStreamChunkSchema = z.union([
@@ -21,9 +20,7 @@ const asyncIterableSchema = z.custom<AsyncIterable<unknown>>((value) => {
 	return z.function().safeParse(iteratorCandidate).success;
 });
 
-type PdfStream = Awaited<ReturnType<ReturnType<typeof pdf>["toBuffer"]>>;
-
-export async function readPdfStream(stream: PdfStream) {
+export async function readPdfStream(stream: NodeJS.ReadableStream) {
 	const parsedStream = asyncIterableSchema.safeParse(stream);
 
 	if (!parsedStream.success) {

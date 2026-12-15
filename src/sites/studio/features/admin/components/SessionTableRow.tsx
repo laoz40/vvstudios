@@ -34,7 +34,8 @@ import {
 	deliverableStatusLabelMap,
 	getDeliverableStatus,
 	isDeliverableSession,
-	summarizeAdminSessionEdits
+	summarizeAdminSessionEdits,
+	type AdminSessionEditsBadge
 } from "#studio/features/sessions/lib/edit-status-display";
 import { AdminSessionServiceCell } from "#studio/features/admin/components/AdminSessionServiceCell";
 import { openSessionDeliverablesModal } from "#studio/features/admin/lib/admin-session-modal-store";
@@ -180,7 +181,7 @@ function SessionEditsToggle({
 	onToggle
 }: {
 	sessionName: string;
-	badge: ReturnType<typeof summarizeAdminSessionEdits>["badge"];
+	badge: AdminSessionEditsBadge;
 	expanded: boolean;
 	rowId: string;
 	onToggle: () => void;

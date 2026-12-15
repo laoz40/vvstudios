@@ -12,7 +12,7 @@ import { isPackageSessionSaved } from "#studio/features/booking-form/lib/package
 import { BookingNotesField } from "#studio/features/booking-form/components/BookingNotesField";
 import { PackageSessionRemotePodcastField } from "#studio/features/booking-form/components/PackageSessionRemotePodcastField";
 import { RecordingSpaceField } from "#studio/features/booking-form/components/RecordingSpaceField";
-import type { usePackageSchedule } from "#studio/features/booking-form/hooks/usePackageSchedule";
+import type { PackageSchedule } from "#studio/features/booking-form/hooks/usePackageSchedule";
 import type {
 	PackageData,
 	PackageSession
@@ -29,13 +29,6 @@ import {
 	getSavePackageBookingToastMessage
 } from "#studio/features/booking-form/lib/package-scheduling-errors";
 
-interface PackageSessionEditorScheduling {
-	availability: ReturnType<typeof usePackageSchedule>["availability"];
-	timeSelectionMessage: ReturnType<typeof usePackageSchedule>["timeSelectionMessage"];
-	invalidateCalendarCache: ReturnType<typeof usePackageSchedule>["invalidateCalendarCache"];
-	noticeWindowLabel: ReturnType<typeof usePackageSchedule>["noticeWindowLabel"];
-}
-
 export function PackageSessionEditorDialog({
 	booking,
 	packageData,
@@ -45,7 +38,7 @@ export function PackageSessionEditorDialog({
 }: {
 	booking?: PackageSession;
 	packageData: PackageData;
-	scheduling: PackageSessionEditorScheduling;
+	scheduling: PackageSchedule;
 	sessionNumber: number;
 	token: string;
 }) {

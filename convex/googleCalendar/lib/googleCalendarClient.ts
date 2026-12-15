@@ -1,6 +1,6 @@
 "use node";
 
-import { google } from "googleapis";
+import { google, type calendar_v3 } from "googleapis";
 
 import { env } from "#convex/env";
 import { getGoogleOAuthClient } from "#convex/googleCalendar/lib/googleAuth";
@@ -24,7 +24,14 @@ export function loadGoogleCalendarClient<T extends CalendarFallbackCode>(fallbac
 	});
 }
 
-export function getGoogleCalendarClient() {
+export interface GoogleCalendarClient {
+	calendar: calendar_v3.Calendar;
+	calendarId: string;
+	calendarIds: string[];
+	timeZone: string;
+}
+
+export function getGoogleCalendarClient(): GoogleCalendarClient {
 	const calendarId = env.GOOGLE_CALENDAR_ID;
 	const oauth2Client = getGoogleOAuthClient();
 

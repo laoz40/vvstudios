@@ -64,7 +64,7 @@ export interface AdminPackageRow {
 	archived: boolean;
 }
 
-type AdminPackageDashboardDate =
+export type AdminPackageDashboardDate =
 	| { kind: "adjustment_due"; timestamp: number }
 	| { kind: "package_expiry"; timestamp: number }
 	| { kind: "missing_package_expiry" };
