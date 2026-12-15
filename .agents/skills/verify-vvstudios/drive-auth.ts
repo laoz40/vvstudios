@@ -58,7 +58,7 @@ const page = await browser.newPage({
 
 try {
 	await page.goto(`${BASE_URL}/login`);
-	await expect(page.getByRole("heading", { name: "Administrator login" })).toBeVisible({
+	await expect(page.getByRole("heading", { name: "Sign in to Vertigo Visuals" })).toBeVisible({
 		timeout: 20_000
 	});
 	await expect(page).toHaveTitle("Login | VV Studios");
@@ -99,7 +99,7 @@ try {
 
 	await signOut.click();
 	await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
-	await expect(page.getByRole("heading", { name: "Administrator login" })).toBeVisible({
+	await expect(page.getByRole("heading", { name: "Sign in to Vertigo Visuals" })).toBeVisible({
 		timeout: 20_000
 	});
 	await page.screenshot({ path: path.join(outDir, "login-after-sign-out.png") });
@@ -110,7 +110,7 @@ try {
 			"feature: clerk-login + admin-dashboard",
 			"entry: /login",
 			`runId: ${runId}`,
-			"signedOutHeading: Administrator login",
+			"signedOutHeading: Sign in to Vertigo Visuals",
 			"dashboardTabs: Sessions, Packages, Contractors"
 		].join("\n") + "\n"
 	);

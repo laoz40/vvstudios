@@ -29,7 +29,7 @@ function fail(reason: string): never {
 async function signOutToLogin(page: Page) {
 	await page.getByRole("button", { name: "Sign out" }).first().click();
 	await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
-	await expect(page.getByRole("heading", { name: "Administrator login" })).toBeVisible({
+	await expect(page.getByRole("heading", { name: "Sign in to Vertigo Visuals" })).toBeVisible({
 		timeout: 20_000
 	});
 }
