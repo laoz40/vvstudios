@@ -24,7 +24,7 @@ export interface StripeCheckoutCloseFailed {
 	reason: "STRIPE_CHECKOUT_CLOSE_FAILED";
 }
 
-export type SessionCheckoutBooking = {
+export interface SessionCheckoutBooking extends BuildSessionCheckoutLineItemsInput {
 	name: string;
 	phone: string;
 	accountName: string;
@@ -34,17 +34,20 @@ export type SessionCheckoutBooking = {
 	time: string;
 	service: string;
 	notes?: string;
-} & BuildSessionCheckoutLineItemsInput;
+}
 
 interface SessionCheckoutDraft {
 	bookingId: Id<"bookings">;
 	lineItems: SessionCheckoutLineItem[];
 }
 
-type StripeCheckoutDraft = SessionCheckoutDraft & {
+interface SessionCheckoutDraftWithCustomer extends SessionCheckoutDraft {
 	stripeCustomerId: string;
+}
+
+interface StripeCheckoutDraft extends SessionCheckoutDraftWithCustomer {
 	session: Stripe.Checkout.Session;
-};
+}
 
 export function createPendingSessionForCheckout(
 	ctx: ActionCtx,
@@ -71,17 +74,24 @@ export function createPendingSessionForCheckout(
 	);
 }
 
-export function createStripeCheckoutCustomer<
-	T extends {
-		lineItems: SessionCheckoutLineItem[];
-		bookingId?: Id<"bookings">;
-		packageId?: Id<"packages">;
-	}
->(
+export function createStripeCheckoutCustomer(
 	stripe: Stripe,
-	booking: Pick<SessionCheckoutBooking, "email" | "name">,
-	checkoutDraft: T
-): ResultAsync<T & { stripeCustomerId: string }, StripeCheckoutCreateFailed> {
+	booking: { email: string; name: string },
+	checkoutDraft: SessionCheckoutDraft
+): ResultAsync<SessionCheckoutDraftWithCustomer, StripeCheckoutCreateFailed>;
+export function createStripeCheckoutCustomer(
+	stripe: Stripe,
+	booking: { email: string; name: string },
+	checkoutDraft: PackageCheckoutDraft
+): ResultAsync<PackageCheckoutCustomerDraft, StripeCheckoutCreateFailed>;
+export function createStripeCheckoutCustomer(
+	stripe: Stripe,
+	booking: { email: string; name: string },
+	checkoutDraft: SessionCheckoutDraft | PackageCheckoutDraft
+): ResultAsync<
+	SessionCheckoutDraftWithCustomer | PackageCheckoutCustomerDraft,
+	StripeCheckoutCreateFailed
+> {
 	return tryPromise({
 		try: () =>
 			stripe.customers
@@ -94,8 +104,8 @@ export function createStripeCheckoutCustomer<
 				{
 					operation: "stripe.checkout.customer.create",
 					...failure,
-					bookingId: checkoutDraft.bookingId,
-					packageId: checkoutDraft.packageId
+					bookingId: "bookingId" in checkoutDraft ? checkoutDraft.bookingId : undefined,
+					packageId: "packageId" in checkoutDraft ? checkoutDraft.packageId : undefined
 				},
 				cause
 			);
@@ -107,7 +117,7 @@ export function createStripeCheckoutCustomer<
 
 export function createEmbeddedStripeCheckoutSession(
 	stripe: Stripe,
-	checkoutDraft: SessionCheckoutDraft & { stripeCustomerId: string }
+	checkoutDraft: SessionCheckoutDraftWithCustomer
 ): ResultAsync<StripeCheckoutDraft, StripeCheckoutCreateFailed> {
 	return tryPromise({
 		try: () =>
@@ -172,10 +182,17 @@ interface PackageCheckoutDraft {
 	discount: PackageCheckoutDiscount;
 }
 
-type StripePackageCheckoutDraft = PackageCheckoutDraft & {
+interface PackageCheckoutCustomerDraft extends PackageCheckoutDraft {
 	stripeCustomerId: string;
+}
+
+interface PackageCheckoutSessionDraft extends PackageCheckoutCustomerDraft {
+	couponId: string;
+}
+
+interface StripePackageCheckoutDraft extends PackageCheckoutCustomerDraft {
 	session: Stripe.Checkout.Session;
-};
+}
 
 export function createStripeCheckoutDiscountCoupon(
 	stripe: Stripe,
@@ -203,7 +220,7 @@ export function createStripeCheckoutDiscountCoupon(
 
 export function createEmbeddedStripePackageCheckoutSession(
 	stripe: Stripe,
-	checkoutDraft: PackageCheckoutDraft & { stripeCustomerId: string; couponId: string }
+	checkoutDraft: PackageCheckoutSessionDraft
 ): ResultAsync<StripePackageCheckoutDraft, StripeCheckoutCreateFailed> {
 	return tryPromise({
 		try: () =>

@@ -38,14 +38,14 @@ export interface BillingRecord {
 	record: Doc<"bookings"> | Doc<"packages">;
 }
 
-export type EditInvoiceContext = BillingRecord & {
+export interface EditInvoiceContext extends BillingRecord {
 	invoices: Doc<"stripeInvoices">[];
 	currentTotal: number;
 	total: number;
 	additions: StripeInvoiceLineItem[];
 	revision: string;
 	alreadySaved: boolean;
-};
+}
 
 export function buildEditInvoiceContext(
 	billing: BillingRecord,

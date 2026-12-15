@@ -15,7 +15,7 @@ import {
 	type BookingFormValues
 } from "#studio/features/booking-form/lib/booking-form-model";
 
-export type CreateEmbeddedCheckoutSessionArgs = {
+export interface CreateEmbeddedCheckoutSessionArgs extends BookingAddonQuantities {
 	name: string;
 	phone: string;
 	accountName: string;
@@ -27,7 +27,7 @@ export type CreateEmbeddedCheckoutSessionArgs = {
 	service: string;
 	addons: BookingAddon[];
 	notes?: string;
-} & BookingAddonQuantities;
+}
 
 export function enforceSessionSubmitRateLimit(
 	ctx: ActionCtx,

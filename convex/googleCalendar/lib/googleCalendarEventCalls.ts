@@ -9,6 +9,10 @@ import {
 import { logError } from "#convex/shared/lib/logger";
 import { tryPromise } from "#convex/shared/lib/result";
 
+export interface GoogleCalendarEventsClient {
+	events: calendar_v3.Calendar["events"];
+}
+
 export interface GoogleCalendarDeleteError {
 	reason:
 		| "GOOGLE_CALENDAR_DELETE_FAILED"
@@ -33,7 +37,7 @@ export function removeOrphanedSessionCalendarEvent({
 	googleEventId
 }: {
 	bookingId: Id<"bookings">;
-	calendar: Pick<calendar_v3.Calendar, "events">;
+	calendar: GoogleCalendarEventsClient;
 	calendarId: string;
 	googleEventId: string;
 }) {
@@ -60,7 +64,7 @@ export function removeOrphanedSessionCalendarEvent({
 }
 
 async function deleteCalendarEventIfFound(
-	calendar: Pick<calendar_v3.Calendar, "events">,
+	calendar: GoogleCalendarEventsClient,
 	calendarId: string,
 	eventId: string
 ) {
@@ -78,7 +82,7 @@ async function deleteCalendarEventIfFound(
 }
 
 export function deleteGoogleCalendarEventIfFound(
-	calendar: Pick<calendar_v3.Calendar, "events">,
+	calendar: GoogleCalendarEventsClient,
 	calendarId: string,
 	eventId: string
 ) {
@@ -100,7 +104,7 @@ export function listGoogleCalendarEventsInWindow({
 	timeMax,
 	timeMin
 }: {
-	calendar: Pick<calendar_v3.Calendar, "events">;
+	calendar: GoogleCalendarEventsClient;
 	calendarId: string;
 	timeMax: string;
 	timeMin: string;
@@ -131,7 +135,7 @@ export function getGoogleCalendarEvent({
 	calendarId,
 	eventId
 }: {
-	calendar: Pick<calendar_v3.Calendar, "events">;
+	calendar: GoogleCalendarEventsClient;
 	calendarId: string;
 	eventId: string;
 }) {
@@ -155,7 +159,7 @@ export function patchGoogleCalendarEvent({
 	eventId,
 	requestBody
 }: {
-	calendar: Pick<calendar_v3.Calendar, "events">;
+	calendar: GoogleCalendarEventsClient;
 	calendarId: string;
 	eventId: string;
 	requestBody: calendar_v3.Schema$Event;
@@ -181,7 +185,7 @@ export function insertGoogleCalendarEvent({
 	operation = "googleCalendar.event.insert",
 	logContext
 }: {
-	calendar: Pick<calendar_v3.Calendar, "events">;
+	calendar: GoogleCalendarEventsClient;
 	calendarId: string;
 	requestBody: calendar_v3.Schema$Event;
 	operation?: string;

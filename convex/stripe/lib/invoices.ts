@@ -1,3 +1,4 @@
+import type { WithoutSystemFields } from "convex/server";
 import { okAsync, ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
@@ -16,7 +17,7 @@ export type StripeInvoicePaymentClaim =
 	| { outcome: "completed" }
 	| { outcome: "not_found" };
 
-export type StripeInvoiceInsert = Omit<Doc<"stripeInvoices">, "_id" | "_creationTime">;
+export type StripeInvoiceInsert = WithoutSystemFields<Doc<"stripeInvoices">>;
 
 export interface StripeInvoiceInsertResult {
 	stripeInvoiceRecordId: Id<"stripeInvoices">;

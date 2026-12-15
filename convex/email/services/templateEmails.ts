@@ -3,20 +3,20 @@ import { ok, safeTry } from "neverthrow";
 import {
 	renderClientAssetsEmailHtml,
 	renderEditorAssignmentEmailHtml,
-	renderSessionDeliverablesEmailHtml,
-	type SendClientAssetsEmailArgs,
-	type SendEditorAssignmentEmailArgs,
-	type SendSessionDeliverablesEmailArgs
+	renderSessionDeliverablesEmailHtml
 } from "#convex/shared/lib/email/emailRenders";
 
 import { formatTimestampDateLong } from "#/domain/time/studio-time";
 import {
 	sendClientAssetsEmailWithHtml,
 	sendEditorAssignmentEmailWithHtml,
-	sendSessionDeliverablesEmailWithHtml
+	sendSessionDeliverablesEmailWithHtml,
+	type ClientAssetsEmailArgs,
+	type EditorAssignmentEmailArgs,
+	type SessionDeliverablesEmailArgs
 } from "#convex/email/lib/templateEmailsSteps";
 
-export function sendClientAssetsEmail(args: SendClientAssetsEmailArgs & { email: string }) {
+export function sendClientAssetsEmail(args: ClientAssetsEmailArgs) {
 	return safeTry(async function* () {
 		const html = yield* renderClientAssetsEmailHtml(args);
 
@@ -26,9 +26,7 @@ export function sendClientAssetsEmail(args: SendClientAssetsEmailArgs & { email:
 	});
 }
 
-export function sendEditorAssignmentEmail(
-	args: SendEditorAssignmentEmailArgs & { editorEmail: string; claimedAt: number }
-) {
+export function sendEditorAssignmentEmail(args: EditorAssignmentEmailArgs) {
 	const sessionDate = formatTimestampDateLong(
 		args.sessionStartAt,
 		env.GOOGLE_CALENDAR_TIMEZONE,
@@ -44,9 +42,7 @@ export function sendEditorAssignmentEmail(
 	});
 }
 
-export function sendSessionDeliverablesEmail(
-	args: SendSessionDeliverablesEmailArgs & { email: string }
-) {
+export function sendSessionDeliverablesEmail(args: SessionDeliverablesEmailArgs) {
 	return safeTry(async function* () {
 		const html = yield* renderSessionDeliverablesEmailHtml(args);
 

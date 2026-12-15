@@ -15,7 +15,7 @@ export interface ConfirmEditInvoiceArgs {
 
 export function buildInvoiceRequestId(
 	draft: EditInvoiceDraft | undefined,
-	quote: Pick<EditInvoiceQuote, "revision" | "total" | "amount">,
+	quote: { revision: string; total: number; amount: number },
 	timestamp: number
 ) {
 	const hash = createHash("sha256")

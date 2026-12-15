@@ -2,12 +2,19 @@ import { err, ok, okAsync, type ResultAsync } from "neverthrow";
 import { internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx, MutationCtx, QueryCtx } from "#convex/_generated/server";
+import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { fromConvexTuple, okOrThrow } from "#convex/shared/lib/result";
 
-type CustomInvoiceInsert = Omit<
-	Doc<"customInvoices">,
-	"_id" | "_creationTime" | "invoiceNumber" | "createdAt"
->;
+interface CustomInvoiceInsert extends BookingAddonQuantities {
+	bookingId: Id<"bookings">;
+	dueDate?: string;
+	service?: string;
+	duration?: string;
+	addons: Doc<"customInvoices">["addons"];
+	includeDepositLineItem: boolean;
+	customTotalDueAmount?: number;
+	createdBy?: string;
+}
 
 export function getSelectedBookingCustomInvoice(
 	ctx: ActionCtx,

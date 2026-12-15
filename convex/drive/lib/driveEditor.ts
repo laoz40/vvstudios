@@ -1,7 +1,8 @@
 import { err, errAsync, ok, okAsync, ResultAsync } from "neverthrow";
 import {
 	canClaimEditorAssignmentEmail,
-	type ClaimEditorAssignmentEmailArgs
+	type ClaimEditorAssignmentEmailArgs,
+	type DriveSetupWithSession
 } from "#convex/drive/lib/editorPermissionSteps";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
@@ -570,7 +571,7 @@ export interface EditorAssignmentEmailClaim {
 
 export function claimEditorAssignmentEmailForEditor(
 	ctx: MutationCtx,
-	setup: DriveSetupInfo & { driveSession: Doc<"driveSessions"> },
+	setup: DriveSetupWithSession,
 	args: ClaimEditorAssignmentEmailArgs,
 	editor: Doc<"editorProfiles"> | null
 ) {

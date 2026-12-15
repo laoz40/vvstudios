@@ -465,11 +465,14 @@ export async function getDriveWorkflowFailureForBooking(ctx: QueryCtx, booking: 
 	});
 }
 
-export interface EditorSessionDriveFolders {
+export interface EditorSessionDriveFolderLinks {
 	assets: NonNullable<Doc<"driveClients">["assetsFolder"]>;
 	deliverables: NonNullable<Doc<"driveSessions">["deliverablesFolder"]>;
 	rawMedia: NonNullable<Doc<"driveSessions">["rawMediaFolder"]>;
 	session: NonNullable<Doc<"driveSessions">["sessionFolder"]>;
+}
+
+export interface EditorSessionDriveFolders extends EditorSessionDriveFolderLinks {
 	sessionFolderName: string;
 }
 

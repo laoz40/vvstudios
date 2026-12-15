@@ -45,16 +45,21 @@ export function allocateSessionFolderNumber(
 	});
 }
 
+interface ClientFolderWithAssets extends ClientFolderSetup {
+	assetsFolder: SavedFolder;
+}
+
+interface SessionParentFolderSetup extends ClientFolderSetup {
+	sessionParentId: string;
+}
+
 export function getOrCreateNumberedClientAssetsFolder(
 	ctx: ActionCtx,
 	setupInfo: DriveSetupInfo,
 	replaceMissingFolders: boolean,
 
 	{ client, sessionFolderNumber }: { client: ClientFolderSetup; sessionFolderNumber: number }
-): ResultAsync<
-	{ client: ClientFolderSetup & { assetsFolder: SavedFolder }; sessionFolderNumber: number },
-	SetupError
-> {
+): ResultAsync<{ client: ClientFolderWithAssets; sessionFolderNumber: number }, SetupError> {
 	return safeTry(async function* () {
 		const assignedClient = yield* createClientAssetsFolder(
 			ctx,
@@ -72,14 +77,8 @@ export function getOrCreateNumberedSessionParentFolder(
 	setupInfo: DriveSetupInfo,
 	replaceMissingFolders: boolean,
 
-	{
-		client,
-		sessionFolderNumber
-	}: { client: ClientFolderSetup & { assetsFolder: SavedFolder }; sessionFolderNumber: number }
-): ResultAsync<
-	{ parent: ClientFolderSetup & { sessionParentId: string }; sessionFolderNumber: number },
-	SetupError
-> {
+	{ client, sessionFolderNumber }: { client: ClientFolderWithAssets; sessionFolderNumber: number }
+): ResultAsync<{ parent: SessionParentFolderSetup; sessionFolderNumber: number }, SetupError> {
 	return safeTry(async function* () {
 		const parent = yield* createSessionParentFolder(ctx, setupInfo, client, replaceMissingFolders);
 
@@ -92,10 +91,7 @@ export function getOrCreateNumberedSessionFolder(
 	setupInfo: DriveSetupInfo,
 	replaceMissingFolders: boolean,
 
-	{
-		parent,
-		sessionFolderNumber
-	}: { parent: ClientFolderSetup & { sessionParentId: string }; sessionFolderNumber: number }
+	{ parent, sessionFolderNumber }: { parent: SessionParentFolderSetup; sessionFolderNumber: number }
 ): ResultAsync<SessionFolderSetup, SetupError> {
 	return createSessionFolder(ctx, setupInfo, {
 		drive: parent.drive,

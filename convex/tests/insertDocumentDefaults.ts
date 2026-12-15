@@ -1,4 +1,4 @@
-import type { UserIdentity } from "convex/server";
+import type { UserIdentity, WithoutSystemFields } from "convex/server";
 import type { Doc } from "#convex/_generated/dataModel";
 import {
 	buildBookingSearchBlob,
@@ -8,13 +8,13 @@ import { appendClientNotes } from "#convex/sessions/lib/messages";
 import type { createConvexTest } from "#convex/test.setup";
 import { normalizePhone } from "#/domain/booking/contact";
 
-type BookingInsert = Omit<Doc<"bookings">, "_id" | "_creationTime">;
+type BookingInsert = WithoutSystemFields<Doc<"bookings">>;
 
-type PackageInsert = Omit<Doc<"packages">, "_id" | "_creationTime">;
+type PackageInsert = WithoutSystemFields<Doc<"packages">>;
 
-type BookingSettingsInsert = Omit<Doc<"bookingSettings">, "_id" | "_creationTime">;
+type BookingSettingsInsert = WithoutSystemFields<Doc<"bookingSettings">>;
 
-type EditorProfileInsert = Omit<Doc<"editorProfiles">, "_id" | "_creationTime">;
+type EditorProfileInsert = WithoutSystemFields<Doc<"editorProfiles">>;
 
 type TestClient = ReturnType<typeof createConvexTest>;
 
@@ -26,46 +26,37 @@ export const adminIdentity = {
 	publicMetadata: { role: "admin" }
 } satisfies UserIdentity;
 
-type BookingSearchBlobSource = Pick<
-	BookingInsert,
-	"name" | "phone" | "accountName" | "abn" | "email" | "instagramHandle" | "receiptNumber"
->;
+type ExcludeSearchBlob<T> = { [K in keyof T as K extends "searchBlob" ? never : K]: T[K] };
 
-type PackageSearchBlobSource = Pick<
-	PackageInsert,
-	"name" | "phone" | "accountName" | "abn" | "email" | "instagramHandle" | "receiptNumber" | "notes"
->;
+interface BookingDocumentFields extends ExcludeSearchBlob<BookingInsert> {
+	searchBlob?: string;
+}
 
-export function bookingDocument(
-	fields: Omit<BookingInsert, "searchBlob" | "phone"> &
-		Partial<Pick<BookingInsert, "searchBlob">> & { phone: string }
-): BookingInsert {
+interface PackageDocumentFields extends ExcludeSearchBlob<PackageInsert> {
+	searchBlob?: string;
+}
+
+interface SeedBookingOverrides extends Partial<BookingInsert> {
+	notes?: string;
+}
+
+export function bookingDocument(fields: BookingDocumentFields): BookingInsert {
 	const phone = normalizePhone(fields.phone);
 	const merged = { ...fields, phone };
-
-	const searchBlob =
-		merged.searchBlob ?? buildBookingSearchBlob(merged satisfies BookingSearchBlobSource);
+	const searchBlob = merged.searchBlob ?? buildBookingSearchBlob(merged);
 
 	return { ...merged, searchBlob };
 }
 
-function packageDocument(
-	fields: Omit<PackageInsert, "searchBlob" | "phone"> &
-		Partial<Pick<PackageInsert, "searchBlob">> & { phone: string }
-): PackageInsert {
+function packageDocument(fields: PackageDocumentFields): PackageInsert {
 	const phone = normalizePhone(fields.phone);
 	const merged = { ...fields, phone };
-
-	const searchBlob =
-		merged.searchBlob ?? buildPackageSearchBlob(merged satisfies PackageSearchBlobSource);
+	const searchBlob = merged.searchBlob ?? buildPackageSearchBlob(merged);
 
 	return { ...merged, searchBlob };
 }
 
-export async function seedBooking(
-	t: TestClient,
-	overrides: Partial<BookingInsert> & { notes?: string } = {}
-) {
+export async function seedBooking(t: TestClient, overrides: SeedBookingOverrides = {}) {
 	const { notes, ...bookingOverrides } = overrides;
 
 	return await t.run(async (ctx) => {

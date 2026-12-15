@@ -11,8 +11,12 @@ export function requireReviewRecipients(recipients: string[], editLabel: string 
 		: ok(recipients);
 }
 
+interface DeliverablesReviewReadyEmailArgs extends SendDeliverablesReviewReadyHostEmailArgs {
+	idempotencyKey: string;
+}
+
 export function buildDeliverablesReviewReadyEmailRequest(
-	args: SendDeliverablesReviewReadyHostEmailArgs & { idempotencyKey: string },
+	args: DeliverablesReviewReadyEmailArgs,
 	email: RenderedDeliverablesReviewEmail
 ): Parameters<typeof sendEmail>[0] | null {
 	return email === null

@@ -48,6 +48,10 @@ export function requireEditorPermissionStatusSetup(
 	return ok(setup.driveSession);
 }
 
+export interface DriveSetupWithSession extends DriveSetupInfo {
+	driveSession: Doc<"driveSessions">;
+}
+
 export function requireEditorAssignmentEmailSetup(
 	setup: DriveSetupInfo | null,
 	args: { editorTokenIdentifier: string }
@@ -62,9 +66,7 @@ export function requireEditorAssignmentEmailSetup(
 		return err({ reason: "EDITOR_ASSIGNMENT_EMAIL_NOT_SENDABLE" as const });
 	}
 
-	return ok({ ...setup, driveSession: setup.driveSession } satisfies DriveSetupInfo & {
-		driveSession: Doc<"driveSessions">;
-	});
+	return ok({ ...setup, driveSession: setup.driveSession } satisfies DriveSetupWithSession);
 }
 
 export interface ClaimEditorAssignmentEmailArgs {

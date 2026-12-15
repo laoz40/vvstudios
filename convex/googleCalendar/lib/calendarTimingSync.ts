@@ -3,7 +3,9 @@ import type { Doc } from "#convex/_generated/dataModel";
 import type { SessionCalendarEventDetails } from "#convex/sessions/lib/calendarEventPayload";
 import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 
-type GoogleCalendarLike = Pick<calendar_v3.Calendar, "events">;
+interface GoogleCalendarLike {
+	events: calendar_v3.Calendar["events"];
+}
 
 export interface AdminSessionGoogleCalendarClient {
 	calendar: GoogleCalendarLike;

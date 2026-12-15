@@ -12,10 +12,24 @@ import {
 	requireReviewRecipients
 } from "#convex/editor/lib/deliverablesReviewEmail";
 
+interface EditReviewEmailArgs {
+	clientName: string;
+	editLabel?: string;
+	editorName: string;
+	editorNotes?: string;
+	revisionRoundNumbers?: number[];
+	sessionDate: string;
+	idempotencyKey: string;
+}
+
+interface DeliverablesReviewEmailArgs extends EditReviewEmailArgs {
+	deliverablesFolderUrl?: string;
+}
+
 export function emailAdminsForEditReview(
 	ctx: ActionCtx,
 	bookingId: Id<"bookings">,
-	args: Omit<Parameters<typeof emailAdminsForDeliverablesReview>[0], "deliverablesFolderUrl">
+	args: EditReviewEmailArgs
 ) {
 	return safeTry(async function* () {
 		const folder = yield* loadDeliverablesFolderWithFiles(ctx, bookingId);
@@ -26,16 +40,7 @@ export function emailAdminsForEditReview(
 	});
 }
 
-export function emailAdminsForDeliverablesReview(args: {
-	clientName: string;
-	deliverablesFolderUrl?: string;
-	editLabel?: string;
-	editorName: string;
-	editorNotes?: string;
-	revisionRoundNumbers?: number[];
-	sessionDate: string;
-	idempotencyKey: string;
-}) {
+export function emailAdminsForDeliverablesReview(args: DeliverablesReviewEmailArgs) {
 	const hostEmails = getHostEmails();
 
 	return safeTry(async function* () {

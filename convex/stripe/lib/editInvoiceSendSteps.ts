@@ -9,17 +9,14 @@ import type { ActionCtx } from "#convex/_generated/server";
 import type { EditInvoiceContext } from "#convex/stripe/lib/editInvoiceBilling";
 import type { EditInvoiceTarget } from "#convex/stripe/lib/editInvoiceDb";
 import type { EditInvoiceDraft } from "#convex/stripe/editInvoiceValidators";
-import type { syncAdminBookingGoogleCalendarAndDb } from "#convex/googleCalendar/services/adminUpdate";
+import type { AdminSessionEditContext } from "#convex/googleCalendar/lib/adminUpdateSteps";
 import type { AdminSessionUpdateResult } from "#convex/sessions/lib/adminEdit";
 
 type PaymentRecord = Doc<"bookings"> | Doc<"packages">;
 
 type BookingDraft = Extract<EditInvoiceDraft, { kind: "booking" }>;
 
-export type SessionEditContext = Omit<
-	Parameters<typeof syncAdminBookingGoogleCalendarAndDb>[0],
-	"ctx" | "args"
->;
+export type SessionEditContext = AdminSessionEditContext;
 
 export interface CachePaymentResult {
 	id: string;

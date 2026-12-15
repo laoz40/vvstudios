@@ -59,16 +59,19 @@ export function queryDeliverablesCustomerType(ctx: ActionCtx, session: Doc<"book
 	);
 }
 
-export interface DeliverablesEmailLock {
+export interface DeliverablesEmailTarget {
 	bookingId: Id<"bookings">;
 	editId: Id<"edits">;
-	recipient: DeliverablesEmailRecipient;
-	lockId: string;
 	revisionRoundIds?: Id<"revisionRounds">[];
 }
 
+export interface DeliverablesEmailLock extends DeliverablesEmailTarget {
+	recipient: DeliverablesEmailRecipient;
+	lockId: string;
+}
+
 export function buildDeliverablesIdempotencyKey(
-	edit: Pick<DeliverablesEmailLock, "editId">,
+	edit: { editId: Id<"edits"> },
 	recipient: DeliverablesEmailLock["recipient"],
 	selectedRoundNumbers: readonly number[],
 	previousDeliveryAt?: number

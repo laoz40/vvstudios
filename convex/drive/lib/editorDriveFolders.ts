@@ -1,7 +1,7 @@
 import { okAsync } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { QueryCtx } from "#convex/_generated/server";
-import type { EditorSessionDriveFolders } from "#convex/drive/lib/driveStatus";
+import type { EditorSessionDriveFolderLinks } from "#convex/drive/lib/driveStatus";
 import { loadDriveSessionRowByBookingId } from "#convex/drive/lib/driveBookingDriveClient";
 
 type DriveClient = Doc<"driveClients"> | null;
@@ -23,7 +23,7 @@ export function loadAssignedEditorDriveSession(ctx: QueryCtx, booking: Doc<"book
 export function editorDriveFoldersForRows(
 	driveSession: Doc<"driveSessions"> | null,
 	driveClient: DriveClient
-): Omit<EditorSessionDriveFolders, "sessionFolderName"> | null {
+): EditorSessionDriveFolderLinks | null {
 	if (driveSession === null) return null;
 
 	const assetsFolder = driveClient?.assetsFolder;

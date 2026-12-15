@@ -114,7 +114,7 @@ export function patchCalendarEvent(args: {
 
 export function findDeclinedSessionCalendarEvent(args: {
 	session: SessionCalendarEventRecord;
-	calendar: Pick<calendar_v3.Calendar, "events">;
+	calendar: { events: calendar_v3.Calendar["events"] };
 	calendarId: string;
 	timeZone: string;
 	skipLookup?: boolean;

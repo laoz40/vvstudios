@@ -43,12 +43,13 @@ export function loadValidPackageForCalendarAvailability(
 	});
 }
 
+interface PackageAvailabilityWithBusyWindows extends PackageAvailabilityContext {
+	busyWindows: Awaited<ReturnType<typeof getBusyWindowsInRange>>;
+}
+
 export function loadPackageBookableRangeBusyWindows(
 	context: PackageAvailabilityContext
-): ResultAsync<
-	PackageAvailabilityContext & { busyWindows: Awaited<ReturnType<typeof getBusyWindowsInRange>> },
-	PackageAvailabilityError
-> {
+): ResultAsync<PackageAvailabilityWithBusyWindows, PackageAvailabilityError> {
 	return safeTry(async function* () {
 		const busyWindows = yield* tryGoogleCalendarAvailability(() =>
 			getBusyWindowsInRange({

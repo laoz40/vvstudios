@@ -115,7 +115,7 @@ export function authorizeEditDelivery(
 }
 
 function editHasRemainingRevisions(
-	edit: Pick<Doc<"edits">, "_id" | "addOn">,
+	edit: { _id: Id<"edits">; addOn: Doc<"edits">["addOn"] },
 	rounds: ReadonlyArray<Doc<"revisionRounds">>
 ) {
 	const consumed = groupSubmittedRoundsByEdit(rounds).counts.get(edit._id) ?? { free: 0, paid: 0 };
@@ -204,7 +204,11 @@ export function saveDeliverablesEmailLock(ctx: MutationCtx, edit: Doc<"edits">, 
 export function patchEditStatus(
 	ctx: MutationCtx,
 	edit: Doc<"edits">,
-	updates: Pick<Doc<"edits">, "status" | "deliveredAt" | "revisionWindowEndsAt">
+	updates: {
+		status: Doc<"edits">["status"];
+		deliveredAt?: Doc<"edits">["deliveredAt"];
+		revisionWindowEndsAt?: Doc<"edits">["revisionWindowEndsAt"];
+	}
 ) {
 	return okOrThrow(ctx.db.patch("edits", edit._id, { ...updates, pendingEmail: undefined }));
 }

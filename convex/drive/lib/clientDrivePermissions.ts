@@ -46,7 +46,7 @@ export interface ClientDrivePermissionRequirement {
 	role: "reader";
 }
 
-export type ReadyBookingDriveFolders = DriveSetupInfo & {
+export interface ReadyBookingDriveFolders extends DriveSetupInfo {
 	driveClient: {
 		_id: Id<"driveClients">;
 		displayName: string;
@@ -62,7 +62,7 @@ export type ReadyBookingDriveFolders = DriveSetupInfo & {
 		rawMediaFolder: { id: string; url: string };
 		deliverablesFolder: { id: string; url: string };
 	};
-};
+}
 
 export interface ClientAssetsEmailClaim {
 	assetsFolderId: string;

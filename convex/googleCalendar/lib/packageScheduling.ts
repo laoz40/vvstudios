@@ -10,7 +10,7 @@ import type { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleC
 import type { SessionCalendarEventRecord } from "#convex/sessions/lib/calendarEventPayload";
 import { isTimeSlotAvailable } from "#convex/sessions/lib/calendarTime";
 
-export type PackageCalendarDetails = BookingAddonQuantities & {
+export interface PackageCalendarDetails extends BookingAddonQuantities {
 	addons: BookingAddon[];
 	date: string;
 	duration: BookingDuration;
@@ -19,21 +19,23 @@ export type PackageCalendarDetails = BookingAddonQuantities & {
 	name: string;
 	service: BookingService;
 	time: string;
-};
+}
 
 export type PackageCalendarWriteError =
 	| { reason: "BOOKING_TIME_UNAVAILABLE" }
 	| GoogleCalendarWriteError;
 
-type PackageCalendarClient = Pick<
-	ReturnType<typeof getGoogleCalendarClient>,
-	"calendar" | "calendarId" | "calendarIds" | "timeZone"
->;
+export interface PackageCalendarClient {
+	calendar: ReturnType<typeof getGoogleCalendarClient>["calendar"];
+	calendarId: string;
+	calendarIds: string[];
+	timeZone: string;
+}
 
-export type PackageCalendarIdPatch = Pick<
-	SessionCalendarEventRecord,
-	"googleCalendarId" | "googleEventId"
->;
+export interface PackageCalendarIdPatch {
+	googleCalendarId?: string;
+	googleEventId?: string;
+}
 
 export function packageCalendarIdPatchFromUpdate(
 	session: SessionCalendarEventRecord | null,

@@ -276,15 +276,16 @@ function rollbackReschedule(ctx: ActionCtx, state: RescheduleState, error: Resch
 	});
 }
 
+interface SyncedRescheduleState extends RescheduleState {
+	timingUpdate: RescheduledSessionTimingUpdate;
+}
+
 export function syncCalendar(
 	ctx: ActionCtx,
 	args: RescheduleSessionArgs,
 	state: RescheduleState,
 	calendarClient: ReturnType<typeof getGoogleCalendarClient>
-): ResultAsync<
-	RescheduleState & { timingUpdate: RescheduledSessionTimingUpdate },
-	RescheduleSessionError
-> {
+): ResultAsync<SyncedRescheduleState, RescheduleSessionError> {
 	return updateSessionTimingWithGoogleCalendar(
 		buildRescheduleCalendarTimingArgs(state, calendarClient, args, state.settings)
 	)
@@ -292,20 +293,13 @@ export function syncCalendar(
 		.orElse((error: RescheduleSessionError) => rollbackReschedule(ctx, state, error));
 }
 
-function saveReschedule(
-	ctx: ActionCtx,
-	args: RescheduleSessionArgs,
-	state: RescheduleState & { timingUpdate: RescheduledSessionTimingUpdate }
-) {
+function saveReschedule(ctx: ActionCtx, args: RescheduleSessionArgs, state: SyncedRescheduleState) {
 	return saveClientSessionReschedule(ctx, buildSaveClientSessionRescheduleArgs(state, args))
 		.map(() => state)
 		.orElse((error: RescheduleSessionError) => rollbackReschedule(ctx, state, error));
 }
 
-function unlockSavedRescheduleLink(
-	ctx: ActionCtx,
-	saved: RescheduleState & { timingUpdate: RescheduledSessionTimingUpdate }
-) {
+function unlockSavedRescheduleLink(ctx: ActionCtx, saved: SyncedRescheduleState) {
 	return unlockRescheduleLink(ctx, {
 		linkId: saved.link._id,
 		lockedAt: saved.lockedAt,
@@ -316,11 +310,8 @@ function unlockSavedRescheduleLink(
 export function saveClientRescheduleAndUnlockLink(
 	ctx: ActionCtx,
 	args: RescheduleSessionArgs,
-	state: RescheduleState & { timingUpdate: RescheduledSessionTimingUpdate }
-): ResultAsync<
-	RescheduleState & { timingUpdate: RescheduledSessionTimingUpdate },
-	RescheduleSessionError
-> {
+	state: SyncedRescheduleState
+): ResultAsync<SyncedRescheduleState, RescheduleSessionError> {
 	return safeTry(async function* () {
 		const saved = yield* saveReschedule(ctx, args, state);
 

@@ -7,11 +7,23 @@ import {
 } from "#convex/shared/lib/email/emailRenders";
 import { formatSessionDateShort } from "#/domain/time/studio-time";
 
-export function sendClientAssetsEmailWithHtml(
-	args: SendClientAssetsEmailArgs & { bookingId: Id<"bookings">; email: string },
+export interface ClientAssetsEmailArgs extends SendClientAssetsEmailArgs {
+	bookingId: Id<"bookings">;
+	email: string;
+}
 
-	html: string
-) {
+export interface EditorAssignmentEmailArgs extends SendEditorAssignmentEmailArgs {
+	bookingId: Id<"bookings">;
+	editorEmail: string;
+	claimedAt: number;
+}
+
+export interface SessionDeliverablesEmailArgs extends SendSessionDeliverablesEmailArgs {
+	bookingId: Id<"bookings">;
+	email: string;
+}
+
+export function sendClientAssetsEmailWithHtml(args: ClientAssetsEmailArgs, html: string) {
 	return sendEmail({
 		to: [args.email],
 		subject: "Anything you'd like us to use in your video edit?",
@@ -22,11 +34,7 @@ export function sendClientAssetsEmailWithHtml(
 }
 
 export function sendEditorAssignmentEmailWithHtml(
-	args: SendEditorAssignmentEmailArgs & {
-		bookingId: Id<"bookings">;
-		editorEmail: string;
-		claimedAt: number;
-	},
+	args: EditorAssignmentEmailArgs,
 	sessionDate: string,
 
 	html: string
@@ -40,9 +48,11 @@ export function sendEditorAssignmentEmailWithHtml(
 	});
 }
 
-function buildDeliverablesEmailSubject(
-	args: Pick<SendSessionDeliverablesEmailArgs, "date" | "editLabel" | "isRevision">
-) {
+function buildDeliverablesEmailSubject(args: {
+	date: string;
+	editLabel?: string;
+	isRevision?: boolean;
+}) {
 	const shortDate = formatSessionDateShort(args.date);
 
 	if (args.editLabel === undefined) {
@@ -55,8 +65,7 @@ function buildDeliverablesEmailSubject(
 }
 
 export function sendSessionDeliverablesEmailWithHtml(
-	args: SendSessionDeliverablesEmailArgs & { bookingId: Id<"bookings">; email: string },
-
+	args: SessionDeliverablesEmailArgs,
 	html: string
 ) {
 	return sendEmail({
