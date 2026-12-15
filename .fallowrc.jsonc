@@ -40,7 +40,10 @@
 		// only imported from convex tests
 		"convex-test",
 		// Oxlint discovers and runs the tsrs-lint binary.
-		"tsrs"
+		"tsrs",
+		// kept as direct dependencies so Convex Node externalPackages preserves pdfkit standard fonts and unicode-properties data.trie for @react-pdf/renderer
+		"pdfkit",
+		"unicode-properties"
 	],
 	"rules": {
 		"unused-files": "error",
