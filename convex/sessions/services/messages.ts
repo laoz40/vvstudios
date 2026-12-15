@@ -10,7 +10,6 @@ import {
 	conversationHistory,
 	setMessageReads
 } from "#convex/sessions/lib/messages";
-import { importLegacySessionNotes } from "#convex/sessions/lib/notesMigration";
 import {
 	loadEditorForAdminNotesNotification,
 	scheduleAdminNotesEmail,
@@ -72,8 +71,4 @@ export function notifyEditor(ctx: MutationCtx, session: Doc<"bookings">, text: s
 
 export function notifyAdmin(ctx: MutationCtx, session: Doc<"bookings">, text: string) {
 	return scheduleEditorNotesEmail(ctx, session, text);
-}
-
-export function backfillSessionNotes(ctx: MutationCtx, session: Doc<"bookings">) {
-	return importLegacySessionNotes(ctx, session);
 }
