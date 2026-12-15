@@ -25,9 +25,12 @@ import {
 	formatShortMonthFullDate
 } from "#studio/lib/bookingdatetime";
 import {
+	isCoverageComplete,
 	messageRoleClassNames,
 	messageRoleLabels,
+	recordVisibleCoverage,
 	sessionMessageText,
+	type CoverageRange,
 	type SessionMessage
 } from "#studio/features/sessions/lib/session-messages";
 
@@ -249,7 +252,8 @@ export function MessageHistory({
 
 		if (!history) return undefined;
 
-		const seen = new Set<number>();
+		const coverage = new Map<number, CoverageRange[]>();
+		const dialog = history.closest<HTMLElement>("[data-slot='dialog-content']");
 
 		const first = history.querySelector("[data-unread]");
 
@@ -261,20 +265,32 @@ export function MessageHistory({
 			if (!history || document.hidden) return;
 
 			const box = history.getBoundingClientRect();
+			const dialogBox = dialog?.getBoundingClientRect();
+			const viewportTop = Math.max(box.top, dialogBox?.top ?? 0, 0);
+
+			const viewportBottom = Math.min(
+				box.bottom,
+				dialogBox?.bottom ?? window.innerHeight,
+				window.innerHeight
+			);
+
 			const viewed: number[] = [];
 
 			for (const row of history.querySelectorAll<HTMLElement>("[data-unread]")) {
 				const sequence = Number(row.dataset.unread);
-				const { bottom } = row.getBoundingClientRect();
+				const body = row.querySelector<HTMLElement>("[data-message-body]") ?? row;
+				const bodyBox = body.getBoundingClientRect();
 
-				if (
-					bottom <= Math.min(box.bottom, window.innerHeight) + 1 &&
-					bottom > Math.max(box.top, 0) + 10
-				) {
-					seen.add(sequence);
-				}
+				const updated = recordVisibleCoverage(coverage.get(sequence) ?? [], {
+					bodyTop: bodyBox.top,
+					bodyBottom: bodyBox.bottom,
+					viewportTop,
+					viewportBottom
+				});
 
-				if (seen.has(sequence)) viewed.push(sequence);
+				coverage.set(sequence, updated);
+
+				if (isCoverageComplete(updated)) viewed.push(sequence);
 			}
 
 			viewedRef.current = viewed;
@@ -300,6 +316,9 @@ export function MessageHistory({
 		const mutationObserver = new MutationObserver(handleMutation);
 
 		resizeObserver.observe(history);
+
+		if (dialog) resizeObserver.observe(dialog);
+
 		mutationObserver.observe(history, {
 			childList: true,
 			subtree: true,
@@ -307,12 +326,16 @@ export function MessageHistory({
 			attributeFilter: ["data-unread"]
 		});
 		history.addEventListener("scroll", track);
+		dialog?.addEventListener("scroll", track);
+		window.addEventListener("resize", track);
 		document.addEventListener("visibilitychange", track);
 
 		return () => {
 			resizeObserver.disconnect();
 			mutationObserver.disconnect();
 			history.removeEventListener("scroll", track);
+			dialog?.removeEventListener("scroll", track);
+			window.removeEventListener("resize", track);
 			document.removeEventListener("visibilitychange", track);
 		};
 	});
@@ -399,7 +422,9 @@ export function MessageHistory({
 									</time>
 								)}
 							</div>
-							<p className="text-base leading-relaxed font-normal whitespace-pre-wrap text-foreground">
+							<p
+								data-message-body
+								className="text-base leading-relaxed font-normal whitespace-pre-wrap text-foreground">
 								{sessionMessageText(message)}
 							</p>
 							{!message.isOwn && !unread && (
