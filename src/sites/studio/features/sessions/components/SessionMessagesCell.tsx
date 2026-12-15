@@ -43,10 +43,12 @@ type MessageSession = {
 
 export function SessionMessagesCell({
 	session,
-	viewer
+	viewer,
+	previewLines = 1
 }: {
 	session: MessageSession;
 	viewer: Viewer;
+	previewLines?: 1 | 2;
 }) {
 	const markRead = useMutation(api.sessions.messages.markRead);
 	const unreadRef = useRef(new Set<number>());
@@ -70,6 +72,7 @@ export function SessionMessagesCell({
 			name={session.name}
 			date={session.date}
 			viewer={viewer}
+			previewLines={previewLines}
 			conversation={session.conversation}
 			onClose={handleClose}>
 			<SessionConversation
@@ -131,11 +134,13 @@ export function SessionMessagesDialog({
 	name,
 	date,
 	viewer,
+	previewLines = 1,
 	conversation,
 	onClose,
 	children
 }: Pick<MessageSession, "name" | "date" | "conversation"> & {
 	viewer: Viewer;
+	previewLines?: 1 | 2;
 	onClose: () => void;
 	children: ReactNode;
 }) {
@@ -169,7 +174,13 @@ export function SessionMessagesDialog({
 										</time>
 									)}
 								</span>
-								<span className={hasUnread ? "block truncate text-foreground" : "block truncate"}>
+								<span
+									className={cn(
+										previewLines === 2
+											? "line-clamp-2 wrap-anywhere whitespace-normal"
+											: "block truncate",
+										hasUnread && "text-foreground"
+									)}>
 									{sessionMessageText(latest)}
 								</span>
 							</>

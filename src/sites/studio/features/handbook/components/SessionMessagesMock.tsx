@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { TableCell, TableRow } from "#/components/ui/table";
 import { tupleOk } from "#/lib/result";
 import { FixedDataTable } from "#studio/components/FixedDataTable";
+import { adminSessionTableRowClassName } from "#studio/features/admin/lib/admin-table-styles";
 import { HandbookPreviewPointer } from "#studio/features/handbook/components/HandbookPreviewPointer";
 import {
 	MessageHistory,
@@ -84,13 +85,19 @@ export function SessionMessagesMock({ viewer }: { viewer: "admin" | "editor" }) 
 					{ key: "customer", colClassName: "w-32", header: "Customer" },
 					{ key: "messages", colClassName: "w-64", header: "Messages" }
 				]}>
-				<TableRow className="bg-background hover:bg-background">
+				<TableRow
+					className={
+						viewer === "admin"
+							? `${adminSessionTableRowClassName} bg-background hover:bg-background`
+							: "bg-background hover:bg-background"
+					}>
 					<TableCell className="py-4">Alex Rivera</TableCell>
 					<TableCell className="relative py-4">
 						<MockConversation
 							name="Alex Rivera"
 							date="2026-05-12"
 							viewer={viewer}
+							previewLines={viewer === "admin" ? 2 : 1}
 							messages={sampleMessages(viewer)}
 						/>
 						<span className="pointer-events-none absolute right-4 bottom-6">
@@ -107,12 +114,14 @@ export function MockConversation({
 	name,
 	date,
 	viewer,
+	previewLines = 1,
 	messages,
 	onReply
 }: {
 	name: string;
 	date: string;
 	viewer: "admin" | "editor";
+	previewLines?: 1 | 2;
 	messages: SessionMessage[];
 	onReply?: (message: SessionMessage) => void;
 }) {
@@ -143,6 +152,7 @@ export function MockConversation({
 			name={name}
 			date={date}
 			viewer={viewer}
+			previewLines={previewLines}
 			onClose={handleClose}
 			conversation={{
 				hasUnread: unread.length > 0,
