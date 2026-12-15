@@ -9,7 +9,11 @@ import { Button, Heading, Section, Text } from "@react-email/components";
 import { BOOKING_INVOICE_BUSINESS } from "#studio/features/booking-invoice/lib/constants";
 import { StudioEmailLayout, EmailSignoff } from "#studio/emails/StudioEmailLayout";
 
-type ClientAssetsEmailProps = { assetsUrl: string; name: string; signoffName: string };
+interface ClientAssetsEmailProps {
+	assetsUrl: string;
+	name: string;
+	signoffName: string;
+}
 
 export function ClientAssetsEmail({ assetsUrl, name, signoffName }: ClientAssetsEmailProps) {
 	return (

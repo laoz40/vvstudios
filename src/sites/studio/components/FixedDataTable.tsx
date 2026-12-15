@@ -2,18 +2,18 @@ import type { ReactNode } from "react";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { cn } from "#/lib/utils";
 
-type FixedDataTableColumn = {
+interface FixedDataTableColumn {
 	key: string;
 	colClassName: string;
 	header: ReactNode;
 	headerClassName?: string;
-};
+}
 
-type FixedDataTableProps = {
+interface FixedDataTableProps {
 	children: ReactNode;
 	columns: FixedDataTableColumn[];
 	minWidthClassName: string;
-};
+}
 
 export function FixedDataTable({ children, columns, minWidthClassName }: FixedDataTableProps) {
 	return (

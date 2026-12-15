@@ -21,9 +21,14 @@ import {
 	inviteEmailSchema
 } from "#studio/features/admin/lib/editor-management";
 
-type InviteUserDialogProps = { onOpenChange: (open: boolean) => void; open: boolean };
+interface InviteUserDialogProps {
+	onOpenChange: (open: boolean) => void;
+	open: boolean;
+}
 
-type InviteUserDialogFormProps = { onOpenChange: (open: boolean) => void };
+interface InviteUserDialogFormProps {
+	onOpenChange: (open: boolean) => void;
+}
 
 function InviteUserDialogForm({ onOpenChange }: InviteUserDialogFormProps) {
 	const inviteUser = useAction(api.contractors.invitations.inviteUser);

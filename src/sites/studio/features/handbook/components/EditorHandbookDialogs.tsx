@@ -52,7 +52,7 @@ export const SAMPLE_ROUND_2_DUE_AT =
 export const SAMPLE_ROUND_3_DUE_AT =
 	Temporal.Instant.from("2026-05-16T02:00:00Z").epochMilliseconds;
 
-export type MockDeliverableRevisionRound = Omit<DeliverableRevisionRound, "_id"> & { _id: string };
+export type MockDeliverableRevisionRound = DeliverableRevisionRound<string>;
 
 export function EditorMockDriveDialog({
 	clientLabel = "Alex Rivera · Rivera Media",

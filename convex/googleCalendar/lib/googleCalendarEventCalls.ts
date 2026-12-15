@@ -9,20 +9,24 @@ import {
 import { logError } from "#convex/shared/lib/logger";
 import { tryPromise } from "#convex/shared/lib/result";
 
-export type GoogleCalendarDeleteError = {
+export interface GoogleCalendarEventsClient {
+	events: calendar_v3.Calendar["events"];
+}
+
+export interface GoogleCalendarDeleteError {
 	reason:
 		| "GOOGLE_CALENDAR_DELETE_FAILED"
 		| "GOOGLE_CALENDAR_AUTH_FAILED"
 		| "GOOGLE_CALENDAR_RATE_LIMITED";
-};
+}
 
-export type GoogleCalendarTimingMutationError = {
+export interface GoogleCalendarTimingMutationError {
 	reason:
 		| "GOOGLE_CALENDAR_AUTH_FAILED"
 		| "GOOGLE_CALENDAR_CREATE_FAILED"
 		| "GOOGLE_CALENDAR_RATE_LIMITED"
 		| "GOOGLE_CALENDAR_UPDATE_FAILED";
-};
+}
 
 export type OrphanedSessionCalendarEventCleanupError = GoogleCalendarDeleteError;
 
@@ -33,7 +37,7 @@ export function removeOrphanedSessionCalendarEvent({
 	googleEventId
 }: {
 	bookingId: Id<"bookings">;
-	calendar: Pick<calendar_v3.Calendar, "events">;
+	calendar: GoogleCalendarEventsClient;
 	calendarId: string;
 	googleEventId: string;
 }) {
@@ -60,7 +64,7 @@ export function removeOrphanedSessionCalendarEvent({
 }
 
 async function deleteCalendarEventIfFound(
-	calendar: Pick<calendar_v3.Calendar, "events">,
+	calendar: GoogleCalendarEventsClient,
 	calendarId: string,
 	eventId: string
 ) {
@@ -78,7 +82,7 @@ async function deleteCalendarEventIfFound(
 }
 
 export function deleteGoogleCalendarEventIfFound(
-	calendar: Pick<calendar_v3.Calendar, "events">,
+	calendar: GoogleCalendarEventsClient,
 	calendarId: string,
 	eventId: string
 ) {
@@ -100,7 +104,7 @@ export function listGoogleCalendarEventsInWindow({
 	timeMax,
 	timeMin
 }: {
-	calendar: Pick<calendar_v3.Calendar, "events">;
+	calendar: GoogleCalendarEventsClient;
 	calendarId: string;
 	timeMax: string;
 	timeMin: string;
@@ -122,14 +126,16 @@ export function listGoogleCalendarEventsInWindow({
 	}).map((response) => response.data.items ?? []);
 }
 
-export type GoogleCalendarEventMissing = { kind: "missing" };
+export interface GoogleCalendarEventMissing {
+	kind: "missing";
+}
 
 export function getGoogleCalendarEvent({
 	calendar,
 	calendarId,
 	eventId
 }: {
-	calendar: Pick<calendar_v3.Calendar, "events">;
+	calendar: GoogleCalendarEventsClient;
 	calendarId: string;
 	eventId: string;
 }) {
@@ -153,7 +159,7 @@ export function patchGoogleCalendarEvent({
 	eventId,
 	requestBody
 }: {
-	calendar: Pick<calendar_v3.Calendar, "events">;
+	calendar: GoogleCalendarEventsClient;
 	calendarId: string;
 	eventId: string;
 	requestBody: calendar_v3.Schema$Event;
@@ -179,7 +185,7 @@ export function insertGoogleCalendarEvent({
 	operation = "googleCalendar.event.insert",
 	logContext
 }: {
-	calendar: Pick<calendar_v3.Calendar, "events">;
+	calendar: GoogleCalendarEventsClient;
 	calendarId: string;
 	requestBody: calendar_v3.Schema$Event;
 	operation?: string;

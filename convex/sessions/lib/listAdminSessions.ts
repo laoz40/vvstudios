@@ -37,35 +37,51 @@ export type AdminSessionsView = AdminArchivedListView;
 
 export type AdminSessionListSortDirection = "asc" | "desc";
 
-type AdminSessionPaginationOpts = { numItems: number; cursor: string | null };
+interface AdminSessionPaginationOpts {
+	numItems: number;
+	cursor: string | null;
+}
 
 type SessionListSortBy = "session" | "createdAt";
 
-export type ListAdminSessionsArgs = {
+export interface ListAdminSessionsArgs {
 	sortBy?: SessionListSortBy;
 	sortDirection?: AdminSessionListSortDirection;
 	view?: AdminSessionsView;
 	includeStale?: boolean;
 	paginationOpts: AdminSessionPaginationOpts;
 	searchQuery?: string;
-};
+}
 
-type AdminSessionSearchContext = {
+interface AdminSessionSearchContext {
 	sortBy: SessionListSortBy;
 	sortDirection: AdminSessionListSortDirection;
 	view: AdminSessionsView;
 	includeStale: boolean;
 	paginationOpts: AdminSessionPaginationOpts;
-};
+}
 
-type AdminBlobSearchIndexArgs = {
+interface AdminBlobSearchFilter {
 	searchText: string;
 	view: AdminArchivedListView;
-	paginationOpts: AdminSessionPaginationOpts;
-};
+}
 
-type AdminBookingFieldSearchIndexArgs = AdminBookingPartialFieldSearchArgs &
-	AdminBlobSearchIndexArgs;
+interface AdminBlobSearchIndexArgs extends AdminBlobSearchFilter {
+	paginationOpts: AdminSessionPaginationOpts;
+}
+
+interface AdminBookingFieldSearchQueryArgs {
+	fieldSearch: AdminBookingPartialFieldSearchArgs;
+	view: AdminArchivedListView;
+}
+
+interface AdminBookingFieldSearchIndexArgs extends AdminBookingFieldSearchQueryArgs {
+	paginationOpts: AdminSessionPaginationOpts;
+}
+
+interface AdminSessionSearchWithQueryContext extends AdminSessionSearchContext {
+	parsedQuery: ParsedAdminSearchQuery;
+}
 
 function applyAdminSessionListVisibility(
 	sessions: Doc<"bookings">[],
@@ -125,10 +141,7 @@ function paginateAdminSessionsByCreatedAt(
 		.paginate(paginationOpts);
 }
 
-function adminBookingsBlobSearchQuery(
-	ctx: QueryCtx,
-	args: Pick<AdminBlobSearchIndexArgs, "searchText" | "view">
-) {
+function adminBookingsBlobSearchQuery(ctx: QueryCtx, args: AdminBlobSearchFilter) {
 	return ctx.db
 		.query("bookings")
 		.withSearchIndex("search_admin_blob", (indexQuery) =>
@@ -138,20 +151,26 @@ function adminBookingsBlobSearchQuery(
 
 function adminBookingsPackageFieldSearchQuery(
 	ctx: QueryCtx,
-	args: AdminBookingPartialFieldSearchArgs & { view: AdminArchivedListView }
+	args: AdminBookingFieldSearchQueryArgs
 ) {
+	const { fieldSearch, view } = args;
+
 	return ctx.db
 		.query("bookings")
-		.withSearchIndex(args.indexName, (indexQuery) =>
-			applyAdminArchivedSearchFilter(indexQuery, args.searchField, args.searchText, args.view)
+		.withSearchIndex(fieldSearch.indexName, (indexQuery) =>
+			applyAdminArchivedSearchFilter(
+				indexQuery,
+				fieldSearch.searchField,
+				fieldSearch.searchText,
+				view
+			)
 		);
 }
 
-function adminBookingsFieldSearchQuery(
-	ctx: QueryCtx,
-	args: Pick<AdminBookingFieldSearchIndexArgs, "indexName" | "searchField" | "searchText" | "view">
-) {
-	switch (args.indexName) {
+function adminBookingsFieldSearchQuery(ctx: QueryCtx, args: AdminBookingFieldSearchQueryArgs) {
+	const { fieldSearch, view } = args;
+
+	switch (fieldSearch.indexName) {
 		case "search_admin_editor":
 			return ctx.db
 				.query("bookings")
@@ -159,37 +178,43 @@ function adminBookingsFieldSearchQuery(
 					applyAdminArchivedSearchFilter(
 						indexQuery,
 						"assignedEditorDisplayName",
-						args.searchText,
-						args.view
+						fieldSearch.searchText,
+						view
 					)
 				);
 
 		case "search_admin_name":
 			return adminBookingsPackageFieldSearchQuery(ctx, {
-				indexName: args.indexName,
-				searchField: "name",
-				searchText: args.searchText,
-				view: args.view
+				fieldSearch: {
+					indexName: fieldSearch.indexName,
+					searchField: "name",
+					searchText: fieldSearch.searchText
+				},
+				view
 			});
 
 		case "search_admin_account":
 			return adminBookingsPackageFieldSearchQuery(ctx, {
-				indexName: args.indexName,
-				searchField: "accountName",
-				searchText: args.searchText,
-				view: args.view
+				fieldSearch: {
+					indexName: fieldSearch.indexName,
+					searchField: "accountName",
+					searchText: fieldSearch.searchText
+				},
+				view
 			});
 
 		case "search_admin_ig":
 			return adminBookingsPackageFieldSearchQuery(ctx, {
-				indexName: args.indexName,
-				searchField: "instagramHandle",
-				searchText: args.searchText,
-				view: args.view
+				fieldSearch: {
+					indexName: fieldSearch.indexName,
+					searchField: "instagramHandle",
+					searchText: fieldSearch.searchText
+				},
+				view
 			});
 
 		default:
-			return exhaustiveCheck(args.indexName);
+			return exhaustiveCheck(fieldSearch);
 	}
 }
 
@@ -201,9 +226,7 @@ async function paginateAdminBookingsFieldSearch(
 		paginationOpts: args.paginationOpts,
 		fetchPage: (cursor, numItems) =>
 			adminBookingsFieldSearchQuery(ctx, {
-				indexName: args.indexName,
-				searchField: args.searchField,
-				searchText: args.searchText,
+				fieldSearch: args.fieldSearch,
 				view: args.view
 			}).paginate({ cursor, numItems })
 	});
@@ -363,7 +386,7 @@ async function paginateAdminSessionsByPrefixQuery(
 			const fieldSearch = adminPartialFieldSearchArgs(parsedQuery);
 
 			return paginateAdminBookingsFieldSearch(ctx, {
-				...fieldSearch,
+				fieldSearch,
 				view: args.view,
 				paginationOpts: args.paginationOpts
 			});
@@ -376,7 +399,7 @@ async function paginateAdminSessionsByPrefixQuery(
 
 async function paginateAdminSessionsWithSearch(
 	ctx: QueryCtx,
-	args: AdminSessionSearchContext & { parsedQuery: ParsedAdminSearchQuery }
+	args: AdminSessionSearchWithQueryContext
 ): Promise<AdminSearchListPage<Doc<"bookings">>> {
 	const { parsedQuery } = args;
 

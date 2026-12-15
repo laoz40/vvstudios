@@ -10,10 +10,14 @@ import {
 import { getSessionStartAt, type AdminSessionUpdateError } from "#convex/sessions/lib/adminEdit";
 import { validateSessionTimingEdit } from "#convex/sessions/services/adminEdit";
 
+interface SessionTimingSyncResult extends SessionCalendarTimingUpdateResult {
+	sessionStartAt: number;
+}
+
 export function updateSessionTimingWithGoogleCalendar(
 	args: SessionTimingSyncArgs
 ): ResultAsync<
-	SessionCalendarTimingUpdateResult & { sessionStartAt: number },
+	SessionTimingSyncResult,
 	AdminSessionUpdateError | SessionCalendarTimingUpdateError
 > {
 	return safeTry(async function* () {

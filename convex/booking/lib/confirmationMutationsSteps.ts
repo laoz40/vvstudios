@@ -18,13 +18,13 @@ import {
 import { sessionHasReservation, type SessionReservation } from "#convex/sessions/lib/reservations";
 import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
-export type ClaimBookingConfirmationArgs = {
+export interface ClaimBookingConfirmationArgs {
 	bookingId: string;
 	stripeSessionId: string;
 	stripePaymentIntentId?: string;
 	originalPaidAmount?: number;
 	stripeEventId: string;
-};
+}
 
 export type BookingClaimOutcome =
 	| { outcome: "already_confirmed" }
@@ -102,9 +102,14 @@ export function writeBookingClaimPatch(
 	}));
 }
 
-type ReceiptWriteRequest = { bookingId: Id<"bookings">; receiptNumber: string };
+interface ReceiptWriteRequest {
+	bookingId: Id<"bookings">;
+	receiptNumber: string;
+}
 
-type ReceiptBookingRequest = { bookingId: Id<"bookings"> };
+interface ReceiptBookingRequest {
+	bookingId: Id<"bookings">;
+}
 
 export function loadRequestedReceiptBooking<T extends ReceiptBookingRequest>(
 	ctx: MutationCtx,

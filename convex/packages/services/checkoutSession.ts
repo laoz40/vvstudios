@@ -56,17 +56,17 @@ export function runPackageCheckoutSubmitRateLimit(
 	});
 }
 
-type PendingPackageCheckoutDraft = {
-	packageFromDb: PackageInvoiceInput & { _id: Id<"packages"> };
+interface PendingPackageCheckoutDraft {
+	packageFromDb: PackageInvoiceInput;
 	checkoutLineItems: PackageCheckoutLineItems;
-};
+}
 
-type PackageCheckoutCustomerDraft = {
+interface PackageCheckoutCustomerDraft {
 	packageId: Id<"packages">;
 	lineItems: PackageCheckoutLineItems["lineItems"];
 	discount: PackageCheckoutLineItems["discount"];
 	stripeCustomerId: string;
-};
+}
 
 function createPackageCheckoutSessionWithCoupon(
 	stripe: Stripe,

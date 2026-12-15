@@ -10,14 +10,14 @@ import type { BookingService } from "#/domain/booking/catalog";
 
 type RecordingSpace = BookingService;
 
-export type PackageSessionArgs = {
+export interface PackageSessionArgs {
 	token: string;
 	date: string;
 	time: string;
 	service: RecordingSpace;
 	notes?: string;
 	remotePodcast: boolean;
-};
+}
 
 export function checkRateLimitForPackageSession(
 	ctx: ActionCtx,

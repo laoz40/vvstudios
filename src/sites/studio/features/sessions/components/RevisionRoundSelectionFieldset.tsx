@@ -13,7 +13,7 @@ export function RevisionRoundSelectionFieldset<RoundId extends string>({
 	showAdminReviewBadge = false,
 	onToggleRound
 }: {
-	deliverableRounds: ReadonlyArray<Omit<DeliverableRevisionRound, "_id"> & { _id: RoundId }>;
+	deliverableRounds: ReadonlyArray<DeliverableRevisionRound<RoundId>>;
 	selectedRoundIds: ReadonlyArray<RoundId>;
 	hasNoSelectedRounds: boolean;
 	isSending: boolean;

@@ -2,7 +2,11 @@ import type { ReactNode } from "react";
 import { Image } from "@unpic/react";
 import logoAnimatedYellow from "#studio/assets/logo-animated-yellow.svg";
 
-type StudioErrorPageProps = { actions: ReactNode; description: string; title: string };
+interface StudioErrorPageProps {
+	actions: ReactNode;
+	description: string;
+	title: string;
+}
 
 export function StudioErrorPage({ actions, description, title }: StudioErrorPageProps) {
 	return (

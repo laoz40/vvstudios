@@ -15,18 +15,18 @@ import {
 import { formatBookingInvoiceNumber } from "#studio/features/booking-invoice/lib/build-booking-invoice-data";
 import { getSessionFromDb } from "#convex/sessions/services/lookup";
 
-type CustomInvoiceDetails = {
+interface CustomInvoiceDetails extends BookingAddonQuantities {
 	dueDate?: string;
 	duration?: string;
 	addons: BookingAddon[];
 	includeDepositLineItem: boolean;
 	customTotalDueAmount?: number;
-} & BookingAddonQuantities;
+}
 
-export type CreateBookingCustomInvoiceArgs = CustomInvoiceDetails & {
+export interface CreateBookingCustomInvoiceArgs extends CustomInvoiceDetails {
 	bookingId: Id<"bookings">;
 	service?: string;
-};
+}
 
 export function listCustomInvoicesForBooking(ctx: QueryCtx, args: { bookingId: Id<"bookings"> }) {
 	return safeTry(async function* () {

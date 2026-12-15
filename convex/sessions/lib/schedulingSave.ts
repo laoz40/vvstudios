@@ -40,15 +40,19 @@ export function requirePackageSessionForReschedule(
 	return ok(session);
 }
 
-type SessionDriveSetupTarget = Pick<Doc<"bookings">, "_id" | "packageId" | "status">;
+interface SessionDriveSetupTarget {
+	_id: Id<"bookings">;
+	packageId?: Id<"packages">;
+	status: Doc<"bookings">["status"];
+}
 
-export type SessionDriveSetupArgs = {
+export interface SessionDriveSetupArgs {
 	confirmBooking?: boolean;
 	duration: string;
 	session: SessionDriveSetupTarget;
 	sessionStartAt: number;
 	timingChanged: boolean;
-};
+}
 
 export function scheduleDriveSetupWhenConfirmed(
 	ctx: MutationCtx,

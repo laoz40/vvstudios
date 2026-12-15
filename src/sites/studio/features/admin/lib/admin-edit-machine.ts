@@ -3,20 +3,22 @@ import type { EditInvoiceDraft } from "#convex/stripe/editInvoiceValidators";
 import type { EditInvoiceQuote } from "#convex/stripe/lib/editInvoiceBilling";
 import { sessionUpdateErrorMessageMap } from "#studio/features/admin/lib/session-edit";
 
-export type AdminEditConfirmationWarnings = {
+export interface AdminEditConfirmationWarnings {
 	primaryFieldLabels: string[];
 	driveIdentityFieldLabels: string[];
 	pricingFieldLabels: string[];
-};
+}
 
-export type AdminEditPendingInvoiceAttempt<TDraft extends EditInvoiceDraft = EditInvoiceDraft> = {
+export interface AdminEditPendingInvoiceAttempt<
+	TDraft extends EditInvoiceDraft = EditInvoiceDraft
+> {
 	draft: TDraft;
 	warnings: AdminEditConfirmationWarnings;
 	quote: EditInvoiceQuote;
 	hasConfirmed: boolean;
 	invoiceSent: boolean;
 	error: string;
-};
+}
 
 export type AdminEditPhase<TDraft extends EditInvoiceDraft = EditInvoiceDraft> =
 	| { kind: "idle" }
@@ -47,10 +49,10 @@ export type AdminEditPhase<TDraft extends EditInvoiceDraft = EditInvoiceDraft> =
 			invoiceSent: boolean;
 	  };
 
-type AdminEditState<TDraft extends EditInvoiceDraft = EditInvoiceDraft> = {
+interface AdminEditState<TDraft extends EditInvoiceDraft = EditInvoiceDraft> {
 	phase: AdminEditPhase<TDraft>;
 	pendingInvoiceAttempt: AdminEditPendingInvoiceAttempt<TDraft> | null;
-};
+}
 
 type AdminEditEvent<TDraft extends EditInvoiceDraft = EditInvoiceDraft> =
 	| { type: "directSaveStarted" }

@@ -55,13 +55,24 @@ export type PublicPackageReceiptPdfError =
 	| { reason: "PACKAGE_NOT_FOUND" }
 	| { reason: "PACKAGE_NOT_PAID" };
 
-type BookingSettingsSnapshot = { leadTimeMinutes: number };
+interface BookingSettingsSnapshot {
+	leadTimeMinutes: number;
+}
 
-type PublicBookingDownload = { booking: Doc<"bookings">; downloadCreatedAt: number };
+interface PublicBookingDownload {
+	booking: Doc<"bookings">;
+	downloadCreatedAt: number;
+}
 
-type AdminBookingReceiptContext = { booking: Doc<"bookings">; receiptCreatedAt: number };
+interface AdminBookingReceiptContext {
+	booking: Doc<"bookings">;
+	receiptCreatedAt: number;
+}
 
-type AdminPackageReceiptContext = { packageRecord: Doc<"packages">; receiptCreatedAt: number };
+interface AdminPackageReceiptContext {
+	packageRecord: Doc<"packages">;
+	receiptCreatedAt: number;
+}
 
 export function loadPublicBookingInvoiceDownload(
 	ctx: ActionCtx,

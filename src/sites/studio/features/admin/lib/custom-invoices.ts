@@ -9,9 +9,18 @@ import { BOOKING_DEPOSIT_AMOUNT } from "#studio/features/booking-invoice/lib/con
 import { getAddonAmount } from "#studio/features/booking-invoice/lib/calculate-booking-invoice-amounts";
 import { formatAud } from "#/domain/booking/money";
 
-export function formatCustomInvoiceAddonText(
-	input: { addons: readonly BookingAddon[] } & BookingAddonQuantities
-) {
+interface CustomInvoiceAddonsInput extends BookingAddonQuantities {
+	addons: readonly BookingAddon[];
+}
+
+interface CustomInvoiceTotalInput extends CustomInvoiceAddonsInput {
+	service?: string;
+	duration: string;
+	includeDepositLineItem: boolean;
+	customTotalDueAmount?: number;
+}
+
+export function formatCustomInvoiceAddonText(input: CustomInvoiceAddonsInput) {
 	if (input.addons.length === 0) {
 		return "";
 	}
@@ -19,15 +28,7 @@ export function formatCustomInvoiceAddonText(
 	return ` · ${formatEditingAddonList(input.addons, pickBookingAddonQuantities(input))}`;
 }
 
-export function formatCustomInvoiceTotal(
-	input: {
-		service?: string;
-		addons: readonly BookingAddon[];
-		duration: string;
-		includeDepositLineItem: boolean;
-		customTotalDueAmount?: number;
-	} & BookingAddonQuantities
-) {
+export function formatCustomInvoiceTotal(input: CustomInvoiceTotalInput) {
 	const serviceAmount =
 		input.service && isDurationOption(input.duration) ? DURATION_PRICES[input.duration] : 0;
 

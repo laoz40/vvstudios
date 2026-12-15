@@ -81,14 +81,14 @@ const LAST_NAMES = [
 
 const BUSINESS_SUFFIXES = ["Podcast", "Media", "Studio", "Audio", "Cast", "Talks"] as const;
 
-type SeedPersona = {
+interface SeedPersona {
 	name: string;
 	accountName: string;
 	email: string;
 	phone: string;
 	instagramHandle?: string;
 	abn?: string;
-};
+}
 
 /** Distinct contacts for admin search (names, emails, phones, handles). */
 const SEED_PERSONAS: SeedPersona[] = [
@@ -329,7 +329,10 @@ const SEED_PERSONAS: SeedPersona[] = [
 	}
 ];
 
-type SeedDashboardResult = { bookingIds: Id<"bookings">[]; packageIds: Id<"packages">[] };
+interface SeedDashboardResult {
+	bookingIds: Id<"bookings">[];
+	packageIds: Id<"packages">[];
+}
 
 const SEED_PERSONA_POOL: SeedPersona[] = [
 	...SEED_PERSONAS,

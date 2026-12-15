@@ -8,14 +8,14 @@ import {
 	stripAdminSearchPrefix
 } from "#studio/features/admin/lib/admin-search-narrow";
 
-type AdminSearchRefineBannerProps = {
+interface AdminSearchRefineBannerProps {
 	narrowFields: AdminSearchNarrowField[];
 	onConfirmLoadAll?: () => void;
 	onNarrowSearch: (searchQuery: string) => void;
 	searchQuery: string;
 	showLoadAllPrompt?: boolean;
 	positioning?: "fixed" | "inline";
-};
+}
 
 const DEFAULT_EXACT_MATCH_FOOTER_NOTE = "* Requires exact match";
 
@@ -132,13 +132,13 @@ export function AdminSearchRefineBanner({
 	);
 }
 
-type AdminSearchBatchLoadingControlsProps = {
+interface AdminSearchBatchLoadingControlsProps {
 	isPaused: boolean;
 	loadedCount: number;
 	onContinue: () => void;
 	onStop: () => void;
 	showStop: boolean;
-};
+}
 
 export function AdminSearchBatchLoadingControls({
 	isPaused,

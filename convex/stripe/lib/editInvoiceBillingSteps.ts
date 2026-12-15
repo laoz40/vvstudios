@@ -21,7 +21,9 @@ import {
 	type ParsedPackageRequest
 } from "#convex/packages/lib/updates";
 
-type BillingSessions = BillingRecord & { bookings: Doc<"bookings">[] };
+export interface BillingSessions extends BillingRecord {
+	bookings: Doc<"bookings">[];
+}
 
 export function loadBillingSessions(ctx: QueryCtx, billing: BillingRecord) {
 	if (!("packageSize" in billing.record)) return okAsync({ ...billing, bookings: [] });
@@ -43,7 +45,9 @@ export function billingBookingIds(billing: BillingSessions) {
 	return billing.bookings.map((booking) => booking._id);
 }
 
-export type BillingWithInvoices = BillingSessions & { invoices: Doc<"stripeInvoices">[] };
+export interface BillingWithInvoices extends BillingSessions {
+	invoices: Doc<"stripeInvoices">[];
+}
 
 export function requireLoadedBillingRecord(
 	billing: BillingRecord | null

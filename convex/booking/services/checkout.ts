@@ -37,7 +37,7 @@ export function enforceBookingSubmitRateLimit(ctx: MutationCtx, submitRateLimitK
 
 export function rejectCheckoutSlotUnavailable(
 	ctx: MutationCtx,
-	args: Pick<CreatePendingCheckoutSessionArgs, "date" | "duration" | "time">
+	args: { date: string; duration: string; time: string }
 ) {
 	return safeTry(async function* () {
 		const settings = yield* getBookingAvailabilitySettings(ctx);
@@ -52,9 +52,7 @@ export function rejectCheckoutSlotUnavailable(
 	});
 }
 
-export function parseCheckoutSessionStartTime(
-	args: Pick<CreatePendingCheckoutSessionArgs, "date" | "time">
-) {
+export function parseCheckoutSessionStartTime(args: { date: string; time: string }) {
 	return getSessionStartAt(args.date, args.time, env.GOOGLE_CALENDAR_TIMEZONE);
 }
 

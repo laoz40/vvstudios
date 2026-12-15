@@ -24,7 +24,7 @@ import { cn } from "#/lib/utils";
 import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
 import { formatShortMonthFullDate } from "#studio/lib/bookingdatetime";
 
-export type SubmittedRevisionRound = {
+export interface SubmittedRevisionRound {
 	_id: string;
 	roundNumber: number;
 	status: "requested" | "delivered";
@@ -32,11 +32,14 @@ export type SubmittedRevisionRound = {
 	dueAt: number | null;
 	deliveredAt: number | null;
 	studioReviewRequestedAt?: number | null;
-};
+}
 
 type RoundStatusVariant = "client" | "editor" | "admin";
 
-function formatSubmittedRoundStatus(round: Pick<SubmittedRevisionRound, "status" | "dueAt">) {
+function formatSubmittedRoundStatus(round: {
+	status: SubmittedRevisionRound["status"];
+	dueAt: SubmittedRevisionRound["dueAt"];
+}) {
 	if (round.status === "delivered") {
 		return "Delivered";
 	}

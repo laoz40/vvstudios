@@ -5,7 +5,10 @@ import type { api } from "#convex/_generated/api";
 import type { Doc } from "#convex/_generated/dataModel";
 import { sessionConsumesPackageCapacity } from "#/domain/booking/package-capacity";
 import { DURATION_OPTIONS } from "#/domain/booking/catalog";
-import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
+import {
+	pickBookingAddonQuantities,
+	type BookingAddonQuantities
+} from "#/domain/booking/addon-quantities";
 import { calculateBookingInvoiceAmounts } from "#studio/features/booking-invoice/lib/calculate-booking-invoice-amounts";
 import { type BookingFormValues } from "#studio/features/booking-form/lib/booking-form-model";
 
@@ -17,7 +20,7 @@ type AdminSessionPage = FunctionReturnType<typeof api.sessions.admin.listSession
 
 export type AdminSessionRow = AdminSessionPage["page"][number];
 
-export type SessionRecord = Doc<"bookings"> & {
+export interface SessionRecord extends Doc<"bookings"> {
 	notes?: string;
 	edits?: AdminSessionPage["page"][number]["edits"];
 	paidAmount?: number | null;
@@ -27,7 +30,7 @@ export type SessionRecord = Doc<"bookings"> & {
 	packageSessionPosition?: number;
 	packageStripeCustomerId?: string;
 	stripeInvoicesSummary?: { paymentStatus: "paid" | "unpaid"; totalAmount: number } | null;
-};
+}
 
 export function getSessionPaidBookingAmount(session: SessionRecord) {
 	if (session.originalPaidAmount === undefined) return null;
@@ -38,20 +41,15 @@ export function getSessionPaidBookingAmount(session: SessionRecord) {
 	);
 }
 
-export function getLegacySessionEstimatedPrice(
-	session: Pick<
-		SessionRecord,
-		| "status"
-		| "packageId"
-		| "originalPaidAmount"
-		| "duration"
-		| "addons"
-		| "essentialEditQuantity"
-		| "completeEditQuantity"
-		| "clipsPackageQuantity"
-		| "handcraftedClipsQuantity"
-	>
-) {
+interface LegacySessionPriceInput extends BookingAddonQuantities {
+	status: SessionRecord["status"];
+	packageId?: SessionRecord["packageId"];
+	originalPaidAmount?: number;
+	duration: string;
+	addons: SessionRecord["addons"];
+}
+
+export function getLegacySessionEstimatedPrice(session: LegacySessionPriceInput) {
 	if (
 		(session.status !== "confirmed" && session.status !== "email_failed") ||
 		session.packageId !== undefined ||
@@ -102,11 +100,11 @@ function isCapacityConsumingPackageSession(session: SessionRecord) {
 	return session.packageId !== undefined && sessionConsumesPackageCapacity(session);
 }
 
-export type SessionActionDetails = {
+export interface SessionActionDetails {
 	canGenerateRescheduleLink: boolean;
 	canManageConfirmedSession: boolean;
 	isPastSession: boolean;
-};
+}
 
 function isManageableConfirmedSession(session: SessionRecord) {
 	return session.status === "confirmed" || session.status === "email_failed";
@@ -134,7 +132,10 @@ export type SessionSorting = { id: SessionSortId; desc: boolean }[];
 
 type SessionListSortDirection = "asc" | "desc";
 
-type SessionListQuerySort = { sortBy: SessionSortId; sortDirection: SessionListSortDirection };
+interface SessionListQuerySort {
+	sortBy: SessionSortId;
+	sortDirection: SessionListSortDirection;
+}
 
 export type AdminSessionsView = "inbox" | "all";
 
@@ -144,10 +145,10 @@ export function toSessionListQuerySort(sorting: SessionSorting): SessionListQuer
 	return { sortBy: activeSort.id, sortDirection: activeSort.desc ? "desc" : "asc" };
 }
 
-type SessionArchiveConfirmInput = Pick<
-	SessionRecord,
-	"assignedEditorTokenIdentifier" | "editStatus"
->;
+interface SessionArchiveConfirmInput {
+	assignedEditorTokenIdentifier?: SessionRecord["assignedEditorTokenIdentifier"];
+	editStatus?: SessionRecord["editStatus"];
+}
 
 /** Warn before archiving when an editor still has open deliverables work. */
 export function shouldConfirmSessionArchive(session: SessionArchiveConfirmInput): boolean {

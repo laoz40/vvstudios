@@ -3,11 +3,13 @@ import { X } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "#/components/ui/dialog";
 
-type BusyDialogProps = Pick<ComponentProps<typeof DialogContent>, "children" | "className"> & {
+interface BusyDialogProps {
+	children?: ComponentProps<typeof DialogContent>["children"];
+	className?: string;
 	closeLabel: string;
 	isBusy: boolean;
 	onClose: () => void;
-};
+}
 
 export function BusyDialog({ children, className, closeLabel, isBusy, onClose }: BusyDialogProps) {
 	return (

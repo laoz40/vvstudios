@@ -11,7 +11,9 @@ import {
 	toFieldErrorObjects
 } from "#studio/features/booking-form/lib/booking-form-model";
 
-type BookingDateTimeSectionProps = { dateTimeSectionRef: RefObject<HTMLDivElement | null> };
+interface BookingDateTimeSectionProps {
+	dateTimeSectionRef: RefObject<HTMLDivElement | null>;
+}
 
 function BookingInvalidTimeReset({ onReset }: { onReset: () => void }) {
 	useMountEffect(() => {

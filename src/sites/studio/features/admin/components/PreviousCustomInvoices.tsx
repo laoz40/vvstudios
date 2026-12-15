@@ -4,11 +4,11 @@ import { Button } from "#/components/ui/button";
 
 import type { PreviousCustomInvoiceItem } from "#studio/features/admin/lib/legacy-custom-invoices";
 
-type PreviousCustomInvoicesProps = {
+interface PreviousCustomInvoicesProps {
 	downloadingInvoiceId: Id<"customInvoices"> | null;
 	invoices: PreviousCustomInvoiceItem[];
 	onDownload: (invoiceId: Id<"customInvoices">) => void;
-};
+}
 
 export function PreviousCustomInvoices({
 	downloadingInvoiceId,

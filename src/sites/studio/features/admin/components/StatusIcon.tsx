@@ -1,7 +1,11 @@
 import type { LucideIcon } from "lucide-react";
 import { AdminTableInfoPopover } from "#studio/features/admin/components/AdminTableInfoPopover";
 
-type StatusIconProps = { className: string; icon: LucideIcon; label: string };
+interface StatusIconProps {
+	className: string;
+	icon: LucideIcon;
+	label: string;
+}
 
 export function StatusIcon({ className, icon: Icon, label }: StatusIconProps) {
 	return (

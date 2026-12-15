@@ -8,12 +8,12 @@ import {
 } from "#studio/features/booking-form/lib/booking-form-model";
 import { DELIVERABLE_COUNT_OPTIONS, isDeliverableCountOption } from "#/domain/booking/catalog";
 
-type BookingAddonQuantityFieldProps = {
+interface BookingAddonQuantityFieldProps {
 	addon: keyof typeof BOOKING_ADDON_QUANTITY_FIELD_CONFIG;
 	isOpen: boolean;
 	isPackageBooking: boolean;
 	shouldShowFieldError: boolean;
-};
+}
 
 export function BookingAddonQuantityField({
 	addon,

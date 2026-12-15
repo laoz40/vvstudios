@@ -18,14 +18,18 @@ import {
 	DialogTitle
 } from "#/components/ui/dialog";
 
-type ChangedFieldListProps = { fields: string[]; title: string; description?: string };
+interface ChangedFieldListProps {
+	fields: string[];
+	title: string;
+	description?: string;
+}
 
-type AdminEditConfirmationDialogProps = {
+interface AdminEditConfirmationDialogProps {
 	confirmation: AdminEditConfirmationController;
 	nonPricingTitle?: string;
 	title?: string;
 	description?: string;
-};
+}
 
 function ChangedFieldList({ fields, title, description }: ChangedFieldListProps) {
 	if (fields.length === 0) {

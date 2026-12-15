@@ -21,12 +21,14 @@ type SubmitRevisionError =
 	| NonNullable<SubmitRevisionResult[0]>
 	| NonNullable<CreatePaidRevisionCheckoutResult[0]>;
 
-export type RevisionEditCardItem = FeedbackSessionData["groups"][number]["edits"][number] & {
+type FeedbackSessionEdit = FeedbackSessionData["groups"][number]["edits"][number];
+
+export interface RevisionEditCardItem extends FeedbackSessionEdit {
 	displayName: string;
 	freeRoundsAllowed: number;
 	scopeSummary: string;
 	requiresClipNumber: boolean;
-};
+}
 
 export function flattenSessionEdits(groups: FeedbackSessionData["groups"]): RevisionEditCardItem[] {
 	return groups.flatMap((group) =>
@@ -40,7 +42,7 @@ export function flattenSessionEdits(groups: FeedbackSessionData["groups"]): Revi
 	);
 }
 
-export function formatEditCardTitle(edit: Pick<RevisionEditCardItem, "displayName" | "itemLabel">) {
+export function formatEditCardTitle(edit: { displayName: string; itemLabel: string | null }) {
 	return edit.itemLabel !== null ? `${edit.displayName} - ${edit.itemLabel}` : edit.displayName;
 }
 

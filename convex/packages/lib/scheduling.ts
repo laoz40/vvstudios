@@ -73,14 +73,19 @@ export function rejectWhenPackageCapacityFull(
 
 export type { ValidPackage, ValidPackageByTokenError } from "#convex/packages/lib/lookup";
 
-type PackageAdminUpdateValues = { expiresAt?: number };
+interface PackageAdminUpdateValues {
+	expiresAt?: number;
+}
 
-export type PackageScheduleToken = { scheduleTokenHash: string; token: string };
+export interface PackageScheduleToken {
+	scheduleTokenHash: string;
+	token: string;
+}
 
-export type PackageSchedulingDetails = PackageScheduleToken & {
+export interface PackageSchedulingDetails extends PackageScheduleToken {
 	expiresAt: number;
 	packageFromDb: Doc<"packages">;
-};
+}
 
 export function createPackageScheduleToken(): ResultAsync<PackageScheduleToken, never> {
 	const token = generateOpaqueToken();

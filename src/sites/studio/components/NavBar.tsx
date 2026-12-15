@@ -32,7 +32,11 @@ const BACK_HOME_LINK = { href: studioSite.routes.home, label: "Back to home" } a
 
 const CONTACT_FAQ_HASH = "faq-title";
 
-type NavLinkItem = { href: string; hash?: string; label: string };
+interface NavLinkItem {
+	href: string;
+	hash?: string;
+	label: string;
+}
 
 const DESKTOP_LINKS: readonly NavLinkItem[] = [
 	{ href: studioSite.routes.gallery, label: "Gallery" },

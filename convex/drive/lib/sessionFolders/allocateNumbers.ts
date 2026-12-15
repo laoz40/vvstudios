@@ -4,11 +4,14 @@ import type { MutationCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
 import { linkBookingDriveClientFromRow } from "#convex/drive/lib/driveBookingDriveClient";
 
-export type ClientSessionNumberError = {
+export interface ClientSessionNumberError {
 	reason: "BOOKING_NOT_FOUND" | "BOOKING_IS_PACKAGE" | "DRIVE_RECORD_NOT_FOUND";
-};
+}
 
-export type StandaloneBooking = { booking: Doc<"bookings">; driveClientId: Id<"driveClients"> };
+export interface StandaloneBooking {
+	booking: Doc<"bookings">;
+	driveClientId: Id<"driveClients">;
+}
 
 export function requireStandaloneBooking(
 	booking: Doc<"bookings"> | null
@@ -128,11 +131,14 @@ export function linkBookingDriveClientForNewClientSession(
 	);
 }
 
-export type PackageSessionNumberError = {
+export interface PackageSessionNumberError {
 	reason: "BOOKING_NOT_FOUND" | "BOOKING_NOT_PACKAGE" | "DRIVE_RECORD_NOT_FOUND";
-};
+}
 
-export type PackageBooking = { booking: Doc<"bookings">; packageId: Id<"packages"> };
+export interface PackageBooking {
+	booking: Doc<"bookings">;
+	packageId: Id<"packages">;
+}
 
 export type PackageSessionNumberAllocation =
 	| { kind: "already_saved"; number: number }

@@ -10,9 +10,13 @@ export const RESCHEDULE_LINK_INVALIDATION_BATCH_SIZE = 100;
 
 export type SessionRescheduleLinkStatus = "active" | "used" | "expired";
 
-type SessionRescheduleLink = { expiresAt: number };
+interface SessionRescheduleLink {
+	expiresAt: number;
+}
 
-type ReschedulableSession = { sessionStartAt: number };
+interface ReschedulableSession {
+	sessionStartAt: number;
+}
 
 export type CreatePublicFailedSessionRescheduleLinkError =
 	| { reason: "BOOKING_NOT_FOUND" }
@@ -37,10 +41,10 @@ export type RescheduleLinkLookupError =
 	| { reason: "BOOKING_NOT_FOUND" }
 	| { reason: "BOOKING_NOT_RESCHEDULABLE" };
 
-export type ValidRescheduleLinkAndSession = {
+export interface ValidRescheduleLinkAndSession {
 	session: Doc<"bookings">;
 	link: Doc<"bookingRescheduleLinks">;
-};
+}
 
 export function buildRescheduleUrl(baseUrl: string, token: string) {
 	const url = new URL(`/reschedule/${encodeURIComponent(token)}`, baseUrl);
@@ -155,7 +159,7 @@ export function validateActiveRescheduleLink(link: Doc<"bookingRescheduleLinks">
 }
 
 export function isRescheduleLinkExpired(
-	link: Pick<SessionRescheduleLink, "expiresAt">,
+	link: SessionRescheduleLink,
 	session: ReschedulableSession,
 	now: number
 ) {
@@ -227,10 +231,16 @@ export function getRescheduleLinkRow(
 	return okOrThrow(ctx.db.get("bookingRescheduleLinks", linkId));
 }
 
+interface RescheduleLinkPatch {
+	status?: SessionRescheduleLinkStatus;
+	usedAt?: number;
+	expiresAt?: number;
+}
+
 export function patchRescheduleLinkRow(
 	ctx: MutationCtx,
 	linkId: Id<"bookingRescheduleLinks">,
-	patch: Partial<Pick<Doc<"bookingRescheduleLinks">, "status" | "usedAt" | "expiresAt">>
+	patch: RescheduleLinkPatch
 ) {
 	return okOrThrow(ctx.db.patch("bookingRescheduleLinks", linkId, patch).then(() => null));
 }
@@ -239,7 +249,11 @@ type UnlockRescheduleLinkError =
 	| { reason: "RESCHEDULE_LINK_NOT_FOUND" }
 	| { reason: "RESCHEDULE_LINK_USED" };
 
-type UnlockRescheduleLinkPatch = { status: "active"; usedAt: undefined; expiresAt?: number };
+interface UnlockRescheduleLinkPatch {
+	status: "active";
+	usedAt: undefined;
+	expiresAt?: number;
+}
 
 export function unlockRescheduleLinkIfLocked(
 	ctx: MutationCtx,

@@ -2,7 +2,9 @@ import { Button } from "#/components/ui/button";
 import { Modal } from "#studio/components/Modal";
 import { closeBookingModal } from "#studio/features/booking-form/lib/booking-modal-store";
 
-type ClipsPackageRequirementDialogProps = { reason: "clipsDeselected" | "selectionBlocked" };
+interface ClipsPackageRequirementDialogProps {
+	reason: "clipsDeselected" | "selectionBlocked";
+}
 
 export function ClipsPackageRequirementDialog({ reason }: ClipsPackageRequirementDialogProps) {
 	const isClipsPackageDeselected = reason === "clipsDeselected";

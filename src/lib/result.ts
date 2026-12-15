@@ -10,7 +10,9 @@ export function tupleErr<const E extends { reason: string }>(error: E): Result<n
 	return [error, null];
 }
 
-export type UnexpectedError = { reason: "UNEXPECTED_ERROR" };
+export interface UnexpectedError {
+	reason: "UNEXPECTED_ERROR";
+}
 
 /** Switch default branch: `value` must be `never` or TypeScript reports a missing case. */
 export function exhaustiveCheck(value: never): never {

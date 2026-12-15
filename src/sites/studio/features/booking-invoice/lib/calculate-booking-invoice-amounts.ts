@@ -21,10 +21,15 @@ export function getAddonAmount(addon: BookingAddon, quantities: BookingAddonQuan
 	return pricedLine?.amount ?? 0;
 }
 
-export type CalculateBookingInvoiceAmountsInput = {
+export interface CalculateBookingAmountsBaseInput extends BookingAddonQuantities {
 	duration: string;
 	addons: readonly BookingAddon[];
-} & BookingAddonQuantities & { includeBaseAmount?: boolean; includeDepositLineItem?: boolean };
+	includeBaseAmount?: boolean;
+}
+
+interface CalculateBookingInvoiceAmountsInput extends CalculateBookingAmountsBaseInput {
+	includeDepositLineItem?: boolean;
+}
 
 export function calculateBookingInvoiceAmounts({
 	duration,

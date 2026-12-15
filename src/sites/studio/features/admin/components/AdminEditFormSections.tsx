@@ -36,22 +36,22 @@ const accordionTriggerClassName = "!py-3 !text-base !font-bold hover:!text-prima
 
 const accordionContentClassName = "space-y-3 pb-3 pt-1 text-sm md:text-sm md:pb-3";
 
-type PricingDraft = {
+interface PricingDraft extends BookingAddonQuantities {
 	addons: BookingFormValues["addons"];
 	duration: BookingFormValues["duration"];
-} & BookingAddonQuantities;
+}
 
-type PricingDraftSource = {
+interface PricingDraftSource {
 	get: () => PricingDraft;
 	subscribe: (listener: (value: PricingDraft) => void) => { unsubscribe: () => void };
-};
+}
 
-type AdminEditFormContextValue = {
+interface AdminEditFormContextValue {
 	idPrefix: string;
 	isSaving: boolean;
 	pricingSource: PricingDraftSource;
 	setDuration: (duration: BookingFormValues["duration"]) => void;
-};
+}
 
 const AdminEditFormContext = createContext<AdminEditFormContextValue | null>(null);
 

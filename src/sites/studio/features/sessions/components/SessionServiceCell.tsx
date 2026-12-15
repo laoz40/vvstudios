@@ -33,17 +33,18 @@ export function DashboardAddonBadge({
 	);
 }
 
-type SessionServiceCellProps<TSession extends BookingAddonQuantities> = {
+interface SessionServiceDetails extends BookingAddonQuantities {
+	addons: readonly string[];
+	service: string;
+}
+
+interface SessionServiceCellProps {
 	className?: string;
 	duration?: string;
-	session: TSession & { addons: readonly string[]; service: string };
-};
+	session: SessionServiceDetails;
+}
 
-export function SessionServiceCell<TSession extends BookingAddonQuantities>({
-	className,
-	duration,
-	session
-}: SessionServiceCellProps<TSession>) {
+export function SessionServiceCell({ className, duration, session }: SessionServiceCellProps) {
 	return (
 		<div className={cn("flex flex-wrap gap-1 whitespace-normal", className)}>
 			<Badge

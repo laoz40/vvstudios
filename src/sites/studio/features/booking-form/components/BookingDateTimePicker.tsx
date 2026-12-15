@@ -162,15 +162,18 @@ export function BookingDateTimePicker({
 	);
 }
 
-interface TimeSelectionFieldProps {
+interface AvailabilityStatusBaseProps {
 	availabilityError: string | null;
+	isLoadingMonthAvailability: boolean;
+	isSelectedDateInPast: boolean;
+	isViewingSelectedMonth: boolean;
+}
+
+interface TimeSelectionFieldProps extends AvailabilityStatusBaseProps {
 	availableTimes: string[];
 	disabled: boolean;
 	duration: string;
-	isLoadingMonthAvailability: boolean;
 	selectedBusyPeriods: AvailabilityPickerState["selectedBusyPeriods"];
-	isSelectedDateInPast: boolean;
-	isViewingSelectedMonth: boolean;
 	onTimeChange: (time: string) => void;
 	selectedTime: string;
 	timeError?: React.ReactNode;
@@ -262,6 +265,14 @@ function TimeSelectionField({
 	);
 }
 
+interface NoAvailableTimesMessageProps extends AvailabilityStatusBaseProps {
+	hasAvailableTimes: boolean;
+}
+
+interface TimeSelectionStatusProps extends NoAvailableTimesMessageProps {
+	timeSelectionMessage: BookingTimeSelectionMessage | null;
+}
+
 function TimeSelectionStatus({
 	availabilityError,
 	hasAvailableTimes,
@@ -269,14 +280,7 @@ function TimeSelectionStatus({
 	isSelectedDateInPast,
 	isViewingSelectedMonth,
 	timeSelectionMessage
-}: Pick<
-	TimeSelectionFieldProps,
-	| "availabilityError"
-	| "isLoadingMonthAvailability"
-	| "isSelectedDateInPast"
-	| "isViewingSelectedMonth"
-	| "timeSelectionMessage"
-> & { hasAvailableTimes: boolean }) {
+}: TimeSelectionStatusProps) {
 	if (timeSelectionMessage) {
 		return (
 			<FieldDescription
@@ -314,18 +318,7 @@ function NoAvailableTimesMessage({
 	isLoadingMonthAvailability,
 	isSelectedDateInPast,
 	isViewingSelectedMonth
-}: Omit<
-	TimeSelectionFieldProps,
-	| "disabled"
-	| "duration"
-	| "selectedBusyPeriods"
-	| "selectedDate"
-	| "onTimeChange"
-	| "selectedTime"
-	| "timeError"
-	| "timeSelectionMessage"
-	| "availableTimes"
-> & { hasAvailableTimes: boolean }) {
+}: NoAvailableTimesMessageProps) {
 	if (
 		isLoadingMonthAvailability ||
 		!isViewingSelectedMonth ||

@@ -1,5 +1,9 @@
 import { Badge } from "#/components/ui/badge";
-import type { DeliverableRevisionRound } from "#studio/features/sessions/lib/edit-revisions";
+
+interface DeliveryRoundSummary {
+	roundNumber: number;
+	inAdminReview: boolean;
+}
 
 export function EditDeliveryDescription({
 	label,
@@ -8,7 +12,7 @@ export function EditDeliveryDescription({
 	showAdminReview
 }: {
 	label: string;
-	rounds?: ReadonlyArray<Pick<DeliverableRevisionRound, "roundNumber" | "inAdminReview">>;
+	rounds?: ReadonlyArray<DeliveryRoundSummary>;
 	sessionName?: string;
 	showAdminReview: boolean;
 }) {

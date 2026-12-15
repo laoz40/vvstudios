@@ -127,7 +127,7 @@ export function markEditRevisionRequested(ctx: MutationCtx, editId: Id<"edits">)
 
 export function unarchiveSessionIfArchived(
 	ctx: MutationCtx,
-	session: Pick<Doc<"bookings">, "_id" | "archived">
+	session: { _id: Id<"bookings">; archived: boolean }
 ) {
 	if (!session.archived) {
 		return okAsync(null);

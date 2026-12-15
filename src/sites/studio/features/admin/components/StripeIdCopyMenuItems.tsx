@@ -3,7 +3,9 @@ import BrandStripeIcon from "#/components/ui/brand-stripe-icon";
 import { AnimatedDropdownMenuItem } from "#studio/features/admin/components/AnimatedDropdownMenuItem";
 import { copyText } from "#studio/features/admin/lib/clipboard";
 
-type StripeIdCopyMenuItemsProps = { stripePaymentIntentId?: string };
+interface StripeIdCopyMenuItemsProps {
+	stripePaymentIntentId?: string;
+}
 
 function StripeIdCopyMenuItems({ stripePaymentIntentId }: StripeIdCopyMenuItemsProps) {
 	if (!stripePaymentIntentId) {

@@ -24,14 +24,14 @@ import {
 	sendSessionHostDetailsEmail
 } from "#convex/email/services/hostBookingEmails";
 
-export type ReceiptEmailError = {
+export interface ReceiptEmailError {
 	reason:
 		| "EMAIL_REQUEST_FAILED"
 		| "EMAIL_RESPONSE_FAILED"
 		| "INVALID_BOOKING_DATA"
 		| "EMAIL_RENDER_FAILED"
 		| "RECEIPT_PDF_RENDER_FAILED";
-};
+}
 
 export function sendBookingReceiptEmailsForBooking(
 	booking: Doc<"bookings">,

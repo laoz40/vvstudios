@@ -98,13 +98,16 @@ function EditorDetails({ editor, label }: { editor: ActiveEditor; label: string 
 	);
 }
 
-type EditorSelectProps = {
+interface EditorSelectProps {
 	activeEditors: ActiveEditor[];
 	isLoadingEditors: boolean;
 	isEditorListUnavailable: boolean;
-	session: Pick<SessionRecord, "name" | "assignedEditorTokenIdentifier">;
+	session: {
+		name: SessionRecord["name"];
+		assignedEditorTokenIdentifier?: SessionRecord["assignedEditorTokenIdentifier"];
+	};
 	onSelect: (value: string) => void;
-};
+}
 
 export function EditorSelect({
 	activeEditors,

@@ -20,7 +20,12 @@ const siteName = studioSite.name;
 
 const defaultOgImage = "/icons/studio/android-chrome-512x512.png";
 
-type SeoMetadata = { title: string; description: string; path: string; ogImage?: string };
+interface SeoMetadata {
+	title: string;
+	description: string;
+	path: string;
+	ogImage?: string;
+}
 
 export const seoMetadata = {
 	home: {
@@ -98,7 +103,10 @@ export function buildNoIndexHead(title: string) {
 	return { meta: [{ title }, { name: "robots", content: "noindex, nofollow" }] };
 }
 
-type FaqJsonLdItem = { answer: string; question: string };
+interface FaqJsonLdItem {
+	answer: string;
+	question: string;
+}
 
 export function buildFaqPageJsonLd(items: readonly FaqJsonLdItem[]) {
 	return {

@@ -157,7 +157,7 @@ describe("saveAdminSessionUpdate", () => {
 	});
 });
 
-type AdminUpdateOverrides = {
+interface AdminUpdateOverrides {
 	name?: string;
 	phone?: string;
 	accountName?: string;
@@ -169,14 +169,14 @@ type AdminUpdateOverrides = {
 	addons?: BookingAddon[];
 	essentialEditQuantity?: string;
 	notes?: string;
-};
+}
 
-type SaveOptions = {
+interface SaveOptions {
 	confirmBooking?: boolean;
 	googleCalendarId?: string;
 	googleEventId?: string;
 	reservation?: { reservedAt: number; sessionStartAt: number; duration: string };
-};
+}
 
 async function saveAdminUpdate(
 	t: TestClient,

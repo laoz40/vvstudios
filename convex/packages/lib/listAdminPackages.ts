@@ -31,31 +31,38 @@ export type AdminPackagesView = AdminArchivedListView;
 
 export type AdminPackageListSortDirection = "asc" | "desc";
 
-type AdminPackagePaginationOpts = { numItems: number; cursor: string | null };
+interface AdminPackagePaginationOpts {
+	numItems: number;
+	cursor: string | null;
+}
 
-export type ListAdminPackagesArgs = {
+export interface ListAdminPackagesArgs {
 	sortDirection?: AdminPackageListSortDirection;
 	view?: AdminPackagesView;
 	includeStale?: boolean;
 	paginationOpts: AdminPackagePaginationOpts;
 	searchQuery?: string;
-};
+}
 
-type AdminPackageSearchContext = {
+interface AdminPackageSearchContext {
 	sortDirection: AdminPackageListSortDirection;
 	view: AdminPackagesView;
 	includeStale: boolean;
 	paginationOpts: AdminPackagePaginationOpts;
-};
+}
 
-type AdminBlobSearchIndexArgs = {
+interface AdminBlobSearchIndexArgs {
 	searchText: string;
 	view: AdminArchivedListView;
 	paginationOpts: AdminPackagePaginationOpts;
-};
+}
 
-type AdminPackageFieldSearchIndexArgs = AdminPackagePartialFieldSearchArgs &
-	AdminBlobSearchIndexArgs;
+interface AdminPackageFieldSearchIndexArgs
+	extends AdminPackagePartialFieldSearchArgs, AdminBlobSearchIndexArgs {}
+
+interface AdminPackageSearchWithQueryContext extends AdminPackageSearchContext {
+	parsedQuery: ParsedAdminSearchQuery;
+}
 
 export function applyAdminPackageListVisibility(
 	packages: Doc<"packages">[],
@@ -206,7 +213,7 @@ function paginateAdminPackagesByPrefixQuery(
 
 function paginateAdminPackagesWithSearch(
 	ctx: QueryCtx,
-	args: AdminPackageSearchContext & { parsedQuery: ParsedAdminSearchQuery }
+	args: AdminPackageSearchWithQueryContext
 ): ResultAsyncType<AdminSearchListPage<Doc<"packages">>, never> {
 	const { parsedQuery } = args;
 

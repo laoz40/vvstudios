@@ -9,14 +9,18 @@ import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import { okOrThrow } from "#convex/shared/lib/result";
 import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
-export type DeliverablesEligibilitySession = Pick<
-	Doc<"bookings">,
-	"status" | "sessionStartAt" | "assignedEditorTokenIdentifier"
->;
+export interface DeliverablesEligibilitySession {
+	status: Doc<"bookings">["status"];
+	sessionStartAt: number;
+	assignedEditorTokenIdentifier?: string;
+}
 
-export type DeliverablesSessionAccess<
+export interface DeliverablesSessionAccess<
 	T extends DeliverablesEligibilitySession = DeliverablesEligibilitySession
-> = { identity: UserIdentity; session: T };
+> {
+	identity: UserIdentity;
+	session: T;
+}
 
 export type DeliverablesCustomerType = "first-time" | "recurring";
 
@@ -120,7 +124,7 @@ export function loadEditorForCompletedTransition(
 
 export function incrementEditorTotalEdits(
 	ctx: MutationCtx,
-	editor: Pick<Doc<"editorProfiles">, "_id" | "totalEdits"> | null
+	editor: { _id: Doc<"editorProfiles">["_id"]; totalEdits: number } | null
 ) {
 	if (editor === null) {
 		return okAsync(null);

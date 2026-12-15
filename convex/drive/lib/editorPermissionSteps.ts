@@ -5,17 +5,17 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { DriveSetupInfo } from "#convex/drive/lib/driveLookup";
 import type { SavedDrivePermission } from "#convex/drive/lib/googleDrive";
 
-export type EditorPermissionArgs = {
+export interface EditorPermissionArgs {
 	bookingId: Id<"bookings">;
 	editorTokenIdentifier: string;
 	name: "Assets" | "Deliverables" | "Session";
 	permission: SavedDrivePermission;
-};
+}
 
-export type EditorPermissionSetupContext = {
+export interface EditorPermissionSetupContext {
 	driveClientId: Id<"driveClients">;
 	driveSessionId: Id<"driveSessions">;
-};
+}
 
 export function requireEditorPermissionSetup(
 	setup: DriveSetupInfo | null,
@@ -48,6 +48,10 @@ export function requireEditorPermissionStatusSetup(
 	return ok(setup.driveSession);
 }
 
+export interface DriveSetupWithSession extends DriveSetupInfo {
+	driveSession: Doc<"driveSessions">;
+}
+
 export function requireEditorAssignmentEmailSetup(
 	setup: DriveSetupInfo | null,
 	args: { editorTokenIdentifier: string }
@@ -62,16 +66,14 @@ export function requireEditorAssignmentEmailSetup(
 		return err({ reason: "EDITOR_ASSIGNMENT_EMAIL_NOT_SENDABLE" as const });
 	}
 
-	return ok({ ...setup, driveSession: setup.driveSession } satisfies DriveSetupInfo & {
-		driveSession: Doc<"driveSessions">;
-	});
+	return ok({ ...setup, driveSession: setup.driveSession } satisfies DriveSetupWithSession);
 }
 
-export type ClaimEditorAssignmentEmailArgs = {
+export interface ClaimEditorAssignmentEmailArgs {
 	bookingId: Id<"bookings">;
 	editorTokenIdentifier: string;
 	now: number;
-};
+}
 
 export function canClaimEditorAssignmentEmail(
 	driveSession: Doc<"driveSessions">,

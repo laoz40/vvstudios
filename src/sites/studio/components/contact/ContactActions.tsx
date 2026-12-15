@@ -7,7 +7,10 @@ import { FreeTourModalButton } from "#studio/components/FreeTourModal";
 
 const contactActionCopy = { bookCta: "Book session", tourCta: "Take free tour" } as const;
 
-type ContactActionsProps = { className?: string; layout?: "default" | "inline" };
+interface ContactActionsProps {
+	className?: string;
+	layout?: "default" | "inline";
+}
 
 export function ContactActions({ className, layout = "default" }: ContactActionsProps) {
 	const isInline = layout === "inline";

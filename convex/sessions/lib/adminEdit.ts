@@ -11,7 +11,7 @@ import {
 import { type BookingAvailabilitySettings } from "#/domain/booking/availability";
 import { normalizePhone } from "#/domain/booking/contact";
 
-type SessionEditValues = {
+interface SessionEditValues extends BookingAddonQuantities {
 	name: string;
 	phone: string;
 	accountName: string;
@@ -23,7 +23,7 @@ type SessionEditValues = {
 	service: string;
 	addons: BookingAddon[];
 	notes?: string;
-} & BookingAddonQuantities;
+}
 
 export function getSessionStartAt(
 	date: string,
@@ -75,13 +75,15 @@ const sessionGoogleEventFields: readonly SessionEditField[] = [
 	"handcraftedClipsQuantity"
 ];
 
-type SessionFieldChangeSummary = {
+interface SessionFieldChangeSummary {
 	changedFields: SessionEditField[];
 	timingFieldsChanged: boolean;
 	googleEventFieldsChanged: boolean;
-};
+}
 
-type SessionWithClientNotes = Doc<"bookings"> & { notes?: string };
+interface SessionWithClientNotes extends Doc<"bookings"> {
+	notes?: string;
+}
 
 // Compare one editable field from the saved session with the admin's draft.
 // Addons are arrays, so compare their contents instead of the array objects.
@@ -124,7 +126,7 @@ export function getSessionEditFieldChanges(
 	};
 }
 
-export type AdminSessionTimingPatch = {
+export interface AdminSessionTimingPatch {
 	name: string;
 	phone: string;
 	accountName: string;
@@ -143,7 +145,7 @@ export type AdminSessionTimingPatch = {
 	reminderEmailClaimedAt?: undefined;
 	reminderEmailSentAt?: undefined;
 	reminderEmailFailureCode?: undefined;
-};
+}
 
 export function buildAdminSessionUpdatePatch({
 	session,
@@ -188,9 +190,15 @@ export function buildAdminSessionUpdatePatch({
 	});
 }
 
-export type SessionTimingValues = Pick<Doc<"bookings">, "date" | "duration" | "time">;
+export interface SessionTimingValues {
+	date: string;
+	duration: string;
+	time: string;
+}
 
-export type GoogleCalendarLike = Pick<calendar_v3.Calendar, "events">;
+export interface GoogleCalendarLike {
+	events: calendar_v3.Calendar["events"];
+}
 
 export interface ExistingSessionTiming extends SessionTimingValues {
 	googleCalendarId?: string;
@@ -242,13 +250,13 @@ export function selectSessionTimingEditsRequiringSettingsValidation(
 	return args.bypassAvailabilitySettings ? [] : [args];
 }
 
-export type SessionSchedulingAvailabilityArgs = {
+export interface SessionSchedulingAvailabilityArgs {
 	calendar: GoogleCalendarLike;
 	calendarIds: string[];
 	session: Doc<"bookings">;
 	settings: BookingAvailabilitySettings;
 	timeZone: string;
-};
+}
 
 export function selectAvailableSessionSchedulingChecks(
 	available: boolean,
@@ -261,8 +269,10 @@ export function sessionTimingAvailabilityResult(isAvailable: boolean) {
 	return isAvailable ? ok(null) : err({ reason: "BOOKING_TIME_UNAVAILABLE" as const });
 }
 
-export type AdminSessionUpdateArgs = SessionEditValues & { bookingId: Id<"bookings"> };
+export interface AdminSessionUpdateArgs extends SessionEditValues {
+	bookingId: Id<"bookings">;
+}
 
-export type AdminSessionUpdateResult = {
+export interface AdminSessionUpdateResult {
 	googleOutcome?: "createdFromFailed" | "replacementCreated";
-};
+}

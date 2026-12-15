@@ -49,18 +49,23 @@ import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import type { BookingService } from "#/domain/booking/catalog";
 import { getPackageSessionAddons } from "#/domain/booking/catalog";
 
-export type PackageSessionArgs = {
+export interface PackageSessionArgs {
 	token: string;
 	date: string;
 	time: string;
 	service: BookingService;
 	notes?: string;
 	remotePodcast: boolean;
-};
+}
 
-export type ReschedulePackageSessionArgs = PackageSessionArgs & { bookingId: Id<"bookings"> };
+export interface ReschedulePackageSessionArgs extends PackageSessionArgs {
+	bookingId: Id<"bookings">;
+}
 
-export type UnschedulePackageSessionArgs = { bookingId: Id<"bookings">; token: string };
+export interface UnschedulePackageSessionArgs {
+	bookingId: Id<"bookings">;
+	token: string;
+}
 
 export function loadPackageCreateRequestAndCheckRateLimit(
 	ctx: ActionCtx,

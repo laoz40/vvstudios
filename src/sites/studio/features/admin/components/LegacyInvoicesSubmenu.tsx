@@ -5,12 +5,12 @@ import { DropdownMenuItem } from "#/components/ui/dropdown-menu";
 import { cn } from "#/lib/utils";
 import { AnimatedDropdownMenuItem } from "#studio/features/admin/components/AnimatedDropdownMenuItem";
 
-type LegacyInvoicesSubmenuProps = {
+interface LegacyInvoicesSubmenuProps {
 	downloadLabel: string;
 	isDownloadingInvoice: boolean;
 	onDownloadInvoice: () => void;
 	onOpenCustomInvoices: () => void;
-};
+}
 
 export function LegacyInvoicesSubmenu({
 	downloadLabel,

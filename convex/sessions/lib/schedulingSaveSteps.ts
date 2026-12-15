@@ -19,13 +19,13 @@ import type {
 } from "#convex/sessions/lib/schedulingArgs";
 import { requireSessionReservation } from "#convex/sessions/lib/schedulingSave";
 
-export type ResolvedAdminSessionUpdate = {
+export interface ResolvedAdminSessionUpdate {
 	session: Doc<"bookings">;
 	updatePatch: AdminSessionTimingPatch;
 	timingChanged: boolean;
-};
+}
 
-type AdminSessionDatabasePatch = AdminSessionTimingPatch & {
+interface AdminSessionDatabasePatch extends AdminSessionTimingPatch {
 	googleCalendarId?: string;
 	googleEventId?: string;
 	status?: "confirmed";
@@ -34,7 +34,7 @@ type AdminSessionDatabasePatch = AdminSessionTimingPatch & {
 	reservationCreatedAt?: undefined;
 	reservationSessionStartAt?: undefined;
 	reservationDuration?: undefined;
-};
+}
 
 export function adminUpdatePatchForSession(
 	args: SaveAdminSessionUpdateArgs,

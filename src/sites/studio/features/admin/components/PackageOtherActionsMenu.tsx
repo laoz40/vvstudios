@@ -20,27 +20,30 @@ import { AnimatedDropdownMenuItem } from "#studio/features/admin/components/Anim
 import { AdminDropdownReceiptRow } from "#studio/features/admin/components/AdminDropdownReceiptRow";
 import { CopyRecordIdsMenuItems } from "#studio/features/admin/components/StripeIdCopyMenuItems";
 import type { usePackageRowActions } from "#studio/features/admin/hooks/usePackagePaymentActions";
-import type { AdminPackageRow } from "#studio/features/admin/lib/admin-packages";
+import type {
+	AdminPackagePendingAction,
+	AdminPackageRow
+} from "#studio/features/admin/lib/admin-packages";
 
-type PackageOtherActionsMenuProps = {
+interface PackageOtherActionsMenuProps {
 	actions: ReturnType<typeof usePackageRowActions>;
 	onReceiptSearch: (searchQuery: string) => void;
 	packageRow: AdminPackageRow;
-};
+}
 
-type PackageInvoiceActionsProps = {
+interface PackageInvoiceActionsProps {
 	actions: ReturnType<typeof usePackageRowActions>;
 	canResendPackageEmail: boolean;
 	packageRow: AdminPackageRow;
-};
+}
 
-type PackageReceiptMenuItemsProps = {
+interface PackageReceiptMenuItemsProps {
 	packageRow: AdminPackageRow;
 	actions: ReturnType<typeof usePackageRowActions>;
 	canResendPackageEmail: boolean;
 	isActionPending: boolean;
-	pendingAction: ReturnType<typeof usePackageRowActions>["pendingAction"];
-};
+	pendingAction: AdminPackagePendingAction;
+}
 
 function PackageReceiptMenuItems({
 	packageRow,

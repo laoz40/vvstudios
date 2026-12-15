@@ -10,7 +10,10 @@ import {
 	getBusyWindowsInRange
 } from "#convex/googleCalendar/lib/googleCalendarAvailability";
 
-export type IgnoredBusyEvent = { calendarId?: string; eventId?: string };
+export interface IgnoredBusyEvent {
+	calendarId?: string;
+	eventId?: string;
+}
 
 export function bookableRangeBusyWindowsForTimeZone(
 	timeZone: string,

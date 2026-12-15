@@ -11,11 +11,11 @@ import {
 import { isAddonAvailableForService } from "#/domain/booking/catalog";
 import { sectionHeadingClassName } from "#studio/features/booking-form/lib/booking-form-styles";
 
-type BookingAddonSectionProps = {
+interface BookingAddonSectionProps {
 	isPackageBooking: boolean;
 	section: (typeof ADDON_SECTIONS)[number];
 	shouldShowFieldError: boolean;
-};
+}
 
 function BookingAddonSection({
 	isPackageBooking,

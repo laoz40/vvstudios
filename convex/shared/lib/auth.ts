@@ -8,13 +8,19 @@ import { okOrThrow } from "#convex/shared/lib/result";
 
 export const ADMIN_ROLE = "admin";
 
-type AdminEditorProfile = { tokenIdentifier: string; displayName: string; isActive: boolean };
+interface AdminEditorProfile {
+	tokenIdentifier: string;
+	displayName: string;
+	isActive: boolean;
+}
 
 export type UserAccess =
 	| { role: "admin"; permissions: readonly Permission[]; editorProfile: AdminEditorProfile | null }
 	| { role: "editor"; permissions: readonly Permission[] };
 
-type PublicMetadata = { role?: string };
+interface PublicMetadata {
+	role?: string;
+}
 
 const publicMetadataSchema = z.object({ role: z.string().optional() });
 
@@ -96,7 +102,7 @@ export function requireAuthenticatedIdentity(identity: UserIdentity | null) {
 	return ok(identity);
 }
 
-export function getUserIdentity(ctx: Pick<QueryCtx, "auth">) {
+export function getUserIdentity(ctx: { auth: QueryCtx["auth"] }) {
 	return okOrThrow(ctx.auth.getUserIdentity());
 }
 

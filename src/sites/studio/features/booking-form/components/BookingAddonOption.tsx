@@ -10,11 +10,11 @@ import {
 import { isQuantityTrackedAddon } from "#/domain/booking/addon-quantities";
 import { toggleBookingAddon } from "#studio/features/booking-form/lib/toggle-booking-addon";
 
-type BookingAddonOptionProps = {
+interface BookingAddonOptionProps {
 	addon: BookingAddon;
 	isPackageBooking: boolean;
 	shouldShowFieldError: boolean;
-};
+}
 
 export function BookingAddonOption({
 	addon,

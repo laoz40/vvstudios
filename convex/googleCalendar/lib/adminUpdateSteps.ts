@@ -102,16 +102,21 @@ export function resolveConfirmedGoogleSyncOutcome(
 	return saveAdminFieldsOnly(args);
 }
 
-export type AdminUpdateContext = {
-	args: AdminSessionUpdateArgs;
+export interface AdminSessionEditContext {
 	session: Doc<"bookings">;
 	client: AdminSessionGoogleCalendarClient;
-	ctx: ActionCtx;
 	reservation?: SessionReservation;
 	settings: BookingAvailabilitySettings;
-};
+}
 
-export type PromotedAdminUpdateContext = AdminUpdateContext & { googleEventId: string | undefined };
+export interface AdminUpdateContext extends AdminSessionEditContext {
+	args: AdminSessionUpdateArgs;
+	ctx: ActionCtx;
+}
+
+export interface PromotedAdminUpdateContext extends AdminUpdateContext {
+	googleEventId: string | undefined;
+}
 
 export function selectFailedAdminSessions(context: AdminUpdateContext) {
 	return context.session.status === "failed" ? [context] : [];

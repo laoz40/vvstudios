@@ -23,7 +23,11 @@ export function escapeHtml(value: string) {
 		.replaceAll("'", "&#39;");
 }
 
-export function formatAddonsLine(args: { addons: string[] } & BookingAddonQuantities) {
+interface FormatAddonsLineArgs extends BookingAddonQuantities {
+	addons: string[];
+}
+
+export function formatAddonsLine(args: FormatAddonsLineArgs) {
 	if (args.addons.length === 0) {
 		return "None";
 	}
@@ -37,25 +41,27 @@ export function getHostEmails() {
 		.filter(Boolean);
 }
 
-type ResendEmailHeaders = {
-	Authorization: string;
-	"Content-Type": string;
-	"Idempotency-Key"?: string;
-};
+interface ResendEmailAttachment {
+	content: string;
+	contentType: string;
+	filename: string;
+}
 
-type ResendEmailAttachment = { content: string; contentType: string; filename: string };
-
-type ResendEmailBody = {
+interface ResendEmailBody {
 	from: string;
 	to: string[];
 	subject: string;
 	html: string;
 	attachments?: ResendEmailAttachment[];
-};
+}
 
-export type EmailRequestError = { reason: "EMAIL_REQUEST_FAILED" };
+export interface EmailRequestError {
+	reason: "EMAIL_REQUEST_FAILED";
+}
 
-export type EmailResponseError = { reason: "EMAIL_RESPONSE_FAILED" };
+export interface EmailResponseError {
+	reason: "EMAIL_RESPONSE_FAILED";
+}
 
 function requestEmail(args: {
 	to: string[];
@@ -71,15 +77,6 @@ function requestEmail(args: {
 		contentType: attachment.contentType
 	}));
 
-	const headers: ResendEmailHeaders = {
-		Authorization: `Bearer ${env.RESEND_API_KEY}`,
-		"Content-Type": "application/json"
-	};
-
-	if (args.idempotencyKey) {
-		headers["Idempotency-Key"] = args.idempotencyKey;
-	}
-
 	const requestBody: ResendEmailBody = {
 		from: `VV Studios <${env.RESEND_FROM_EMAIL}>`,
 		to: args.to,
@@ -92,12 +89,22 @@ function requestEmail(args: {
 	}
 
 	return tryPromise({
-		try: () =>
-			fetch("https://api.resend.com/emails", {
+		try: () => {
+			const headers = new Headers({
+				Authorization: `Bearer ${env.RESEND_API_KEY}`,
+				"Content-Type": "application/json"
+			});
+
+			if (args.idempotencyKey) {
+				headers.set("Idempotency-Key", args.idempotencyKey);
+			}
+
+			return fetch("https://api.resend.com/emails", {
 				method: "POST",
 				headers,
 				body: JSON.stringify(requestBody)
-			}),
+			});
+		},
 		catch: (cause) => {
 			const failure = { reason: "EMAIL_REQUEST_FAILED" } as const;
 

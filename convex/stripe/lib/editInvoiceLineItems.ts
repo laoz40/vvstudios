@@ -8,7 +8,10 @@ import {
 } from "#/domain/booking/addon-quantities";
 import type { StripeInvoiceLineItem } from "#convex/stripe/lib/invoice";
 
-type PricingValues = Pick<Doc<"bookings">, "duration" | "addons"> & BookingAddonQuantities;
+interface PricingValues extends BookingAddonQuantities {
+	duration: Doc<"bookings">["duration"];
+	addons: Doc<"bookings">["addons"];
+}
 
 export function buildEditInvoiceAdditions(args: {
 	current: PricingValues;

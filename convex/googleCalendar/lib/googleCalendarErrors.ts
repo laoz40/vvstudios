@@ -28,9 +28,9 @@ export const calendarErrorSchema = z.object({
 
 export type CalendarApiError = z.infer<typeof calendarErrorSchema>;
 
-export type GoogleCalendarAvailabilityError = {
+export interface GoogleCalendarAvailabilityError {
 	reason: GoogleCalendarErrorCode<"GOOGLE_CALENDAR_AVAILABILITY_FAILED">;
-};
+}
 
 export function parseCalendarErrorReason<T extends CalendarFallbackCode>(
 	cause: unknown,
@@ -47,11 +47,11 @@ export function isCalendarEventNotFoundCause(cause: unknown): boolean {
 	return parsedError.success && isCalendarEventNotFound(parsedError.data);
 }
 
-export type GoogleCalendarLogContext = {
+export interface GoogleCalendarLogContext {
 	bookingId?: string;
 	calendarId?: string;
 	eventId?: string;
-};
+}
 
 export function logAndMapCalendarError<T extends CalendarFallbackCode>(
 	cause: unknown,

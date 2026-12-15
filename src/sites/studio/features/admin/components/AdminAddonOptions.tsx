@@ -6,17 +6,18 @@ import {
 	adminAddonLineItemsFromState,
 	adminAddonStateFromLineItems,
 	createAdminAddonLineItemDraft,
-	type AdminAddonLineItemDraft
+	type AdminAddonLineItemDraft,
+	type AdminAddonLineItemsState
 } from "#studio/features/admin/lib/admin-addon-line-items";
 import { type BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { type BookingFormValues } from "#studio/features/booking-form/lib/booking-form-model";
 
-type AdminAddonOptionsProps = {
+interface AdminAddonOptionsProps {
 	initialAddons: BookingFormValues["addons"];
 	initialQuantities: BookingAddonQuantities;
 	disabled: boolean;
-	onChange: (nextValues: { addons: BookingFormValues["addons"] } & BookingAddonQuantities) => void;
-};
+	onChange: (nextValues: AdminAddonLineItemsState) => void;
+}
 
 export function AdminAddonOptions({
 	initialAddons,

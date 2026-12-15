@@ -17,7 +17,9 @@ import {
 	formatDriveSessionFolderName
 } from "#/domain/drive/folder-names";
 
-export type DriveFolderNumberCtx = Pick<QueryCtx, "db">;
+export interface DriveFolderNumberCtx {
+	db: QueryCtx["db"];
+}
 
 export function sortScheduledSessions(bookings: Doc<"bookings">[]) {
 	return bookings

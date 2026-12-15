@@ -2,10 +2,10 @@ import { useRef, type ComponentProps, type ReactNode, type RefObject } from "rea
 import { DropdownMenuItem } from "#/components/ui/dropdown-menu";
 import type { AnimatedIconHandle } from "#/components/ui/types";
 
-type AnimatedDropdownMenuItemProps = ComponentProps<typeof DropdownMenuItem> & {
+interface AnimatedDropdownMenuItemProps extends ComponentProps<typeof DropdownMenuItem> {
 	children: ReactNode;
 	renderIcon: (ref: RefObject<AnimatedIconHandle | null>) => ReactNode;
-};
+}
 
 export function AnimatedDropdownMenuItem({
 	children,

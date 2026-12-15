@@ -16,7 +16,9 @@ import {
 	marketingPageHorizontalPaddingClassName
 } from "#studio/lib/landing-styles";
 
-type FaqSectionProps = { fadeIn?: boolean };
+interface FaqSectionProps {
+	fadeIn?: boolean;
+}
 
 export function FaqSection({ fadeIn = true }: FaqSectionProps) {
 	const fadeInAnimation = useFadeInAnimation(fadeIn);

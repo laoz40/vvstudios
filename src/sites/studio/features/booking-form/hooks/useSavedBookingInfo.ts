@@ -16,7 +16,10 @@ import {
 	toSavedBookingInfo
 } from "#studio/features/booking-form/lib/saved-booking-info";
 
-type UseSavedBookingInfoParams = { formApi: BookingFormApi; onReuseSavedBookingInfo: () => void };
+interface UseSavedBookingInfoParams {
+	formApi: BookingFormApi;
+	onReuseSavedBookingInfo: () => void;
+}
 
 export function useSavedBookingInfo({
 	formApi,

@@ -27,7 +27,10 @@ import {
 import { DEFAULT_BOOKING_AVAILABILITY_SETTINGS } from "#/domain/booking/availability";
 import { formatTimeValue } from "#/domain/time/studio-time";
 
-type TimeSelectProps = { value: string; onChange: (value: string) => void };
+interface TimeSelectProps {
+	value: string;
+	onChange: (value: string) => void;
+}
 
 function TimeSelect({ value, onChange }: TimeSelectProps) {
 	return (

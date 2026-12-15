@@ -1,11 +1,11 @@
 import { useSyncExternalStore, type RefObject } from "react";
 
-type UseCompleteBookingShortcutParams = {
+interface UseCompleteBookingShortcutParams {
 	completeBookingTargetRef: RefObject<HTMLElement | null>;
 	dateTimeSectionRef: RefObject<HTMLElement | null>;
 	isDateTimeIncomplete: boolean;
 	visible: boolean;
-};
+}
 
 export function useCompleteBookingShortcut({
 	completeBookingTargetRef,

@@ -176,10 +176,11 @@ function validatePackageAddonAvailability(
 	}
 }
 
-function validateEditingAddonQuantities(
-	values: { addons: readonly BookingAddon[] } & BookingAddonQuantities,
-	ctx: z.RefinementCtx
-) {
+interface EditingAddonQuantityValues extends BookingAddonQuantities {
+	addons: readonly BookingAddon[];
+}
+
+function validateEditingAddonQuantities(values: EditingAddonQuantityValues, ctx: z.RefinementCtx) {
 	if (
 		values.addons.includes("Clip Volume Pack") &&
 		!satisfiesClipVolumePackEditRequirement(values.addons)

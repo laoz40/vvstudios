@@ -193,12 +193,12 @@ export interface DeliverablesRevisionInfo {
 
 type RevisionChangeScope = "corrections_only" | "stylised_allowed";
 
-type RevisionAddonRule = {
+interface RevisionAddonRule {
 	readonly freeRounds: number;
 	readonly scope: RevisionChangeScope;
 	readonly scopeSummary: string;
 	readonly requiresClipNumber: boolean;
-};
+}
 
 export const REVISION_RULES_BY_ADDON = {
 	"Essential Edit": {
@@ -248,8 +248,17 @@ export function isSessionRevisionEligible(session: {
 	return session.editStatusScope === "edit" && session.editDeliveryMode !== "studio_review_only";
 }
 
+interface SessionPurchasedAddons extends BookingAddonQuantities {
+	addons: readonly BookingAddon[];
+}
+
+interface RevisionEligibleSession extends SessionPurchasedAddons {
+	editStatusScope?: "session" | "edit";
+	editDeliveryMode?: "studio_review_only";
+}
+
 export function isEditPurchasedForSession(
-	session: BookingAddonQuantities & { addons: readonly BookingAddon[] },
+	session: SessionPurchasedAddons,
 	edit: { addOn: QuantityTrackedAddon; addOnItemNumber: number }
 ) {
 	return (
@@ -259,11 +268,7 @@ export function isEditPurchasedForSession(
 }
 
 export function isEditRevisionEligible(
-	session: BookingAddonQuantities & {
-		addons: readonly BookingAddon[];
-		editStatusScope?: "session" | "edit";
-		editDeliveryMode?: "studio_review_only";
-	},
+	session: RevisionEligibleSession,
 	edit: {
 		addOn: QuantityTrackedAddon;
 		addOnItemNumber: number;

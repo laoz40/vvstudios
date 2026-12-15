@@ -3,11 +3,22 @@ import type { MutationCtx } from "#convex/_generated/server";
 import type { PackageReminderType } from "#convex/packages/lib/reminders";
 import { okOrThrow } from "#convex/shared/lib/result";
 
-type PackageReminderArgs = { packageId: Doc<"packages">["_id"]; reminderType: PackageReminderType };
+interface PackageReminderArgs {
+	packageId: Doc<"packages">["_id"];
+	reminderType: PackageReminderType;
+}
+
+interface PackageReminderTimestampArgs extends PackageReminderArgs {
+	now: number;
+}
+
+interface PackageReminderFailureArgs extends PackageReminderArgs {
+	failureCode: string;
+}
 
 export function patchPackageReminderEmailClaimed(
 	ctx: MutationCtx,
-	args: PackageReminderArgs & { now: number }
+	args: PackageReminderTimestampArgs
 ) {
 	return okOrThrow(
 		ctx.db
@@ -20,7 +31,7 @@ export function patchPackageReminderEmailClaimed(
 
 export function patchPackageReminderEmailSent(
 	ctx: MutationCtx,
-	args: PackageReminderArgs & { now: number }
+	args: PackageReminderTimestampArgs
 ) {
 	return okOrThrow(
 		ctx.db
@@ -33,7 +44,7 @@ export function patchPackageReminderEmailSent(
 
 export function patchPackageReminderEmailFailed(
 	ctx: MutationCtx,
-	args: PackageReminderArgs & { failureCode: string }
+	args: PackageReminderFailureArgs
 ) {
 	return okOrThrow(
 		ctx.db

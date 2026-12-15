@@ -9,10 +9,10 @@ import {
 	requirePackageBillingRecord,
 	selectMissingCheckoutPayments,
 	validateOptionalPackageDraft,
+	type BillingSessions,
 	type BillingWithInvoices
 } from "#convex/stripe/lib/editInvoiceBillingSteps";
 import { ResultAsync, ok, safeTry } from "neverthrow";
-import type { Doc } from "#convex/_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "#convex/_generated/server";
 import { env } from "#convex/env";
 import { listStripeInvoicesForBookings } from "#convex/stripe/lib/invoices";
@@ -25,8 +25,7 @@ import {
 import {
 	applyEditInvoiceDraft,
 	buildOptionalPackageEditInvoiceDraft,
-	requirePackageDraftMatchesRecord,
-	type BillingRecord
+	requirePackageDraftMatchesRecord
 } from "#convex/stripe/lib/editInvoiceBilling";
 import type { EditInvoiceDraft } from "#convex/stripe/editInvoiceValidators";
 
@@ -53,8 +52,6 @@ export function saveOriginalPaidAmount(
 	});
 }
 
-type BillingSessions = BillingRecord & { bookings: Doc<"bookings">[] };
-
 function loadBillingInvoices(ctx: QueryCtx, billing: BillingSessions) {
 	return safeTry(async function* () {
 		const [invoices, sessionInvoices] = yield* ResultAsync.combine([
@@ -66,10 +63,7 @@ function loadBillingInvoices(ctx: QueryCtx, billing: BillingSessions) {
 	});
 }
 
-function quoteDraftChanges(
-	billing: BillingSessions & { invoices: Doc<"stripeInvoices">[] },
-	draft: EditInvoiceDraft | undefined
-) {
+function quoteDraftChanges(billing: BillingWithInvoices, draft: EditInvoiceDraft | undefined) {
 	const packageDraft = draft?.kind === "package" ? draft : null;
 	const regularDraft = draft?.kind === "package" ? undefined : draft;
 	const regularChanges = quoteRegularDraftChanges(billing, regularDraft);

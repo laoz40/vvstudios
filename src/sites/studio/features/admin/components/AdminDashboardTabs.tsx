@@ -2,10 +2,10 @@ import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 
 import type { AdminDashboardView } from "#studio/features/admin/lib/admin-dashboard-store";
 
-type AdminDashboardTabsProps = {
+interface AdminDashboardTabsProps {
 	activeView: AdminDashboardView;
 	onActiveViewChange: (view: AdminDashboardView) => void;
-};
+}
 
 export function AdminDashboardTabs({ activeView, onActiveViewChange }: AdminDashboardTabsProps) {
 	function handleValueChange(value: string) {

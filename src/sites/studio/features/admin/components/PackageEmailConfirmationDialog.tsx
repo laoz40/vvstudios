@@ -61,7 +61,10 @@ function showRetryAdjustmentInvoiceError(reason: RetryAdjustmentInvoiceErrorReas
 	}
 }
 
-type PackageEmailDialogProps = { packageRow: AdminPackageRow; onClose: () => void };
+interface PackageEmailDialogProps {
+	packageRow: AdminPackageRow;
+	onClose: () => void;
+}
 
 export function PackageAdjustmentEmailDialog({ packageRow, onClose }: PackageEmailDialogProps) {
 	const retryAdjustmentInvoiceEmail = useAction(

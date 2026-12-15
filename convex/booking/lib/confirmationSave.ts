@@ -14,12 +14,15 @@ import {
 	type SessionReservation
 } from "#convex/sessions/lib/reservations";
 
-export type MarkBookingConfirmedArgs = {
-	bookingId: Id<"bookings">;
+interface BookingGoogleCalendarIds {
 	googleEventId?: string;
 	googleCalendarId?: string;
+}
+
+export interface MarkBookingConfirmedArgs extends BookingGoogleCalendarIds {
+	bookingId: Id<"bookings">;
 	reservation: SessionReservation;
-};
+}
 
 export function requireBookingConfirmationReservation(
 	session: Doc<"bookings">,
@@ -33,7 +36,7 @@ export function requireBookingConfirmationReservation(
 	return ok(session);
 }
 
-export type ConfirmedBookingDatabasePatch = {
+export interface ConfirmedBookingDatabasePatch {
 	status: "confirmed";
 	googleEventId?: string;
 	googleCalendarId?: string;
@@ -45,12 +48,12 @@ export type ConfirmedBookingDatabasePatch = {
 	receiptNumber?: string;
 	searchBlob?: string;
 	assignedEditorDisplayName?: string;
-};
+}
 
 export function buildConfirmedBookingPatch(
 	ctx: MutationCtx,
 	session: Doc<"bookings">,
-	args: Pick<MarkBookingConfirmedArgs, "googleEventId" | "googleCalendarId">,
+	args: BookingGoogleCalendarIds,
 	confirmedAt: number
 ): ResultAsync<ConfirmedBookingDatabasePatch, never> {
 	const confirmedPatch: ConfirmedBookingDatabasePatch = {

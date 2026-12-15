@@ -217,8 +217,19 @@ export function isDeliverableSession(session: SessionRecord, now = Date.now()) {
 	return !isUpcomingBooking(session.date, session.time, now);
 }
 
+export interface AdminSessionEditsBadge {
+	className: string;
+	label: string;
+}
+
+interface AdminSessionEditsSummaryInput extends SessionRevisionContext {
+	date: Doc<"bookings">["date"];
+	time: Doc<"bookings">["time"];
+	editorDueDate?: Doc<"bookings">["editorDueDate"];
+}
+
 export function summarizeAdminSessionEdits(
-	session: SessionRevisionContext & Pick<Doc<"bookings">, "date" | "time" | "editorDueDate">,
+	session: AdminSessionEditsSummaryInput,
 	edits: ReadonlyArray<SessionEditWithRevisions>,
 	nowMs = Date.now()
 ) {

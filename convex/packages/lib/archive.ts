@@ -39,8 +39,17 @@ export function archiveDeadPackage(
 	return okOrThrow(ctx.db.patch("packages", packageId, merged).then(() => null));
 }
 
+interface PackageWindowRecord {
+	expiresAt?: number;
+	packageSize: Doc<"packages">["packageSize"];
+}
+
+interface PackageAutoArchiveRecord extends PackageWindowRecord {
+	status: Doc<"packages">["status"];
+}
+
 function isPackageWindowClosed(
-	packageRecord: Pick<Doc<"packages">, "expiresAt" | "packageSize">,
+	packageRecord: PackageWindowRecord,
 	sessions: PackageAdjustmentSession[],
 	now: number
 ) {
@@ -69,12 +78,12 @@ export type PackageAdjustmentArchiveState =
 	| { outcome: "no_charge" }
 	| { outcome: "invoice_required"; paymentStatus: "paid" | "unpaid" };
 
-export type PackageAutoArchiveContext = {
+export interface PackageAutoArchiveContext {
 	packageRecord: Doc<"packages">;
 	sessions: Doc<"bookings">[];
 	adjustment: PackageAdjustmentArchiveState | null;
 	customStripeSummary: ReturnType<typeof summarizeCustomPackageStripeInvoices>;
-};
+}
 
 export function toPackageAdjustmentArchiveState(
 	adjustment: Doc<"packageAdjustments"> | null
@@ -157,7 +166,7 @@ function isPackageAdjustmentResolved(adjustment: PackageAdjustmentArchiveState |
 }
 
 export function isPackageEligibleForAutoArchive(
-	packageRecord: Pick<Doc<"packages">, "status" | "expiresAt" | "packageSize">,
+	packageRecord: PackageAutoArchiveRecord,
 	sessions: PackageAdjustmentSession[],
 	adjustment: PackageAdjustmentArchiveState | null,
 	customStripeSummary: StripeInvoiceAmountSummary | null,

@@ -13,7 +13,10 @@ function compareSortableNumbers(left: number, right: number, isDescending: boole
 	return left - right;
 }
 
-type AdminSearchSessionSortRow = { pendingPaymentCreatedAt: number; sessionStartAt: number };
+interface AdminSearchSessionSortRow {
+	pendingPaymentCreatedAt: number;
+	sessionStartAt: number;
+}
 
 export function sortAdminSearchSessions<T extends AdminSearchSessionSortRow>(
 	sessions: T[],
@@ -33,7 +36,9 @@ export function sortAdminSearchSessions<T extends AdminSearchSessionSortRow>(
 	);
 }
 
-type AdminSearchPackageSortRow = { createdAt: number };
+interface AdminSearchPackageSortRow {
+	createdAt: number;
+}
 
 export function sortAdminSearchPackages<T extends AdminSearchPackageSortRow>(
 	packages: T[],

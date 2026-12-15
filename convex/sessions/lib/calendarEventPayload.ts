@@ -8,15 +8,15 @@ import { formatEditingAddonList } from "#/domain/booking/addon-quantities";
 import { buildEventWindow, formatCalendarEventTime } from "#convex/sessions/lib/calendarTime";
 import { formatCalendarEventDate } from "#/domain/time/studio-time";
 
-export type SessionCalendarEventDetails = {
+export interface SessionCalendarEventDetails extends BookingAddonQuantities {
 	addons: BookingAddon[];
 	duration: string;
 	email: string;
 	name: string;
 	service: string;
-} & BookingAddonQuantities;
+}
 
-export type SessionCalendarEventRecord = {
+export interface SessionCalendarEventRecord {
 	date: string;
 	duration: string;
 	email: string;
@@ -24,13 +24,13 @@ export type SessionCalendarEventRecord = {
 	googleEventId?: string;
 	name: string;
 	time: string;
-};
+}
 
-export type GoogleCalendarEventClient = {
-	calendar: Pick<calendar_v3.Calendar, "events">;
+export interface GoogleCalendarEventClient {
+	calendar: { events: calendar_v3.Calendar["events"] };
 	calendarId: string;
 	timeZone: string;
-};
+}
 
 export function toSessionCalendarEventDetails(
 	source: SessionCalendarEventDetails

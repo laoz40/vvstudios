@@ -5,17 +5,17 @@ import { BookingActionButton } from "#studio/components/booking/BookingActionBut
 import { studioSite } from "#/config/sites";
 import { cn } from "#/lib/utils";
 
-type BookAgainHomeActionsProps = {
+interface BookAgainHomeActionsProps {
 	className?: string;
 	outcome: "book-again-home";
 	primaryLabel: string;
-};
+}
 
-type FailedBookingActionsProps = {
+interface FailedBookingActionsProps {
 	className?: string;
 	outcome: "failed";
 	reschedule?: { isCreatingLink: boolean; onClick: () => void };
-};
+}
 
 type BookingOutcomeActionsProps = BookAgainHomeActionsProps | FailedBookingActionsProps;
 

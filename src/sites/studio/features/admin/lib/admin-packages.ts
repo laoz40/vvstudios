@@ -6,7 +6,18 @@ import type { BookingAddon } from "#/domain/booking/catalog";
 
 type AdminPackageStatus = Doc<"packages">["status"];
 
-export type AdminPackageRecord = Doc<"packages"> & {
+interface AdminPackageAdjustmentStatus {
+	invoiceDueAt: number;
+	invoiceEmailStatus: "pending" | "sent" | "failed";
+	paymentStatus: "unpaid" | "paid";
+}
+
+interface AdminPackageAdjustment extends AdminPackageAdjustmentStatus {
+	id: Doc<"packageAdjustments">["_id"];
+	totalAmount: number;
+}
+
+export interface AdminPackageRecord extends Doc<"packages"> {
 	paidAmount?: number | null;
 	bookedSessions?: number;
 	areSessionsComplete: boolean;
@@ -18,9 +29,9 @@ export type AdminPackageRecord = Doc<"packages"> & {
 		paymentStatus: "unpaid" | "paid";
 	} | null;
 	customStripeInvoicesSummary?: { paymentStatus: "paid" | "unpaid"; totalAmount: number } | null;
-};
+}
 
-export type AdminPackageRow = {
+export interface AdminPackageRow {
 	id: Doc<"packages">["_id"];
 	customerName: string;
 	customerEmail: string;
@@ -40,13 +51,7 @@ export type AdminPackageRow = {
 	totalDueAmount: number;
 	originalPaidAmount?: number;
 	paidAmount?: number | null;
-	adjustment: {
-		id: Doc<"packageAdjustments">["_id"];
-		totalAmount: number;
-		invoiceDueAt: number;
-		invoiceEmailStatus: "pending" | "sent" | "failed";
-		paymentStatus: "unpaid" | "paid";
-	} | null;
+	adjustment: AdminPackageAdjustment | null;
 	customStripeInvoices: { totalAmount: number; paymentStatus: "paid" | "unpaid" } | null;
 	isPaid: boolean;
 	areSessionsComplete: boolean;
@@ -57,18 +62,22 @@ export type AdminPackageRow = {
 	stripeCustomerId?: string;
 	stripePaymentIntentId?: string;
 	archived: boolean;
-};
+}
 
-type AdminPackageDashboardDate =
+export type AdminPackageDashboardDate =
 	| { kind: "adjustment_due"; timestamp: number }
 	| { kind: "package_expiry"; timestamp: number }
 	| { kind: "missing_package_expiry" };
 
-export type AdminPackageSort = { isDescending: boolean };
+export interface AdminPackageSort {
+	isDescending: boolean;
+}
 
 type PackageListSortDirection = "asc" | "desc";
 
-type PackageListQuerySort = { sortDirection: PackageListSortDirection };
+interface PackageListQuerySort {
+	sortDirection: PackageListSortDirection;
+}
 
 export function toPackageListQuerySort(sort: AdminPackageSort): PackageListQuerySort {
 	return { sortDirection: sort.isDescending ? "desc" : "asc" };
@@ -84,15 +93,24 @@ const PACKAGE_EXPIRY_REMINDER_DAYS_PER_REMAINING_SESSION = 7;
 
 export type AdminPackagesView = "inbox" | "all";
 
-type AdminPackageStatusDisplay = { className: string; icon: LucideIcon; label: string };
+interface AdminPackageStatusDisplay {
+	className: string;
+	icon: LucideIcon;
+	label: string;
+}
+
+interface AdminPackageExpiryInput {
+	expiresAt?: number;
+	isPaid: boolean;
+}
+
+interface AdminPackageStatusInput extends AdminPackageExpiryInput {
+	status: AdminPackageStatus;
+	adjustment: AdminPackageAdjustmentStatus | null;
+}
 
 export function getAdminPackageStatusDisplay(
-	packageRow: Pick<AdminPackageRow, "expiresAt" | "isPaid" | "status"> & {
-		adjustment: Pick<
-			NonNullable<AdminPackageRow["adjustment"]>,
-			"invoiceDueAt" | "invoiceEmailStatus" | "paymentStatus"
-		> | null;
-	},
+	packageRow: AdminPackageStatusInput,
 	now = Date.now()
 ): AdminPackageStatusDisplay {
 	if (packageRow.adjustment?.invoiceEmailStatus === "failed") {
@@ -142,23 +160,21 @@ export function getAdminPackageStatusDisplay(
 	}
 }
 
-function isAdminPackageExpired(
-	packageRow: Pick<AdminPackageRow, "expiresAt" | "isPaid">,
-	now = Date.now()
-) {
+function isAdminPackageExpired(packageRow: AdminPackageExpiryInput, now = Date.now()) {
 	return packageRow.isPaid && packageRow.expiresAt !== undefined && now > packageRow.expiresAt;
 }
 
-type AdminPackageRowDimmingInput = Pick<
-	AdminPackageRow,
-	"areSessionsComplete" | "expiresAt" | "isPaid"
->;
+interface AdminPackageRowDimmingInput extends AdminPackageExpiryInput {
+	areSessionsComplete: boolean;
+}
 
 export function isAdminPackageRowDimmed(packageRow: AdminPackageRowDimmingInput) {
 	return isAdminPackageExpired(packageRow) || (packageRow.isPaid && packageRow.areSessionsComplete);
 }
 
-export function isAdminPackagePaymentDueClose(packageRow: Pick<AdminPackageRow, "adjustment">) {
+export function isAdminPackagePaymentDueClose(packageRow: {
+	adjustment: { invoiceDueAt: number; paymentStatus: "unpaid" | "paid" } | null;
+}) {
 	const dueAt = packageRow.adjustment?.invoiceDueAt;
 
 	if (dueAt === undefined || packageRow.adjustment?.paymentStatus !== "unpaid") {
@@ -173,9 +189,12 @@ export function isAdminPackagePaymentDueClose(packageRow: Pick<AdminPackageRow, 
 	);
 }
 
-export function isAdminPackageExpiryClose(
-	packageRow: Pick<AdminPackageRow, "bookedSessions" | "expiresAt" | "isPaid" | "packageSize">
-) {
+interface AdminPackageExpiryCloseInput extends AdminPackageExpiryInput {
+	bookedSessions: number;
+	packageSize: PackageSize;
+}
+
+export function isAdminPackageExpiryClose(packageRow: AdminPackageExpiryCloseInput) {
 	if (!packageRow.isPaid || packageRow.expiresAt === undefined) {
 		return false;
 	}
@@ -191,8 +210,12 @@ export function isAdminPackageExpiryClose(
 	);
 }
 
+interface AdminPackageDashboardDateInput extends AdminPackageExpiryInput {
+	adjustment: { invoiceDueAt: number } | null;
+}
+
 export function getAdminPackageDashboardDate(
-	packageRow: Pick<AdminPackageRow, "adjustment" | "expiresAt" | "isPaid">
+	packageRow: AdminPackageDashboardDateInput
 ): AdminPackageDashboardDate {
 	if (packageRow.adjustment) {
 		return { kind: "adjustment_due", timestamp: packageRow.adjustment.invoiceDueAt };
@@ -206,7 +229,7 @@ export function getAdminPackageDashboardDate(
 }
 
 export function getPackageArchiveActionLabel(
-	packageRow: Pick<AdminPackageRow, "archived">,
+	packageRow: { archived: boolean },
 	pendingAction: AdminPackagePendingAction
 ) {
 	if (pendingAction === "archive") {

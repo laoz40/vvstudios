@@ -56,10 +56,10 @@ import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 import { useStatusActions } from "#studio/features/admin/hooks/useStatusActions";
 import { useNow } from "#studio/hooks/useNow";
 
-type SessionActionsMenuProps = {
+interface SessionActionsMenuProps {
 	session: SessionRecord;
 	onReceiptSearch: (searchQuery: string) => void;
-};
+}
 
 function canSetDeliverablesStatusToSent(details: SessionActionDetails, session: SessionRecord) {
 	return (
@@ -79,16 +79,19 @@ function getSessionArchiveActionLabel(isUpdatingArchive: boolean, isArchived: bo
 	return "Unarchive session";
 }
 
+interface DeliverablesControlsProps {
+	session: SessionRecord;
+	isMenuOpen: boolean;
+	details: SessionActionDetails;
+	statusActions: ReturnType<typeof useStatusActions>;
+}
+
 function DeliverablesControls({
 	isMenuOpen,
 	session,
 	details,
 	statusActions
-}: Pick<SessionActionsMenuProps, "session"> & {
-	isMenuOpen: boolean;
-	details: SessionActionDetails;
-	statusActions: ReturnType<typeof useStatusActions>;
-}) {
+}: DeliverablesControlsProps) {
 	function handleDeliverableStatusClick(
 		option: Parameters<typeof statusActions.handleUpdateEditStatus>[0]
 	) {
@@ -178,11 +181,11 @@ function SessionOtherMenuReceiptRow({
 	);
 }
 
-type SessionBillingMenuProps = {
+interface SessionBillingMenuProps {
 	session: SessionRecord;
 	receiptActions: ReturnType<typeof useReceiptActions>;
 	downloadAction: ReturnType<typeof useDownloadLegacyInvoice>;
-};
+}
 
 function SessionBillingMenu({ session, receiptActions, downloadAction }: SessionBillingMenuProps) {
 	const { packageId } = session;
@@ -259,6 +262,12 @@ function SessionBillingMenu({ session, receiptActions, downloadAction }: Session
 	);
 }
 
+interface SessionOtherActionsMenuProps extends SessionBillingMenuProps {
+	onReceiptSearch: SessionActionsMenuProps["onReceiptSearch"];
+	details: SessionActionDetails;
+	statusActions: ReturnType<typeof useStatusActions>;
+}
+
 function SessionOtherActionsMenu({
 	session,
 	details,
@@ -266,11 +275,7 @@ function SessionOtherActionsMenu({
 	receiptActions,
 	downloadAction,
 	statusActions
-}: SessionBillingMenuProps &
-	Pick<SessionActionsMenuProps, "onReceiptSearch"> & {
-		details: SessionActionDetails;
-		statusActions: ReturnType<typeof useStatusActions>;
-	}) {
+}: SessionOtherActionsMenuProps) {
 	const otherMenuIconRef = useRef<AnimatedIconHandle | null>(null);
 
 	return (

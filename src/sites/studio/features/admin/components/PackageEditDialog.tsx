@@ -24,7 +24,10 @@ import {
 	type PackageEditDraft
 } from "#studio/features/admin/lib/package-edit-draft";
 
-type PackageEditDialogProps = { packageRow: AdminPackageRow; onClose: () => void };
+interface PackageEditDialogProps {
+	packageRow: AdminPackageRow;
+	onClose: () => void;
+}
 
 const compactFieldClassName = "grid gap-1.5";
 
@@ -129,13 +132,13 @@ function PackageEditPackageSizeField() {
 	);
 }
 
-type PackageEditDialogFormProps = {
+interface PackageEditDialogFormProps {
 	isSaving: boolean;
 	billingSummary?: EditPaymentSummaryData | null;
 	packageRow: AdminPackageRow;
 	onClose: () => void;
 	onSave: (values: PackageEditDraft) => Promise<void>;
-};
+}
 
 function PackageEditDialogForm({
 	isSaving,

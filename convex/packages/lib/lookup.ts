@@ -5,7 +5,9 @@ import type { ActionCtx, MutationCtx, QueryCtx } from "#convex/_generated/server
 import { okOrThrow } from "#convex/shared/lib/result";
 import { isPaidPackageStatus } from "#convex/shared/lib/status";
 
-export type PackageLookupError = { reason: "PACKAGE_NOT_FOUND" };
+export interface PackageLookupError {
+	reason: "PACKAGE_NOT_FOUND";
+}
 
 export function packageOrNotFound(packageFromDb: Doc<"packages"> | null) {
 	if (packageFromDb === null) {
@@ -21,7 +23,9 @@ export type ValidPackageByTokenError =
 	| { reason: "PACKAGE_LINK_INACTIVE" }
 	| { reason: "PACKAGE_NOT_PAID" };
 
-export type ValidPackage = Doc<"packages"> & { expiresAt: number };
+export interface ValidPackage extends Doc<"packages"> {
+	expiresAt: number;
+}
 
 export function normalizePackageId(ctx: QueryCtx | MutationCtx, packageId: string) {
 	const normalizedPackageId = ctx.db.normalizeId("packages", packageId);

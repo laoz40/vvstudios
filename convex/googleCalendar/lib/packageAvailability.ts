@@ -6,7 +6,7 @@ import { groupBusyDaysByMonth } from "#convex/sessions/lib/calendarTime";
 import type { BusyDayWindow } from "#/domain/booking/availability";
 import { formatDateValue, startOfToday } from "#/domain/time/studio-time";
 
-export type PackageAvailabilityContext = {
+export interface PackageAvailabilityContext {
 	availabilityRange: { timeMax: string; timeMin: string };
 	client: {
 		calendar: Parameters<typeof getBusyWindowsInRange>[0]["calendar"];
@@ -14,7 +14,7 @@ export type PackageAvailabilityContext = {
 		timeZone: string;
 	};
 	packageFromDb: { expiresAt: number };
-};
+}
 
 export function loadPackageByToken(ctx: ActionCtx, token: string) {
 	return fromConvexTuple(

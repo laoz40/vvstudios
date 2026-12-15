@@ -14,7 +14,10 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
 
 type RateLimitCtx = ActionCtx | MutationCtx;
 
-export type BookingSubmitRateLimitError = { reason: "BOOKING_RATE_LIMITED"; retryAfter?: number };
+export interface BookingSubmitRateLimitError {
+	reason: "BOOKING_RATE_LIMITED";
+	retryAfter?: number;
+}
 
 export function limitGoogleCalendarGlobal(ctx: ActionCtx) {
 	return okOrThrow(rateLimiter.limit(ctx, "googleCalendarAvailabilityGlobal"));
@@ -36,7 +39,10 @@ export function limitBookingKey(ctx: RateLimitCtx, key: string) {
 	return okOrThrow(rateLimiter.limit(ctx, "bookingSubmit", { key }));
 }
 
-type RateLimitStatus = { ok: boolean; retryAfter?: number };
+interface RateLimitStatus {
+	ok: boolean;
+	retryAfter?: number;
+}
 
 export function requireGoogleCalendarLimit(status: RateLimitStatus) {
 	return status.ok ? ok(null) : err({ reason: "GOOGLE_CALENDAR_RATE_LIMITED" as const });

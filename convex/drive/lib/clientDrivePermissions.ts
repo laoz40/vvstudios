@@ -40,13 +40,13 @@ export type DriveClientPermissionsError =
 	| { reason: "CLIENT_ASSETS_EMAIL_NOT_SENDABLE" }
 	| { reason: "EMAIL_RENDER_FAILED" | "EMAIL_REQUEST_FAILED" | "EMAIL_RESPONSE_FAILED" };
 
-export type ClientDrivePermissionRequirement = {
+export interface ClientDrivePermissionRequirement {
 	fileId: string;
 	name: "Client folder";
 	role: "reader";
-};
+}
 
-export type ReadyBookingDriveFolders = DriveSetupInfo & {
+export interface ReadyBookingDriveFolders extends DriveSetupInfo {
 	driveClient: {
 		_id: Id<"driveClients">;
 		displayName: string;
@@ -62,16 +62,16 @@ export type ReadyBookingDriveFolders = DriveSetupInfo & {
 		rawMediaFolder: { id: string; url: string };
 		deliverablesFolder: { id: string; url: string };
 	};
-};
+}
 
-export type ClientAssetsEmailClaim = {
+export interface ClientAssetsEmailClaim {
 	assetsFolderId: string;
 	assetsUrl: string;
 	bookingId: Id<"bookings">;
 	claimedAt: number;
 	email: string;
 	name: string;
-};
+}
 
 export function readyBookingDriveFolders(
 	setupInfo: DriveSetupInfo

@@ -31,12 +31,12 @@ function getSectionsForRole(role: HandbookRole): [HandbookSection, ...HandbookSe
 	return role === "admin" ? ADMIN_HANDBOOK_SECTIONS : EDITOR_HANDBOOK_SECTIONS;
 }
 
-type DashboardHandbookDialogProps = {
+interface DashboardHandbookDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	initialRole: HandbookRole;
 	allowRoleSwitch?: boolean;
-};
+}
 
 function HandbookMatchHighlighter({
 	contentRef,

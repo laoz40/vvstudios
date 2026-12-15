@@ -5,7 +5,17 @@ import { REMINDER_BATCH_SIZE } from "#convex/shared/lib/reminderScheduleTime";
 import { okOrThrow } from "#convex/shared/lib/result";
 import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
-type ReminderBookingArgs = { bookingId: Id<"bookings"> };
+interface ReminderBookingArgs {
+	bookingId: Id<"bookings">;
+}
+
+interface ReminderBookingTimestampArgs extends ReminderBookingArgs {
+	now: number;
+}
+
+interface ReminderBookingFailureArgs extends ReminderBookingArgs {
+	failureCode: string;
+}
 
 export function validateSendableUnclaimedReminder(
 	session: Doc<"bookings">
@@ -44,7 +54,7 @@ export function takeConfirmedBookingsInReminderWindow(
 
 export function patchSessionReminderEmailClaimed(
 	ctx: MutationCtx,
-	args: ReminderBookingArgs & { now: number }
+	args: ReminderBookingTimestampArgs
 ) {
 	return okOrThrow(
 		ctx.db
@@ -58,7 +68,7 @@ export function patchSessionReminderEmailClaimed(
 
 export function patchSessionReminderEmailSent(
 	ctx: MutationCtx,
-	args: ReminderBookingArgs & { now: number }
+	args: ReminderBookingTimestampArgs
 ) {
 	return okOrThrow(
 		ctx.db
@@ -73,7 +83,7 @@ export function patchSessionReminderEmailSent(
 
 export function patchSessionReminderEmailFailed(
 	ctx: MutationCtx,
-	args: ReminderBookingArgs & { failureCode: string }
+	args: ReminderBookingFailureArgs
 ) {
 	return okOrThrow(
 		ctx.db

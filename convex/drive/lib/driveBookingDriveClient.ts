@@ -4,14 +4,16 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
 
-export type LinkBookingDriveClientError = { reason: "BOOKING_NOT_FOUND" };
+export interface LinkBookingDriveClientError {
+	reason: "BOOKING_NOT_FOUND";
+}
 
-export type SyncBookingDriveClientIdFromSessionError = {
+export interface SyncBookingDriveClientIdFromSessionError {
 	reason: "BOOKING_NOT_FOUND" | "DRIVE_RECORD_NOT_FOUND";
-};
+}
 
 export function loadDriveClientRow(
-	ctx: Pick<QueryCtx, "db">,
+	ctx: { db: QueryCtx["db"] },
 	driveClientId: Id<"driveClients"> | null
 ) {
 	if (driveClientId === null) return okAsync<Doc<"driveClients"> | null>(null);
@@ -19,12 +21,12 @@ export function loadDriveClientRow(
 	return okOrThrow(ctx.db.get("driveClients", driveClientId));
 }
 
-export function loadBookingRow(ctx: Pick<QueryCtx, "db">, bookingId: Id<"bookings">) {
+export function loadBookingRow(ctx: { db: QueryCtx["db"] }, bookingId: Id<"bookings">) {
 	return okOrThrow(ctx.db.get("bookings", bookingId));
 }
 
 export function loadClientAssetsEmailRows(
-	ctx: Pick<QueryCtx, "db">,
+	ctx: { db: QueryCtx["db"] },
 	args: { bookingId: Id<"bookings">; driveClientId: Id<"driveClients"> }
 ) {
 	return okOrThrow(
@@ -39,14 +41,14 @@ export function loadClientAssetsEmailRows(
 }
 
 export function loadDriveSessionRow(
-	ctx: Pick<QueryCtx, "db">,
+	ctx: { db: QueryCtx["db"] },
 	driveSessionId: Id<"driveSessions">
 ) {
 	return okOrThrow(ctx.db.get("driveSessions", driveSessionId));
 }
 
 export function loadDriveSessionRowByBookingId(
-	ctx: Pick<QueryCtx, "db">,
+	ctx: { db: QueryCtx["db"] },
 	bookingId: Id<"bookings"> | null
 ) {
 	if (bookingId === null) return okAsync<Doc<"driveSessions"> | null>(null);

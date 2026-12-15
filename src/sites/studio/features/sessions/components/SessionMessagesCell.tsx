@@ -34,12 +34,12 @@ import {
 
 type Viewer = "admin" | "editor";
 
-type MessageSession = {
+interface MessageSession {
 	_id: Id<"bookings">;
 	name: string;
 	date: string;
 	conversation: { count: number; hasUnread: boolean; latest: SessionMessage | null };
-};
+}
 
 export function SessionMessagesCell({
 	session,
@@ -130,6 +130,16 @@ function SessionConversation({
 	);
 }
 
+interface SessionMessagesDialogProps {
+	name: MessageSession["name"];
+	date: MessageSession["date"];
+	conversation: MessageSession["conversation"];
+	viewer: Viewer;
+	previewLines?: 1 | 2;
+	onClose: () => void;
+	children: ReactNode;
+}
+
 export function SessionMessagesDialog({
 	name,
 	date,
@@ -138,12 +148,7 @@ export function SessionMessagesDialog({
 	conversation,
 	onClose,
 	children
-}: Pick<MessageSession, "name" | "date" | "conversation"> & {
-	viewer: Viewer;
-	previewLines?: 1 | 2;
-	onClose: () => void;
-	children: ReactNode;
-}) {
+}: SessionMessagesDialogProps) {
 	const { count, latest, hasUnread } = conversation;
 	const sessionLabel = `${name} · ${formatBookingDateMedium(date)}`;
 	const title = viewer === "admin" ? "Messages to editor" : "Messages to admin";

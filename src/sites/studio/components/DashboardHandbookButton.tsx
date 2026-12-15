@@ -10,7 +10,10 @@ const DashboardHandbookDialog = lazy(() =>
 	}))
 );
 
-type DashboardHandbookButtonProps = { handbookRole: Role; allowRoleSwitch?: boolean };
+interface DashboardHandbookButtonProps {
+	handbookRole: Role;
+	allowRoleSwitch?: boolean;
+}
 
 export function DashboardHandbookButton({
 	handbookRole,

@@ -161,7 +161,7 @@ export function RevisionEditCard({ token, edit }: { token: string; edit: Revisio
 	const defaultExpandedRoundIds = confirmedRound !== undefined ? [confirmedRound._id] : undefined;
 
 	async function startPaidRevisionCheckout(
-		feedbackRows: ReturnType<typeof validateRevisionFeedbackRows> & { ok: true }
+		feedbackRows: Extract<ReturnType<typeof validateRevisionFeedbackRows>, { ok: true }>
 	) {
 		void loadBookingPaymentModal();
 

@@ -1,3 +1,4 @@
+import type { WithoutSystemFields } from "convex/server";
 import { okAsync, ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
@@ -6,28 +7,28 @@ import type { StripeInvoiceLineItem } from "#convex/stripe/lib/invoice";
 
 export type StripeInvoiceKind = Doc<"stripeInvoices">["kind"];
 
-export type StripeInvoiceAmountSummary = {
+export interface StripeInvoiceAmountSummary {
 	paymentStatus: Doc<"stripeInvoices">["paymentStatus"];
 	totalAmount: number;
-};
+}
 
 export type StripeInvoicePaymentClaim =
 	| { outcome: "already_completed" }
 	| { outcome: "completed" }
 	| { outcome: "not_found" };
 
-export type StripeInvoiceInsert = Omit<Doc<"stripeInvoices">, "_id" | "_creationTime">;
+export type StripeInvoiceInsert = WithoutSystemFields<Doc<"stripeInvoices">>;
 
-export type StripeInvoiceInsertResult = {
+export interface StripeInvoiceInsertResult {
 	stripeInvoiceRecordId: Id<"stripeInvoices">;
 	created: boolean;
-};
+}
 
-export type StripeInvoiceDuplicateCandidates = {
+export interface StripeInvoiceDuplicateCandidates {
 	stripeInvoice: Doc<"stripeInvoices"> | null;
 	request: Doc<"stripeInvoices"> | null;
 	adjustment: Doc<"stripeInvoices"> | null;
-};
+}
 
 export type StripeInvoiceInsertDecision =
 	| { kind: "existing"; stripeInvoiceRecordId: Id<"stripeInvoices"> }

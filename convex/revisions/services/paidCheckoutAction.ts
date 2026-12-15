@@ -42,9 +42,9 @@ export type CloseRevisionCheckoutSessionError =
 	| CompletePaidRevisionError
 	| StripeCheckoutCloseFailed;
 
-export type CloseRevisionCheckoutSessionSuccess = {
+export interface CloseRevisionCheckoutSessionSuccess {
 	outcome: "already_complete" | "abandoned" | "not_pending";
-};
+}
 
 export function expireStaleRevisionCheckouts(
 	ctx: ActionCtx,

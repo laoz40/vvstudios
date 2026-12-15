@@ -3,27 +3,32 @@ import type { GenericId } from "convex/values";
 import type { BookingAddon, BookingDuration, BookingService } from "#/domain/booking/catalog";
 import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 
-export type BookingInvoiceBuilderInput = {
-	bookingId: GenericId<"bookings"> | GenericId<"packages">;
+export interface BookingDocumentCustomer {
+	abn?: string;
+	accountName: string;
+	email: string;
 	name: string;
 	phone: string;
-	accountName: string;
-	abn?: string;
-	email: string;
+}
+
+interface BookingDocumentBuilderBaseInput extends BookingAddonQuantities, BookingDocumentCustomer {
+	bookingId: GenericId<"bookings"> | GenericId<"packages">;
 	date: string;
-	dueDate?: string;
 	time: string;
 	duration: BookingDuration;
 	service?: BookingService;
 	addons: BookingAddon[];
-} & BookingAddonQuantities & {
-		leadTimeMinutes: number;
-		createdAt?: number;
-		includeDepositLineItem?: boolean;
-		invoiceNumber?: string;
-		rescheduleUrl?: string;
-		customTotalDueAmount?: number;
-	};
+	leadTimeMinutes: number;
+	createdAt?: number;
+	rescheduleUrl?: string;
+}
+
+export interface BookingInvoiceBuilderInput extends BookingDocumentBuilderBaseInput {
+	dueDate?: string;
+	includeDepositLineItem?: boolean;
+	invoiceNumber?: string;
+	customTotalDueAmount?: number;
+}
 
 export interface BookingInvoiceMoneyAmounts {
 	addonsAmount: number;
@@ -41,10 +46,9 @@ export interface BookingInvoiceLineItem {
 	rate: number;
 }
 
-export type BookingReceiptBuilderInput = Omit<
-	BookingInvoiceBuilderInput,
-	"customTotalDueAmount" | "dueDate" | "includeDepositLineItem" | "invoiceNumber"
-> & { receiptNumber: string };
+export interface BookingReceiptBuilderInput extends BookingDocumentBuilderBaseInput {
+	receiptNumber: string;
+}
 
 export interface BookingReceiptMoneyAmounts {
 	addonsAmount: number;
@@ -54,13 +58,9 @@ export interface BookingReceiptMoneyAmounts {
 	totalPaidAmount: number;
 }
 
-export type PackageReceiptBuilderInput = {
+export interface PackageReceiptBuilderInput
+	extends BookingAddonQuantities, BookingDocumentCustomer {
 	packageId: GenericId<"packages">;
-	name: string;
-	phone: string;
-	accountName: string;
-	abn?: string;
-	email: string;
 	duration: BookingDuration;
 	addons: BookingAddon[];
 	paidAt: number;
@@ -74,30 +74,9 @@ export type PackageReceiptBuilderInput = {
 	receiptNumber: string;
 	scheduleExpiresAtLabel?: string;
 	scheduleUrl?: string;
-} & BookingAddonQuantities;
+}
 
-type BookingReceiptSharedData = {
-	amounts: BookingReceiptMoneyAmounts;
-	booking: BookingInvoiceData["booking"];
-	branding: BookingInvoiceData["branding"];
-	customer: BookingInvoiceData["customer"];
-	lineItems: BookingInvoiceLineItem[];
-	notes: { cancellationPolicy: string };
-	receipt: { number: string; receiptDate: string; receiptDateLabel: string; title: string };
-};
-
-export type BookingReceiptData =
-	| (BookingReceiptSharedData & { kind: "booking"; rescheduleUrl?: string })
-	| (BookingReceiptSharedData & {
-			kind: "package";
-			leadTimeMinutes: number;
-			package: { size: number; discountAmount: number };
-			scheduleExpiresAtLabel?: string;
-			scheduleUrl?: string;
-	  });
-
-export interface BookingInvoiceData {
-	amounts: BookingInvoiceMoneyAmounts;
+export interface StudioDocumentData {
 	booking: {
 		addons: BookingAddon[];
 		addonsSummary: string;
@@ -118,7 +97,33 @@ export interface BookingInvoiceData {
 		websiteLabel?: string;
 		websiteUrl?: string;
 	};
-	customer: { abn?: string; accountName: string; email: string; name: string; phone: string };
+	customer: BookingDocumentCustomer;
+	lineItems: BookingInvoiceLineItem[];
+	notes: { cancellationPolicy: string };
+}
+
+interface BookingReceiptSharedData extends StudioDocumentData {
+	amounts: BookingReceiptMoneyAmounts;
+	receipt: { number: string; receiptDate: string; receiptDateLabel: string; title: string };
+}
+
+interface SessionBookingReceiptData extends BookingReceiptSharedData {
+	kind: "booking";
+	rescheduleUrl?: string;
+}
+
+interface PackageBookingReceiptData extends BookingReceiptSharedData {
+	kind: "package";
+	leadTimeMinutes: number;
+	package: { size: number; discountAmount: number };
+	scheduleExpiresAtLabel?: string;
+	scheduleUrl?: string;
+}
+
+export type BookingReceiptData = SessionBookingReceiptData | PackageBookingReceiptData;
+
+export interface BookingInvoiceData extends StudioDocumentData {
+	amounts: BookingInvoiceMoneyAmounts;
 	invoice: {
 		dueDate: string;
 		dueDateLabel: string;
@@ -127,7 +132,6 @@ export interface BookingInvoiceData {
 		number: string;
 		title: string;
 	};
-	lineItems: BookingInvoiceLineItem[];
 	notes: { cancellationPolicy: string; paymentNote: string };
 	payment: {
 		accountNumber: string;

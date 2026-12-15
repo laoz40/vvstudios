@@ -23,29 +23,29 @@ import {
 	unarchiveAfterNewPackageInvoice
 } from "#convex/stripe/services/invoices";
 
-type RecordBookingStripeInvoiceArgs = {
+interface RecordBookingStripeInvoiceArgs {
 	bookingId: Id<"bookings">;
 	stripeInvoiceId: string;
 	lineItems: StripeInvoiceLineItem[];
 	requestId: string;
 	createdBy?: string;
-};
+}
 
-type RecordPackageStripeInvoiceArgs = {
+interface RecordPackageStripeInvoiceArgs {
 	packageId: Id<"packages">;
 	stripeInvoiceId: string;
 	lineItems: StripeInvoiceLineItem[];
 	requestId: string;
 	createdBy?: string;
-};
+}
 
-type RecordPackageAdjustmentStripeInvoiceArgs = {
+interface RecordPackageAdjustmentStripeInvoiceArgs {
 	packageId: Id<"packages">;
 	packageAdjustmentId: Id<"packageAdjustments">;
 	stripeInvoiceId: string;
 	lineItems: StripeInvoiceLineItem[];
 	totalAmount: number;
-};
+}
 
 function insertStripeInvoiceIfAbsent(ctx: MutationCtx, invoice: StripeInvoiceInsert) {
 	return safeTry(async function* () {

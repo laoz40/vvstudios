@@ -5,7 +5,10 @@ import {
 	getDashboardLoadingLabel
 } from "#studio/features/auth/lib/dashboard-loading-labels";
 
-type DashboardLoadingStateProps = { dashboardRole?: Role; stage: DashboardLoadingStage };
+interface DashboardLoadingStateProps {
+	dashboardRole?: Role;
+	stage: DashboardLoadingStage;
+}
 
 export function DashboardLoadingState({ dashboardRole, stage }: DashboardLoadingStateProps) {
 	return (

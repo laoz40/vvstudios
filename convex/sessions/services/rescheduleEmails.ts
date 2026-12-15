@@ -13,7 +13,9 @@ import { sendBookingRescheduledCustomerEmail } from "#convex/email/services/book
 import { sendSessionHostDetailsEmail } from "#convex/email/services/hostBookingEmails";
 import { bookingRescheduledCustomerEmailArgs } from "#convex/sessions/lib/rescheduleEmails";
 
-type BookingWithClientNotes = Doc<"bookings"> & { notes?: string };
+interface BookingWithClientNotes extends Doc<"bookings"> {
+	notes?: string;
+}
 
 export function sendBookingRescheduledEmailsForBooking(
 	booking: BookingWithClientNotes,

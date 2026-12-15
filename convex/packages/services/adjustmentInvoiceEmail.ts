@@ -26,20 +26,24 @@ import {
 	patchClaimedAdjustmentEmailFailure
 } from "#convex/packages/lib/adjustmentInvoiceEmail";
 
-export type ClaimPackageAdjustmentInvoiceEmailArgs = PackageAdjustmentEmailClaim & {
+export interface ClaimPackageAdjustmentInvoiceEmailArgs extends PackageAdjustmentEmailClaim {
 	adjustmentId: Id<"packageAdjustments">;
-};
+}
 
-type ClaimedPackageAdjustmentInvoiceEmailArgs = {
+interface ClaimedPackageAdjustmentInvoiceEmailArgs {
 	adjustmentId: Id<"packageAdjustments">;
 	claimedAt: number;
 	stripeInvoiceId?: string;
-};
+}
 
-type MarkPackageAdjustmentPaymentStatusArgs = {
+interface SentPackageAdjustmentInvoiceEmailArgs extends ClaimedPackageAdjustmentInvoiceEmailArgs {
+	stripeInvoiceId: string;
+}
+
+interface MarkPackageAdjustmentPaymentStatusArgs {
 	adjustmentId: Id<"packageAdjustments">;
 	paid: boolean;
-};
+}
 
 type ClaimPackageAdjustmentInvoiceEmailError =
 	| { reason: "PACKAGE_ADJUSTMENT_NOT_FOUND" }
@@ -67,7 +71,7 @@ function claimAdjustmentInvoiceEmail(
 
 function recordAdjustmentStripeInvoiceAfterSent(
 	ctx: MutationCtx,
-	args: ClaimedPackageAdjustmentInvoiceEmailArgs & { stripeInvoiceId: string },
+	args: SentPackageAdjustmentInvoiceEmailArgs,
 	adjustment: PackageAdjustmentInvoiceRow,
 
 	result: { updated: boolean }
@@ -84,7 +88,7 @@ function recordAdjustmentStripeInvoiceAfterSent(
 
 function writeSentAdjustmentInvoice(
 	ctx: MutationCtx,
-	args: ClaimedPackageAdjustmentInvoiceEmailArgs & { stripeInvoiceId: string },
+	args: SentPackageAdjustmentInvoiceEmailArgs,
 	adjustment: PackageAdjustmentInvoiceRow
 ) {
 	return safeTry(async function* () {
@@ -107,7 +111,7 @@ function writeSentAdjustmentInvoice(
 
 function writeSentAdjustmentInvoiceWhenClaimMatches(
 	ctx: MutationCtx,
-	args: ClaimedPackageAdjustmentInvoiceEmailArgs & { stripeInvoiceId: string },
+	args: SentPackageAdjustmentInvoiceEmailArgs,
 	adjustment: PackageAdjustmentInvoiceRow
 ) {
 	return safeTry(async function* () {
@@ -168,7 +172,7 @@ export function markStalledPackageAdjustmentInvoiceEmailFailed(
 
 export function writePackageAdjustmentInvoiceEmailSent(
 	ctx: MutationCtx,
-	args: ClaimedPackageAdjustmentInvoiceEmailArgs & { stripeInvoiceId: string }
+	args: SentPackageAdjustmentInvoiceEmailArgs
 ) {
 	return safeTry(async function* () {
 		const adjustment = yield* getPackageAdjustmentInvoice(ctx, args.adjustmentId);

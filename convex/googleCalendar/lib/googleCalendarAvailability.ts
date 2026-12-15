@@ -6,11 +6,11 @@ import {
 	type BusyWindow
 } from "#convex/sessions/lib/calendarTime";
 
-type GoogleCalendarListResponse = {
+interface GoogleCalendarListResponse {
 	data: { items?: calendar_v3.Schema$Event[]; nextPageToken?: string | null };
-};
+}
 
-type GoogleCalendarLike = {
+interface GoogleCalendarLike {
 	events: {
 		list: (args: {
 			calendarId: string;
@@ -23,7 +23,7 @@ type GoogleCalendarLike = {
 			timeZone?: string;
 		}) => Promise<GoogleCalendarListResponse>;
 	};
-};
+}
 
 interface IgnoredBusyEvent {
 	calendarId?: string;

@@ -22,7 +22,11 @@ const heroCopy = {
 	addressLabel: "23 Fields Rd, Macquarie Fields NSW"
 } as const;
 
-const mobileBackgroundStyle: CSSProperties & { "--landing-hero-mobile-background": string } = {
+interface HeroBackgroundStyle extends CSSProperties {
+	"--landing-hero-mobile-background": string;
+}
+
+const mobileBackgroundStyle: HeroBackgroundStyle = {
 	"--landing-hero-mobile-background": `url(${heroMobile})`
 };
 

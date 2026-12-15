@@ -1,7 +1,9 @@
 import type { EditInvoiceQuote } from "#convex/stripe/lib/editInvoiceBilling";
 import { formatAudAmount, getAudAmountRowShowCents } from "#/domain/booking/money";
 
-export type EditPaymentSummaryData = Pick<EditInvoiceQuote, "paidAmount">;
+export interface EditPaymentSummaryData {
+	paidAmount: EditInvoiceQuote["paidAmount"];
+}
 
 function EditPaymentSummary({ summary }: { summary?: EditPaymentSummaryData | null }) {
 	if (summary === undefined)

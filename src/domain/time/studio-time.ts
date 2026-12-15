@@ -99,7 +99,7 @@ export function parseScheduleTime(value: string): TimeOfDay | null {
 	return result.success ? result.data : null;
 }
 
-type ZonedDateTimeParts = {
+interface ZonedDateTimeParts {
 	day: number;
 	hours: number;
 	minutes: number;
@@ -107,16 +107,16 @@ type ZonedDateTimeParts = {
 	seconds?: number;
 	timeZone: string;
 	year: number;
-};
+}
 
-type TimeZoneParts = {
+interface TimeZoneParts {
 	day: number;
 	hours: number;
 	minutes: number;
 	month: number;
 	seconds: number;
 	year: number;
-};
+}
 
 function toInstant(value: Temporal.Instant | number): Temporal.Instant {
 	return value instanceof Temporal.Instant ? value : Temporal.Instant.fromEpochMilliseconds(value);
@@ -382,7 +382,9 @@ function getOrdinalSuffix(day: number) {
 	}
 }
 
-type TimeZoneDate = CalendarDate & { hour: number };
+interface TimeZoneDate extends CalendarDate {
+	hour: number;
+}
 
 export function getTimeZoneDate(
 	timestamp: Temporal.Instant | number,

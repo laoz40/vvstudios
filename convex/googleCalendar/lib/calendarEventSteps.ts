@@ -19,11 +19,11 @@ import {
 } from "#convex/sessions/lib/calendarEventPayload";
 import { buildEventWindow } from "#convex/sessions/lib/calendarTime";
 
-export type SessionCalendarTimingUpdateResult = {
+export interface SessionCalendarTimingUpdateResult {
 	googleCalendarId?: string;
 	googleEventId?: string;
 	outcome?: "replacementCreated";
-};
+}
 
 export function deleteFoundEvent(
 	client: GoogleCalendarEventClient,
@@ -114,7 +114,7 @@ export function patchCalendarEvent(args: {
 
 export function findDeclinedSessionCalendarEvent(args: {
 	session: SessionCalendarEventRecord;
-	calendar: Pick<calendar_v3.Calendar, "events">;
+	calendar: { events: calendar_v3.Calendar["events"] };
 	calendarId: string;
 	timeZone: string;
 	skipLookup?: boolean;

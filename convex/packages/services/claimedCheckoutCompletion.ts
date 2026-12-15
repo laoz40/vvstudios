@@ -10,14 +10,16 @@ import { env } from "#convex/env";
 import { markPackagePaid } from "#convex/packages/lib/payment";
 import {
 	checkoutReturnOrigin,
-	type ClaimedCheckoutEmailContext
+	type ClaimedCheckoutBaseContext
 } from "#convex/packages/lib/checkoutCompletion";
 import {
 	sendPackageCheckoutPaidEmails,
 	type PackagePaidEmailError
 } from "#convex/packages/services/paidEmailSend";
 
-type CompleteClaimedPackageCheckoutSuccess = { outcome: "completed" };
+interface CompleteClaimedPackageCheckoutSuccess {
+	outcome: "completed";
+}
 
 type CompleteClaimedPackageCheckoutError =
 	| PackagePaidEmailError
@@ -26,7 +28,7 @@ type CompleteClaimedPackageCheckoutError =
 function markPackagePaidWithCheckoutContext(
 	ctx: ActionCtx,
 	packageId: Id<"packages">,
-	context: Omit<ClaimedCheckoutEmailContext, "paymentResult">
+	context: ClaimedCheckoutBaseContext
 ) {
 	return safeTry(async function* () {
 		const paymentResult = yield* markPackagePaid(ctx, packageId, Date.now());

@@ -17,21 +17,29 @@ import { type ValidPackage } from "#convex/packages/lib/lookup";
 import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 
 import { getSessionStartAt } from "#convex/sessions/lib/adminEdit";
+import { buildBookingSearchBlob } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 import { env } from "#convex/env";
 import { getPackageSessionAddons, type BookingService } from "#/domain/booking/catalog";
 
 type RecordingSpace = BookingService;
 
-type PackageSessionRequestArgs = { token: string; date: string; time: string; now: number };
+interface PackageSessionRequestArgs {
+	token: string;
+	date: string;
+	time: string;
+	now: number;
+}
 
-type PackageRescheduleRequestArgs = PackageSessionRequestArgs & { bookingId: Id<"bookings"> };
+interface PackageRescheduleRequestArgs extends PackageSessionRequestArgs {
+	bookingId: Id<"bookings">;
+}
 
-export type PackageUnscheduleRequestDetails = {
+export interface PackageUnscheduleRequestDetails {
 	session: Doc<"bookings">;
 	packageRecord: ValidPackage;
-};
+}
 
-export type SaveCreatedPackageSessionArgs = {
+export interface SaveCreatedPackageSessionArgs {
 	token: string;
 	date: string;
 	time: string;
@@ -41,7 +49,7 @@ export type SaveCreatedPackageSessionArgs = {
 	now: number;
 	googleCalendarId?: string;
 	googleEventId?: string;
-};
+}
 
 export function attachPackageSessionForToken(
 	ctx: QueryCtx,
@@ -118,7 +126,7 @@ export function loadCapacityConsumingSessionsForPackage(
 }
 
 export function parseCreatedSessionStartTime(
-	args: Pick<SaveCreatedPackageSessionArgs, "date" | "time">,
+	args: { date: string; time: string },
 	packageFromDb: ValidPackage
 ): Result<
 	{ packageFromDb: ValidPackage; sessionStartAt: number },
@@ -168,7 +176,6 @@ export function buildPackageBookingFields(
 		completeEditQuantity: packageFromDb.completeEditQuantity,
 		clipsPackageQuantity: packageFromDb.clipsPackageQuantity,
 		handcraftedClipsQuantity: packageFromDb.handcraftedClipsQuantity,
-		notes: args.notes,
 		status: "confirmed" as const,
 		pendingPaymentCreatedAt: packageFromDb.createdAt,
 		paymentCompletedAt: packageFromDb.paidAt,
@@ -178,7 +185,8 @@ export function buildPackageBookingFields(
 		packageId: packageFromDb._id,
 		receiptNumber: packageFromDb.receiptNumber,
 		archived: false,
-		driveClientId
+		driveClientId,
+		searchBlob: buildBookingSearchBlob({ ...packageFromDb, notes: args.notes })
 	};
 }
 
@@ -224,16 +232,16 @@ export function packageDriveClientArgs(record: ValidPackage) {
 	};
 }
 
-export type PackageSessionRequestDetails = {
+export interface PackageSessionRequestDetails {
 	packageRecord: ValidPackage;
 	eventBufferMinutes: number;
 	leadTimeMinutes: number;
 	sessionStartAt: number;
-};
+}
 
-export type PackageRescheduleRequestDetails = {
+export interface PackageRescheduleRequestDetails {
 	session: Doc<"bookings">;
 	packageRecord: ValidPackage;
 	eventBufferMinutes: number;
 	sessionStartAt: number;
-};
+}

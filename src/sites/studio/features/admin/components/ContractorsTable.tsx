@@ -63,7 +63,7 @@ const columns = [
 	{ key: "actions", colClassName: adminTableActionsColumnClassName, header: null }
 ];
 
-type ContractorsTableProps = {
+interface ContractorsTableProps {
 	adminEditorProfile: AdminEditorProfile | null;
 	editors: ManagedEditor[];
 	isLoadingContractors: boolean;
@@ -72,7 +72,7 @@ type ContractorsTableProps = {
 	canLoadMore: boolean;
 	isLoadingMore: boolean;
 	onLoadMore: () => void;
-};
+}
 
 type ContractorDialog =
 	| { kind: "none" }

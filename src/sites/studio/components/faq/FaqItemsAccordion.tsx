@@ -6,7 +6,10 @@ import {
 } from "#/components/ui/accordion";
 import { faqSectionCopy } from "#studio/components/faq/faq-section-copy";
 
-type FaqItemsAccordionProps = { className?: string; items?: typeof faqSectionCopy.items };
+interface FaqItemsAccordionProps {
+	className?: string;
+	items?: typeof faqSectionCopy.items;
+}
 
 export function FaqItemsAccordion({
 	className,

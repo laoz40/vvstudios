@@ -1,11 +1,11 @@
 import { exhaustiveCheck } from "#/lib/result";
 
-export type DeliverablesEmailState = {
+export interface DeliverablesEmailState {
 	deliverablesEditorNotesDraft: string;
 	markDeliverablesAsSentAfterSending: boolean;
 	editorDueDate: string;
 	kind: "ready" | "sending" | "repairingStatus" | "statusRepair";
-};
+}
 
 type DeliverablesEmailEvent =
 	| { type: "notesChanged"; notes: string }

@@ -9,19 +9,21 @@ import {
 	patchSessionInstagramHandle
 } from "#convex/sessions/lib/adminList";
 
-type PaginationArgs = { paginationOpts: { numItems: number; cursor: string | null } };
+interface PaginationArgs {
+	paginationOpts: { numItems: number; cursor: string | null };
+}
 
 type SessionListSortBy = "session" | "createdAt";
 
 type SessionListSortDirection = "asc" | "desc";
 
-type ListSessionsArgs = PaginationArgs & {
+interface ListSessionsArgs extends PaginationArgs {
 	sortBy?: SessionListSortBy;
 	sortDirection?: SessionListSortDirection;
 	view?: AdminSessionsView;
 	includeStale?: boolean;
 	searchQuery?: string;
-};
+}
 
 export function buildPublicSessionStatusResponse(session: Doc<"bookings">) {
 	return buildPublicSessionStatusResponseFromLib(session);

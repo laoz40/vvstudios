@@ -16,15 +16,19 @@ export function AdminTableInlineFieldSeparator() {
 	);
 }
 
-type CopyableTextProps = { children: ReactNode; label: string; value: string };
+interface CopyableTextProps {
+	children: ReactNode;
+	label: string;
+	value: string;
+}
 
-type SortHeaderButtonProps = {
+interface SortHeaderButtonProps {
 	isActive: boolean;
 	isDescending: boolean;
 	isLoading?: boolean;
 	label: string;
 	onClick: () => void;
-};
+}
 
 export function SortHeaderButton({
 	isActive,

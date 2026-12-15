@@ -22,12 +22,12 @@ import type { BookingAvailabilitySettings } from "#/domain/booking/availability"
 
 type LoadedGoogleCalendarClient = ReturnType<typeof getGoogleCalendarClient>;
 
-export type GoogleCalendarAvailabilityError = {
+export interface GoogleCalendarAvailabilityError {
 	reason:
 		| "GOOGLE_CALENDAR_AVAILABILITY_FAILED"
 		| "GOOGLE_CALENDAR_AUTH_FAILED"
 		| "GOOGLE_CALENDAR_RATE_LIMITED";
-};
+}
 
 function loadBookableRangeBusyWindowsForClient(
 	args: { ignoredEvent?: IgnoredBusyEvent; settings: BookingAvailabilitySettings },

@@ -12,7 +12,7 @@ import { isPackageSessionSaved } from "#studio/features/booking-form/lib/package
 import { BookingNotesField } from "#studio/features/booking-form/components/BookingNotesField";
 import { PackageSessionRemotePodcastField } from "#studio/features/booking-form/components/PackageSessionRemotePodcastField";
 import { RecordingSpaceField } from "#studio/features/booking-form/components/RecordingSpaceField";
-import type { usePackageSchedule } from "#studio/features/booking-form/hooks/usePackageSchedule";
+import type { PackageSchedule } from "#studio/features/booking-form/hooks/usePackageSchedule";
 import type {
 	PackageData,
 	PackageSession
@@ -38,10 +38,7 @@ export function PackageSessionEditorDialog({
 }: {
 	booking?: PackageSession;
 	packageData: PackageData;
-	scheduling: Pick<
-		ReturnType<typeof usePackageSchedule>,
-		"availability" | "timeSelectionMessage" | "invalidateCalendarCache" | "noticeWindowLabel"
-	>;
+	scheduling: PackageSchedule;
 	sessionNumber: number;
 	token: string;
 }) {

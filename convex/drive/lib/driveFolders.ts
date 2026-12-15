@@ -10,7 +10,7 @@ import {
 } from "#convex/drive/lib/driveBookingDriveClient";
 
 export function loadDriveClientByNormalizedEmail(
-	ctx: Pick<QueryCtx | MutationCtx, "db">,
+	ctx: { db: QueryCtx["db"] },
 	normalizedEmail: string
 ) {
 	return okOrThrow(

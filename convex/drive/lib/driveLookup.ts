@@ -5,13 +5,13 @@ import { okOrThrow } from "#convex/shared/lib/result";
 
 export const DRIVE_EMAIL_CLAIM_TIMEOUT_MS = 15 * 60 * 1000;
 
-export type DriveSetupInfo = {
+export interface DriveSetupInfo {
 	booking: Doc<"bookings">;
 	driveClient: Doc<"driveClients"> | null;
 	driveSession: Doc<"driveSessions"> | null;
 	packageRecord: Doc<"packages"> | null;
 	sharedPackageFolder: Doc<"driveSessions">["packageFolder"] | undefined;
-};
+}
 
 export function resolveDriveClientForBooking(
 	ctx: QueryCtx,
@@ -27,7 +27,7 @@ export function resolveDriveClientForBooking(
 	return okAsync(driveClientFromBooking);
 }
 
-export function loadPackageBookings(ctx: Pick<QueryCtx, "db">, packageId: Id<"packages">) {
+export function loadPackageBookings(ctx: { db: QueryCtx["db"] }, packageId: Id<"packages">) {
 	return okOrThrow(
 		ctx.db
 			.query("bookings")
@@ -39,7 +39,7 @@ export function loadPackageBookings(ctx: Pick<QueryCtx, "db">, packageId: Id<"pa
 }
 
 export function loadBookingsByDriveClientId(
-	ctx: Pick<QueryCtx, "db">,
+	ctx: { db: QueryCtx["db"] },
 	driveClientId: Id<"driveClients">
 ) {
 	return okOrThrow(
@@ -50,7 +50,7 @@ export function loadBookingsByDriveClientId(
 	);
 }
 
-export function loadBookingsByEmail(ctx: Pick<QueryCtx, "db">, email: string) {
+export function loadBookingsByEmail(ctx: { db: QueryCtx["db"] }, email: string) {
 	return okOrThrow(
 		ctx.db
 			.query("bookings")

@@ -55,7 +55,7 @@ export type AnyonePermission = z.infer<typeof anyonePermissionSchema>;
 
 export type ListedDrivePermission = z.infer<typeof listedDrivePermissionSchema>;
 
-export type DriveError = {
+export interface DriveError {
 	reason:
 		| "GOOGLE_DRIVE_AUTH_FAILED"
 		| "GOOGLE_DRIVE_FOLDER_CREATE_FAILED"
@@ -69,7 +69,7 @@ export type DriveError = {
 		| "GOOGLE_DRIVE_PERMISSION_LOOKUP_FAILED"
 		| "GOOGLE_DRIVE_PERMISSION_RESPONSE_INVALID"
 		| "GOOGLE_DRIVE_SHARE_TARGET_MISSING";
-};
+}
 
 export function parseDriveFolderResponse(
 	response: drive_v3.Schema$File | undefined
@@ -441,7 +441,9 @@ export function renameDriveFolderRequest(
 	});
 }
 
-type DrivePermissionListResponse = { data: drive_v3.Schema$PermissionList };
+interface DrivePermissionListResponse {
+	data: drive_v3.Schema$PermissionList;
+}
 
 export function findDrivePermissionRequest(
 	drive: DriveClient | null,

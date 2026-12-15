@@ -7,10 +7,10 @@ import {
 	loadPackageBusyWindows,
 	packageCalendarIdPatchFromUpdate,
 	packageSlotAvailabilityResult,
+	type PackageCalendarClient,
 	type PackageCalendarDetails,
 	type PackageCalendarWriteError
 } from "#convex/googleCalendar/lib/packageScheduling";
-import type { getGoogleCalendarClient } from "#convex/googleCalendar/lib/googleCalendarClient";
 import {
 	toSessionCalendarEventDetails,
 	type SessionCalendarEventRecord as PackageSessionCalendarEventRecord
@@ -21,11 +21,6 @@ import {
 } from "#convex/googleCalendar/services/calendarEvent";
 
 export type SessionCalendarEventRecord = PackageSessionCalendarEventRecord;
-
-type PackageCalendarClient = Pick<
-	ReturnType<typeof getGoogleCalendarClient>,
-	"calendar" | "calendarId" | "calendarIds" | "timeZone"
->;
 
 function openPackageCalendarSlot(
 	args: { session: SessionCalendarEventRecord | null; details: PackageCalendarDetails },

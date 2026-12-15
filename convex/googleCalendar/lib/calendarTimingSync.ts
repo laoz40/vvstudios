@@ -3,7 +3,9 @@ import type { Doc } from "#convex/_generated/dataModel";
 import type { SessionCalendarEventDetails } from "#convex/sessions/lib/calendarEventPayload";
 import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 
-type GoogleCalendarLike = Pick<calendar_v3.Calendar, "events">;
+interface GoogleCalendarLike {
+	events: calendar_v3.Calendar["events"];
+}
 
 export interface AdminSessionGoogleCalendarClient {
 	calendar: GoogleCalendarLike;
@@ -12,7 +14,7 @@ export interface AdminSessionGoogleCalendarClient {
 	timeZone: string;
 }
 
-export type SessionTimingSyncArgs = {
+export interface SessionTimingSyncArgs {
 	bypassAvailabilitySettings?: boolean;
 	session: Doc<"bookings">;
 	client: AdminSessionGoogleCalendarClient;
@@ -22,10 +24,10 @@ export type SessionTimingSyncArgs = {
 	createMissingEvent?: boolean;
 	settings: BookingAvailabilitySettings;
 	time: string;
-};
+}
 
-export type SessionCalendarTimingUpdateResult = {
+export interface SessionCalendarTimingUpdateResult {
 	googleCalendarId?: string;
 	googleEventId?: string;
 	outcome?: "replacementCreated";
-};
+}

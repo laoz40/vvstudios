@@ -26,6 +26,7 @@ import {
 	isAdminPackagePaymentDueClose,
 	isAdminPackageExpiryClose,
 	isAdminPackageRowDimmed,
+	type AdminPackageDashboardDate,
 	type AdminPackageRow
 } from "#studio/features/admin/lib/admin-packages";
 import { formatAdminDashboardDuration } from "#studio/features/admin/lib/admin-sessions";
@@ -37,9 +38,7 @@ import {
 	getSydneyDateValue
 } from "#studio/lib/bookingdatetime";
 
-function getPackageDashboardDateLabel(
-	kind: ReturnType<typeof getAdminPackageDashboardDate>["kind"]
-): string {
+function getPackageDashboardDateLabel(kind: AdminPackageDashboardDate["kind"]): string {
 	switch (kind) {
 		case "adjustment_due":
 			return "Adjustment due";

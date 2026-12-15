@@ -1,11 +1,20 @@
 import { formatBookingPrice } from "#/domain/booking/money";
 import { ADDON_PRICES } from "#/domain/booking/price-constants";
 
-type ContactFaqAnswerPart = { heading?: string; value: string };
+interface ContactFaqAnswerPart {
+	heading?: string;
+	value: string;
+}
 
-type ContactFaqItem = { question: string; answerParts: readonly ContactFaqAnswerPart[] };
+interface ContactFaqItem {
+	question: string;
+	answerParts: readonly ContactFaqAnswerPart[];
+}
 
-type FaqSectionCopy = { readonly title: string; readonly items: readonly ContactFaqItem[] };
+interface FaqSectionCopy {
+	readonly title: string;
+	readonly items: readonly ContactFaqItem[];
+}
 
 export const faqSectionCopy: FaqSectionCopy = {
 	title: "FAQs",

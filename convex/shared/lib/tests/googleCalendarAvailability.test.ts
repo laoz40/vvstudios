@@ -29,7 +29,10 @@ const overlappingEvent: calendar_v3.Schema$Event = {
 	end: { dateTime: "2030-01-10T11:30:00+11:00" }
 };
 
-type CalendarPage = { items: calendar_v3.Schema$Event[]; nextPageToken?: string };
+interface CalendarPage {
+	items: calendar_v3.Schema$Event[];
+	nextPageToken?: string;
+}
 
 function calendarWithPages(pagesByCalendarId: Record<string, CalendarPage[]>) {
 	return {

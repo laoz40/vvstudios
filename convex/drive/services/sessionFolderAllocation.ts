@@ -52,7 +52,10 @@ export function saveClientSessionNumber(
 	});
 }
 
-export type PackageBooking = { booking: Doc<"bookings">; packageId: Id<"packages"> };
+export interface PackageBooking {
+	booking: Doc<"bookings">;
+	packageId: Id<"packages">;
+}
 
 export function packageSessionNumberFromExistingSession(
 	ctx: MutationCtx,

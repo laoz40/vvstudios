@@ -15,7 +15,10 @@ export const PACKAGE_ADJUSTMENT_PAYMENT_DUE_MS = 7 * 24 * MILLISECONDS_PER_HOUR;
 
 export const REMOTE_PODCAST_ADJUSTMENT_RATE = ADDON_PRICES["Remote Podcast"];
 
-export type PackageAdjustmentEmailClaim = { attempt: "automatic" | "retry"; now: number };
+export interface PackageAdjustmentEmailClaim {
+	attempt: "automatic" | "retry";
+	now: number;
+}
 
 export function validatePackageAdjustmentEmailClaim(
 	adjustment: Extract<Doc<"packageAdjustments">, { outcome: "invoice_required" }>,
@@ -102,10 +105,12 @@ type PackageAdjustmentEvaluation =
 			totalAmount: number;
 	  };
 
-export type PackageAdjustmentSession = Pick<
-	Doc<"bookings">,
-	"_id" | "duration" | "sessionStartAt" | "addons"
->;
+export interface PackageAdjustmentSession {
+	_id: Id<"bookings">;
+	duration: string;
+	sessionStartAt: number;
+	addons: Doc<"bookings">["addons"];
+}
 
 export function evaluatePackageAdjustment(
 	bookings: PackageAdjustmentSession[],
@@ -147,7 +152,7 @@ export function evaluatePackageAdjustment(
 	};
 }
 
-function getPackageSessionEndAt(booking: Pick<Doc<"bookings">, "duration" | "sessionStartAt">) {
+function getPackageSessionEndAt(booking: { duration: string; sessionStartAt: number }) {
 	const minutes = getDurationMinutes(booking.duration);
 
 	return minutes === null ? null : booking.sessionStartAt + minutes * 60 * 1000;
@@ -155,11 +160,11 @@ function getPackageSessionEndAt(booking: Pick<Doc<"bookings">, "duration" | "ses
 
 type ReadyPackageAdjustment = Extract<PackageAdjustmentEvaluation, { kind: "ready" }>;
 
-type PackageAdjustmentRecordArgs = {
+interface PackageAdjustmentRecordArgs {
 	packageId: Id<"packages">;
 	trigger: Doc<"packageAdjustments">["trigger"];
 	createdAt: number;
-};
+}
 
 export function insertNoChargePackageAdjustment(
 	ctx: MutationCtx,

@@ -4,7 +4,10 @@ import { logError } from "#convex/shared/lib/logger";
 import { tryPromise } from "#convex/shared/lib/result";
 import type { StripeClient } from "#convex/stripe/lib/client";
 
-export type StripeInvoiceBillingUrls = { invoicePdf?: string; receiptUrl?: string };
+export interface StripeInvoiceBillingUrls {
+	invoicePdf?: string;
+	receiptUrl?: string;
+}
 
 const stripeResourceIdSchema = z.union([z.string(), z.object({ id: z.string() })]);
 

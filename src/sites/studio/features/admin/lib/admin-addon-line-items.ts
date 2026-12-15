@@ -12,7 +12,11 @@ import {
 	type BookingAddonQuantities
 } from "#/domain/booking/addon-quantities";
 
-export type AdminAddonLineItemDraft = { id: string; addon: BookingAddon | ""; quantity: string };
+export interface AdminAddonLineItemDraft {
+	id: string;
+	addon: BookingAddon | "";
+	quantity: string;
+}
 
 export function createAdminAddonLineItemDraft(): AdminAddonLineItemDraft {
 	return { id: crypto.randomUUID(), addon: "", quantity: "" };
@@ -39,9 +43,13 @@ export function adminAddonLineItemsFromState(
 	});
 }
 
+export interface AdminAddonLineItemsState extends BookingAddonQuantities {
+	addons: BookingAddon[];
+}
+
 export function adminAddonStateFromLineItems(
 	drafts: readonly AdminAddonLineItemDraft[]
-): { addons: BookingAddon[] } & BookingAddonQuantities {
+): AdminAddonLineItemsState {
 	let addons: BookingAddon[] = [];
 	const quantities: BookingAddonQuantities = {};
 

@@ -9,7 +9,7 @@ import {
 import { Button, Heading, Section, Text } from "@react-email/components";
 import { StudioEmailLayout, EmailSignoff } from "#studio/emails/StudioEmailLayout";
 
-type EditorAssignmentEmailProps = {
+interface EditorAssignmentEmailProps {
 	clientName: string;
 	deliverablesFolderName: string;
 	dueDateLabel: string;
@@ -17,7 +17,7 @@ type EditorAssignmentEmailProps = {
 	rawMediaFolderName: string;
 	sessionDateLabel: string;
 	signoffName: string;
-};
+}
 
 export function EditorAssignmentEmail({
 	clientName,

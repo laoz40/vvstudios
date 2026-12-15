@@ -20,6 +20,16 @@ export type ActiveEditor = NonNullable<
 	FunctionReturnType<typeof api.sessions.admin.listActiveEditors>[1]
 >[number];
 
+interface SessionAssignmentModalInput {
+	session: SessionRecord;
+	nextEditor: ActiveEditor | null;
+	currentEditor: ActiveEditor | undefined;
+}
+
+interface AssignEditorModalState extends SessionAssignmentModalInput {
+	modal: "assignEditor";
+}
+
 type AdminSessionModal =
 	| { modal: "none" }
 	| { modal: "edit"; session: SessionRecord }
@@ -31,12 +41,7 @@ type AdminSessionModal =
 	| { modal: "cancel"; session: SessionRecord }
 	| { modal: "reschedule"; session: SessionRecord }
 	| { modal: "packageBilling"; session: SessionRecord; packageId: Id<"packages"> }
-	| {
-			modal: "assignEditor";
-			session: SessionRecord;
-			nextEditor: ActiveEditor | null;
-			currentEditor: ActiveEditor | undefined;
-	  };
+	| AssignEditorModalState;
 
 const initialState: AdminSessionModal = { modal: "none" };
 
@@ -88,8 +93,6 @@ export function openSessionPackageBillingModal(session: SessionRecord, packageId
 	useAdminSessionModalStore.setState({ modal: "packageBilling", session, packageId }, true);
 }
 
-export function openSessionAssignmentModal(
-	assignment: Omit<Extract<AdminSessionModal, { modal: "assignEditor" }>, "modal">
-) {
+export function openSessionAssignmentModal(assignment: SessionAssignmentModalInput) {
 	useAdminSessionModalStore.setState({ modal: "assignEditor", ...assignment }, true);
 }

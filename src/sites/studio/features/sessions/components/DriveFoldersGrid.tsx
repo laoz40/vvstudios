@@ -13,7 +13,11 @@ type DriveFolderTarget =
 	| { kind: "action"; onClick: () => void }
 	| { kind: "missing" };
 
-type DriveFolderCard = { label: string; description: string; target: DriveFolderTarget };
+interface DriveFolderCard {
+	label: string;
+	description: string;
+	target: DriveFolderTarget;
+}
 
 const INTERACTIVE_CARD_CLASS =
 	"group relative flex flex-col items-center justify-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-5 text-center transition-colors hover:border-foreground/25 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:h-28";

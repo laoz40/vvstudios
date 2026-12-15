@@ -1,3 +1,4 @@
+import type { WithoutSystemFields } from "convex/server";
 import { okAsync, ResultAsync } from "neverthrow";
 import { internal } from "#convex/_generated/api";
 import type { Doc, Id } from "#convex/_generated/dataModel";
@@ -6,6 +7,7 @@ import {
 	formatEditingAddonItemLabel,
 	getEditingAddonQuantity,
 	QUANTITY_TRACKED_ADDONS,
+	type BookingAddonQuantities,
 	type QuantityTrackedAddon
 } from "#/domain/booking/addon-quantities";
 import { getCustomerAddonDisplayLabel } from "#/domain/booking/catalog";
@@ -148,22 +150,19 @@ function purchasedEdits(session: Doc<"bookings">) {
 
 export function insertEdits(
 	ctx: MutationCtx,
-	edits: ReadonlyArray<Omit<Doc<"edits">, "_id" | "_creationTime">>
+	edits: ReadonlyArray<WithoutSystemFields<Doc<"edits">>>
 ) {
 	return ResultAsync.combine(edits.map((edit) => okOrThrow(ctx.db.insert("edits", edit))));
 }
 
+interface SessionEditStatusBooking extends BookingAddonQuantities {
+	addons: Doc<"bookings">["addons"];
+	editStatusScope?: Doc<"bookings">["editStatusScope"];
+	editDeliveryMode?: Doc<"bookings">["editDeliveryMode"];
+}
+
 export function getSessionStatusFromEdits(
-	session: Pick<
-		Doc<"bookings">,
-		| "addons"
-		| "essentialEditQuantity"
-		| "completeEditQuantity"
-		| "clipsPackageQuantity"
-		| "handcraftedClipsQuantity"
-		| "editStatusScope"
-		| "editDeliveryMode"
-	>,
+	session: SessionEditStatusBooking,
 	edits: ReadonlyArray<Doc<"edits">>,
 	rounds: ReadonlyArray<Doc<"revisionRounds">>,
 	now: number

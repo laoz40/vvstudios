@@ -20,6 +20,7 @@ import {
 	requestDeliverablesEmailLock,
 	submitDeliverablesEmailResult,
 	type DeliverablesEmailLock,
+	type DeliverablesEmailTarget,
 	type SendDeliverablesError as LibSendDeliverablesError
 } from "#convex/editor/lib/deliverablesEmailSteps";
 import { buildDeliverablesEmailOutcome } from "#convex/editor/lib/editDelivery";
@@ -80,7 +81,7 @@ export function sendClientDeliverablesEmail(
 
 export function lockEditForEmail(
 	ctx: ActionCtx,
-	edit: Pick<DeliverablesEmailLock, "bookingId" | "editId" | "revisionRoundIds">,
+	edit: DeliverablesEmailTarget,
 	recipient: DeliverablesEmailLock["recipient"]
 ) {
 	const lock: DeliverablesEmailLock = { ...edit, recipient, lockId: crypto.randomUUID() };
