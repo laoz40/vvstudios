@@ -23,7 +23,7 @@ export const messagesGuide = {
 			</p>
 			<p>
 				A yellow dot means you have unread messages. The conversation opens at the first message
-				marked <strong>New</strong>. Closing it marks only the messages you viewed as read for you.
+				marked <strong>New</strong>. Closing it marks unread messages as read for you.
 			</p>
 			<p>
 				Choose <strong>Mark as unread</strong> on a message you received and already read. It shows{" "}
@@ -116,7 +116,7 @@ export function MockConversation({
 	onReply?: (message: SessionMessage) => void;
 }) {
 	const [replies, setReplies] = useState<SessionMessage[]>([]);
-	const viewedRef = useRef<number[]>([]);
+	const unreadRef = useRef(new Set<number>());
 
 	const [unread, setUnread] = useState(() =>
 		messages.filter((message) => message.isUnread).map((message) => message.sequence)
@@ -128,9 +128,9 @@ export function MockConversation({
 	}));
 
 	function handleClose() {
-		const sequences = viewedRef.current;
+		const sequences = [...unreadRef.current];
 
-		viewedRef.current = [];
+		unreadRef.current.clear();
 
 		if (sequences.length > 0) {
 			setUnread((current) => current.filter((sequence) => !sequences.includes(sequence)));
@@ -149,7 +149,7 @@ export function MockConversation({
 				latest: conversation.at(-1) ?? null
 			}}>
 			<MessageHistory
-				viewedRef={viewedRef}
+				unreadRef={unreadRef}
 				onUnread={(sequence) => {
 					setUnread((current) => [...current, sequence]);
 

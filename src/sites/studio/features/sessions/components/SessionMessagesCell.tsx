@@ -25,12 +25,9 @@ import {
 	formatShortMonthFullDate
 } from "#studio/lib/bookingdatetime";
 import {
-	isCoverageComplete,
 	messageRoleClassNames,
 	messageRoleLabels,
-	recordVisibleCoverage,
 	sessionMessageText,
-	type CoverageRange,
 	type SessionMessage
 } from "#studio/features/sessions/lib/session-messages";
 
@@ -51,7 +48,7 @@ export function SessionMessagesCell({
 	viewer: Viewer;
 }) {
 	const markRead = useMutation(api.sessions.messages.markRead);
-	const viewedRef = useRef<number[]>([]);
+	const unreadRef = useRef(new Set<number>());
 
 	async function markMessagesRead(sequences: number[]) {
 		const [error] = await tryCatch(markRead({ bookingId: session._id, sequences }));
@@ -60,9 +57,9 @@ export function SessionMessagesCell({
 	}
 
 	function handleClose() {
-		const sequences = viewedRef.current;
+		const sequences = [...unreadRef.current];
 
-		viewedRef.current = [];
+		unreadRef.current.clear();
 
 		if (sequences.length > 0) void markMessagesRead(sequences);
 	}
@@ -75,7 +72,7 @@ export function SessionMessagesCell({
 			conversation={session.conversation}
 			onClose={handleClose}>
 			<SessionConversation
-				viewedRef={viewedRef}
+				unreadRef={unreadRef}
 				bookingId={session._id}
 			/>
 		</SessionMessagesDialog>
@@ -84,9 +81,9 @@ export function SessionMessagesCell({
 
 function SessionConversation({
 	bookingId,
-	viewedRef
+	unreadRef
 }: {
-	viewedRef: RefObject<number[]>;
+	unreadRef: RefObject<Set<number>>;
 	bookingId: Id<"bookings">;
 }) {
 	const result = useQuery(api.sessions.messages.list, { bookingId });
@@ -122,7 +119,7 @@ function SessionConversation({
 	return (
 		<MessageHistory
 			messages={messages}
-			viewedRef={viewedRef}
+			unreadRef={unreadRef}
 			onUnread={(sequence) => markUnread({ bookingId, sequence })}
 			onSend={(text) => send({ bookingId, text })}
 		/>
@@ -230,12 +227,12 @@ export function SessionMessagesDialog({
 
 export function MessageHistory({
 	messages,
-	viewedRef,
+	unreadRef,
 	onUnread,
 	onSend
 }: {
 	messages: readonly SessionMessage[];
-	viewedRef: RefObject<number[]>;
+	unreadRef: RefObject<Set<number>>;
 	onUnread: (sequence: number) => Promise<Result<unknown, { reason: string }>>;
 	onSend: (text: string) => Promise<Result<unknown, { reason: string }>>;
 }) {
@@ -250,95 +247,33 @@ export function MessageHistory({
 	useMountEffect(() => {
 		const history = historyRef.current;
 
-		if (!history) return undefined;
+		if (!history) return;
 
-		const coverage = new Map<number, CoverageRange[]>();
-		const dialog = history.closest<HTMLElement>("[data-slot='dialog-content']");
+		const firstUnread = history.querySelector("[data-unread]");
 
-		const first = history.querySelector("[data-unread]");
-
-		history.scrollTop = first
-			? first.getBoundingClientRect().top - history.getBoundingClientRect().top + history.scrollTop
+		history.scrollTop = firstUnread
+			? firstUnread.getBoundingClientRect().top -
+				history.getBoundingClientRect().top +
+				history.scrollTop
 			: history.scrollHeight;
+	});
 
-		function track() {
-			if (!history || document.hidden) return;
-
-			const box = history.getBoundingClientRect();
-			const dialogBox = dialog?.getBoundingClientRect();
-			const viewportTop = Math.max(box.top, dialogBox?.top ?? 0, 0);
-
-			const viewportBottom = Math.min(
-				box.bottom,
-				dialogBox?.bottom ?? window.innerHeight,
-				window.innerHeight
-			);
-
-			const viewed: number[] = [];
-
-			for (const row of history.querySelectorAll<HTMLElement>("[data-unread]")) {
-				const sequence = Number(row.dataset.unread);
-				const body = row.querySelector<HTMLElement>("[data-message-body]") ?? row;
-				const bodyBox = body.getBoundingClientRect();
-
-				const updated = recordVisibleCoverage(coverage.get(sequence) ?? [], {
-					bodyTop: bodyBox.top,
-					bodyBottom: bodyBox.bottom,
-					viewportTop,
-					viewportBottom
-				});
-
-				coverage.set(sequence, updated);
-
-				if (isCoverageComplete(updated)) viewed.push(sequence);
-			}
-
-			viewedRef.current = viewed;
-		}
-
-		function handleMutation(records: MutationRecord[]) {
-			if (!history) return;
-
-			if (
-				scrollToBottomRef.current &&
-				records.some((record) => record.type === "childList" && record.addedNodes.length > 0)
-			) {
-				history.scrollTop = history.scrollHeight;
+	function handleMessageRef(sequence: number, shouldMarkRead: boolean, isLast: boolean) {
+		return () => {
+			if (isLast && scrollToBottomRef.current && historyRef.current) {
+				historyRef.current.scrollTop = historyRef.current.scrollHeight;
 				scrollToBottomRef.current = false;
 			}
 
-			track();
-		}
+			if (!shouldMarkRead) return undefined;
 
-		track();
+			unreadRef.current.add(sequence);
 
-		const resizeObserver = new ResizeObserver(track);
-		const mutationObserver = new MutationObserver(handleMutation);
-
-		resizeObserver.observe(history);
-
-		if (dialog) resizeObserver.observe(dialog);
-
-		mutationObserver.observe(history, {
-			childList: true,
-			subtree: true,
-			attributes: true,
-			attributeFilter: ["data-unread"]
-		});
-		history.addEventListener("scroll", track);
-		dialog?.addEventListener("scroll", track);
-		window.addEventListener("resize", track);
-		document.addEventListener("visibilitychange", track);
-
-		return () => {
-			resizeObserver.disconnect();
-			mutationObserver.disconnect();
-			history.removeEventListener("scroll", track);
-			dialog?.removeEventListener("scroll", track);
-			window.removeEventListener("resize", track);
-			document.removeEventListener("visibilitychange", track);
+			return () => {
+				unreadRef.current.delete(sequence);
+			};
 		};
-	});
+	}
 
 	async function keepUnread(sequence: number) {
 		setKept((current) => [...current, sequence]);
@@ -383,14 +318,21 @@ export function MessageHistory({
 				{messages.length === 0 && (
 					<p className="py-3 text-base text-muted-foreground">No messages yet.</p>
 				)}
-				{messages.map((message) => {
+				{messages.map((message, index) => {
 					const saved = kept.includes(message.sequence);
 					const unread = message.isUnread || saved;
+					const shouldMarkRead = message.isUnread && !saved;
+					const isLast = index === messages.length - 1;
 
 					return (
 						<div
 							key={message.sequence}
-							data-unread={message.isUnread && !saved ? message.sequence : undefined}
+							ref={
+								shouldMarkRead || isLast
+									? handleMessageRef(message.sequence, shouldMarkRead, isLast)
+									: undefined
+							}
+							data-unread={shouldMarkRead ? message.sequence : undefined}
 							className="border-t py-4 wrap-anywhere">
 							<div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-base text-muted-foreground">
 								<span className={cn("font-semibold", messageRoleClassNames[message.role])}>
@@ -422,9 +364,7 @@ export function MessageHistory({
 									</time>
 								)}
 							</div>
-							<p
-								data-message-body
-								className="text-base leading-relaxed font-normal whitespace-pre-wrap text-foreground">
+							<p className="text-base leading-relaxed font-normal whitespace-pre-wrap text-foreground">
 								{sessionMessageText(message)}
 							</p>
 							{!message.isOwn && !unread && (
