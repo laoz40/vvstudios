@@ -49,6 +49,7 @@ Read [GLOSSARY.md](./GLOSSARY.md) before naming domain concepts or writing custo
 
 - Read [docs/convex-three-layers.md](./docs/convex-three-layers.md) before implementing, debugging, or reviewing code under `convex/`.
 - Read [docs/convex-logging.md](./docs/convex-logging.md) before adding or changing error logging under `convex/`.
+- For data backfills or breaking schema migrations, use `@convex-dev/migrations` (already registered in `convex/convex.config.ts`) instead of ad-hoc paginated scripts.
 
 ## Testing
 
