@@ -368,6 +368,8 @@ export function MockSessionActionsMenu({
 									? [
 											...(session.messages ?? []),
 											{
+												isOwn: true,
+												isUnread: false,
 												sequence: (session.messages?.length ?? 0) + 1,
 												role: "admin",
 												sender: "Lee",

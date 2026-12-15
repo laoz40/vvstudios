@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { ArrowUp, LoaderCircle, MessageCircle, XIcon } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -18,6 +18,7 @@ import {
 import { Textarea } from "#/components/ui/textarea";
 import { cn } from "#/lib/utils";
 import { tryCatch, type Result } from "#/lib/result";
+import { useMountEffect } from "#/lib/use-mount-effect";
 import {
 	formatBookingDateMedium,
 	formatBookingTimestampTime,
@@ -36,7 +37,7 @@ type MessageSession = {
 	_id: Id<"bookings">;
 	name: string;
 	date: string;
-	conversation: { count: number; latest: SessionMessage | null };
+	conversation: { count: number; hasUnread: boolean; latest: SessionMessage | null };
 };
 
 export function SessionMessagesCell({
@@ -46,19 +47,47 @@ export function SessionMessagesCell({
 	session: MessageSession;
 	viewer: Viewer;
 }) {
+	const markRead = useMutation(api.sessions.messages.markRead);
+	const viewedRef = useRef<number[]>([]);
+
+	async function markMessagesRead(sequences: number[]) {
+		const [error] = await tryCatch(markRead({ bookingId: session._id, sequences }));
+
+		if (error) toast.error("Unable to mark messages as read.");
+	}
+
+	function handleClose() {
+		const sequences = viewedRef.current;
+
+		viewedRef.current = [];
+
+		if (sequences.length > 0) void markMessagesRead(sequences);
+	}
+
 	return (
 		<SessionMessagesDialog
 			name={session.name}
 			date={session.date}
 			viewer={viewer}
-			conversation={session.conversation}>
-			<SessionConversation bookingId={session._id} />
+			conversation={session.conversation}
+			onClose={handleClose}>
+			<SessionConversation
+				viewedRef={viewedRef}
+				bookingId={session._id}
+			/>
 		</SessionMessagesDialog>
 	);
 }
 
-function SessionConversation({ bookingId }: { bookingId: Id<"bookings"> }) {
+function SessionConversation({
+	bookingId,
+	viewedRef
+}: {
+	viewedRef: RefObject<number[]>;
+	bookingId: Id<"bookings">;
+}) {
 	const result = useQuery(api.sessions.messages.list, { bookingId });
+	const markUnread = useMutation(api.sessions.messages.markUnread);
 	const send = useMutation(api.sessions.messages.send);
 
 	if (!result) {
@@ -90,6 +119,8 @@ function SessionConversation({ bookingId }: { bookingId: Id<"bookings"> }) {
 	return (
 		<MessageHistory
 			messages={messages}
+			viewedRef={viewedRef}
+			onUnread={(sequence) => markUnread({ bookingId, sequence })}
 			onSend={(text) => send({ bookingId, text })}
 		/>
 	);
@@ -100,23 +131,28 @@ export function SessionMessagesDialog({
 	date,
 	viewer,
 	conversation,
+	onClose,
 	children
 }: Pick<MessageSession, "name" | "date" | "conversation"> & {
 	viewer: Viewer;
+	onClose: () => void;
 	children: ReactNode;
 }) {
-	const { count, latest } = conversation;
+	const { count, latest, hasUnread } = conversation;
 	const sessionLabel = `${name} · ${formatBookingDateMedium(date)}`;
 	const title = viewer === "admin" ? "Messages to editor" : "Messages to admin";
 
 	return (
-		<Dialog>
+		<Dialog
+			onOpenChange={(open) => {
+				if (!open) onClose();
+			}}>
 			<DialogTrigger asChild>
 				<Button
 					type="button"
 					variant="ghost"
 					className="h-auto w-full px-1 py-1.5 text-left font-normal"
-					aria-label={`Open messages for ${sessionLabel}, ${count} total`}>
+					aria-label={`Open messages for ${sessionLabel}, ${count} total${hasUnread ? ", unread messages" : ""}`}>
 					<span className="min-w-0 flex-1 text-muted-foreground">
 						{latest ? (
 							<>
@@ -132,19 +168,35 @@ export function SessionMessagesDialog({
 										</time>
 									)}
 								</span>
-								<span className="block truncate">{sessionMessageText(latest)}</span>
+								<span className={hasUnread ? "block truncate text-foreground" : "block truncate"}>
+									{sessionMessageText(latest)}
+								</span>
 							</>
 						) : (
 							"No messages"
 						)}
 					</span>
-					<span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium text-foreground">
+					<span className="relative inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium text-foreground">
 						<MessageCircle aria-hidden />
 						{count}
+						{hasUnread && (
+							<span
+								aria-hidden
+								className="absolute -top-0.75 -right-0.75 size-2.25 rounded-full border border-primary/50 bg-primary ring-2 ring-background"
+							/>
+						)}
 					</span>
 				</Button>
 			</DialogTrigger>
-			<DialogContent className="flex h-5/6 flex-col gap-4 overflow-hidden sm:max-w-4xl">
+			<DialogContent
+				onOpenAutoFocus={(event) => {
+					event.preventDefault();
+
+					if (event.currentTarget instanceof HTMLElement) {
+						event.currentTarget.focus({ preventScroll: true });
+					}
+				}}
+				className="flex h-5/6 flex-col gap-4 overflow-hidden sm:max-w-4xl">
 				<DialogHeader className="shrink-0 gap-1.5 pr-8">
 					<DialogTitle>{title}</DialogTitle>
 					<DialogDescription className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-base wrap-anywhere">
@@ -173,22 +225,108 @@ export function SessionMessagesDialog({
 	);
 }
 
-function scrollToLatestMessage(element: HTMLDivElement | null) {
-	const history = element?.parentElement;
-
-	if (history) history.scrollTop = history.scrollHeight;
-}
-
 export function MessageHistory({
 	messages,
+	viewedRef,
+	onUnread,
 	onSend
 }: {
 	messages: readonly SessionMessage[];
+	viewedRef: RefObject<number[]>;
+	onUnread: (sequence: number) => Promise<Result<unknown, { reason: string }>>;
 	onSend: (text: string) => Promise<Result<unknown, { reason: string }>>;
 }) {
 	const [draft, setDraft] = useState("");
 	const [sending, setSending] = useState(false);
 	const reduceMotion = useReducedMotion();
+
+	const historyRef = useRef<HTMLDivElement>(null);
+	const scrollToBottomRef = useRef(false);
+	const [kept, setKept] = useState<number[]>([]);
+
+	useMountEffect(() => {
+		const history = historyRef.current;
+
+		if (!history) return undefined;
+
+		const seen = new Set<number>();
+
+		const first = history.querySelector("[data-unread]");
+
+		history.scrollTop = first
+			? first.getBoundingClientRect().top - history.getBoundingClientRect().top + history.scrollTop
+			: history.scrollHeight;
+
+		function track() {
+			if (!history || document.hidden) return;
+
+			const box = history.getBoundingClientRect();
+			const viewed: number[] = [];
+
+			for (const row of history.querySelectorAll<HTMLElement>("[data-unread]")) {
+				const sequence = Number(row.dataset.unread);
+				const { bottom } = row.getBoundingClientRect();
+
+				if (
+					bottom <= Math.min(box.bottom, window.innerHeight) + 1 &&
+					bottom > Math.max(box.top, 0) + 10
+				) {
+					seen.add(sequence);
+				}
+
+				if (seen.has(sequence)) viewed.push(sequence);
+			}
+
+			viewedRef.current = viewed;
+		}
+
+		function handleMutation(records: MutationRecord[]) {
+			if (!history) return;
+
+			if (
+				scrollToBottomRef.current &&
+				records.some((record) => record.type === "childList" && record.addedNodes.length > 0)
+			) {
+				history.scrollTop = history.scrollHeight;
+				scrollToBottomRef.current = false;
+			}
+
+			track();
+		}
+
+		track();
+
+		const resizeObserver = new ResizeObserver(track);
+		const mutationObserver = new MutationObserver(handleMutation);
+
+		resizeObserver.observe(history);
+		mutationObserver.observe(history, {
+			childList: true,
+			subtree: true,
+			attributes: true,
+			attributeFilter: ["data-unread"]
+		});
+		history.addEventListener("scroll", track);
+		document.addEventListener("visibilitychange", track);
+
+		return () => {
+			resizeObserver.disconnect();
+			mutationObserver.disconnect();
+			history.removeEventListener("scroll", track);
+			document.removeEventListener("visibilitychange", track);
+		};
+	});
+
+	async function keepUnread(sequence: number) {
+		setKept((current) => [...current, sequence]);
+
+		const [error] = await tryCatch(onUnread(sequence));
+
+		if (error) {
+			setKept((current) => current.filter((item) => item !== sequence));
+			toast.error("Unable to mark message as unread.");
+		}
+	}
 
 	async function sendMessage() {
 		const text = draft.trim();
@@ -196,12 +334,14 @@ export function MessageHistory({
 		if (!text || sending) return;
 
 		setSending(true);
+		scrollToBottomRef.current = true;
 
 		const [error] = await tryCatch(onSend(text));
 
 		setSending(false);
 
 		if (error !== null) {
+			scrollToBottomRef.current = false;
 			toast.error("Unable to send message. Please try again.");
 
 			return;
@@ -213,47 +353,68 @@ export function MessageHistory({
 	return (
 		<>
 			<div
+				ref={historyRef}
 				role="log"
 				aria-label="Session messages"
 				className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:-mx-6 sm:px-6">
 				{messages.length === 0 && (
 					<p className="py-3 text-base text-muted-foreground">No messages yet.</p>
 				)}
-				{messages.map((message) => (
-					<div
-						key={message.sequence}
-						ref={message === messages.at(-1) ? scrollToLatestMessage : undefined}
-						className="border-t py-4 wrap-anywhere">
-						<div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-base text-muted-foreground">
-							<span className={cn("font-semibold", messageRoleClassNames[message.role])}>
-								{message.sender}
-							</span>
-							{message.role === "client" ? (
-								<span>
-									{message.sender !== messageRoleLabels.client
-										? `${messageRoleLabels.client} · `
-										: ""}
-									Client can&apos;t see replies here
+				{messages.map((message) => {
+					const saved = kept.includes(message.sequence);
+					const unread = message.isUnread || saved;
+
+					return (
+						<div
+							key={message.sequence}
+							data-unread={message.isUnread && !saved ? message.sequence : undefined}
+							className="border-t py-4 wrap-anywhere">
+							<div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-base text-muted-foreground">
+								<span className={cn("font-semibold", messageRoleClassNames[message.role])}>
+									{message.sender}
 								</span>
-							) : (
-								message.sender !== messageRoleLabels[message.role] && (
-									<span>{messageRoleLabels[message.role]}</span>
-								)
-							)}
-							{message.sentAt !== undefined && (
-								<time
-									className="ml-auto text-muted-foreground"
-									dateTime={Temporal.Instant.fromEpochMilliseconds(message.sentAt).toString()}>
-									{formatShortMonthFullDate(message.sentAt)} ·{" "}
-									{formatBookingTimestampTime(message.sentAt)}
-								</time>
+								{message.role === "client" ? (
+									<span>
+										{message.sender !== messageRoleLabels.client
+											? `${messageRoleLabels.client} · `
+											: ""}
+										Client can&apos;t see replies here
+									</span>
+								) : (
+									message.sender !== messageRoleLabels[message.role] && (
+										<span>{messageRoleLabels[message.role]}</span>
+									)
+								)}
+								{unread && (
+									<span className="rounded bg-primary/20 px-1.5 py-0.5 text-xs font-semibold text-foreground">
+										New
+									</span>
+								)}
+								{message.sentAt !== undefined && (
+									<time
+										className="ml-auto text-muted-foreground"
+										dateTime={Temporal.Instant.fromEpochMilliseconds(message.sentAt).toString()}>
+										{formatShortMonthFullDate(message.sentAt)} ·{" "}
+										{formatBookingTimestampTime(message.sentAt)}
+									</time>
+								)}
+							</div>
+							<p className="text-base leading-relaxed font-normal whitespace-pre-wrap text-foreground">
+								{sessionMessageText(message)}
+							</p>
+							{!message.isOwn && !unread && (
+								<div className="mt-1.5 flex justify-end">
+									<button
+										type="button"
+										className="rounded px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
+										onClick={() => void keepUnread(message.sequence)}>
+										Mark as unread
+									</button>
+								</div>
 							)}
 						</div>
-						<p className="text-base leading-relaxed font-normal whitespace-pre-wrap text-foreground">
-							{sessionMessageText(message)}
-						</p>
-					</div>
-				))}
+					);
+				})}
 			</div>
 			<div className="flex shrink-0 items-end gap-2 rounded-xl border border-input bg-input/30 px-3 py-2 transition-shadow focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50">
 				<Textarea

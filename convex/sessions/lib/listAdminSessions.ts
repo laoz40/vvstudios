@@ -414,7 +414,11 @@ async function paginateAdminSessionsWithoutSearch(
 	};
 }
 
-async function loadAdminSessionListRows(ctx: QueryCtx, sessionsPage: Doc<"bookings">[]) {
+async function loadAdminSessionListRows(
+	ctx: QueryCtx,
+	sessionsPage: Doc<"bookings">[],
+	viewerToken: string
+) {
 	return Promise.all(
 		sessionsPage.map(async (session) => {
 			const [hasDriveWorkflowFailure, stripeInvoicesResult, editsResult, conversation, notes] =
@@ -422,7 +426,7 @@ async function loadAdminSessionListRows(ctx: QueryCtx, sessionsPage: Doc<"bookin
 					getDriveWorkflowFailureForBooking(ctx, session),
 					listStripeInvoicesForBooking(ctx, session._id),
 					loadSessionEditsWithRevisions(ctx, session),
-					conversationSummary(ctx, session._id),
+					conversationSummary(ctx, session._id, viewerToken),
 					latestClientNotes(ctx, session._id)
 				]);
 
@@ -506,7 +510,11 @@ async function fetchAdminSessionsListPage(
 		: paginateAdminSessionsWithoutSearch(ctx, searchContext);
 }
 
-export async function listAdminSessions(ctx: QueryCtx, args: ListAdminSessionsArgs) {
+export async function listAdminSessions(
+	ctx: QueryCtx,
+	args: ListAdminSessionsArgs,
+	viewerToken: string
+) {
 	const view = args.view ?? "inbox";
 	const includeStale = args.includeStale ?? true;
 
@@ -514,7 +522,7 @@ export async function listAdminSessions(ctx: QueryCtx, args: ListAdminSessionsAr
 
 	const visibleSessions = applyAdminSessionListVisibility(bookingsPage.page, view, includeStale);
 
-	const page = await loadAdminSessionListRows(ctx, visibleSessions);
+	const page = await loadAdminSessionListRows(ctx, visibleSessions, viewerToken);
 
 	return { ...bookingsPage, page };
 }

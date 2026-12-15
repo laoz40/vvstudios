@@ -187,3 +187,11 @@ Check for an equivalent proposal before adding an entry. Keep unapproved entries
 - The risk is 9 out of 10 because the client could receive private staff conversations.
 - The editor dashboard checks cover the restricted session list and imported notes. The package scheduling flow does not include staff replies.
 - Extend the package scheduling E2E flow to check the same session through the dashboard and client link.
+
+### Keep unread session messages separate for each viewer
+
+- An admin opens a long conversation, scrolls partway and marks a read reply as unread. After closing and reopening, that reply and unseen messages still show New. Other viewed replies lose New. The assigned editor's unread messages stay unchanged.
+- Closing could clear the whole conversation or change another person's read status.
+- Risk is 5 out of 10. A missed client update can lead to an incorrect edit.
+- Existing dashboard checks do not cover read status or partial scrolling.
+- Use an end-to-end check with two signed-in browser contexts to cover visibility, persistence and separate identities.

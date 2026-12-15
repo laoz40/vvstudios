@@ -40,9 +40,9 @@ function combineEditorWorkStatuses(ctx: QueryCtx, editors: Doc<"editorProfiles">
 	);
 }
 
-export function loadEditorActiveJobs(ctx: QueryCtx, tokenIdentifier: string) {
+export function loadEditorActiveJobs(ctx: QueryCtx, tokenIdentifier: string, viewerToken: string) {
 	return getEditorWorkload(ctx, tokenIdentifier).map(({ activeJobs }) =>
-		loadActiveJobRows(ctx, activeJobs)
+		loadActiveJobRows(ctx, activeJobs, viewerToken)
 	);
 }
 

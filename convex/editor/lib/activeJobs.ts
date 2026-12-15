@@ -14,7 +14,7 @@ export function isActiveEditorJob(booking: Doc<"bookings">, now: number) {
 	return duration.isOk() && booking.sessionStartAt + duration.value * 60_000 <= now;
 }
 
-export function loadActiveJobRows(ctx: QueryCtx, active: Doc<"bookings">[]) {
+export function loadActiveJobRows(ctx: QueryCtx, active: Doc<"bookings">[], viewerToken: string) {
 	return Promise.all(
 		active.map(async (booking) => {
 			const {
@@ -49,7 +49,7 @@ export function loadActiveJobRows(ctx: QueryCtx, active: Doc<"bookings">[]) {
 				clipsPackageQuantity,
 				handcraftedClipsQuantity,
 				editorDueDate,
-				conversation: await conversationSummary(ctx, booking._id),
+				conversation: await conversationSummary(ctx, booking._id, viewerToken),
 				editStatus,
 				sessionStartAt
 			};
