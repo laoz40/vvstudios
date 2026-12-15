@@ -19,9 +19,7 @@ import {
 	archiveSessionFromAdmin,
 	cancelSessionAfterCalendarEventDeleted,
 	saveSessionInstagramHandleByStripeSessionId,
-	writeSessionAdminNotesFromAdmin,
-	writeSessionEditStatusFromEditor,
-	writeSessionEditorNotesFromEditor
+	writeSessionEditStatusFromEditor
 } from "#convex/sessions/services/mutations";
 import {
 	loadBookingRowOrNull,
@@ -127,16 +125,6 @@ export const archivePastDeadCheckoutSessions = mutation({
 
 			return ok(archivedSessions);
 		}).match(tupleOk, tupleErr)
-});
-
-export const updateSessionAdminNotes = mutation({
-	args: { bookingId: v.id("bookings"), adminNotes: v.string() },
-	handler: (ctx, args) => writeSessionAdminNotesFromAdmin(ctx, args).match(tupleOk, tupleErr)
-});
-
-export const updateSessionNotes = mutation({
-	args: { bookingId: v.id("bookings"), editorNotes: v.string() },
-	handler: (ctx, args) => writeSessionEditorNotesFromEditor(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const updateSessionEditStatus = mutation({

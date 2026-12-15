@@ -1,20 +1,8 @@
 import { useState } from "react";
-import { ArrowRight, LoaderCircle, Pencil, RotateCcw } from "lucide-react";
+import { ArrowRight, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "#/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle
-} from "#/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "#/components/ui/field";
 import { TableCell, TableHead, TableRow } from "#/components/ui/table";
-import { Textarea } from "#/components/ui/textarea";
-import { FixedDataTable } from "#studio/components/FixedDataTable";
-import { EditorSessionNotesPreview } from "#studio/features/editor/components/EditorSessionNotesPreview";
 import {
 	EditorMockDeliveryDialog,
 	SAMPLE_ROUND_1_DELIVERED_AT,
@@ -22,10 +10,7 @@ import {
 	SAMPLE_ROUND_3_DUE_AT,
 	type MockDeliverableRevisionRound
 } from "#studio/features/handbook/components/EditorHandbookDialogs";
-import {
-	HandbookPreviewPointer,
-	HandbookPreviewTarget
-} from "#studio/features/handbook/components/HandbookPreviewPointer";
+import { HandbookPreviewTarget } from "#studio/features/handbook/components/HandbookPreviewPointer";
 import {
 	SubmittedRevisionsDialog,
 	type SubmittedRevisionRound
@@ -208,134 +193,5 @@ export function EditorRevisionsMock() {
 				}}
 			/>
 		</div>
-	);
-}
-
-export function EditorNotesMock() {
-	const [isEditingNote, setIsEditingNote] = useState(false);
-	const [isSaving, setIsSaving] = useState(false);
-	const [editorNote, setEditorNote] = useState("Mic 2 clipped briefly at 12:10, cleaned up");
-	const [draftNote, setDraftNote] = useState(editorNote);
-
-	function handleSaveNotes() {
-		setIsSaving(true);
-		window.setTimeout(() => {
-			setEditorNote(draftNote.trim());
-			setIsSaving(false);
-			setIsEditingNote(false);
-			toast.success("Editor notes saved.");
-		}, 350);
-	}
-
-	return (
-		<section className="overflow-x-auto border-y">
-			<FixedDataTable
-				minWidthClassName="min-w-0"
-				columns={[
-					{ key: "customer", colClassName: "w-44", header: "Customer" },
-					{ key: "session", colClassName: "w-28", header: "Session" },
-					{ key: "admin-notes", colClassName: "w-72", header: "Admin notes" },
-					{ key: "editor-notes", colClassName: "w-72", header: "Editor notes" }
-				]}>
-				<TableRow className="bg-background hover:bg-background">
-					<TableCell className="py-4">
-						<div className="flex flex-col gap-1 whitespace-normal">
-							<p className="font-medium">Alex Rivera</p>
-							<p className="text-sm text-muted-foreground">Rivera Media</p>
-						</div>
-					</TableCell>
-					<TableCell className="py-4">
-						<div className="flex flex-col gap-1 whitespace-normal">
-							<p className="font-medium">12 May 2026</p>
-							<p className="text-sm text-muted-foreground">10:00 am</p>
-						</div>
-					</TableCell>
-					<TableCell className="relative py-4">
-						<EditorSessionNotesPreview
-							bookingName="Alex Rivera"
-							label="Admin notes"
-							notes={
-								"Client wants upbeat intro music, a 16:9 YouTube master, and 3 vertical clips with brand yellow captions.\nUse the logo from _Assets for the end card."
-							}
-						/>
-						<span className="pointer-events-none absolute right-3 bottom-3 hidden in-[td:has(button)]:inline">
-							<HandbookPreviewPointer />
-						</span>
-					</TableCell>
-					<TableCell className="py-4">
-						<div className="flex min-w-0 items-center gap-1">
-							{editorNote ? (
-								<p className="min-w-0 truncate text-sm text-muted-foreground">{editorNote}</p>
-							) : null}
-							<HandbookPreviewTarget>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-xs"
-									className="shrink-0 text-muted-foreground"
-									aria-label="Edit notes for admin for Alex Rivera"
-									onClick={() => {
-										setDraftNote(editorNote);
-										setIsEditingNote(true);
-									}}>
-									<Pencil
-										className="size-3.5"
-										aria-hidden
-									/>
-								</Button>
-							</HandbookPreviewTarget>
-						</div>
-					</TableCell>
-				</TableRow>
-			</FixedDataTable>
-
-			<Dialog
-				open={isEditingNote}
-				onOpenChange={(nextOpen) => {
-					if (!isSaving) setIsEditingNote(nextOpen);
-				}}>
-				<DialogContent className="flex max-h-5/6 flex-col overflow-y-auto sm:max-w-3xl">
-					<DialogHeader>
-						<DialogTitle>Editor notes</DialogTitle>
-						<DialogDescription>
-							Share updates or context with the admin about editing Alex Rivera&apos;s session.
-						</DialogDescription>
-					</DialogHeader>
-					<Field className="min-h-0 min-w-0">
-						<FieldLabel htmlFor="handbook-session-editor-notes">Notes</FieldLabel>
-						<Textarea
-							id="handbook-session-editor-notes"
-							className="field-sizing-fixed h-56 min-h-0 max-w-full min-w-0 resize-none overflow-y-auto whitespace-pre-wrap"
-							placeholder="Write anything..."
-							value={draftNote}
-							disabled={isSaving}
-							onChange={(event) => setDraftNote(event.target.value)}
-						/>
-						<FieldDescription>Saving new or changed notes emails the admin.</FieldDescription>
-					</Field>
-					<DialogFooter>
-						<Button
-							type="button"
-							variant="outline"
-							disabled={isSaving}
-							onClick={() => setIsEditingNote(false)}>
-							Cancel
-						</Button>
-						<Button
-							type="button"
-							disabled={isSaving}
-							onClick={handleSaveNotes}>
-							{isSaving ? (
-								<LoaderCircle
-									data-icon="inline-start"
-									className="animate-spin"
-								/>
-							) : null}
-							{isSaving ? "Saving" : "Save notes"}
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
-		</section>
 	);
 }

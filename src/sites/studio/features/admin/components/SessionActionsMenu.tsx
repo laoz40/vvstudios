@@ -11,7 +11,6 @@ import {
 	openSessionLegacyInvoicesModal,
 	openSessionDeliverablesModal,
 	openSessionDriveModal,
-	openSessionNotesModal,
 	openSessionEditModal,
 	openSessionCancelModal,
 	openSessionRescheduleModal
@@ -151,16 +150,6 @@ function DeliverablesControls({
 					isMenuOpen={isMenuOpen}
 					session={session}
 				/>
-				<AnimatedIconButton
-					variant="outline"
-					size="sm"
-					className="w-full bg-background/60"
-					icon={PenIcon}
-					iconPosition="before"
-					iconProps={{ "aria-hidden": true }}
-					onClick={() => openSessionNotesModal(session)}>
-					<button type="button">Write admin notes</button>
-				</AnimatedIconButton>
 			</div>
 			<DropdownMenuSeparator />
 		</>

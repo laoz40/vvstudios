@@ -3,7 +3,7 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 
 import { getOrCreateDriveClientId } from "#convex/drive/services/setup";
-import { insertPackageSessionBookingRow as persistPackageSessionBookingRow } from "#convex/packages/lib/sessionBookings";
+import { insertBookingWithClientNotes } from "#convex/sessions/lib/insertBooking";
 
 import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/lib/adjustmentJobs";
 import {
@@ -239,7 +239,7 @@ function persistPackageSessionAfterDriveClient(
 	);
 
 	return safeTry(async function* () {
-		const booking = yield* persistPackageSessionBookingRow(ctx, bookingFields);
+		const booking = yield* insertBookingWithClientNotes(ctx, bookingFields);
 
 		const scheduledBooking = yield* scheduleDriveSetupAfterPackageSessionInsert(
 			ctx,

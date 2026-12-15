@@ -1,3 +1,4 @@
+import { MockConversation } from "#studio/features/handbook/components/SessionMessagesMock";
 import { cn } from "#/lib/utils";
 import {
 	adminTableActionsCellClassName,
@@ -49,6 +50,7 @@ export type MockAdminTableColumn =
 	| "contact"
 	| "amount"
 	| "deliverables"
+	| "messages"
 	| "actions";
 
 const DEFAULT_COLUMNS: MockAdminTableColumn[] = [
@@ -72,6 +74,7 @@ const COLUMN_WEIGHTS: Record<MockAdminTableColumn, number> = {
 	contact: 52,
 	amount: 24,
 	deliverables: 32,
+	messages: 52,
 	actions: 0
 };
 
@@ -222,6 +225,19 @@ function MockAdminSessionRow({
 				</div>
 			</TableCell>
 		),
+		messages: (
+			<TableCell key="messages">
+				<MockConversation
+					name={session.name}
+					date={session.date}
+					viewer="admin"
+					messages={session.messages ?? []}
+					onReply={(message) =>
+						onUpdateSession(session.id, { messages: [...(session.messages ?? []), message] })
+					}
+				/>
+			</TableCell>
+		),
 		actions: (
 			<TableCell
 				key="actions"
@@ -317,6 +333,7 @@ export function AdminMockSessionsTable({
 				Deliverables
 			</TableHead>
 		),
+		messages: <TableHead key="messages">Messages</TableHead>,
 		actions: <TableHead key="actions" />
 	};
 

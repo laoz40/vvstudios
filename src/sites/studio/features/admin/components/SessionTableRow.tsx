@@ -12,14 +12,8 @@ import { CircleAlert } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { TableCell, TableRow } from "#/components/ui/table";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
-	DropdownMenuTrigger
-} from "#/components/ui/dropdown-menu";
-import { useTextOverflow } from "#studio/hooks/useTextOverflow";
+import { SessionMessagesCell } from "#studio/features/sessions/components/SessionMessagesCell";
+
 import { cn } from "#/lib/utils";
 import { AdminSessionEditsTable } from "#studio/features/admin/components/AdminSessionEditsTable";
 import {
@@ -49,6 +43,7 @@ import {
 	getPackageSessionProgressLabel,
 	getLegacySessionEstimatedPrice,
 	getSessionPaidBookingAmount,
+	type AdminSessionRow,
 	type SessionRecord
 } from "#studio/features/admin/lib/admin-sessions";
 import { formatAdminSearchNarrowQuery } from "#studio/features/admin/lib/admin-search-narrow";
@@ -114,118 +109,8 @@ function SessionEditorNameCell({
 type SessionTableRowProps = {
 	columnCount: number;
 	onReceiptSearch: (searchQuery: string) => void;
-	session: SessionRecord;
+	session: AdminSessionRow;
 };
-
-type SessionNotesView = "client" | "editor" | "admin";
-
-const sessionNotesViewLabelMap: Record<SessionNotesView, string> = {
-	client: "Client",
-	editor: "Editor",
-	admin: "Admin"
-};
-
-function getDefaultSessionNotesView(isPastSession: boolean): SessionNotesView {
-	if (isPastSession) {
-		return "editor";
-	}
-
-	return "client";
-}
-
-function getSessionNotesForView(session: SessionRecord, notesView: SessionNotesView) {
-	if (notesView === "client") {
-		return session.notes?.trim();
-	}
-
-	if (notesView === "editor") {
-		return session.editorNotes?.trim();
-	}
-
-	return session.adminNotes?.trim();
-}
-
-function SessionNotesCell({
-	session,
-	isPastSession
-}: {
-	session: SessionRecord;
-	isPastSession: boolean;
-}) {
-	const [notesView, setNotesView] = useState<SessionNotesView>(() =>
-		getDefaultSessionNotesView(isPastSession)
-	);
-
-	const [isCollapsed, setIsCollapsed] = useState(false);
-
-	const [previousIsPastSession, setPreviousIsPastSession] = useState(isPastSession);
-
-	if (previousIsPastSession !== isPastSession) {
-		setPreviousIsPastSession(isPastSession);
-		setNotesView(getDefaultSessionNotesView(isPastSession));
-	}
-
-	const notesLabel = sessionNotesViewLabelMap[notesView];
-	const visibleNotes = getSessionNotesForView(session, notesView);
-	const notesText = visibleNotes || "-";
-
-	const { previewRef, isTruncated } = useTextOverflow();
-
-	const notesViews: SessionNotesView[] = ["client", "editor", "admin"];
-
-	return (
-		<div
-			className={cn(
-				"relative w-full text-left text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground select-text",
-				isCollapsed && isTruncated && "flex items-baseline gap-1"
-			)}>
-			{/* Measure without the toggle so it cannot cause its own overflow. */}
-			<span
-				ref={previewRef}
-				aria-hidden
-				className="pointer-events-none invisible absolute inset-x-0 top-0 line-clamp-1">
-				<span className="font-bold">{notesLabel}:</span> {notesText}
-			</span>
-			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<button
-						type="button"
-						aria-label={`Select notes view, currently ${notesLabel}`}
-						className="inline shrink-0 cursor-pointer rounded-sm p-0 font-bold text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-						{notesLabel}:
-					</button>
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="start">
-					<DropdownMenuRadioGroup value={notesView}>
-						{notesViews.map((view) => (
-							<DropdownMenuRadioItem
-								key={view}
-								value={view}
-								onSelect={() => setNotesView(view)}>
-								{sessionNotesViewLabelMap[view]}
-							</DropdownMenuRadioItem>
-						))}
-					</DropdownMenuRadioGroup>
-				</DropdownMenuContent>
-			</DropdownMenu>{" "}
-			<span className={cn(isCollapsed && isTruncated && "min-w-0 flex-1 truncate")}>
-				{notesText}
-			</span>
-			{visibleNotes && isTruncated ? (
-				<>
-					{" "}
-					<button
-						type="button"
-						aria-expanded={!isCollapsed}
-						className="shrink-0 cursor-pointer rounded-sm text-foreground underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-						onClick={() => setIsCollapsed(!isCollapsed)}>
-						{isCollapsed ? "Show more" : "Show less"}
-					</button>
-				</>
-			) : null}
-		</div>
-	);
-}
 
 function SessionAmountCell({ rowId, session }: { rowId: string; session: SessionRecord }) {
 	const packageSessionProgressLabel = getPackageSessionProgressLabel(session);
@@ -377,7 +262,7 @@ export function SessionTableRow({ columnCount, onReceiptSearch, session }: Sessi
 				editorName={assignedEditorDisplayName}
 				onSearch={onReceiptSearch}
 				rowId={session._id}
-				showDriveAlert={session.hasDriveWorkflowFailure === true}
+				showDriveAlert={session.hasDriveWorkflowFailure}
 			/>
 		);
 	} else if (session.hasDriveWorkflowFailure) {
@@ -453,9 +338,9 @@ export function SessionTableRow({ columnCount, onReceiptSearch, session }: Sessi
 					/>
 				</TableCell>
 				<TableCell className={pastCellClassName}>
-					<SessionNotesCell
+					<SessionMessagesCell
 						session={session}
-						isPastSession={isPastSession}
+						viewer="admin"
 					/>
 				</TableCell>
 				<TableCell className={cn("text-right tabular-nums", pastCellClassName)}>

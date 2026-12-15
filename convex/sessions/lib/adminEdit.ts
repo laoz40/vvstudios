@@ -138,7 +138,6 @@ export type AdminSessionTimingPatch = {
 	completeEditQuantity: string | undefined;
 	clipsPackageQuantity: string | undefined;
 	handcraftedClipsQuantity: string | undefined;
-	notes: string | undefined;
 	reminderEmailClaimedAt?: undefined;
 	reminderEmailSentAt?: undefined;
 	reminderEmailFailureCode?: undefined;
@@ -174,8 +173,7 @@ export function buildAdminSessionUpdatePatch({
 			essentialEditQuantity: values.essentialEditQuantity,
 			completeEditQuantity: values.completeEditQuantity,
 			clipsPackageQuantity: values.clipsPackageQuantity,
-			handcraftedClipsQuantity: values.handcraftedClipsQuantity,
-			notes: values.notes
+			handcraftedClipsQuantity: values.handcraftedClipsQuantity
 		};
 
 		if (scheduleChanged) {

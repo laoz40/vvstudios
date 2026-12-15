@@ -4,6 +4,7 @@ import { tupleErr, tupleOk } from "#/lib/result";
 import { internalMutation, internalQuery, mutation, query } from "#convex/_generated/server";
 import {
 	issueRescheduleLink,
+	loadRescheduleLinkForAction,
 	loadPublicFailedSessionByStripeId,
 	loadValidRescheduleLinkAndSession,
 	lockRescheduleLinkAt,
@@ -52,7 +53,7 @@ export const getRescheduleSessionByToken = query({
 export const getValidRescheduleLinkAndSession = internalQuery({
 	args: { token: v.string(), now: v.number() },
 	handler: async (ctx, args) =>
-		await loadValidRescheduleLinkAndSession(ctx, args).match(tupleOk, tupleErr)
+		await loadRescheduleLinkForAction(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const createActiveRescheduleLink = internalMutation({

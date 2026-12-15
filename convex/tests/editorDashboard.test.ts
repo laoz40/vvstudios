@@ -3,7 +3,7 @@
  *
  * 1. Editor session PII redaction
  *    The restricted editor sessions query returns useful row fields without phone, email,
- *    payment, or calendar identifiers.
+ *    payment, or calendar identifiers. Imported notes retain their order and text.
  *
  * 2. Archived session assignment
  *    Admins can assign archived confirmed sessions and the editor sees the saved notes.
@@ -18,7 +18,7 @@ import {
 	seedEditorProfile
 } from "#convex/tests/insertDocumentDefaults";
 import { describe, expect, test } from "vitest";
-import { api } from "#convex/_generated/api";
+import { api, internal } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { createConvexTest } from "#convex/test.setup";
 
@@ -88,14 +88,44 @@ describe("restricted editor session query", () => {
 			email: `${editorIdentity.subject}@example.com`
 		});
 		const bookingId = await seedBooking(t, "Safe Projection Customer");
-		await assignBooking(t, bookingId);
 		await t.run((ctx) =>
 			ctx.db.patch("bookings", bookingId, {
+				adminNotes: "Legacy instructions\nKeep both lines.",
 				editorNotes: "Editor-only context",
 				deliverablesClientNotes: "Client delivery context",
 				deliverablesDriveLink: "https://drive.google.com/drive/folders/test"
 			})
 		);
+
+		const editor = t.withIdentity(editorIdentity);
+		const [denied] = await editor.query(api.sessions.messages.list, { bookingId });
+
+		expect(denied?.reason).toBe("SESSION_NOT_ASSIGNED_TO_EDITOR");
+		expect(
+			await t.mutation(internal.sessions.messages.importNotesBatch, { cursor: null })
+		).toMatchObject({ imported: 3 });
+		expect(
+			await t.mutation(internal.sessions.messages.importNotesBatch, { cursor: null })
+		).toMatchObject({ imported: 0 });
+
+		await assignBooking(t, bookingId);
+		const [, history] = await editor.query(api.sessions.messages.list, { bookingId });
+
+		expect(history?.slice(0, 3)).toEqual([
+			{
+				sequence: 1,
+				role: "client",
+				sender: "Client notes",
+				text: "Safe Projection Customer production notes"
+			},
+			{
+				sequence: 2,
+				role: "admin",
+				sender: "Admin",
+				text: "Legacy instructions\nKeep both lines."
+			},
+			{ sequence: 3, role: "editor", sender: "Editor", text: "Editor-only context" }
+		]);
 
 		const result = await t
 			.withIdentity(editorIdentity)
@@ -107,10 +137,8 @@ describe("restricted editor session query", () => {
 					_id: bookingId,
 					name: "Safe Projection Customer",
 					accountName: "Safe Projection Customer Pty Ltd",
-					notes: "Safe Projection Customer production notes",
-					adminNotes: "Use the wide camera angle",
+					conversation: { count: 4, latest: { role: "admin", text: "Use the wide camera angle" } },
 					editorDueDate: "2030-02-09",
-					editorNotes: "Editor-only context",
 					deliverablesClientNotes: "Client delivery context",
 					deliverablesDriveLink: "https://drive.google.com/drive/folders/test",
 					date: "2030-02-03",
@@ -142,7 +170,7 @@ describe("restricted editor session query", () => {
 				"_id",
 				"accountName",
 				"addons",
-				"adminNotes",
+				"conversation",
 				"clipsPackageQuantity",
 				"completeEditQuantity",
 				"date",
@@ -153,11 +181,9 @@ describe("restricted editor session query", () => {
 				"edits",
 				"editStatus",
 				"editorDueDate",
-				"editorNotes",
 				"essentialEditQuantity",
 				"handcraftedClipsQuantity",
 				"name",
-				"notes",
 				"service",
 				"time"
 			].toSorted()
@@ -224,10 +250,8 @@ describe("restricted editor session query", () => {
 			.withIdentity(editorIdentity)
 			.query(api.sessions.admin.listEditorSessions, { paginationOpts });
 
-		expect(result.page).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({ _id: bookingId, adminNotes: "Finish deliverables after filing" })
-			])
-		);
+		expect(
+			result.page.find((session) => session._id === bookingId)?.conversation.latest?.text
+		).toBe("Finish deliverables after filing");
 	});
 });

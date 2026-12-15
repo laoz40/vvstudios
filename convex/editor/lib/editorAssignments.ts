@@ -61,7 +61,6 @@ export function patchBookingEditorAssignment(
 	ctx: MutationCtx,
 	session: Doc<"bookings">,
 	patch: {
-		adminNotes?: string;
 		editorDueDate?: string;
 		assignedEditorDisplayName?: string;
 		assignedEditorTokenIdentifier?: string;
@@ -79,7 +78,6 @@ export function patchBookingEditorAssignment(
 	return okOrThrow(
 		ctx.db
 			.patch("bookings", session._id, {
-				adminNotes: patch.adminNotes,
 				editorDueDate:
 					editStatusScope === "edit"
 						? (patch.editorDueDate ?? session.editorDueDate)

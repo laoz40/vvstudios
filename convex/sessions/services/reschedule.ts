@@ -1,6 +1,7 @@
 import { ok, ResultAsync, safeTry } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
+import { latestClientNotes } from "#convex/sessions/lib/messages";
 import { getBookingRow } from "#convex/sessions/lib/lookup";
 import {
 	getRescheduleLinkRow,
@@ -112,6 +113,15 @@ export function markActiveRescheduleLinksUsedForBooking(
 		yield* getSessionFromDb(ctx, args.bookingId);
 
 		return ok(yield* writeRescheduleLinksUsedForBooking(ctx, args));
+	});
+}
+
+export function loadRescheduleLinkForAction(ctx: QueryCtx, args: { now: number; token: string }) {
+	return safeTry(async function* () {
+		const { link, session } = yield* loadValidRescheduleLinkAndSession(ctx, args);
+		const notes = yield* ResultAsync.fromSafePromise(latestClientNotes(ctx, session));
+
+		return ok({ link, session: { ...session, notes } });
 	});
 }
 

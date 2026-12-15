@@ -1,3 +1,5 @@
+import type { QueryCtx } from "#convex/_generated/server";
+import { conversationSummary } from "#convex/sessions/lib/messages";
 import type { Doc } from "#convex/_generated/dataModel";
 import { parseDurationMinutes } from "#convex/sessions/lib/calendarTime";
 import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
@@ -12,32 +14,10 @@ export function isActiveEditorJob(booking: Doc<"bookings">, now: number) {
 	return duration.isOk() && booking.sessionStartAt + duration.value * 60_000 <= now;
 }
 
-export function listActiveEditorJobs(bookings: Doc<"bookings">[], now: number) {
-	return bookings.flatMap((booking) => {
-		if (!isActiveEditorJob(booking, now)) return [];
-
-		const {
-			_id,
-			name,
-			accountName,
-			date,
-			time,
-			duration,
-			service,
-			addons,
-			essentialEditQuantity,
-			completeEditQuantity,
-			clipsPackageQuantity,
-			handcraftedClipsQuantity,
-			editorDueDate,
-			adminNotes,
-			editorNotes,
-			editStatus,
-			sessionStartAt
-		} = booking;
-
-		return [
-			{
+export function loadActiveJobRows(ctx: QueryCtx, active: Doc<"bookings">[]) {
+	return Promise.all(
+		active.map(async (booking) => {
+			const {
 				_id,
 				name,
 				accountName,
@@ -51,11 +31,28 @@ export function listActiveEditorJobs(bookings: Doc<"bookings">[], now: number) {
 				clipsPackageQuantity,
 				handcraftedClipsQuantity,
 				editorDueDate,
-				adminNotes,
-				editorNotes,
 				editStatus,
 				sessionStartAt
-			}
-		];
-	});
+			} = booking;
+
+			return {
+				_id,
+				name,
+				accountName,
+				date,
+				time,
+				duration,
+				service,
+				addons,
+				essentialEditQuantity,
+				completeEditQuantity,
+				clipsPackageQuantity,
+				handcraftedClipsQuantity,
+				editorDueDate,
+				conversation: await conversationSummary(ctx, booking),
+				editStatus,
+				sessionStartAt
+			};
+		})
+	);
 }

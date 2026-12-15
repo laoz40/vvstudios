@@ -36,10 +36,6 @@ export function requireConfirmedBookingSession(session: Doc<"bookings">) {
 	return ok(session);
 }
 
-export function nullIfMissingBooking(session: Doc<"bookings"> | null) {
-	return session ?? null;
-}
-
 export function requirePublicRescheduleSession(session: Doc<"bookings"> | null) {
 	if (!session) {
 		return errAsync({ reason: "BOOKING_NOT_FOUND" as const });

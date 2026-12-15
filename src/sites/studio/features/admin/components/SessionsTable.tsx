@@ -13,14 +13,14 @@ import {
 	AdminTableLoadingRow
 } from "#studio/features/admin/components/AdminDashboardTableUtils";
 import { SessionTableRow } from "#studio/features/admin/components/SessionTableRow";
-import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
+import type { AdminSessionRow } from "#studio/features/admin/lib/admin-sessions";
 import type { SessionSortId } from "#studio/features/admin/lib/admin-sessions";
 
 export function SessionsTable({
 	sessions,
 	isLoadingSessions
 }: {
-	sessions: SessionRecord[];
+	sessions: AdminSessionRow[];
 	isLoadingSessions: boolean;
 }) {
 	const sorting = useAdminDashboardStore((state) => state.sessions.sorting);
@@ -73,7 +73,7 @@ export function SessionsTable({
 			header: "Package",
 			headerClassName: "text-center"
 		},
-		{ key: "notes", colClassName: "w-86/374 md:w-72/310 lg:w-72/296", header: "Notes" },
+		{ key: "messages", colClassName: "w-86/374 md:w-72/310 lg:w-72/296", header: "Messages" },
 		{
 			key: "amount",
 			colClassName: "w-16/374 md:w-14/310 lg:w-14/296",

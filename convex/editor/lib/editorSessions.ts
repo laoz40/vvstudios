@@ -92,30 +92,6 @@ export function requireDeliverablesEligibility<T extends DeliverablesEligibility
 	return ok(access.session);
 }
 
-export function saveSessionEditorNotes(
-	ctx: MutationCtx,
-	session: Doc<"bookings">,
-	editorNotes: string
-) {
-	return okOrThrow(
-		ctx.db
-			.patch("bookings", session._id, { editorNotes: editorNotes.trim() || undefined })
-			.then(() => null)
-	);
-}
-
-export function saveSessionAdminNotes(
-	ctx: MutationCtx,
-	session: Doc<"bookings">,
-	adminNotes: string
-) {
-	return okOrThrow(
-		ctx.db
-			.patch("bookings", session._id, { adminNotes: adminNotes.trim() || undefined })
-			.then(() => null)
-	);
-}
-
 export function patchSessionEditStatus(
 	ctx: MutationCtx,
 	bookingId: Doc<"bookings">["_id"],

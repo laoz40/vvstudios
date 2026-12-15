@@ -1,10 +1,11 @@
+import {
+	messagesGuide,
+	SessionMessagesMock
+} from "#studio/features/handbook/components/SessionMessagesMock";
 import type { ReactNode } from "react";
 import { ArrowRight, ChevronRight, Clock } from "lucide-react";
 import { cn } from "#/lib/utils";
-import {
-	EditorNotesMock,
-	EditorRevisionsMock
-} from "#studio/features/handbook/components/EditorDeliveryHandbookMocks";
+import { EditorRevisionsMock } from "#studio/features/handbook/components/EditorDeliveryHandbookMocks";
 import {
 	DEMO_WORKFLOW_STEPS,
 	EditorDriveMock,
@@ -357,34 +358,5 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 		),
 		renderMock: () => <EditorRevisionsMock />
 	},
-	{
-		id: "notes",
-		label: "Session notes",
-		title: "Session notes",
-		tryIt: "Click View more in Admin notes, or click the pencil icon in Editor notes to edit.",
-		renderGuide: () => (
-			<div className="flex flex-col gap-3">
-				<HandbookReferenceTable
-					headers={["Column", "Purpose & behavior"]}
-					rows={[
-						[
-							"admin",
-							"Admin notes",
-							"Written by the studio/admin with anything you need to know about the session, such as client context, editing brief, or special requests. Click View more to read long notes."
-						],
-						[
-							"editor",
-							"Editor notes",
-							"Your place to notify the studio/admin of anything about the session (audio issues, missing files, questions, or updates). Click the pencil icon to add or edit."
-						]
-					]}
-				/>
-				<p className="text-xs text-muted-foreground">
-					Whenever you save new or changed <strong className="text-foreground">Editor notes</strong>
-					, the studio admin is automatically notified by email.
-				</p>
-			</div>
-		),
-		renderMock: () => <EditorNotesMock />
-	}
+	{ ...messagesGuide, renderMock: () => <SessionMessagesMock viewer="editor" /> }
 ];

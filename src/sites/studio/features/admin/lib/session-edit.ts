@@ -90,9 +90,13 @@ export function parseSessionEditDraft(values: SessionEditDraft): ParsedSessionEd
 	return { status: "ok", parsedValues: parsedValues.data };
 }
 
-export function buildSessionUpdateInput(session: SessionRecord, parsedValues: ParsedSessionValues) {
+export function buildSessionUpdateInput(
+	bookingId: SessionRecord["_id"],
+	initialNotes: string,
+	parsedValues: ParsedSessionValues
+) {
 	const input: SessionUpdateInput = {
-		bookingId: session._id,
+		bookingId,
 		name: parsedValues.name,
 		phone: parsedValues.phone,
 		accountName: parsedValues.accountName,
@@ -109,7 +113,7 @@ export function buildSessionUpdateInput(session: SessionRecord, parsedValues: Pa
 		input.abn = parsedValues.abn;
 	}
 
-	if (parsedValues.notes) {
+	if (parsedValues.notes !== initialNotes) {
 		input.notes = parsedValues.notes;
 	}
 

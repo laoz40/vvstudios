@@ -4,6 +4,15 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx, MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { fromConvexTuple, okOrThrow } from "#convex/shared/lib/result";
 
+import { latestClientNotes } from "#convex/sessions/lib/messages";
+
+// Node actions render receipts and host emails from this internal booking projection.
+export async function bookingWithClientNotes(ctx: QueryCtx, booking: Doc<"bookings"> | null) {
+	if (!booking) return null;
+
+	return { ...booking, notes: await latestClientNotes(ctx, booking) };
+}
+
 export function requireBookingRow(
 	session: Doc<"bookings"> | null
 ): Result<Doc<"bookings">, { reason: "BOOKING_NOT_FOUND" }> {

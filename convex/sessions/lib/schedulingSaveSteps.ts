@@ -1,7 +1,6 @@
 import { okAsync } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
-import type { BookingSearchPatchOverrides } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 
 import { env } from "#convex/env";
 import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/lib/adjustmentJobs";
@@ -24,11 +23,6 @@ export type ResolvedAdminSessionUpdate = {
 	session: Doc<"bookings">;
 	updatePatch: AdminSessionTimingPatch;
 	timingChanged: boolean;
-};
-
-export type ValidatedClientSessionReschedule = {
-	session: Doc<"bookings">;
-	searchOverrides: BookingSearchPatchOverrides;
 };
 
 type AdminSessionDatabasePatch = AdminSessionTimingPatch & {
@@ -76,22 +70,6 @@ export function resolvedAdminSessionUpdate(
 	};
 }
 
-export function validatedClientRescheduleSearchOverrides(
-	args: SaveClientSessionRescheduleArgs,
-	session: Doc<"bookings">
-) {
-	return {
-		session,
-		searchOverrides: {
-			addons: args.addons ?? session.addons,
-			date: args.date,
-			notes: args.notes ?? session.notes,
-			service: args.service ?? session.service,
-			time: args.time
-		}
-	};
-}
-
 export function requireClientRescheduleReservation(
 	args: SaveClientSessionRescheduleArgs,
 	now: number,
@@ -124,7 +102,7 @@ export function buildAdminSessionWriteArgs(
 		bookingId: args.bookingId,
 		booking: resolved.session,
 		patch,
-		searchOverrides: resolved.updatePatch,
+		clientNotes: args.notes,
 		driveSetup: {
 			confirmBooking: args.confirmBooking,
 			duration: args.duration,
@@ -138,10 +116,8 @@ export function buildAdminSessionWriteArgs(
 export function buildClientSessionWriteArgs(
 	ctx: MutationCtx,
 	args: SaveClientSessionRescheduleArgs,
-	validated: ValidatedClientSessionReschedule
+	session: Doc<"bookings">
 ) {
-	const session = validated.session;
-
 	return {
 		ctx,
 		bookingId: args.bookingId,
@@ -156,7 +132,7 @@ export function buildClientSessionWriteArgs(
 			...buildClientSessionRescheduleOptionalPatch(args),
 			...clearedSessionReservationPatch
 		},
-		searchOverrides: validated.searchOverrides,
+		clientNotes: args.notes,
 		driveSetup: {
 			confirmBooking: args.confirmBooking,
 			duration: session.duration,

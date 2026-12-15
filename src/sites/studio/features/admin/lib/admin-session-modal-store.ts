@@ -27,7 +27,6 @@ type AdminSessionModal =
 	| { modal: "deliverables"; session: SessionRecord }
 	| { modal: "stripeBilling"; session: SessionRecord }
 	| { modal: "legacyCustomInvoices"; session: SessionRecord }
-	| { modal: "adminNotes"; session: SessionRecord }
 	| { modal: "archive"; session: SessionRecord }
 	| { modal: "cancel"; session: SessionRecord }
 	| { modal: "reschedule"; session: SessionRecord }
@@ -71,10 +70,6 @@ export function openSessionBillingModal(session: SessionRecord) {
 
 export function openSessionLegacyInvoicesModal(session: SessionRecord) {
 	useAdminSessionModalStore.setState({ modal: "legacyCustomInvoices", session }, true);
-}
-
-export function openSessionNotesModal(session: SessionRecord) {
-	useAdminSessionModalStore.setState({ modal: "adminNotes", session }, true);
 }
 
 export function openSessionArchiveModal(session: SessionRecord) {

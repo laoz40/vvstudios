@@ -1,4 +1,4 @@
-import { ok, safeTry } from "neverthrow";
+import { ok, safeTry, ResultAsync } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { getCapacityConsumingPackageSessions } from "#convex/packages/lib/scheduling";
@@ -15,7 +15,9 @@ function buildPackageSchedulingPageView(ctx: QueryCtx, packageRecord: Doc<"packa
 			packageRecord.packageSize
 		);
 
-		const customerView = buildPackageTokenCustomerView(packageRecord, sessions);
+		const customerView = yield* ResultAsync.fromSafePromise(
+			buildPackageTokenCustomerView(ctx, packageRecord, sessions)
+		);
 
 		return ok(customerView);
 	});

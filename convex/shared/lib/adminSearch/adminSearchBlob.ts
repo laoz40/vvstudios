@@ -1,11 +1,12 @@
 import type { Doc, Id } from "#convex/_generated/dataModel";
-import { okAsync } from "neverthrow";
+import { okAsync, ResultAsync } from "neverthrow";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { normalizeAbn, normalizePhone } from "#/domain/booking/contact";
 import {
 	getEditorDisplayName,
 	lookupEditorProfileByToken
 } from "#convex/shared/lib/editorProfiles";
+import { latestClientNotes } from "#convex/sessions/lib/messages";
 import { okOrThrow } from "#convex/shared/lib/result";
 
 type BookingSearchBlobFields = Pick<
@@ -71,32 +72,20 @@ export function searchBlobPatchForBookingAsync(
 	overrides: BookingSearchPatchOverrides = {}
 ) {
 	const merged = { ...booking, ...overrides };
+	const token = merged.assignedEditorTokenIdentifier;
 
-	if (!merged.assignedEditorTokenIdentifier) {
-		return okAsync<BookingSearchBlobPatch>({
-			searchBlob: buildBookingSearchBlob(merged),
-			assignedEditorDisplayName: undefined
-		});
-	}
+	const editor =
+		token && !merged.assignedEditorDisplayName
+			? loadAssignedEditorDisplayName(ctx, token)
+			: okAsync(token ? merged.assignedEditorDisplayName : undefined);
 
-	if (
-		merged.assignedEditorDisplayName !== undefined &&
-		merged.assignedEditorDisplayName.length > 0
-	) {
-		return okAsync({
-			searchBlob: buildBookingSearchBlob(merged, {
-				assignedEditorDisplayName: merged.assignedEditorDisplayName
-			}),
-			assignedEditorDisplayName: merged.assignedEditorDisplayName
-		});
-	}
-
-	return loadAssignedEditorDisplayName(ctx, merged.assignedEditorTokenIdentifier).map(
-		(assignedEditorDisplayName) => ({
-			searchBlob: buildBookingSearchBlob(merged, { assignedEditorDisplayName }),
-			assignedEditorDisplayName
-		})
-	);
+	return ResultAsync.combine([
+		editor,
+		ResultAsync.fromSafePromise(latestClientNotes(ctx, booking))
+	]).map(([assignedEditorDisplayName, notes]) => ({
+		searchBlob: buildBookingSearchBlob({ ...merged, notes }, { assignedEditorDisplayName }),
+		assignedEditorDisplayName
+	}));
 }
 
 export function searchBlobPatchForPackage(

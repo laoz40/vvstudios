@@ -50,7 +50,7 @@ export function AdminOtherMenuMock() {
 			view={view}
 			onViewChange={setView}
 			searchQuery={query}
-			columns={MENU_AND_ARCHIVE_COLUMNS}
+			columns={["status", "customer", "session", "deliverables", "messages", "actions"]}
 			onSearchQueryChange={setQuery}
 			onUpdateSession={handleUpdateSession}
 		/>

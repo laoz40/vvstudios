@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, Pencil } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
 	EditDueCell,
 	OpenRevisionWindowIndicator
@@ -10,14 +10,12 @@ import {
 } from "#studio/features/sessions/components/SessionEditsInsetRow";
 import { SessionServiceCell } from "#studio/features/sessions/components/SessionServiceCell";
 import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
-import { Button } from "#/components/ui/button";
 import { TableCell, TableRow } from "#/components/ui/table";
 import { cn } from "#/lib/utils";
 import { EditorDeliverableStatusBadge } from "#studio/features/editor/components/EditorDeliverableStatusBadge";
 import { SessionEditsTable } from "#studio/features/editor/components/SessionEditsTable";
-import { EditorSessionNotesPreview } from "#studio/features/editor/components/EditorSessionNotesPreview";
+import { SessionMessagesCell } from "#studio/features/sessions/components/SessionMessagesCell";
 import { EditorSessionDriveCell } from "#studio/features/editor/components/EditorSessionDriveCell";
-import { SessionEditorNotesDialog } from "#studio/features/editor/components/SessionEditorNotesDialog";
 import type {
 	EditorSession,
 	getEditorSessionDue
@@ -145,7 +143,6 @@ export function EditorSessionTableRow({
 	due: EditorSessionDue;
 	view: EditorSessionsView;
 }) {
-	const [isEditorNotesOpen, setIsEditorNotesOpen] = useState(false);
 	const [isDriveDialogOpen, setIsDriveDialogOpen] = useState(false);
 	const [isExpanded, setIsExpanded] = useState(false);
 	const jobsRowId = `edits-${session._id}`;
@@ -212,35 +209,10 @@ export function EditorSessionTableRow({
 					/>
 				</TableCell>
 				<TableCell className="py-4">
-					<EditorSessionNotesPreview
-						bookingName={session.name}
-						label="Admin notes"
-						notes={session.adminNotes}
+					<SessionMessagesCell
+						session={session}
+						viewer="editor"
 					/>
-				</TableCell>
-				<TableCell className="py-4">
-					<div className="flex min-w-0 items-center gap-1">
-						{session.editorNotes?.trim() ? (
-							<p className="min-w-0 truncate text-sm text-muted-foreground">
-								{session.editorNotes.trim()}
-							</p>
-						) : null}
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-xs"
-							className="shrink-0 text-muted-foreground"
-							onClick={() => setIsEditorNotesOpen(true)}>
-							<Pencil
-								className="size-3.5"
-								aria-hidden
-							/>
-							<span className="sr-only">
-								{session.editorNotes?.trim() ? "Edit notes" : "Add notes"} for admin for{" "}
-								{session.name}
-							</span>
-						</Button>
-					</div>
 				</TableCell>
 				<TableCell className="py-4 text-right">
 					<EditorSessionDriveCell
@@ -265,15 +237,6 @@ export function EditorSessionTableRow({
 					/>
 				</SessionEditsInsetRow>
 			)}
-			{isEditorNotesOpen ? (
-				<SessionEditorNotesDialog
-					bookingId={session._id}
-					bookingName={session.name}
-					savedNotes={session.editorNotes}
-					open
-					onOpenChange={setIsEditorNotesOpen}
-				/>
-			) : null}
 		</>
 	);
 }
