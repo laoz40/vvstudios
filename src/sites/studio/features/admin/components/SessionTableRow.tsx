@@ -1,6 +1,6 @@
 import {
-	adminTableActionsCellClassName,
-	adminTableRowClassName
+	adminSessionTableRowClassName,
+	adminTableActionsCellClassName
 } from "#studio/features/admin/lib/admin-table-styles";
 import {
 	AdminCustomerCell,
@@ -279,7 +279,7 @@ export function SessionTableRow({ columnCount, onReceiptSearch, session }: Sessi
 			<TableRow
 				data-expanded={editsExpanded}
 				className={cn(
-					adminTableRowClassName,
+					adminSessionTableRowClassName,
 					"bg-background hover:bg-background data-[expanded=true]:bg-muted/15 data-[expanded=true]:hover:bg-muted/15",
 					isPastSession && "text-muted-foreground",
 					edits &&
@@ -341,6 +341,7 @@ export function SessionTableRow({ columnCount, onReceiptSearch, session }: Sessi
 					<SessionMessagesCell
 						session={session}
 						viewer="admin"
+						previewLines={2}
 					/>
 				</TableCell>
 				<TableCell className={cn("text-right tabular-nums", pastCellClassName)}>
