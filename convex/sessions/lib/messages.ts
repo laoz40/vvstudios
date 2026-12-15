@@ -23,7 +23,7 @@ function messagesForSession(ctx: QueryCtx, bookingId: Id<"bookings">) {
 		.withIndex("by_bookingId_sequence", (q) => q.eq("bookingId", bookingId));
 }
 
-async function readOverrides(ctx: QueryCtx, bookingId: Id<"bookings">, viewerToken: string) {
+async function loadMessageReads(ctx: QueryCtx, bookingId: Id<"bookings">, viewerToken: string) {
 	const rows = await ctx.db
 		.query("sessionMessageReads")
 		.withIndex("by_bookingId_tokenIdentifier_sequence", (q) =>
@@ -37,10 +37,10 @@ async function readOverrides(ctx: QueryCtx, bookingId: Id<"bookings">, viewerTok
 function messageState(
 	message: Message,
 	viewerToken: string,
-	overrides: Map<number, Doc<"sessionMessageReads">>
+	readsBySequence: Map<number, Doc<"sessionMessageReads">>
 ) {
 	const isOwn = message.author.kind === "staff" && message.author.tokenIdentifier === viewerToken;
-	const isRead = overrides.get(message.sequence)?.isRead ?? message.author.kind === "legacy";
+	const isRead = readsBySequence.get(message.sequence)?.isRead ?? message.author.kind === "legacy";
 
 	return { isOwn, isUnread: !isOwn && !isRead };
 }
@@ -50,13 +50,16 @@ export async function conversationSummary(
 	bookingId: Id<"bookings">,
 	viewerToken: string
 ) {
-	const overrides = await readOverrides(ctx, bookingId, viewerToken);
+	const readsBySequence = await loadMessageReads(ctx, bookingId, viewerToken);
 	let latest = null;
 	let hasUnread = false;
 
 	for await (const message of messagesForSession(ctx, bookingId).order("desc")) {
-		const state = messageState(message, viewerToken, overrides);
-		latest ??= { ...displayMessage(message), ...state };
+		const state = messageState(message, viewerToken, readsBySequence);
+
+		if (latest === null) {
+			latest = { ...displayMessage(message), ...state };
+		}
 
 		if (state.isUnread) {
 			hasUnread = true;
@@ -68,12 +71,12 @@ export async function conversationSummary(
 }
 
 async function loadConversation(ctx: QueryCtx, bookingId: Id<"bookings">, viewerToken: string) {
-	const [messages, overrides] = await Promise.all([
+	const [messages, readsBySequence] = await Promise.all([
 		messagesForSession(ctx, bookingId).collect(),
-		readOverrides(ctx, bookingId, viewerToken)
+		loadMessageReads(ctx, bookingId, viewerToken)
 	]);
 
-	return { messages, overrides };
+	return { messages, readsBySequence };
 }
 
 export async function conversationHistory(
@@ -81,11 +84,11 @@ export async function conversationHistory(
 	bookingId: Id<"bookings">,
 	viewerToken: string
 ) {
-	const { messages, overrides } = await loadConversation(ctx, bookingId, viewerToken);
+	const { messages, readsBySequence } = await loadConversation(ctx, bookingId, viewerToken);
 
 	return messages.map((message) => ({
 		...displayMessage(message),
-		...messageState(message, viewerToken, overrides)
+		...messageState(message, viewerToken, readsBySequence)
 	}));
 }
 
@@ -97,21 +100,21 @@ export async function setMessageReads(
 	isRead: boolean
 ) {
 	const selected = new Set(sequences);
-	const { messages, overrides } = await loadConversation(ctx, bookingId, viewerToken);
+	const { messages, readsBySequence } = await loadConversation(ctx, bookingId, viewerToken);
 	const writes = [];
 
 	for (const message of messages) {
 		const { sequence } = message;
 
 		if (!selected.has(sequence)) continue;
-		const { isOwn, isUnread } = messageState(message, viewerToken, overrides);
+		const { isOwn, isUnread } = messageState(message, viewerToken, readsBySequence);
 
 		if (isOwn || isUnread === !isRead) continue;
-		// Only persist departures from the default for this message.
-		const existing = overrides.get(sequence);
+		// Only store rows that differ from the default read state (legacy = read, others = unread).
+		const existingRead = readsBySequence.get(sequence);
 		writes.push(
-			existing
-				? ctx.db.delete("sessionMessageReads", existing._id)
+			existingRead
+				? ctx.db.delete("sessionMessageReads", existingRead._id)
 				: ctx.db.insert("sessionMessageReads", {
 						bookingId,
 						tokenIdentifier: viewerToken,
