@@ -1,12 +1,15 @@
 import { useSelector } from "@tanstack/react-store";
-import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { useBookingFormContext } from "#studio/features/booking-form/lib/booking-form-context";
 import type { BookingFormValues } from "#studio/features/booking-form/lib/booking-form-model";
 
-interface BookingPricingFields extends BookingAddonQuantities {
+interface BookingPricingFields {
 	addons: BookingFormValues["addons"];
 	bookingMode: BookingFormValues["bookingMode"];
+	clipsPackageQuantity: BookingFormValues["clipsPackageQuantity"];
+	completeEditQuantity: BookingFormValues["completeEditQuantity"];
 	duration: BookingFormValues["duration"];
+	essentialEditQuantity: BookingFormValues["essentialEditQuantity"];
+	handcraftedClipsQuantity: BookingFormValues["handcraftedClipsQuantity"];
 	packageSize: BookingFormValues["packageSize"];
 	service: BookingFormValues["service"];
 }

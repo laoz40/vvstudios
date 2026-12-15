@@ -70,9 +70,9 @@ interface AdminBlobSearchIndexArgs extends AdminBlobSearchFilter {
 	paginationOpts: AdminSessionPaginationOpts;
 }
 
-interface AdminBookingFieldSearchQueryArgs extends AdminBlobSearchFilter {
-	indexName: AdminBookingPartialFieldSearchArgs["indexName"];
-	searchField: AdminBookingPartialFieldSearchArgs["searchField"];
+interface AdminBookingFieldSearchQueryArgs {
+	fieldSearch: AdminBookingPartialFieldSearchArgs;
+	view: AdminArchivedListView;
 }
 
 interface AdminBookingFieldSearchIndexArgs extends AdminBookingFieldSearchQueryArgs {
@@ -153,15 +153,24 @@ function adminBookingsPackageFieldSearchQuery(
 	ctx: QueryCtx,
 	args: AdminBookingFieldSearchQueryArgs
 ) {
+	const { fieldSearch, view } = args;
+
 	return ctx.db
 		.query("bookings")
-		.withSearchIndex(args.indexName, (indexQuery) =>
-			applyAdminArchivedSearchFilter(indexQuery, args.searchField, args.searchText, args.view)
+		.withSearchIndex(fieldSearch.indexName, (indexQuery) =>
+			applyAdminArchivedSearchFilter(
+				indexQuery,
+				fieldSearch.searchField,
+				fieldSearch.searchText,
+				view
+			)
 		);
 }
 
 function adminBookingsFieldSearchQuery(ctx: QueryCtx, args: AdminBookingFieldSearchQueryArgs) {
-	switch (args.indexName) {
+	const { fieldSearch, view } = args;
+
+	switch (fieldSearch.indexName) {
 		case "search_admin_editor":
 			return ctx.db
 				.query("bookings")
@@ -169,37 +178,43 @@ function adminBookingsFieldSearchQuery(ctx: QueryCtx, args: AdminBookingFieldSea
 					applyAdminArchivedSearchFilter(
 						indexQuery,
 						"assignedEditorDisplayName",
-						args.searchText,
-						args.view
+						fieldSearch.searchText,
+						view
 					)
 				);
 
 		case "search_admin_name":
 			return adminBookingsPackageFieldSearchQuery(ctx, {
-				indexName: args.indexName,
-				searchField: "name",
-				searchText: args.searchText,
-				view: args.view
+				fieldSearch: {
+					indexName: fieldSearch.indexName,
+					searchField: "name",
+					searchText: fieldSearch.searchText
+				},
+				view
 			});
 
 		case "search_admin_account":
 			return adminBookingsPackageFieldSearchQuery(ctx, {
-				indexName: args.indexName,
-				searchField: "accountName",
-				searchText: args.searchText,
-				view: args.view
+				fieldSearch: {
+					indexName: fieldSearch.indexName,
+					searchField: "accountName",
+					searchText: fieldSearch.searchText
+				},
+				view
 			});
 
 		case "search_admin_ig":
 			return adminBookingsPackageFieldSearchQuery(ctx, {
-				indexName: args.indexName,
-				searchField: "instagramHandle",
-				searchText: args.searchText,
-				view: args.view
+				fieldSearch: {
+					indexName: fieldSearch.indexName,
+					searchField: "instagramHandle",
+					searchText: fieldSearch.searchText
+				},
+				view
 			});
 
 		default:
-			return exhaustiveCheck(args.indexName);
+			return exhaustiveCheck(fieldSearch);
 	}
 }
 
@@ -211,9 +226,7 @@ async function paginateAdminBookingsFieldSearch(
 		paginationOpts: args.paginationOpts,
 		fetchPage: (cursor, numItems) =>
 			adminBookingsFieldSearchQuery(ctx, {
-				indexName: args.indexName,
-				searchField: args.searchField,
-				searchText: args.searchText,
+				fieldSearch: args.fieldSearch,
 				view: args.view
 			}).paginate({ cursor, numItems })
 	});
@@ -373,7 +386,7 @@ async function paginateAdminSessionsByPrefixQuery(
 			const fieldSearch = adminPartialFieldSearchArgs(parsedQuery);
 
 			return paginateAdminBookingsFieldSearch(ctx, {
-				...fieldSearch,
+				fieldSearch,
 				view: args.view,
 				paginationOpts: args.paginationOpts
 			});

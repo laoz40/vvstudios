@@ -77,15 +77,6 @@ function requestEmail(args: {
 		contentType: attachment.contentType
 	}));
 
-	const headers = new Headers({
-		Authorization: `Bearer ${env.RESEND_API_KEY}`,
-		"Content-Type": "application/json"
-	});
-
-	if (args.idempotencyKey) {
-		headers.set("Idempotency-Key", args.idempotencyKey);
-	}
-
 	const requestBody: ResendEmailBody = {
 		from: `VV Studios <${env.RESEND_FROM_EMAIL}>`,
 		to: args.to,
@@ -98,12 +89,22 @@ function requestEmail(args: {
 	}
 
 	return tryPromise({
-		try: () =>
-			fetch("https://api.resend.com/emails", {
+		try: () => {
+			const headers = new Headers({
+				Authorization: `Bearer ${env.RESEND_API_KEY}`,
+				"Content-Type": "application/json"
+			});
+
+			if (args.idempotencyKey) {
+				headers.set("Idempotency-Key", args.idempotencyKey);
+			}
+
+			return fetch("https://api.resend.com/emails", {
 				method: "POST",
 				headers,
 				body: JSON.stringify(requestBody)
-			}),
+			});
+		},
 		catch: (cause) => {
 			const failure = { reason: "EMAIL_REQUEST_FAILED" } as const;
 
