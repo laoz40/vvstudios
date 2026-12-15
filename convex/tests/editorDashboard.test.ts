@@ -106,6 +106,14 @@ describe("restricted editor session query", () => {
 		expect(history).toEqual([
 			expect.objectContaining({
 				sequence: 1,
+				role: "client",
+				sender: "Client notes",
+				text: "Safe Projection Customer production notes",
+				isOwn: false,
+				isUnread: true
+			}),
+			expect.objectContaining({
+				sequence: 2,
 				role: "admin",
 				text: "Use the wide camera angle",
 				isOwn: false,
@@ -123,7 +131,7 @@ describe("restricted editor session query", () => {
 					_id: bookingId,
 					name: "Safe Projection Customer",
 					accountName: "Safe Projection Customer Pty Ltd",
-					conversation: { count: 1, latest: { role: "admin", text: "Use the wide camera angle" } },
+					conversation: { count: 2, latest: { role: "admin", text: "Use the wide camera angle" } },
 					editorDueDate: "2030-02-09",
 					deliverablesClientNotes: "Client delivery context",
 					deliverablesDriveLink: "https://drive.google.com/drive/folders/test",

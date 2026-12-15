@@ -319,7 +319,6 @@ export default defineSchema({
 		completeEditQuantity: v.optional(v.string()),
 		clipsPackageQuantity: v.optional(v.string()),
 		handcraftedClipsQuantity: v.optional(v.string()),
-		notes: v.optional(v.string()),
 
 		// Booking/payment lifecycle
 		status: v.union(...BOOKING_STATUSES.map((status) => v.literal(status))),
@@ -349,8 +348,6 @@ export default defineSchema({
 		editDeliveryMode: v.optional(v.literal("studio_review_only")),
 		editorDueDate: v.optional(v.string()),
 		assignedEditorDisplayName: v.optional(v.string()),
-		adminNotes: v.optional(v.string()),
-		editorNotes: v.optional(v.string()),
 		deliverablesClientNotes: v.optional(v.string()),
 		deliverablesDriveLink: v.optional(v.string()),
 

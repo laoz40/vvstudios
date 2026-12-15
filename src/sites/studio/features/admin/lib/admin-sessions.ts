@@ -18,6 +18,7 @@ type AdminSessionPage = FunctionReturnType<typeof api.sessions.admin.listSession
 export type AdminSessionRow = AdminSessionPage["page"][number];
 
 export type SessionRecord = Doc<"bookings"> & {
+	notes?: string;
 	edits?: AdminSessionPage["page"][number]["edits"];
 	paidAmount?: number | null;
 	assignedEditorDisplayName?: string;

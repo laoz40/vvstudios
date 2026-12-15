@@ -1,10 +1,10 @@
-import type { Doc } from "#convex/_generated/dataModel";
 import { normalizeEditDraftAddonQuantities } from "#studio/features/admin/lib/admin-edit-draft";
 import { type BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { type BookingFormValues } from "#studio/features/booking-form/lib/booking-form-model";
-import { toAdminSessionDuration } from "#studio/features/admin/lib/admin-sessions";
-
-type SessionRecord = Doc<"bookings">;
+import {
+	type SessionRecord,
+	toAdminSessionDuration
+} from "#studio/features/admin/lib/admin-sessions";
 
 export type SessionEditDraft = {
 	accountName: string;
