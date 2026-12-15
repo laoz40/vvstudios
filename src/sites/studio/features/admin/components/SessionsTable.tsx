@@ -65,7 +65,7 @@ export function SessionsTable({
 			colClassName: "w-24/374 md:w-28/310 lg:w-20/296",
 			header: renderSortButton("Session", "session")
 		},
-		{ key: "service", colClassName: "w-56/374 md:w-40/310 lg:w-40/296", header: "Service" },
+		{ key: "service", colClassName: "w-56/374 md:w-40/310 lg:w-40/296", header: "Services" },
 		{ key: "contact", colClassName: "w-56/374 md:w-48/310 lg:w-48/296", header: "Contact" },
 		{
 			key: "package",

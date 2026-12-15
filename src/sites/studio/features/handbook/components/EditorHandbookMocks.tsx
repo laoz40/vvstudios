@@ -290,7 +290,7 @@ export function EditorOverviewMock() {
 						},
 						{ key: "customer", colClassName: "w-44", header: "Customer" },
 						{ key: "session", colClassName: "w-28", header: "Session" },
-						{ key: "service", colClassName: "w-48", header: "Service" },
+						{ key: "service", colClassName: "w-48", header: "Services" },
 						{ key: "drive", colClassName: "w-12", header: "Drive", headerClassName: "text-right" }
 					]}>
 					{tab === "edits" ? (

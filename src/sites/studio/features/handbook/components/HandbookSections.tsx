@@ -111,7 +111,7 @@ export const EDITOR_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] =
 		id: "services",
 		label: "Services",
 		title: "Editing services & recording add-ons",
-		tryIt: "Hover any badge in the Service column below to see its full service name.",
+		tryIt: "Hover any badge in the Services column below to see its full service name.",
 		renderGuide: () => (
 			<div className="flex flex-col gap-3">
 				<p className="text-sm text-muted-foreground">

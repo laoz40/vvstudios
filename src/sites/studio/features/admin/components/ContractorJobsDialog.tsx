@@ -96,7 +96,7 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 					{
 						key: "service",
 						colClassName: "w-48",
-						header: "Service",
+						header: "Services",
 						headerClassName: "sticky top-0 z-10 bg-background"
 					},
 					{

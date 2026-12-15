@@ -21,9 +21,8 @@ export const messagesGuide = {
 				the conversation in order, including client notes and assignment briefs.
 			</p>
 			<p>
-				Only admins and the assigned editor can see the conversation. When you click{" "}
-				<strong>Send message</strong>, the studio emails the assigned editor for admin messages and
-				the admin for editor replies.
+				Only admins and the assigned editor can see the conversation. When you send a message, the
+				studio emails the assigned editor for admin messages and the admin for editor replies.
 			</p>
 			<p>Sent messages stay in the conversation. Send a follow-up to correct a mistake.</p>
 			<p>
@@ -38,7 +37,7 @@ const sampleMessages: SessionMessage[] = [
 	{
 		sequence: 1,
 		role: "client",
-		sender: "Alex Rivera",
+		sender: "Client notes",
 		text: "Please keep the product close-ups.",
 		sentAt: 1778540400000
 	},
@@ -106,10 +105,10 @@ export function MockConversation({
 		<SessionMessagesDialog
 			name={name}
 			date={date}
+			viewer={viewer}
 			conversation={{ count: conversation.length, latest: conversation.at(-1) ?? null }}>
 			<MessageHistory
 				messages={conversation}
-				viewer={viewer}
 				onSend={(text) => {
 					const message = {
 						role: viewer,

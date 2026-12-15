@@ -82,7 +82,7 @@ export function EditorSessionsTable({
 		},
 		{ key: "customer", colClassName: "w-56", header: "Customer" },
 		{ key: "session", colClassName: "w-32 md:w-24", header: "Session" },
-		{ key: "service", colClassName: "w-60 md:w-48", header: "Service" },
+		{ key: "service", colClassName: "w-60 md:w-48", header: "Services" },
 		{ key: "messages", colClassName: "w-72", header: "Messages" },
 		{ key: "drive", colClassName: "w-12", header: "Drive", headerClassName: "text-right" }
 	];

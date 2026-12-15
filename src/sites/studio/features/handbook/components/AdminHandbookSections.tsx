@@ -207,7 +207,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 						"Customer, Contact, Editor",
 						"Click to copy the value or filter the table by that exact field."
 					],
-					["service", "Service", "Hover a setup or add-on badge to see its full name."],
+					["service", "Services", "Hover a setup or add-on badge to see its full name."],
 					[
 						"amount",
 						"Amount",

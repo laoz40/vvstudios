@@ -317,7 +317,7 @@ export function AdminMockSessionsTable({
 				/>
 			</TableHead>
 		),
-		service: <TableHead key="service">Service</TableHead>,
+		service: <TableHead key="service">Services</TableHead>,
 		contact: <TableHead key="contact">Contact</TableHead>,
 		amount: (
 			<TableHead

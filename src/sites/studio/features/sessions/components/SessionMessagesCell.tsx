@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { LoaderCircle, MessageCircle, XIcon } from "lucide-react";
+import { ArrowUp, LoaderCircle, MessageCircle, XIcon } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { api } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
@@ -15,6 +16,7 @@ import {
 	DialogTrigger
 } from "#/components/ui/dialog";
 import { Textarea } from "#/components/ui/textarea";
+import { cn } from "#/lib/utils";
 import { tryCatch, type Result } from "#/lib/result";
 import {
 	formatBookingDateMedium,
@@ -48,16 +50,14 @@ export function SessionMessagesCell({
 		<SessionMessagesDialog
 			name={session.name}
 			date={session.date}
+			viewer={viewer}
 			conversation={session.conversation}>
-			<SessionConversation
-				bookingId={session._id}
-				viewer={viewer}
-			/>
+			<SessionConversation bookingId={session._id} />
 		</SessionMessagesDialog>
 	);
 }
 
-function SessionConversation({ bookingId, viewer }: { bookingId: Id<"bookings">; viewer: Viewer }) {
+function SessionConversation({ bookingId }: { bookingId: Id<"bookings"> }) {
 	const result = useQuery(api.sessions.messages.list, { bookingId });
 	const send = useMutation(api.sessions.messages.send);
 
@@ -90,7 +90,6 @@ function SessionConversation({ bookingId, viewer }: { bookingId: Id<"bookings">;
 	return (
 		<MessageHistory
 			messages={messages}
-			viewer={viewer}
 			onSend={(text) => send({ bookingId, text })}
 		/>
 	);
@@ -99,11 +98,16 @@ function SessionConversation({ bookingId, viewer }: { bookingId: Id<"bookings">;
 export function SessionMessagesDialog({
 	name,
 	date,
+	viewer,
 	conversation,
 	children
-}: Pick<MessageSession, "name" | "date" | "conversation"> & { children: ReactNode }) {
+}: Pick<MessageSession, "name" | "date" | "conversation"> & {
+	viewer: Viewer;
+	children: ReactNode;
+}) {
 	const { count, latest } = conversation;
 	const sessionLabel = `${name} · ${formatBookingDateMedium(date)}`;
+	const title = viewer === "admin" ? "Messages to editor" : "Messages to admin";
 
 	return (
 		<Dialog>
@@ -140,10 +144,18 @@ export function SessionMessagesDialog({
 					</span>
 				</Button>
 			</DialogTrigger>
-			<DialogContent className="flex h-5/6 flex-col gap-3 overflow-hidden sm:max-w-4xl">
-				<DialogHeader className="shrink-0 gap-1 pr-8">
-					<DialogTitle>Messages</DialogTitle>
-					<DialogDescription className="wrap-anywhere">{sessionLabel}</DialogDescription>
+			<DialogContent className="flex h-5/6 flex-col gap-4 overflow-hidden sm:max-w-4xl">
+				<DialogHeader className="shrink-0 gap-1.5 pr-8">
+					<DialogTitle>{title}</DialogTitle>
+					<DialogDescription className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-base wrap-anywhere">
+						<span>
+							Client: <span className="font-medium text-foreground">{name}</span>
+						</span>
+						<span>
+							Session date:{" "}
+							<span className="font-medium text-foreground">{formatBookingDateMedium(date)}</span>
+						</span>
+					</DialogDescription>
 				</DialogHeader>
 				<DialogClose asChild>
 					<Button
@@ -169,15 +181,14 @@ function scrollToLatestMessage(element: HTMLDivElement | null) {
 
 export function MessageHistory({
 	messages,
-	viewer,
 	onSend
 }: {
 	messages: readonly SessionMessage[];
-	viewer: Viewer;
 	onSend: (text: string) => Promise<Result<unknown, { reason: string }>>;
 }) {
 	const [draft, setDraft] = useState("");
 	const [sending, setSending] = useState(false);
+	const reduceMotion = useReducedMotion();
 
 	async function sendMessage() {
 		const text = draft.trim();
@@ -204,57 +215,78 @@ export function MessageHistory({
 			<div
 				role="log"
 				aria-label="Session messages"
-				className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2">
-				{messages.length === 0 && <p className="py-3 text-muted-foreground">No messages yet.</p>}
+				className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:-mx-6 sm:px-6">
+				{messages.length === 0 && (
+					<p className="py-3 text-base text-muted-foreground">No messages yet.</p>
+				)}
 				{messages.map((message) => (
 					<div
 						key={message.sequence}
 						ref={message === messages.at(-1) ? scrollToLatestMessage : undefined}
-						className="border-t py-3 wrap-anywhere">
-						<div className="mb-1 flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
-							<strong className={messageRoleClassNames[message.role]}>
-								{messageRoleLabels[message.role]}
-							</strong>
-							{message.sender !== messageRoleLabels[message.role] && <span>{message.sender}</span>}
+						className="border-t py-4 wrap-anywhere">
+						<div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-base text-muted-foreground">
+							<span className={cn("font-semibold", messageRoleClassNames[message.role])}>
+								{message.sender}
+							</span>
+							{message.role === "client" ? (
+								<span>
+									{message.sender !== messageRoleLabels.client
+										? `${messageRoleLabels.client} · `
+										: ""}
+									Client can&apos;t see replies here
+								</span>
+							) : (
+								message.sender !== messageRoleLabels[message.role] && (
+									<span>{messageRoleLabels[message.role]}</span>
+								)
+							)}
 							{message.sentAt !== undefined && (
 								<time
-									className="ml-auto"
+									className="ml-auto text-muted-foreground"
 									dateTime={Temporal.Instant.fromEpochMilliseconds(message.sentAt).toString()}>
 									{formatShortMonthFullDate(message.sentAt)} ·{" "}
 									{formatBookingTimestampTime(message.sentAt)}
 								</time>
 							)}
 						</div>
-						<p className="whitespace-pre-wrap">{sessionMessageText(message)}</p>
+						<p className="text-base leading-relaxed font-normal whitespace-pre-wrap text-foreground">
+							{sessionMessageText(message)}
+						</p>
 					</div>
 				))}
 			</div>
-			<Textarea
-				rows={4}
-				className="max-h-64 min-h-24 shrink-0"
-				aria-label="Write a message"
-				placeholder="Write a message"
-				value={draft}
-				disabled={sending}
-				onChange={(event) => setDraft(event.target.value)}
-			/>
-			<div className="flex shrink-0 items-center justify-between gap-3">
-				<p className="text-xs text-muted-foreground">
-					{viewer === "admin"
-						? "If assigned, the editor gets an email."
-						: "The studio admin gets an email."}
-				</p>
+			<div className="flex shrink-0 items-end gap-2 rounded-xl border border-input bg-input/30 px-3 py-2 transition-shadow focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50">
+				<Textarea
+					variant="plain"
+					rows={1}
+					className="max-h-64 flex-1"
+					aria-label="Write a message"
+					placeholder="Write a message"
+					value={draft}
+					disabled={sending}
+					onChange={(event) => setDraft(event.target.value)}
+				/>
 				<Button
 					type="button"
+					size="icon-sm"
+					className="rounded-full"
+					aria-label={sending ? "Sending message" : "Send message"}
 					disabled={!draft.trim() || sending}
 					onClick={() => void sendMessage()}>
-					{sending && (
-						<LoaderCircle
+					<AnimatePresence
+						initial={false}
+						mode="wait">
+						<motion.span
+							key={sending ? "sending" : "idle"}
 							aria-hidden
-							className="animate-spin"
-						/>
-					)}
-					{sending ? "Sending" : "Send message"}
+							className="inline-flex shrink-0"
+							initial={{ opacity: 0 }}
+							animate={{ opacity: 1 }}
+							exit={{ opacity: 0 }}
+							transition={{ duration: reduceMotion ? 0 : 0.12 }}>
+							{sending ? <LoaderCircle className="animate-spin" /> : <ArrowUp />}
+						</motion.span>
+					</AnimatePresence>
 				</Button>
 			</div>
 		</>

@@ -377,7 +377,7 @@ export function AdminContractorsMock() {
 									{ key: "status", colClassName: "w-32", header: "Status" },
 									{ key: "client", colClassName: "w-36", header: "Client" },
 									{ key: "session", colClassName: "w-36", header: "Session" },
-									{ key: "service", colClassName: "w-48", header: "Service" },
+									{ key: "service", colClassName: "w-48", header: "Services" },
 									{ key: "due", colClassName: "w-36", header: "Due" },
 									{ key: "messages", colClassName: "w-72", header: "Messages" }
 								]}>
