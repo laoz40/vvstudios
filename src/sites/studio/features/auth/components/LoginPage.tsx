@@ -1,8 +1,10 @@
 import { SignIn, SignUp, useAuth } from "@clerk/clerk-react";
 import { Link, Navigate } from "@tanstack/react-router";
+import { Image } from "@unpic/react";
 
 import { Card, CardContent, CardHeader } from "#/components/ui/card";
 import { studioSite } from "#/config/sites";
+import logoYellow from "#studio/assets/vv-logo-yellow.svg";
 import { StudioLoadingState } from "#studio/components/StudioLoadingState";
 
 const clerkAppearance = {
@@ -60,10 +62,22 @@ export function LoginPage() {
 	return (
 		<main className="login-page grid min-h-dvh place-items-center px-4 py-12">
 			<Card className="w-full max-w-sm gap-5 rounded-lg border-border bg-card shadow-sm">
-				<CardHeader className="gap-3 px-5">
-					<h1 className="text-xl leading-tight font-semibold">
-						{isInvitationSignUp ? "Create your account" : "Administrator login"}
-					</h1>
+				<CardHeader className="justify-items-center gap-3 px-5 text-center">
+					<div className="flex flex-col items-center gap-3">
+						<Image
+							src={logoYellow}
+							alt=""
+							aria-hidden
+							width={36}
+							height={36}
+							layout="fixed"
+							loading="eager"
+							className="size-9 shrink-0"
+						/>
+						<h1 className="text-xl leading-tight font-semibold">
+							{isInvitationSignUp ? "Create your account" : "Sign in to Vertigo Visuals"}
+						</h1>
+					</div>
 					<p className="text-sm leading-6 text-muted-foreground">
 						{isInvitationSignUp ? (
 							"Enter your details below to finish joining."
