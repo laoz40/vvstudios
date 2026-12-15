@@ -2,6 +2,8 @@
 
 PR smoke tests use one Convex preview named `e2e-pr-<PR number>`. Each attempt uses `convex deploy --preview-name`, which creates a preview if needed and reuses its database on later runs. Each PR gets its own backend.
 
+When every changed file in a PR is non-runtime (Markdown, `docs/`, `.agents/`, local preview/lint scripts, or lint/unit-test-only config), `scripts/should-run-e2e.ts` skips dependency install, Playwright setup, preview provisioning, and E2E while keeping the required `E2E Tests` check green. Any runtime, asset, dependency, config, migration, E2E, CI, or unrecognized file (including either side of a rename) runs E2E.
+
 The E2E job holds a per-PR GitHub concurrency lock through provisioning, deployment, regenerated API typechecking, and tests. `cancel-in-progress: false` lets an active attempt finish before another attempt deploys to the same preview. GitHub may replace a pending attempt with a newer pending attempt. Do not add workflow-level cancellation that interrupts these jobs.
 
 ## One-time setup

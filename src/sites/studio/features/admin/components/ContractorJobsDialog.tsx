@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
+import { SessionMessagesCell } from "#studio/features/sessions/components/SessionMessagesCell";
 import { XIcon } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -72,7 +73,7 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 	return (
 		<div className="min-h-0 flex-1 overflow-auto rounded-md border">
 			<FixedDataTable
-				minWidthClassName="min-w-7xl"
+				minWidthClassName="min-w-5xl"
 				columns={[
 					{
 						key: "status",
@@ -95,7 +96,7 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 					{
 						key: "service",
 						colClassName: "w-48",
-						header: "Service",
+						header: "Services",
 						headerClassName: "sticky top-0 z-10 bg-background"
 					},
 					{
@@ -105,15 +106,9 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 						headerClassName: "sticky top-0 z-10 bg-background"
 					},
 					{
-						key: "admin-notes",
-						colClassName: "w-66",
-						header: "Admin notes",
-						headerClassName: "sticky top-0 z-10 bg-background"
-					},
-					{
-						key: "editor-notes",
-						colClassName: "w-66",
-						header: "Editor notes",
+						key: "messages",
+						colClassName: "w-72",
+						header: "Messages",
 						headerClassName: "sticky top-0 z-10 bg-background"
 					}
 				]}>
@@ -175,11 +170,11 @@ function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: bool
 									hideOverdueLabel={status === "review"}
 								/>
 							</TableCell>
-							<TableCell className="align-top wrap-anywhere whitespace-pre-wrap text-muted-foreground">
-								{job.adminNotes?.trim() || "-"}
-							</TableCell>
-							<TableCell className="align-top wrap-anywhere whitespace-pre-wrap text-muted-foreground">
-								{job.editorNotes?.trim() || "-"}
+							<TableCell className="align-top">
+								<SessionMessagesCell
+									session={job}
+									viewer="admin"
+								/>
 							</TableCell>
 						</TableRow>
 					);

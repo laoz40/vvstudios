@@ -15,7 +15,7 @@ import {
 } from "#studio/lib/landing-styles";
 import { useFadeInAnimation } from "#studio/hooks/useFadeInAnimation";
 
-export interface PhotosSectionProps {
+interface PhotosSectionProps {
 	className?: string;
 	contactActionsClassName?: string;
 	headingLevel?: "h1" | "h2";

@@ -338,7 +338,7 @@ export function EditorDriveMock() {
 						{ key: "deliverables", colClassName: "w-44", header: "Deliverables" },
 						{ key: "customer", colClassName: "w-44", header: "Customer" },
 						{ key: "session", colClassName: "w-28", header: "Session" },
-						{ key: "service", colClassName: "w-48", header: "Service" },
+						{ key: "service", colClassName: "w-48", header: "Services" },
 						{ key: "drive", colClassName: "w-12", header: "Drive", headerClassName: "text-right" }
 					]}>
 					<TableRow className="bg-background hover:bg-background">

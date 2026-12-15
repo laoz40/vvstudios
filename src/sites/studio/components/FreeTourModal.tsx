@@ -5,7 +5,7 @@ import { Modal } from "#studio/components/Modal";
 import { photosPageContent } from "#studio/content/photos";
 import { closeModal, openFreeTourModal, useModalStore } from "#studio/lib/modal-store";
 
-export interface FreeTourModalButtonProps {
+interface FreeTourModalButtonProps {
 	className?: string;
 	label: string;
 }

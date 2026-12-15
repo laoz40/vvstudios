@@ -12,7 +12,7 @@ import {
 } from "#/domain/booking/addon-quantities";
 import type { BookingService } from "#/domain/booking/catalog";
 
-export type DownloadAdminBookingInvoiceInput = {
+type DownloadAdminBookingInvoiceInput = {
 	session: Doc<"bookings">;
 	addons?: BookingFormValues["addons"];
 	createdAt?: number;

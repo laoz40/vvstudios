@@ -218,7 +218,7 @@ function PricingAddonFeatureSection({
 	);
 }
 
-export type PricingSectionProps = {
+type PricingSectionProps = {
 	headingLevel?: "h1" | "h2";
 	className?: string;
 	compact?: boolean;

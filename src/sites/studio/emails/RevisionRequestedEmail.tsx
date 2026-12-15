@@ -9,7 +9,7 @@ import { Button, Heading, Section, Text } from "@react-email/components";
 import { withFeedbackRowKeys, type RevisionFeedbackRowInput } from "#/domain/revisions/rules";
 import { StudioEmailLayout } from "#studio/emails/StudioEmailLayout";
 
-export type RevisionRequestedEmailProps = {
+type RevisionRequestedEmailProps = {
 	clientName: string;
 	sessionDateLabel: string;
 	sessionTimeLabel: string;

@@ -1,3 +1,4 @@
+import { loadActiveJobRows } from "#convex/editor/lib/activeJobs";
 import type { PaginationOptions } from "convex/server";
 import { ok, ResultAsync, safeTry } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
@@ -39,8 +40,10 @@ function combineEditorWorkStatuses(ctx: QueryCtx, editors: Doc<"editorProfiles">
 	);
 }
 
-export function loadEditorActiveJobs(ctx: QueryCtx, tokenIdentifier: string) {
-	return getEditorWorkload(ctx, tokenIdentifier).map(({ activeJobs }) => activeJobs);
+export function loadEditorActiveJobs(ctx: QueryCtx, tokenIdentifier: string, viewerToken: string) {
+	return getEditorWorkload(ctx, tokenIdentifier).map(({ activeJobs }) =>
+		loadActiveJobRows(ctx, activeJobs, viewerToken)
+	);
 }
 
 export function loadContractorRoster(
@@ -69,7 +72,6 @@ function clearIncompleteBookingAssignment(ctx: MutationCtx, booking: Doc<"bookin
 		const searchBlobPatch = yield* buildUnassignedBookingSearchPatch(ctx, booking);
 
 		const updatedBooking = yield* patchBookingEditorAssignment(ctx, booking, {
-			adminNotes: booking.adminNotes,
 			assignedEditorTokenIdentifier: undefined,
 			searchBlobPatch
 		});

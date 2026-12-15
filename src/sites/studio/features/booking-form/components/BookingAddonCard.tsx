@@ -60,7 +60,7 @@ const addonCardCopy = {
 	{ description: string; icon: ComponentType<ComponentProps<"svg">> }
 >;
 
-export interface BookingAddonCardProps {
+interface BookingAddonCardProps {
 	addon: BookingAddon;
 	children?: ReactNode;
 	checked: boolean;

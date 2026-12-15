@@ -18,7 +18,7 @@ import {
 	StudioLocationSection
 } from "#studio/emails/StudioEmailLayout";
 
-export interface ReminderEmailProps {
+interface ReminderEmailProps {
 	addonsLine: string;
 	bookingDate: string;
 	bookingTime: string;

@@ -1,3 +1,7 @@
+import {
+	messagesGuide,
+	SessionMessagesMock
+} from "#studio/features/handbook/components/SessionMessagesMock";
 import type { HandbookSection } from "#studio/features/handbook/lib/handbook-search";
 import { ShieldCheckIcon } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
@@ -84,9 +88,18 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 		id: "search-prefixes",
 		label: "Search prefixes",
 		title: "Search prefixes",
-		tryIt: "Try typing date:12/05/2026, date:may, or editor:Sam in Search sessions.",
+		tryIt:
+			"Type in Search sessions and click a chip in the Filter by: bar below, or try date:12/05/2026, date:may, or editor:Sam.",
 		renderGuide: () => (
 			<div className="flex flex-col gap-4">
+				<p className="text-sm text-muted-foreground">
+					Typing in the search box opens the <strong className="text-foreground">Filter by:</strong>{" "}
+					bar at the bottom. Click a field to narrow your search, click{" "}
+					<strong className="text-foreground">All</strong> (or the active chip again) to search all
+					fields, and use <strong className="text-foreground">Load all</strong> when more than 20
+					matches are available. Fields marked with <strong className="text-foreground">*</strong>{" "}
+					require an exact match (or a supported date format for <PrefixChip>date:</PrefixChip>).
+				</p>
 				<HandbookReferenceTable
 					headers={["Prefix", "Matches", "Available in"]}
 					rows={[
@@ -194,7 +207,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 						"Customer, Contact, Editor",
 						"Click to copy the value or filter the table by that exact field."
 					],
-					["service", "Service", "Hover a setup or add-on badge to see its full name."],
+					["service", "Services", "Hover a setup or add-on badge to see its full name."],
 					[
 						"amount",
 						"Amount",
@@ -211,11 +224,13 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 		),
 		renderMock: () => <AdminClickableCellsMock />
 	},
+	{ ...messagesGuide, renderMock: () => <SessionMessagesMock viewer="admin" /> },
 	{
 		id: "dropdown-menu",
 		label: "Dropdown menu",
 		title: "Session dropdown menu",
-		tryIt: "Open the ... menu on any row to try the main actions and the Other submenu.",
+		tryIt:
+			"Open the session actions menu, choose an editor, and confirm with a practice brief. Open Messages on that row to read it.",
 		renderGuide: () => (
 			<div className="flex flex-col gap-4">
 				<HandbookReferenceTable
@@ -230,12 +245,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 						[
 							"editor",
 							"Editor selector",
-							"Assign or change the editor for the session. If long notes push the confirmation below the visible area, scroll inside the dialog."
-						],
-						[
-							"admin-notes",
-							"Write admin notes",
-							"Add or update internal notes and briefs for the editor."
+							"Assign or change the editor for the session. Add an optional assignment brief to post it in Messages when you confirm."
 						],
 						[
 							"drive",
@@ -444,7 +454,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 							[
 								"active-jobs",
 								"Active jobs popup",
-								"Click the Active jobs number to view every active session assigned to that contractor (note: this popup will be reworked soon)."
+								"Click the Active jobs count to see assigned sessions. Open Messages there to read or reply to the same conversation as in Sessions."
 							],
 							[
 								"invite",

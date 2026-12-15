@@ -7,6 +7,7 @@ import {
 } from "#convex/editor/lib/editorSessions";
 import { getDriveStatus } from "#convex/drive/services/driveStatusQuery";
 import {
+	bookingWithClientNotes,
 	getBookingRow,
 	lookupBookingByStripeSessionId,
 	normalizeBookingId
@@ -15,7 +16,6 @@ import { getSessionFromDb } from "#convex/sessions/services/lookup";
 import { requirePermission } from "#convex/shared/services/auth";
 import {
 	buildPublicSessionStatusResponse,
-	nullIfMissingBooking,
 	publicStatusFromStripeLookup,
 	requirePublicRescheduleSession
 } from "#convex/sessions/lib/adminList";
@@ -42,11 +42,7 @@ export function loadSensitiveBookingDriveStatus(ctx: QueryCtx, bookingId: Id<"bo
 }
 
 export function loadBookingRowOrNull(ctx: QueryCtx, bookingId: Id<"bookings">) {
-	return safeTry(async function* () {
-		const booking = yield* getBookingRow(ctx, bookingId);
-
-		return ok(nullIfMissingBooking(booking));
-	});
+	return getBookingRow(ctx, bookingId).map((booking) => bookingWithClientNotes(ctx, booking));
 }
 
 export function loadInternalDeliverablesCustomerType(ctx: QueryCtx, bookingId: Id<"bookings">) {

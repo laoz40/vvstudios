@@ -15,7 +15,7 @@ import {
 	type AdminEditPendingInvoiceAttempt
 } from "#studio/features/admin/lib/admin-edit-machine";
 
-export type PreparedAdminEdit<TDraft extends EditInvoiceDraft> = {
+type PreparedAdminEdit<TDraft extends EditInvoiceDraft> = {
 	draft: TDraft;
 	warnings: AdminEditConfirmationWarnings;
 	requiresConfirmation: boolean;

@@ -19,7 +19,7 @@ export type BookingDetailsData = Pick<
 	| "handcraftedClipsQuantity"
 >;
 
-export interface BookingDetailsProps {
+interface BookingDetailsProps {
 	booking: BookingDetailsData;
 }
 

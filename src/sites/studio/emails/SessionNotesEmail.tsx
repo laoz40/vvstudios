@@ -8,7 +8,7 @@ import {
 import { Button, Heading, Section, Text } from "@react-email/components";
 import { StudioEmailLayout } from "#studio/emails/StudioEmailLayout";
 
-export type SessionNotesEmailProps = {
+type SessionNotesEmailProps = {
 	kind: "admin" | "editor";
 	clientName: string;
 	sessionDateLabel: string;

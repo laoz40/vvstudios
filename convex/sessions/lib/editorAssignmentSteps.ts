@@ -44,7 +44,6 @@ export function saveEditorAssignment(
 	ctx: MutationCtx,
 	session: Doc<"bookings">,
 	editor: Doc<"editorProfiles"> | undefined,
-	adminNotes: string,
 	editorDueDate: string | undefined,
 	searchBlobPatch: BookingSearchBlobPatch,
 	editing: {
@@ -61,7 +60,6 @@ export function saveEditorAssignment(
 	}
 
 	return patchBookingEditorAssignment(ctx, session, {
-		adminNotes: adminNotes.trim() || undefined,
 		editorDueDate: editor === undefined && !hasIndividualEdits ? undefined : dueDate,
 		assignedEditorTokenIdentifier: editor?.tokenIdentifier,
 		editStatusScope: editing.editStatusScope,

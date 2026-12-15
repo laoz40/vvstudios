@@ -3,7 +3,7 @@ import { ok, safeTry } from "neverthrow";
 import { tupleErr, tupleOk } from "#/lib/result";
 import { internalMutation } from "#convex/_generated/server";
 import { reserveSessionTime, unreserveSessionTime } from "#convex/sessions/services/reservations";
-import { bookingAddonQuantitiesValidator } from "#convex/sessions/checkout";
+import { bookingDetailsFieldsValidator } from "#convex/sessions/checkout";
 import { bookingAddonsValidator } from "#convex/schema";
 import {
 	writeAdminSessionUpdateWithDriveSetup,
@@ -41,18 +41,10 @@ export const clearSessionReservation = internalMutation({
 export const saveAdminSessionUpdate = internalMutation({
 	args: {
 		bookingId: v.id("bookings"),
-		name: v.string(),
-		phone: v.string(),
-		accountName: v.string(),
-		abn: v.optional(v.string()),
-		email: v.string(),
+		...bookingDetailsFieldsValidator,
 		date: v.string(),
 		time: v.string(),
-		duration: v.string(),
 		service: v.string(),
-		addons: bookingAddonsValidator,
-		...bookingAddonQuantitiesValidator,
-		notes: v.optional(v.string()),
 		googleCalendarId: v.optional(v.string()),
 		googleEventId: v.optional(v.string()),
 		confirmBooking: v.optional(v.boolean()),

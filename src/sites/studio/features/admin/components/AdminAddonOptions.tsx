@@ -11,7 +11,7 @@ import {
 import { type BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { type BookingFormValues } from "#studio/features/booking-form/lib/booking-form-model";
 
-export type AdminAddonOptionsProps = {
+type AdminAddonOptionsProps = {
 	initialAddons: BookingFormValues["addons"];
 	initialQuantities: BookingAddonQuantities;
 	disabled: boolean;
