@@ -113,7 +113,7 @@ export function buildSessionUpdateInput(
 		input.abn = parsedValues.abn;
 	}
 
-	if (parsedValues.notes !== initialNotes) {
+	if (parsedValues.notes !== initialNotes.trim()) {
 		input.notes = parsedValues.notes;
 	}
 
