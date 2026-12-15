@@ -13,8 +13,10 @@ import { sendBookingRescheduledCustomerEmail } from "#convex/email/services/book
 import { sendSessionHostDetailsEmail } from "#convex/email/services/hostBookingEmails";
 import { bookingRescheduledCustomerEmailArgs } from "#convex/sessions/lib/rescheduleEmails";
 
+type BookingWithClientNotes = Doc<"bookings"> & { notes?: string };
+
 export function sendBookingRescheduledEmailsForBooking(
-	booking: Doc<"bookings">,
+	booking: BookingWithClientNotes,
 	options: { originalDate: string; originalTime: string; rescheduleUrl?: string }
 ) {
 	return safeTry(async function* () {
@@ -32,7 +34,7 @@ export function sendBookingRescheduledEmailsForBooking(
 }
 
 function sendSessionHostRescheduleEmailForBooking(
-	booking: Doc<"bookings">,
+	booking: BookingWithClientNotes,
 	reschedule: { originalDate: string; originalTime: string }
 ) {
 	return safeTry(async function* () {

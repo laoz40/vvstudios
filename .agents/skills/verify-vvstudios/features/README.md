@@ -49,7 +49,7 @@ The Playwright section starts with `Preconditions:` and uses labeled bullets tha
 - [Booking confirmation](./booking-confirmation.md) covers paid single-session checkout and the confirmation page.
 - [Package session scheduling](./package-session-scheduling.md) covers package checkout and scheduling the first package session from the email link.
 - [Customer reschedule](./customer-reschedule.md) covers pay, invoice reschedule link, and reschedule-complete read-back.
-- [Clerk login](./clerk-login.md) covers `/login` (Administrator login) and Clerk testing sign-in.
+- [Clerk login](./clerk-login.md) covers `/login` (Sign in to Vertigo Visuals) and Clerk testing sign-in.
 - [Admin dashboard](./admin-dashboard.md) covers `/dashboard` Sessions, Packages, and Contractors tabs plus sign-out.
 - [Editor dashboard](./editor-dashboard.md) covers assigned sessions on **Edits** / **History**. The helper creates a temp Clerk editor, admin-assigns a confirmed session, then asserts that customer row.
 

@@ -1,7 +1,9 @@
 import { mergeInvoiceAddonQuantities } from "#studio/features/admin/lib/admin-edit-draft";
-import type { Doc } from "#convex/_generated/dataModel";
 import { tupleErr, tupleOk, type Result } from "#/lib/result";
-import { toAdminSessionDuration } from "#studio/features/admin/lib/admin-sessions";
+import {
+	type SessionRecord,
+	toAdminSessionDuration
+} from "#studio/features/admin/lib/admin-sessions";
 import {
 	bookingSchema,
 	type BookingFormValues
@@ -13,7 +15,7 @@ import {
 import type { BookingService } from "#/domain/booking/catalog";
 
 type DownloadAdminBookingInvoiceInput = {
-	session: Doc<"bookings">;
+	session: SessionRecord;
 	addons?: BookingFormValues["addons"];
 	createdAt?: number;
 } & BookingAddonQuantities & {

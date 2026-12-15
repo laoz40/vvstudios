@@ -42,8 +42,6 @@ describe("contractor retirement", () => {
 					service: "Remote Podcast",
 					assignedEditorTokenIdentifier: editorTokenIdentifier,
 					assignedEditorDisplayName: "Retiring Editor",
-					adminNotes: "Admin handoff note",
-					editorNotes: "Session-specific editor note",
 					editStatus
 				})
 			)
@@ -71,48 +69,32 @@ describe("contractor retirement", () => {
 
 		expect(
 			retiredRows.map(
-				({
+				({ assignedEditorTokenIdentifier, assignedEditorDisplayName, editStatus }) => ({
 					assignedEditorTokenIdentifier,
 					assignedEditorDisplayName,
-					editStatus,
-					adminNotes,
-					editorNotes
-				}) => ({
-					assignedEditorTokenIdentifier,
-					assignedEditorDisplayName,
-					editStatus,
-					adminNotes,
-					editorNotes
+					editStatus
 				})
 			)
 		).toEqual([
 			{
 				assignedEditorTokenIdentifier: undefined,
 				assignedEditorDisplayName: undefined,
-				editStatus: "to_edit",
-				adminNotes: "Admin handoff note",
-				editorNotes: "Session-specific editor note"
+				editStatus: "to_edit"
 			},
 			{
 				assignedEditorTokenIdentifier: undefined,
 				assignedEditorDisplayName: undefined,
-				editStatus: "editing",
-				adminNotes: "Admin handoff note",
-				editorNotes: "Session-specific editor note"
+				editStatus: "editing"
 			},
 			{
 				assignedEditorTokenIdentifier: undefined,
 				assignedEditorDisplayName: undefined,
-				editStatus: "review",
-				adminNotes: "Admin handoff note",
-				editorNotes: "Session-specific editor note"
+				editStatus: "review"
 			},
 			{
 				assignedEditorTokenIdentifier: editorTokenIdentifier,
 				assignedEditorDisplayName: "Retiring Editor",
-				editStatus: "completed",
-				adminNotes: "Admin handoff note",
-				editorNotes: "Session-specific editor note"
+				editStatus: "completed"
 			}
 		]);
 		expect(retiredContractors.page).toMatchObject([
@@ -140,48 +122,32 @@ describe("contractor retirement", () => {
 
 		expect(
 			reactivatedRows.map(
-				({
+				({ assignedEditorTokenIdentifier, assignedEditorDisplayName, editStatus }) => ({
 					assignedEditorTokenIdentifier,
 					assignedEditorDisplayName,
-					editStatus,
-					adminNotes,
-					editorNotes
-				}) => ({
-					assignedEditorTokenIdentifier,
-					assignedEditorDisplayName,
-					editStatus,
-					adminNotes,
-					editorNotes
+					editStatus
 				})
 			)
 		).toEqual([
 			{
 				assignedEditorTokenIdentifier: undefined,
 				assignedEditorDisplayName: undefined,
-				editStatus: "to_edit",
-				adminNotes: "Admin handoff note",
-				editorNotes: "Session-specific editor note"
+				editStatus: "to_edit"
 			},
 			{
 				assignedEditorTokenIdentifier: undefined,
 				assignedEditorDisplayName: undefined,
-				editStatus: "editing",
-				adminNotes: "Admin handoff note",
-				editorNotes: "Session-specific editor note"
+				editStatus: "editing"
 			},
 			{
 				assignedEditorTokenIdentifier: undefined,
 				assignedEditorDisplayName: undefined,
-				editStatus: "review",
-				adminNotes: "Admin handoff note",
-				editorNotes: "Session-specific editor note"
+				editStatus: "review"
 			},
 			{
 				assignedEditorTokenIdentifier: editorTokenIdentifier,
 				assignedEditorDisplayName: "Retiring Editor",
-				editStatus: "completed",
-				adminNotes: "Admin handoff note",
-				editorNotes: "Session-specific editor note"
+				editStatus: "completed"
 			}
 		]);
 	});
