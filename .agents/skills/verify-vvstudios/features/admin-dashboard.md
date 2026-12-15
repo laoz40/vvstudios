@@ -8,7 +8,7 @@ An authorised admin signs in and manages sessions, packages, and contractors on 
 - `dashboard-admin-tabs` shows tabs **Sessions**, **Packages**, and **Contractors**.
 - `dashboard-sessions-table` shows session filters (**Inbox**, **All sessions**) and search placeholder `Search sessions...`.
 - `dashboard-packages-tab` switches to **Packages** and shows package table chrome.
-- `dashboard-sign-out` uses **Sign out** and returns to `/login` with **Administrator login**.
+- `dashboard-sign-out` uses **Sign out** and returns to `/login` with **Sign in to Vertigo Visuals**.
 
 ## How to get to it (user POV)
 
@@ -31,7 +31,7 @@ Preconditions:
 - **Sessions chrome.** **Inbox** and **All sessions** visible. Search input placeholder `Search sessions...`. Table or empty state is enough; do not query Convex.
 - **Packages tab.** Click tab **Packages** (`exact: true`; **All packages** also matches a substring). Packages view is visible (not stuck on **Calibrating systems**).
 - **Contractors tab.** Click tab **Contractors**. Contractors table or empty state is visible.
-- **Sign out.** Click **Sign out**. URL `/login`, heading **Administrator login**.
+- **Sign out.** Click **Sign out**. URL `/login`, heading **Sign in to Vertigo Visuals**.
 - **Proof.** Screenshots written by `drive-auth.ts`: `login.png`, `dashboard-sessions.png` (tabs + Sign out), `dashboard-packages.png`, `dashboard-contractors.png`, `login-after-sign-out.png`.
 
 ## Gotchas

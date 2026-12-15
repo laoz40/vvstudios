@@ -14,6 +14,7 @@ import {
 	buildBookingSearchBlob,
 	buildPackageSearchBlob
 } from "#convex/shared/lib/adminSearch/adminSearchBlob";
+import { appendClientNotes } from "#convex/sessions/lib/messages";
 
 const SESSION_STATUSES_OTHER: Array<Doc<"bookings">["status"]> = [
 	"pending_payment",
@@ -540,6 +541,8 @@ async function insertSeedBooking(
 	const contact = seedContactFields(args.personaIndex);
 	const service = SERVICES[args.index % SERVICES.length] ?? "Table Setup";
 
+	const notes = args.index % 7 === 0 ? `${contact.accountName} requested teleprompter` : undefined;
+
 	const bookingFields = {
 		...contact,
 		date,
@@ -564,14 +567,17 @@ async function insertSeedBooking(
 				? (["to_edit", "editing", "review", "completed"] as const)[args.index % 4]
 				: undefined,
 		googleEventId: status === "confirmed" ? `seed-event-${args.index}` : undefined,
-		googleCalendarId: status === "confirmed" ? "seed-calendar" : undefined,
-		notes: args.index % 7 === 0 ? `${contact.accountName} requested teleprompter` : undefined
+		googleCalendarId: status === "confirmed" ? "seed-calendar" : undefined
 	};
 
-	return ctx.db.insert("bookings", {
+	const bookingId = await ctx.db.insert("bookings", {
 		...bookingFields,
-		searchBlob: buildBookingSearchBlob(bookingFields)
+		searchBlob: buildBookingSearchBlob({ ...bookingFields, notes })
 	});
+
+	await appendClientNotes(ctx, bookingId, notes);
+
+	return bookingId;
 }
 
 function seedContactFields(personaIndex: number) {

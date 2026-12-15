@@ -4,7 +4,9 @@ import type { MutationCtx } from "#convex/_generated/server";
 import { buildBookingSearchBlob } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 import { okOrThrow } from "#convex/shared/lib/result";
 
-type BookingInsert = Omit<Doc<"bookings">, "_id" | "_creationTime" | "searchBlob">;
+type BookingInsert = Omit<Doc<"bookings">, "_id" | "_creationTime" | "searchBlob"> & {
+	notes?: string;
+};
 
 export function insertBookingWithClientNotes(ctx: MutationCtx, bookingFields: BookingInsert) {
 	const { notes, ...fields } = bookingFields;

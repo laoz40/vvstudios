@@ -81,10 +81,12 @@ type SessionFieldChangeSummary = {
 	googleEventFieldsChanged: boolean;
 };
 
+type SessionWithClientNotes = Doc<"bookings"> & { notes?: string };
+
 // Compare one editable field from the saved session with the admin's draft.
 // Addons are arrays, so compare their contents instead of the array objects.
 function didSessionEditFieldChange(
-	session: Doc<"bookings">,
+	session: SessionWithClientNotes,
 	values: SessionEditValues,
 	field: SessionEditField
 ) {
@@ -104,7 +106,7 @@ function didSessionEditFieldChange(
 
 // Build summary of what changed
 export function getSessionEditFieldChanges(
-	session: Doc<"bookings">,
+	session: SessionWithClientNotes,
 	values: SessionEditValues
 ): SessionFieldChangeSummary {
 	const valueFields = Object.keys(values).filter(isSessionEditField);
@@ -148,7 +150,7 @@ export function buildAdminSessionUpdatePatch({
 	timeZone,
 	values
 }: {
-	session: Doc<"bookings">;
+	session: SessionWithClientNotes;
 	timeZone: string;
 	values: SessionEditValues;
 }) {

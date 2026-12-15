@@ -3,7 +3,7 @@
  *
  * 1. Editor session PII redaction
  *    The restricted editor sessions query returns useful row fields without phone, email,
- *    payment, or calendar identifiers. Imported notes retain their order and text.
+ *    payment, or calendar identifiers, and blocks unassigned editors from reading messages.
  *
  * 2. Archived session assignment
  *    Admins can assign archived confirmed sessions and the editor sees the saved notes.
@@ -18,7 +18,7 @@ import {
 	seedEditorProfile
 } from "#convex/tests/insertDocumentDefaults";
 import { describe, expect, test } from "vitest";
-import { api, internal } from "#convex/_generated/api";
+import { api } from "#convex/_generated/api";
 import type { Id } from "#convex/_generated/dataModel";
 import { createConvexTest } from "#convex/test.setup";
 
@@ -90,8 +90,6 @@ describe("restricted editor session query", () => {
 		const bookingId = await seedBooking(t, "Safe Projection Customer");
 		await t.run((ctx) =>
 			ctx.db.patch("bookings", bookingId, {
-				adminNotes: "Legacy instructions\nKeep both lines.",
-				editorNotes: "Editor-only context",
 				deliverablesClientNotes: "Client delivery context",
 				deliverablesDriveLink: "https://drive.google.com/drive/folders/test"
 			})
@@ -101,43 +99,26 @@ describe("restricted editor session query", () => {
 		const [denied] = await editor.query(api.sessions.messages.list, { bookingId });
 
 		expect(denied?.reason).toBe("SESSION_NOT_ASSIGNED_TO_EDITOR");
-		await t.mutation(internal.sessions.migrations.backfillSessionMessages, {
-			cursor: null,
-			batchSize: 50
-		});
-		await t.mutation(internal.sessions.migrations.backfillSessionMessages, {
-			cursor: null,
-			batchSize: 50
-		});
 
 		await assignBooking(t, bookingId);
 		const [, history] = await editor.query(api.sessions.messages.list, { bookingId });
 
-		expect(history?.slice(0, 3)).toEqual([
-			{
+		expect(history).toEqual([
+			expect.objectContaining({
 				sequence: 1,
 				role: "client",
 				sender: "Client notes",
 				text: "Safe Projection Customer production notes",
 				isOwn: false,
-				isUnread: false
-			},
-			{
+				isUnread: true
+			}),
+			expect.objectContaining({
 				sequence: 2,
 				role: "admin",
-				sender: "Admin",
-				text: "Legacy instructions\nKeep both lines.",
+				text: "Use the wide camera angle",
 				isOwn: false,
-				isUnread: false
-			},
-			{
-				sequence: 3,
-				role: "editor",
-				sender: "Editor",
-				text: "Editor-only context",
-				isOwn: false,
-				isUnread: false
-			}
+				isUnread: true
+			})
 		]);
 
 		const result = await t
@@ -150,7 +131,7 @@ describe("restricted editor session query", () => {
 					_id: bookingId,
 					name: "Safe Projection Customer",
 					accountName: "Safe Projection Customer Pty Ltd",
-					conversation: { count: 4, latest: { role: "admin", text: "Use the wide camera angle" } },
+					conversation: { count: 2, latest: { role: "admin", text: "Use the wide camera angle" } },
 					editorDueDate: "2030-02-09",
 					deliverablesClientNotes: "Client delivery context",
 					deliverablesDriveLink: "https://drive.google.com/drive/folders/test",

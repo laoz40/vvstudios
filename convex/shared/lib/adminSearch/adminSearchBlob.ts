@@ -11,8 +11,8 @@ import { okOrThrow } from "#convex/shared/lib/result";
 
 type BookingSearchBlobFields = Pick<
 	Doc<"bookings">,
-	"name" | "phone" | "accountName" | "abn" | "email" | "instagramHandle" | "receiptNumber" | "notes"
->;
+	"name" | "phone" | "accountName" | "abn" | "email" | "instagramHandle" | "receiptNumber"
+> & { notes?: string };
 
 type PackageSearchBlobFields = Pick<
 	Doc<"packages">,
