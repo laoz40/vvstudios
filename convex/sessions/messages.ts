@@ -4,6 +4,7 @@ import { tupleErr, tupleOk } from "#/lib/result";
 import { mutation, query } from "#convex/_generated/server";
 import {
 	readConversation,
+	changeMessageReads,
 	postMessage,
 	notifyEditor,
 	notifyAdmin
@@ -12,6 +13,18 @@ import {
 export const list = query({
 	args: { bookingId: v.id("bookings") },
 	handler: (ctx, { bookingId }) => readConversation(ctx, bookingId).match(tupleOk, tupleErr)
+});
+
+export const markRead = mutation({
+	args: { bookingId: v.id("bookings"), sequences: v.array(v.number()) },
+	handler: (ctx, { bookingId, sequences }) =>
+		changeMessageReads(ctx, bookingId, sequences, true).match(tupleOk, tupleErr)
+});
+
+export const markUnread = mutation({
+	args: { bookingId: v.id("bookings"), sequence: v.number() },
+	handler: (ctx, { bookingId, sequence }) =>
+		changeMessageReads(ctx, bookingId, [sequence], false).match(tupleOk, tupleErr)
 });
 
 export const send = mutation({

@@ -29,11 +29,11 @@ export function listActiveEditorsForAdmin(ctx: QueryCtx) {
 	});
 }
 
-function loadEditorDashboardRow(ctx: QueryCtx, session: Doc<"bookings">) {
+function loadEditorDashboardRow(ctx: QueryCtx, session: Doc<"bookings">, viewerToken: string) {
 	return ResultAsync.combine([
 		loadEditorSessionDriveFolders(ctx, session),
 		loadSessionEditsWithRevisions(ctx, session),
-		ResultAsync.fromSafePromise(conversationSummary(ctx, session._id))
+		ResultAsync.fromSafePromise(conversationSummary(ctx, session._id, viewerToken))
 	]).map(([driveFolders, edits, conversation]) => ({
 		_id: session._id,
 		name: session.name,
@@ -72,7 +72,9 @@ export function listEditorSessionsForAssignee(ctx: QueryCtx, paginationOpts: Pag
 		const visibleSessions = visibleEditorSessions(bookingsPage.page);
 
 		const page = yield* ResultAsync.combine(
-			visibleSessions.map((session) => loadEditorDashboardRow(ctx, session))
+			visibleSessions.map((session) =>
+				loadEditorDashboardRow(ctx, session, identity.tokenIdentifier)
+			)
 		);
 
 		return ok({ ...bookingsPage, page });

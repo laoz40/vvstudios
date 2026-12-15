@@ -118,15 +118,26 @@ describe("restricted editor session query", () => {
 				sequence: 1,
 				role: "client",
 				sender: "Client notes",
-				text: "Safe Projection Customer production notes"
+				text: "Safe Projection Customer production notes",
+				isOwn: false,
+				isUnread: false
 			},
 			{
 				sequence: 2,
 				role: "admin",
 				sender: "Admin",
-				text: "Legacy instructions\nKeep both lines."
+				text: "Legacy instructions\nKeep both lines.",
+				isOwn: false,
+				isUnread: false
 			},
-			{ sequence: 3, role: "editor", sender: "Editor", text: "Editor-only context" }
+			{
+				sequence: 3,
+				role: "editor",
+				sender: "Editor",
+				text: "Editor-only context",
+				isOwn: false,
+				isUnread: false
+			}
 		]);
 
 		const result = await t

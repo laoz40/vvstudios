@@ -273,6 +273,12 @@ export default defineSchema({
 		.index("by_tokenHash", ["tokenHash"])
 		.index("by_bookingId_and_status", ["bookingId", "status"]),
 
+	sessionMessageReads: defineTable({
+		bookingId: v.id("bookings"),
+		tokenIdentifier: v.string(),
+		sequence: v.number(),
+		isRead: v.boolean()
+	}).index("by_bookingId_tokenIdentifier_sequence", ["bookingId", "tokenIdentifier", "sequence"]),
 	sessionMessages: defineTable({
 		bookingId: v.id("bookings"),
 		sequence: v.number(),

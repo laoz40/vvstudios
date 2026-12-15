@@ -28,8 +28,8 @@ export function buildPublicSessionStatusResponse(session: Doc<"bookings">) {
 }
 
 export function listSessionsService(ctx: QueryCtx, args: ListSessionsArgs) {
-	return requirePermission(ctx, "view:sensitive-booking-data").map(() =>
-		listAdminSessions(ctx, args)
+	return requirePermission(ctx, "view:sensitive-booking-data").map((identity) =>
+		listAdminSessions(ctx, args, identity.tokenIdentifier)
 	);
 }
 
