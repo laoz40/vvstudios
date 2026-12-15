@@ -159,7 +159,7 @@ export function validateActiveRescheduleLink(link: Doc<"bookingRescheduleLinks">
 }
 
 export function isRescheduleLinkExpired(
-	link: Pick<SessionRescheduleLink, "expiresAt">,
+	link: SessionRescheduleLink,
 	session: ReschedulableSession,
 	now: number
 ) {
@@ -231,10 +231,16 @@ export function getRescheduleLinkRow(
 	return okOrThrow(ctx.db.get("bookingRescheduleLinks", linkId));
 }
 
+interface RescheduleLinkPatch {
+	status?: SessionRescheduleLinkStatus;
+	usedAt?: number;
+	expiresAt?: number;
+}
+
 export function patchRescheduleLinkRow(
 	ctx: MutationCtx,
 	linkId: Id<"bookingRescheduleLinks">,
-	patch: Partial<Pick<Doc<"bookingRescheduleLinks">, "status" | "usedAt" | "expiresAt">>
+	patch: RescheduleLinkPatch
 ) {
 	return okOrThrow(ctx.db.patch("bookingRescheduleLinks", linkId, patch).then(() => null));
 }

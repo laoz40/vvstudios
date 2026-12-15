@@ -1,24 +1,24 @@
-import type { Doc, Id } from "#convex/_generated/dataModel";
+import type { Id } from "#convex/_generated/dataModel";
+import type { BookingAddon } from "#/domain/booking/catalog";
 import {
 	type BookingAddonQuantities,
 	pickBookingAddonQuantities
 } from "#/domain/booking/addon-quantities";
 import type { SendSessionHostDetailsEmailArgs } from "#convex/shared/lib/email/emailRenders";
 
-type SessionHostDetails = Pick<
-	Doc<"bookings">,
-	| "name"
-	| "email"
-	| "phone"
-	| "accountName"
-	| "abn"
-	| "date"
-	| "time"
-	| "service"
-	| "duration"
-	| "addons"
-> &
-	BookingAddonQuantities & { notes?: string };
+interface SessionHostDetails extends BookingAddonQuantities {
+	name: string;
+	email: string;
+	phone: string;
+	accountName: string;
+	abn?: string;
+	date: string;
+	time: string;
+	service: string;
+	duration: string;
+	addons: BookingAddon[];
+	notes?: string;
+}
 
 export function buildSessionHostDetailsEmailArgs(
 	bookingId: Id<"bookings">,

@@ -15,11 +15,12 @@ interface PackageReceiptEmailAttemptArgs {
 	packageId: Id<"packages">;
 	status: "sent" | "failed";
 	receiptNumber?: string;
+	failureCode?: string;
 }
 
 function patchReceiptEmailForPackage(
 	ctx: MutationCtx,
-	args: PackageReceiptEmailAttemptArgs & { failureCode?: string },
+	args: PackageReceiptEmailAttemptArgs,
 	packageFromDb: Doc<"packages">
 ) {
 	return safeTry(async function* () {
@@ -53,7 +54,7 @@ export function writePackageScheduleEmailAttempt(
 
 export function writePackageReceiptEmailAttempt(
 	ctx: MutationCtx,
-	args: PackageReceiptEmailAttemptArgs & { failureCode?: string }
+	args: PackageReceiptEmailAttemptArgs
 ) {
 	return safeTry(async function* () {
 		const packageRecord = yield* getPackageFromDb(ctx, args.packageId);

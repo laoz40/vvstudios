@@ -17,7 +17,7 @@ export interface PermissionActionError {
 	reason: "NOT_AUTHENTICATED" | "NOT_AUTHORIZED";
 }
 
-export function requireUser(ctx: Pick<QueryCtx, "auth">) {
+export function requireUser(ctx: { auth: QueryCtx["auth"] }) {
 	return safeTry(async function* () {
 		const identity = yield* getUserIdentity(ctx);
 		const authenticatedIdentity = yield* requireAuthenticatedIdentity(identity);
@@ -26,7 +26,7 @@ export function requireUser(ctx: Pick<QueryCtx, "auth">) {
 	});
 }
 
-export function requireAdminUser(ctx: Pick<QueryCtx, "auth">) {
+export function requireAdminUser(ctx: { auth: QueryCtx["auth"] }) {
 	return safeTry(async function* () {
 		const user = yield* requireUser(ctx);
 		const identity = yield* requireAdminIdentity(user);

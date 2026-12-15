@@ -101,8 +101,13 @@ export function buildPaidPackageResult(
 	};
 }
 
+interface PaidPackageDoc extends Doc<"packages"> {
+	expiresAt: number;
+	paidAt: number;
+}
+
 export function refreshedScheduleTokenResultForPackage(
-	packageFromDb: Doc<"packages"> & { expiresAt: number; paidAt: number },
+	packageFromDb: PaidPackageDoc,
 	scheduleTokenHash: string,
 	token: string
 ): PaidPackageResult {

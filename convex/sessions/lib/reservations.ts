@@ -1,5 +1,3 @@
-import type { Doc } from "#convex/_generated/dataModel";
-
 export const SLOT_RESERVATION_TTL_MS = 10 * 60 * 1000;
 
 export interface SessionReservation {
@@ -8,14 +6,13 @@ export interface SessionReservation {
 	duration: string;
 }
 
-export type SessionReservationBooking = Pick<
-	Doc<"bookings">,
-	| "reservationCreatedAt"
-	| "reservationSessionStartAt"
-	| "reservationDuration"
-	| "sessionStartAt"
-	| "duration"
->;
+export interface SessionReservationBooking {
+	reservationCreatedAt?: number;
+	reservationSessionStartAt?: number;
+	reservationDuration?: string;
+	sessionStartAt: number;
+	duration: string;
+}
 
 export function getReservedTarget(session: SessionReservationBooking) {
 	if (session.reservationCreatedAt === undefined) return null;

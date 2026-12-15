@@ -21,13 +21,11 @@ type AdminSearchPageFetcher<T> = (
 	numItems: number
 ) => Promise<PaginationResult<T>>;
 
-export function applyAdminArchivedSearchFilter<SearchField extends string, FilterResult>(
-	indexQuery: {
-		search(
-			field: SearchField,
-			query: string
-		): FilterResult & { eq(field: "archived", value: false): FilterResult };
-	},
+export function applyAdminArchivedSearchFilter<
+	SearchField extends string,
+	FilterResult extends { eq(field: "archived", value: false): FilterResult }
+>(
+	indexQuery: { search(field: SearchField, query: string): FilterResult },
 	searchField: SearchField,
 	searchText: string,
 	view: AdminArchivedListView

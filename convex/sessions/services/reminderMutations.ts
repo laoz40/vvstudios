@@ -15,9 +15,17 @@ interface ReminderBookingArgs {
 	bookingId: Id<"bookings">;
 }
 
+interface ReminderBookingTimestampArgs extends ReminderBookingArgs {
+	now: number;
+}
+
+interface ReminderBookingFailureArgs extends ReminderBookingArgs {
+	failureCode: string;
+}
+
 function claimReminderAfterSessionStep(
 	ctx: MutationCtx,
-	args: ReminderBookingArgs & { now: number },
+	args: ReminderBookingTimestampArgs,
 
 	session: Doc<"bookings">
 ) {
@@ -35,10 +43,7 @@ export function listConfirmedSessionsDueForReminderEmail(
 	return takeConfirmedBookingsInReminderWindow(ctx, args);
 }
 
-export function claimSessionReminderEmail(
-	ctx: MutationCtx,
-	args: ReminderBookingArgs & { now: number }
-) {
+export function claimSessionReminderEmail(ctx: MutationCtx, args: ReminderBookingTimestampArgs) {
 	return safeTry(async function* () {
 		const session = yield* getSessionFromDb(ctx, args.bookingId);
 		const sendableSession = yield* validateSendableUnclaimedReminder(session);
@@ -50,7 +55,7 @@ export function claimSessionReminderEmail(
 
 export function writeSessionReminderEmailSent(
 	ctx: MutationCtx,
-	args: ReminderBookingArgs & { now: number }
+	args: ReminderBookingTimestampArgs
 ) {
 	return safeTry(async function* () {
 		yield* getSessionFromDb(ctx, args.bookingId);
@@ -62,7 +67,7 @@ export function writeSessionReminderEmailSent(
 
 export function writeSessionReminderEmailFailed(
 	ctx: MutationCtx,
-	args: ReminderBookingArgs & { failureCode: string }
+	args: ReminderBookingFailureArgs
 ) {
 	return safeTry(async function* () {
 		yield* getSessionFromDb(ctx, args.bookingId);

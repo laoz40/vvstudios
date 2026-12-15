@@ -98,7 +98,11 @@ export function patchBookingFields(
 }
 
 export function isSessionEligibleForAutoArchive(
-	session: Pick<Doc<"bookings">, "status" | "sessionStartAt" | "editStatus">,
+	session: {
+		status: Doc<"bookings">["status"];
+		sessionStartAt: number;
+		editStatus?: Doc<"bookings">["editStatus"];
+	},
 	stripeSummary: StripeInvoiceAmountSummary | null,
 	now = Date.now()
 ): boolean {

@@ -1,11 +1,22 @@
 import { getHostEmails } from "#convex/shared/lib/email/emailSend";
 
-type SessionNotesEmailArgs = {
+interface SessionNotesEmailBase {
 	clientName: string;
 	sessionDate: string;
 	notes: string;
 	idempotencyKey: string;
-} & ({ kind: "admin"; editorEmail: string } | { kind: "editor" });
+}
+
+interface AdminSessionNotesEmailArgs extends SessionNotesEmailBase {
+	kind: "admin";
+	editorEmail: string;
+}
+
+interface EditorSessionNotesEmailArgs extends SessionNotesEmailBase {
+	kind: "editor";
+}
+
+type SessionNotesEmailArgs = AdminSessionNotesEmailArgs | EditorSessionNotesEmailArgs;
 
 export function buildSessionNotesEmailRequest(args: SessionNotesEmailArgs, html: string) {
 	const subjectPrefix =

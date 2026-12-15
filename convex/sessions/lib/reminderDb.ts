@@ -9,6 +9,14 @@ interface ReminderBookingArgs {
 	bookingId: Id<"bookings">;
 }
 
+interface ReminderBookingTimestampArgs extends ReminderBookingArgs {
+	now: number;
+}
+
+interface ReminderBookingFailureArgs extends ReminderBookingArgs {
+	failureCode: string;
+}
+
 export function validateSendableUnclaimedReminder(
 	session: Doc<"bookings">
 ): Result<
@@ -46,7 +54,7 @@ export function takeConfirmedBookingsInReminderWindow(
 
 export function patchSessionReminderEmailClaimed(
 	ctx: MutationCtx,
-	args: ReminderBookingArgs & { now: number }
+	args: ReminderBookingTimestampArgs
 ) {
 	return okOrThrow(
 		ctx.db
@@ -60,7 +68,7 @@ export function patchSessionReminderEmailClaimed(
 
 export function patchSessionReminderEmailSent(
 	ctx: MutationCtx,
-	args: ReminderBookingArgs & { now: number }
+	args: ReminderBookingTimestampArgs
 ) {
 	return okOrThrow(
 		ctx.db
@@ -75,7 +83,7 @@ export function patchSessionReminderEmailSent(
 
 export function patchSessionReminderEmailFailed(
 	ctx: MutationCtx,
-	args: ReminderBookingArgs & { failureCode: string }
+	args: ReminderBookingFailureArgs
 ) {
 	return okOrThrow(
 		ctx.db

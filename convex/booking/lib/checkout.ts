@@ -36,7 +36,8 @@ export function insertPendingCheckoutBookingFields(
 ) {
 	return insertBookingWithClientNotes(
 		ctx,
-		buildPendingPaymentBookingFields(args, sessionStartAt, driveClientId)
+		buildPendingPaymentBookingFields(args, sessionStartAt, driveClientId),
+		args.notes
 	).map((bookingId) => ({ bookingId }));
 }
 

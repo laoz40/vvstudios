@@ -3,12 +3,12 @@ import type { AdminSessionUpdateArgs } from "#convex/sessions/lib/adminEdit";
 import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import type { BookingAddon } from "#/domain/booking/catalog";
 
-export type SaveAdminSessionUpdateArgs = AdminSessionUpdateArgs & {
+export interface SaveAdminSessionUpdateArgs extends AdminSessionUpdateArgs {
 	googleCalendarId?: string;
 	googleEventId?: string;
 	confirmBooking?: boolean;
 	reservation?: SessionReservation;
-};
+}
 
 export interface SaveClientSessionRescheduleArgs {
 	bookingId: Id<"bookings">;

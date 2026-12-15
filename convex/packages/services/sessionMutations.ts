@@ -74,7 +74,9 @@ interface PackageSessionRequestArgs {
 	now: number;
 }
 
-type PackageRescheduleRequestArgs = PackageSessionRequestArgs & { bookingId: Id<"bookings"> };
+interface PackageRescheduleRequestArgs extends PackageSessionRequestArgs {
+	bookingId: Id<"bookings">;
+}
 
 interface PackageUnscheduleRequestArgs {
 	bookingId: Id<"bookings">;
@@ -186,7 +188,7 @@ export function loadEditablePackageSessionForUnschedule(
 
 export function loadValidPackageAndCapacityConsumingSessions(
 	ctx: MutationCtx,
-	args: Pick<SaveCreatedPackageSessionArgs, "token" | "now">
+	args: { token: string; now: number }
 ) {
 	return safeTry(async function* () {
 		const packageRecord = yield* getValidPackageByToken(ctx, args.token, args.now);
@@ -197,7 +199,7 @@ export function loadValidPackageAndCapacityConsumingSessions(
 }
 
 export function rejectFullPackageAndParseSessionStartTime(
-	args: Pick<SaveCreatedPackageSessionArgs, "date" | "time">,
+	args: { date: string; time: string },
 	packageFromDb: ValidPackage,
 	packageSessions: Doc<"bookings">[]
 ) {
@@ -248,7 +250,7 @@ function persistPackageSessionAfterDriveClient(
 	);
 
 	return safeTry(async function* () {
-		const booking = yield* insertBookingWithClientNotes(ctx, bookingFields);
+		const booking = yield* insertBookingWithClientNotes(ctx, bookingFields, args.notes);
 
 		const scheduledBooking = yield* scheduleDriveSetupAfterPackageSessionInsert(
 			ctx,

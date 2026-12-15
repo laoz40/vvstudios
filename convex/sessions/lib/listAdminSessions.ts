@@ -61,14 +61,27 @@ interface AdminSessionSearchContext {
 	paginationOpts: AdminSessionPaginationOpts;
 }
 
-interface AdminBlobSearchIndexArgs {
+interface AdminBlobSearchFilter {
 	searchText: string;
 	view: AdminArchivedListView;
+}
+
+interface AdminBlobSearchIndexArgs extends AdminBlobSearchFilter {
 	paginationOpts: AdminSessionPaginationOpts;
 }
 
-type AdminBookingFieldSearchIndexArgs = AdminBookingPartialFieldSearchArgs &
-	AdminBlobSearchIndexArgs;
+interface AdminBookingFieldSearchQueryArgs extends AdminBlobSearchFilter {
+	indexName: AdminBookingPartialFieldSearchArgs["indexName"];
+	searchField: AdminBookingPartialFieldSearchArgs["searchField"];
+}
+
+interface AdminBookingFieldSearchIndexArgs extends AdminBookingFieldSearchQueryArgs {
+	paginationOpts: AdminSessionPaginationOpts;
+}
+
+interface AdminSessionSearchWithQueryContext extends AdminSessionSearchContext {
+	parsedQuery: ParsedAdminSearchQuery;
+}
 
 function applyAdminSessionListVisibility(
 	sessions: Doc<"bookings">[],
@@ -128,10 +141,7 @@ function paginateAdminSessionsByCreatedAt(
 		.paginate(paginationOpts);
 }
 
-function adminBookingsBlobSearchQuery(
-	ctx: QueryCtx,
-	args: Pick<AdminBlobSearchIndexArgs, "searchText" | "view">
-) {
+function adminBookingsBlobSearchQuery(ctx: QueryCtx, args: AdminBlobSearchFilter) {
 	return ctx.db
 		.query("bookings")
 		.withSearchIndex("search_admin_blob", (indexQuery) =>
@@ -141,7 +151,7 @@ function adminBookingsBlobSearchQuery(
 
 function adminBookingsPackageFieldSearchQuery(
 	ctx: QueryCtx,
-	args: AdminBookingPartialFieldSearchArgs & { view: AdminArchivedListView }
+	args: AdminBookingFieldSearchQueryArgs
 ) {
 	return ctx.db
 		.query("bookings")
@@ -150,10 +160,7 @@ function adminBookingsPackageFieldSearchQuery(
 		);
 }
 
-function adminBookingsFieldSearchQuery(
-	ctx: QueryCtx,
-	args: Pick<AdminBookingFieldSearchIndexArgs, "indexName" | "searchField" | "searchText" | "view">
-) {
+function adminBookingsFieldSearchQuery(ctx: QueryCtx, args: AdminBookingFieldSearchQueryArgs) {
 	switch (args.indexName) {
 		case "search_admin_editor":
 			return ctx.db
@@ -379,7 +386,7 @@ async function paginateAdminSessionsByPrefixQuery(
 
 async function paginateAdminSessionsWithSearch(
 	ctx: QueryCtx,
-	args: AdminSessionSearchContext & { parsedQuery: ParsedAdminSearchQuery }
+	args: AdminSessionSearchWithQueryContext
 ): Promise<AdminSearchListPage<Doc<"bookings">>> {
 	const { parsedQuery } = args;
 

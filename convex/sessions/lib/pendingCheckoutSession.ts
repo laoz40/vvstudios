@@ -5,9 +5,10 @@ import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import type { BookingAddon } from "#/domain/booking/catalog";
 import { normalizePhone } from "#/domain/booking/contact";
 import { okOrThrow } from "#convex/shared/lib/result";
+import { buildBookingSearchBlob } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 import type { SessionAvailabilityValidationError } from "#convex/sessions/lib/calendarTime";
 
-export type CreatePendingCheckoutSessionArgs = {
+export interface CreatePendingCheckoutSessionBase extends BookingAddonQuantities {
 	name: string;
 	phone: string;
 	accountName: string;
@@ -18,8 +19,11 @@ export type CreatePendingCheckoutSessionArgs = {
 	duration: string;
 	service: string;
 	addons: BookingAddon[];
+}
+
+export interface CreatePendingCheckoutSessionArgs extends CreatePendingCheckoutSessionBase {
 	notes?: string;
-} & BookingAddonQuantities;
+}
 
 export function findPendingPaymentBookingAtStartTime(
 	ctx: MutationCtx,
@@ -35,7 +39,7 @@ export function findPendingPaymentBookingAtStartTime(
 	);
 }
 
-export type PendingPaymentBookingInsertFields = CreatePendingCheckoutSessionArgs & {
+export interface PendingPaymentBookingInsertFields extends CreatePendingCheckoutSessionBase {
 	phone: string;
 	email: string;
 	sessionStartAt: number;
@@ -43,25 +47,28 @@ export type PendingPaymentBookingInsertFields = CreatePendingCheckoutSessionArgs
 	pendingPaymentCreatedAt: number;
 	archived: false;
 	driveClientId: Id<"driveClients">;
-};
+	searchBlob: string;
+}
 
 export function buildPendingPaymentBookingFields(
 	args: CreatePendingCheckoutSessionArgs,
 	sessionStartAt: number,
 	driveClientId: Id<"driveClients">
 ): PendingPaymentBookingInsertFields {
+	const { notes, ...bookingArgs } = args;
 	const email = args.email.trim().toLowerCase();
 	const phone = normalizePhone(args.phone);
 
 	return {
-		...args,
+		...bookingArgs,
 		phone,
 		email,
 		sessionStartAt,
 		status: "pending_payment",
 		pendingPaymentCreatedAt: Date.now(),
 		archived: false,
-		driveClientId
+		driveClientId,
+		searchBlob: buildBookingSearchBlob({ ...bookingArgs, phone, email, notes })
 	};
 }
 

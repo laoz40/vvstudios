@@ -9,17 +9,19 @@ import {
 import { latestClientNotes } from "#convex/sessions/lib/messages";
 import { okOrThrow } from "#convex/shared/lib/result";
 
-type BookingSearchBlobFields = Pick<
-	Doc<"bookings">,
-	"name" | "phone" | "accountName" | "abn" | "email" | "instagramHandle" | "receiptNumber"
-> & { notes?: string };
+export interface PackageContactSearchFields {
+	name: string;
+	phone: string;
+	accountName: string;
+	abn?: string;
+	email: string;
+	instagramHandle?: string;
+}
 
-type PackageSearchBlobFields = Pick<
-	Doc<"packages">,
-	"name" | "phone" | "accountName" | "abn" | "email" | "instagramHandle" | "receiptNumber" | "notes"
->;
-
-type ContactSearchBlobFields = BookingSearchBlobFields | PackageSearchBlobFields;
+interface ContactSearchBlobFields extends PackageContactSearchFields {
+	receiptNumber?: string;
+	notes?: string;
+}
 
 function joinSearchStrings(strings: Array<string | undefined>): string {
 	return strings
@@ -45,13 +47,13 @@ function contactSearchStrings(
 }
 
 export function buildBookingSearchBlob(
-	fields: BookingSearchBlobFields,
+	fields: ContactSearchBlobFields,
 	options?: { assignedEditorDisplayName?: string }
 ): string {
 	return joinSearchStrings(contactSearchStrings(fields, [options?.assignedEditorDisplayName]));
 }
 
-export function buildPackageSearchBlob(fields: PackageSearchBlobFields): string {
+export function buildPackageSearchBlob(fields: ContactSearchBlobFields): string {
 	return joinSearchStrings(contactSearchStrings(fields));
 }
 
@@ -61,8 +63,10 @@ function loadAssignedEditorDisplayName(ctx: QueryCtx, tokenIdentifier: string) {
 	);
 }
 
-export type BookingSearchPatchOverrides = Partial<BookingSearchBlobFields> &
-	Pick<Partial<Doc<"bookings">>, "assignedEditorTokenIdentifier" | "assignedEditorDisplayName">;
+export interface BookingSearchPatchOverrides extends Partial<ContactSearchBlobFields> {
+	assignedEditorTokenIdentifier?: string;
+	assignedEditorDisplayName?: string;
+}
 
 export interface BookingSearchBlobPatch {
 	searchBlob: string;
@@ -93,18 +97,15 @@ export function searchBlobPatchForBookingAsync(
 
 export function searchBlobPatchForPackage(
 	packageRecord: Doc<"packages">,
-	overrides: Partial<PackageSearchBlobFields> = {}
+	overrides: Partial<ContactSearchBlobFields> = {}
 ) {
 	return { searchBlob: buildPackageSearchBlob({ ...packageRecord, ...overrides }) };
 }
 
-export type PackageContactSearchFields = Pick<
-	Doc<"packages">,
-	"name" | "phone" | "accountName" | "abn" | "email" | "instagramHandle"
->;
-
-export type PackageSessionBookingContactSearchPatch = PackageContactSearchFields &
-	Pick<Doc<"bookings">, "phone" | "searchBlob" | "assignedEditorDisplayName">;
+export interface PackageSessionBookingContactSearchPatch extends PackageContactSearchFields {
+	searchBlob: string;
+	assignedEditorDisplayName?: string;
+}
 
 export function buildPackageSessionBookingContactSearchPatch(
 	ctx: QueryCtx,

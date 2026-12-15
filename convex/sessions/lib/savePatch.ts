@@ -57,8 +57,8 @@ export function buildClientRescheduleFieldPatch(
 	return patch;
 }
 
-type ClientSessionRescheduleOptionalPatchArgs = ClientRescheduleFieldPatch &
-	SessionCalendarConfirmationPatchArgs;
+interface ClientSessionRescheduleOptionalPatchArgs
+	extends ClientRescheduleFieldPatch, SessionCalendarConfirmationPatchArgs {}
 
 export function buildClientSessionRescheduleOptionalPatch(
 	args: ClientSessionRescheduleOptionalPatchArgs

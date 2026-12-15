@@ -102,7 +102,7 @@ export function requireAuthenticatedIdentity(identity: UserIdentity | null) {
 	return ok(identity);
 }
 
-export function getUserIdentity(ctx: Pick<QueryCtx, "auth">) {
+export function getUserIdentity(ctx: { auth: QueryCtx["auth"] }) {
 	return okOrThrow(ctx.auth.getUserIdentity());
 }
 

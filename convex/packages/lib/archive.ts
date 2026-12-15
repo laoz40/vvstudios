@@ -39,8 +39,17 @@ export function archiveDeadPackage(
 	return okOrThrow(ctx.db.patch("packages", packageId, merged).then(() => null));
 }
 
+interface PackageWindowRecord {
+	expiresAt?: number;
+	packageSize: Doc<"packages">["packageSize"];
+}
+
+interface PackageAutoArchiveRecord extends PackageWindowRecord {
+	status: Doc<"packages">["status"];
+}
+
 function isPackageWindowClosed(
-	packageRecord: Pick<Doc<"packages">, "expiresAt" | "packageSize">,
+	packageRecord: PackageWindowRecord,
 	sessions: PackageAdjustmentSession[],
 	now: number
 ) {
@@ -157,7 +166,7 @@ function isPackageAdjustmentResolved(adjustment: PackageAdjustmentArchiveState |
 }
 
 export function isPackageEligibleForAutoArchive(
-	packageRecord: Pick<Doc<"packages">, "status" | "expiresAt" | "packageSize">,
+	packageRecord: PackageAutoArchiveRecord,
 	sessions: PackageAdjustmentSession[],
 	adjustment: PackageAdjustmentArchiveState | null,
 	customStripeSummary: StripeInvoiceAmountSummary | null,

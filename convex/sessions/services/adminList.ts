@@ -17,13 +17,13 @@ type SessionListSortBy = "session" | "createdAt";
 
 type SessionListSortDirection = "asc" | "desc";
 
-type ListSessionsArgs = PaginationArgs & {
+interface ListSessionsArgs extends PaginationArgs {
 	sortBy?: SessionListSortBy;
 	sortDirection?: SessionListSortDirection;
 	view?: AdminSessionsView;
 	includeStale?: boolean;
 	searchQuery?: string;
-};
+}
 
 export function buildPublicSessionStatusResponse(session: Doc<"bookings">) {
 	return buildPublicSessionStatusResponseFromLib(session);

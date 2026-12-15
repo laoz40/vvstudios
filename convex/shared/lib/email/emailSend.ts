@@ -23,7 +23,11 @@ export function escapeHtml(value: string) {
 		.replaceAll("'", "&#39;");
 }
 
-export function formatAddonsLine(args: { addons: string[] } & BookingAddonQuantities) {
+interface FormatAddonsLineArgs extends BookingAddonQuantities {
+	addons: string[];
+}
+
+export function formatAddonsLine(args: FormatAddonsLineArgs) {
 	if (args.addons.length === 0) {
 		return "None";
 	}

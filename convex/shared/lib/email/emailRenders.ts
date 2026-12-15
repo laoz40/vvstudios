@@ -68,11 +68,10 @@ export function renderSessionNotesEmailHtml(args: {
 	);
 }
 
-export type SendBookingReminderEmailForBookingArgs = {
+interface SendBookingReminderEmailBase extends BookingAddonQuantities {
 	bookingId: Id<"bookings">;
 	name: string;
 	email: string;
-	date: string;
 	startDateTime: string;
 	time: string;
 	timeZone: string;
@@ -81,14 +80,18 @@ export type SendBookingReminderEmailForBookingArgs = {
 	service: string;
 	duration: string;
 	addons: BookingAddon[];
-} & BookingAddonQuantities;
+}
+
+export interface SendBookingReminderEmailForBookingArgs extends SendBookingReminderEmailBase {
+	date: string;
+}
 
 interface SessionHostRescheduleDetails {
 	originalDate: string;
 	originalTime: string;
 }
 
-export type SendBookingRescheduledCustomerEmailArgs = {
+export interface SendBookingRescheduledCustomerEmailArgs extends BookingAddonQuantities {
 	bookingId: Id<"bookings">;
 	addons: BookingAddon[];
 	date: string;
@@ -100,9 +103,9 @@ export type SendBookingRescheduledCustomerEmailArgs = {
 	rescheduleUrl?: string;
 	service: string;
 	time: string;
-} & BookingAddonQuantities;
+}
 
-export type SendSessionHostDetailsEmailArgs = {
+export interface SendSessionHostDetailsEmailArgs extends BookingAddonQuantities {
 	bookingId: Id<"bookings">;
 	invoiceNumber: string;
 	name: string;
@@ -117,9 +120,9 @@ export type SendSessionHostDetailsEmailArgs = {
 	addons: BookingAddon[];
 	notes?: string;
 	reschedule?: SessionHostRescheduleDetails;
-} & BookingAddonQuantities;
+}
 
-export type SendPackageHostDetailsEmailArgs = {
+export interface SendPackageHostDetailsEmailArgs extends BookingAddonQuantities {
 	packageId: Id<"packages">;
 	invoiceNumber: string;
 	name: string;
@@ -132,7 +135,7 @@ export type SendPackageHostDetailsEmailArgs = {
 	notes?: string;
 	packageSize: PackageSize;
 	invoiceDueAt: number;
-} & BookingAddonQuantities;
+}
 
 export interface SendDeliverablesReviewReadyHostEmailArgs {
 	clientName: string;
@@ -316,9 +319,7 @@ export function renderPackageExpiryReminderEmailHtml(args: SendPackageExpiryRemi
 	);
 }
 
-export function renderSessionReminderEmailHtml(
-	args: Omit<SendBookingReminderEmailForBookingArgs, "date">
-) {
+export function renderSessionReminderEmailHtml(args: SendBookingReminderEmailBase) {
 	const {
 		name,
 		startDateTime,
@@ -419,7 +420,7 @@ export function packageHostDetailsEmailSubject(args: SendPackageHostDetailsEmail
 }
 
 export function deliverablesReviewReadyHostEmailSubject(
-	args: SendDeliverablesReviewReadyHostEmailArgs & { sessionDate: string }
+	args: SendDeliverablesReviewReadyHostEmailArgs
 ) {
 	const editDescription =
 		formatStaffReviewEditDescription(args.editLabel, args.revisionRoundNumbers) ?? "Deliverables";

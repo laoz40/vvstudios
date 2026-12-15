@@ -25,7 +25,7 @@ export interface ResolvedAdminSessionUpdate {
 	timingChanged: boolean;
 }
 
-type AdminSessionDatabasePatch = AdminSessionTimingPatch & {
+interface AdminSessionDatabasePatch extends AdminSessionTimingPatch {
 	googleCalendarId?: string;
 	googleEventId?: string;
 	status?: "confirmed";
@@ -34,7 +34,7 @@ type AdminSessionDatabasePatch = AdminSessionTimingPatch & {
 	reservationCreatedAt?: undefined;
 	reservationSessionStartAt?: undefined;
 	reservationDuration?: undefined;
-};
+}
 
 export function adminUpdatePatchForSession(
 	args: SaveAdminSessionUpdateArgs,

@@ -74,17 +74,23 @@ export function lookupBookingAvailabilitySettingsRow(ctx: MutationCtx) {
 	return getMainBookingSettingsRow(ctx);
 }
 
+interface BookingAvailabilitySettingsRowValue extends BookingAvailabilitySettings {
+	key: "main";
+	updatedAt: number;
+	updatedBy: string;
+}
+
 export function patchBookingAvailabilitySettingsRow(
 	ctx: MutationCtx,
 	settingsRowId: Id<"bookingSettings">,
-	value: BookingAvailabilitySettings & { key: "main"; updatedAt: number; updatedBy: string }
+	value: BookingAvailabilitySettingsRowValue
 ) {
 	return okOrThrow(ctx.db.patch("bookingSettings", settingsRowId, value).then(() => null));
 }
 
 export function insertBookingAvailabilitySettingsRow(
 	ctx: MutationCtx,
-	value: BookingAvailabilitySettings & { key: "main"; updatedAt: number; updatedBy: string }
+	value: BookingAvailabilitySettingsRowValue
 ) {
 	return okOrThrow(ctx.db.insert("bookingSettings", value).then(() => null));
 }
@@ -92,13 +98,13 @@ export function insertBookingAvailabilitySettingsRow(
 export function buildBookingAvailabilitySettingsRowValue(
 	settings: BookingAvailabilitySettings,
 	updatedBy: string
-) {
+): BookingAvailabilitySettingsRowValue {
 	return { ...settings, key: "main" as const, updatedAt: Date.now(), updatedBy };
 }
 
 export function upsertBookingAvailabilitySettingsRow(
 	ctx: MutationCtx,
-	value: BookingAvailabilitySettings & { key: "main"; updatedAt: number; updatedBy: string },
+	value: BookingAvailabilitySettingsRowValue,
 	existing: Doc<"bookingSettings"> | null
 ) {
 	return existing

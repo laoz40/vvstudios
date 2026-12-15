@@ -8,7 +8,9 @@ import { getTimeZoneDate, getTimeZoneDayRange } from "#/domain/time/studio-time"
 import { fromConvexTuple } from "#convex/shared/lib/result";
 import { logError } from "#convex/shared/lib/logger";
 
-export type PackageExpiryReminderCandidate = Doc<"packages"> & { remainingSessions: number };
+export interface PackageExpiryReminderCandidate extends Doc<"packages"> {
+	remainingSessions: number;
+}
 
 export function expiryReminderCandidate(record: Doc<"packages">, sessions: Doc<"bookings">[]) {
 	return { ...record, remainingSessions: record.packageSize - sessions.length };
@@ -26,7 +28,9 @@ function calendarDay(timestamp: number) {
 	return Date.UTC(year, month - 1, day) / (24 * 60 * 60 * 1000);
 }
 
-export type DueExpiryCandidate = PackageExpiryReminderCandidate & { expiresAt: number };
+export interface DueExpiryCandidate extends PackageExpiryReminderCandidate {
+	expiresAt: number;
+}
 
 export function dueExpiryReminder(record: PackageExpiryReminderCandidate, now: number) {
 	const { expiresAt, remainingSessions } = record;

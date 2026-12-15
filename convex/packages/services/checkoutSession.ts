@@ -57,7 +57,7 @@ export function runPackageCheckoutSubmitRateLimit(
 }
 
 interface PendingPackageCheckoutDraft {
-	packageFromDb: PackageInvoiceInput & { _id: Id<"packages"> };
+	packageFromDb: PackageInvoiceInput;
 	checkoutLineItems: PackageCheckoutLineItems;
 }
 

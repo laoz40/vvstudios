@@ -1,5 +1,8 @@
 import { err, ok, type Result } from "neverthrow";
-import type { Doc } from "#convex/_generated/dataModel";
+import type { Doc, Id } from "#convex/_generated/dataModel";
+import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
+import type { BookingAddon } from "#/domain/booking/catalog";
+import type { PackageSize } from "#/domain/booking/price-constants";
 import {
 	bookingSchema,
 	packageFormSchema,
@@ -37,30 +40,26 @@ export interface PackageAdjustmentInvoiceInput {
 	packageRecord: Doc<"packages">;
 }
 
-export type PackageInvoiceInput = Pick<
-	Doc<"packages">,
-	| "_id"
-	| "name"
-	| "phone"
-	| "accountName"
-	| "abn"
-	| "email"
-	| "duration"
-	| "addons"
-	| "essentialEditQuantity"
-	| "completeEditQuantity"
-	| "clipsPackageQuantity"
-	| "handcraftedClipsQuantity"
-	| "notes"
-	| "packageSize"
-	| "createdAt"
-	| "receiptNumber"
-	| "singleSessionAmount"
-	| "packageSubtotalAmount"
-	| "discountPercent"
-	| "discountAmount"
-	| "totalDueAmount"
-> & { invoiceLineItems?: BookingInvoiceLineItem[] };
+export interface PackageInvoiceInput extends BookingAddonQuantities {
+	_id: Id<"packages">;
+	name: string;
+	phone: string;
+	accountName: string;
+	abn?: string;
+	email: string;
+	duration: string;
+	addons: BookingAddon[];
+	notes?: string;
+	packageSize: PackageSize;
+	createdAt: number;
+	receiptNumber?: string;
+	singleSessionAmount: number;
+	packageSubtotalAmount: number;
+	discountPercent: number;
+	discountAmount: number;
+	totalDueAmount: number;
+	invoiceLineItems?: BookingInvoiceLineItem[];
+}
 
 function getCustomInvoiceQuantityDefault(
 	booking: Doc<"bookings">,
@@ -111,7 +110,9 @@ function getCustomInvoiceFieldDefaults(
 	};
 }
 
-type BookingWithClientNotes = Doc<"bookings"> & { notes?: string };
+interface BookingWithClientNotes extends Doc<"bookings"> {
+	notes?: string;
+}
 
 function getBookingInvoiceParseInput(
 	booking: BookingWithClientNotes,

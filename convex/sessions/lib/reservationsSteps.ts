@@ -135,9 +135,15 @@ export function loadConfirmedReservationBookings(context: ReservationContext) {
 	}).map((confirmedBookings) => ({ ...context, confirmedBookings }));
 }
 
-export function loadActiveReservationBookings(
-	context: ReservationContext & { confirmedBookings: Doc<"bookings">[] }
-) {
+interface ConfirmedReservationContext extends ReservationContext {
+	confirmedBookings: Doc<"bookings">[];
+}
+
+interface LoadedReservationContext extends ConfirmedReservationContext {
+	activeReservations: Doc<"bookings">[];
+}
+
+export function loadActiveReservationBookings(context: ConfirmedReservationContext) {
 	return collectActiveReservationBookings(
 		context.ctx,
 		context.args.now - SLOT_RESERVATION_TTL_MS
@@ -145,10 +151,7 @@ export function loadActiveReservationBookings(
 }
 
 export function writeAvailableReservation(
-	context: ReservationContext & {
-		confirmedBookings: Doc<"bookings">[];
-		activeReservations: Doc<"bookings">[];
-	}
+	context: LoadedReservationContext
 ): ResultAsync<ReserveSessionOutcome, never> {
 	const { ctx, args, session, confirmedBookings, activeReservations } = context;
 

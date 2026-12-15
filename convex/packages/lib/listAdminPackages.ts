@@ -57,8 +57,12 @@ interface AdminBlobSearchIndexArgs {
 	paginationOpts: AdminPackagePaginationOpts;
 }
 
-type AdminPackageFieldSearchIndexArgs = AdminPackagePartialFieldSearchArgs &
-	AdminBlobSearchIndexArgs;
+interface AdminPackageFieldSearchIndexArgs
+	extends AdminPackagePartialFieldSearchArgs, AdminBlobSearchIndexArgs {}
+
+interface AdminPackageSearchWithQueryContext extends AdminPackageSearchContext {
+	parsedQuery: ParsedAdminSearchQuery;
+}
 
 export function applyAdminPackageListVisibility(
 	packages: Doc<"packages">[],
@@ -209,7 +213,7 @@ function paginateAdminPackagesByPrefixQuery(
 
 function paginateAdminPackagesWithSearch(
 	ctx: QueryCtx,
-	args: AdminPackageSearchContext & { parsedQuery: ParsedAdminSearchQuery }
+	args: AdminPackageSearchWithQueryContext
 ): ResultAsyncType<AdminSearchListPage<Doc<"packages">>, never> {
 	const { parsedQuery } = args;
 

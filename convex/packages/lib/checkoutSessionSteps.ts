@@ -23,9 +23,7 @@ interface CloseEmbeddedPackageCheckoutSessionSuccess {
 	outcome: "already_complete" | "abandoned" | "not_found" | "not_pending";
 }
 
-export function buildPendingPackageCheckoutDraft(
-	packageFromDb: PackageInvoiceInput & { _id: Id<"packages"> }
-) {
+export function buildPendingPackageCheckoutDraft(packageFromDb: PackageInvoiceInput) {
 	return buildPackageCheckoutLineItems(packageFromDb).map(
 		(checkoutLineItems: PackageCheckoutLineItems) => ({ packageFromDb, checkoutLineItems })
 	);

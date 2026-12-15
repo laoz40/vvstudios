@@ -58,7 +58,9 @@ export interface PackageSessionArgs {
 	remotePodcast: boolean;
 }
 
-export type ReschedulePackageSessionArgs = PackageSessionArgs & { bookingId: Id<"bookings"> };
+export interface ReschedulePackageSessionArgs extends PackageSessionArgs {
+	bookingId: Id<"bookings">;
+}
 
 export interface UnschedulePackageSessionArgs {
 	bookingId: Id<"bookings">;

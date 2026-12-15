@@ -1,5 +1,4 @@
 import type { UserIdentity } from "convex/server";
-import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
 
@@ -15,8 +14,6 @@ export function lookupEditorProfileByToken(
 	);
 }
 
-export function getEditorDisplayName(
-	editor: Pick<Doc<"editorProfiles">, "displayName" | "email">
-): string {
+export function getEditorDisplayName(editor: { displayName: string; email: string }): string {
 	return editor.displayName || editor.email;
 }

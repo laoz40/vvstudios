@@ -8,9 +8,17 @@ interface PackageReminderArgs {
 	reminderType: PackageReminderType;
 }
 
+interface PackageReminderTimestampArgs extends PackageReminderArgs {
+	now: number;
+}
+
+interface PackageReminderFailureArgs extends PackageReminderArgs {
+	failureCode: string;
+}
+
 export function patchPackageReminderEmailClaimed(
 	ctx: MutationCtx,
-	args: PackageReminderArgs & { now: number }
+	args: PackageReminderTimestampArgs
 ) {
 	return okOrThrow(
 		ctx.db
@@ -23,7 +31,7 @@ export function patchPackageReminderEmailClaimed(
 
 export function patchPackageReminderEmailSent(
 	ctx: MutationCtx,
-	args: PackageReminderArgs & { now: number }
+	args: PackageReminderTimestampArgs
 ) {
 	return okOrThrow(
 		ctx.db
@@ -36,7 +44,7 @@ export function patchPackageReminderEmailSent(
 
 export function patchPackageReminderEmailFailed(
 	ctx: MutationCtx,
-	args: PackageReminderArgs & { failureCode: string }
+	args: PackageReminderFailureArgs
 ) {
 	return okOrThrow(
 		ctx.db

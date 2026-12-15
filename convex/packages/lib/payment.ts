@@ -46,7 +46,7 @@ export function validatePaidPackageForEmailResend(
 export function createPendingPackage(
 	ctx: ActionCtx,
 	args: ParsedPackageRequest
-): ResultAsync<PackageInvoiceInput & { _id: Id<"packages"> }, never> {
+): ResultAsync<PackageInvoiceInput, never> {
 	const amounts = calculatePackageAmounts(args);
 
 	const invoiceLineItems = createPackageInvoiceLineItemSnapshot({

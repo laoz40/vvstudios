@@ -17,10 +17,15 @@ interface PackageReminderArgs {
 	reminderType: PackageReminderType;
 }
 
-export function claimPackageReminderEmail(
-	ctx: MutationCtx,
-	args: PackageReminderArgs & { now: number }
-) {
+interface PackageReminderTimestampArgs extends PackageReminderArgs {
+	now: number;
+}
+
+interface PackageReminderFailureArgs extends PackageReminderArgs {
+	failureCode: string;
+}
+
+export function claimPackageReminderEmail(ctx: MutationCtx, args: PackageReminderTimestampArgs) {
 	return safeTry(async function* () {
 		const packageRecord = yield* getPackageFromDb(ctx, args.packageId);
 		yield* validatePackageReminderClaim(packageRecord, args.reminderType);
@@ -32,7 +37,7 @@ export function claimPackageReminderEmail(
 
 export function writePackageReminderEmailSent(
 	ctx: MutationCtx,
-	args: PackageReminderArgs & { now: number }
+	args: PackageReminderTimestampArgs
 ) {
 	return safeTry(async function* () {
 		yield* getPackageFromDb(ctx, args.packageId);
@@ -44,7 +49,7 @@ export function writePackageReminderEmailSent(
 
 export function writePackageReminderEmailFailed(
 	ctx: MutationCtx,
-	args: PackageReminderArgs & { failureCode: string }
+	args: PackageReminderFailureArgs
 ) {
 	return safeTry(async function* () {
 		yield* getPackageFromDb(ctx, args.packageId);

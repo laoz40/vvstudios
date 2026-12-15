@@ -3,7 +3,15 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { isAdminIdentity } from "#convex/shared/lib/auth";
 
-type Message = Pick<Doc<"sessionMessages">, "role" | "text" | "author" | "sequence">;
+interface NewMessage {
+	role: Doc<"sessionMessages">["role"];
+	text: string;
+	author: Doc<"sessionMessages">["author"];
+}
+
+interface Message extends NewMessage {
+	sequence: number;
+}
 
 const labels = { client: "Client notes", admin: "Admin", editor: "Editor" };
 
@@ -141,11 +149,7 @@ export async function latestClientNotes(ctx: QueryCtx, bookingId: Id<"bookings">
 	return latest?.text || undefined;
 }
 
-async function appendMessage(
-	ctx: MutationCtx,
-	bookingId: Id<"bookings">,
-	message: Omit<Message, "sequence">
-) {
+async function appendMessage(ctx: MutationCtx, bookingId: Id<"bookings">, message: NewMessage) {
 	const latest = await messagesForSession(ctx, bookingId).order("desc").first();
 	await ctx.db.insert("sessionMessages", {
 		bookingId,

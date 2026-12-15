@@ -82,10 +82,10 @@ export interface PackageScheduleToken {
 	token: string;
 }
 
-export type PackageSchedulingDetails = PackageScheduleToken & {
+export interface PackageSchedulingDetails extends PackageScheduleToken {
 	expiresAt: number;
 	packageFromDb: Doc<"packages">;
-};
+}
 
 export function createPackageScheduleToken(): ResultAsync<PackageScheduleToken, never> {
 	const token = generateOpaqueToken();

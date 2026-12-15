@@ -23,7 +23,9 @@ export type ValidPackageByTokenError =
 	| { reason: "PACKAGE_LINK_INACTIVE" }
 	| { reason: "PACKAGE_NOT_PAID" };
 
-export type ValidPackage = Doc<"packages"> & { expiresAt: number };
+export interface ValidPackage extends Doc<"packages"> {
+	expiresAt: number;
+}
 
 export function normalizePackageId(ctx: QueryCtx | MutationCtx, packageId: string) {
 	const normalizedPackageId = ctx.db.normalizeId("packages", packageId);

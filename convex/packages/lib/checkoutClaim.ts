@@ -9,10 +9,11 @@ export type PackageCheckoutClaim =
 	| { outcome: "already_claimed"; packageId: Id<"packages"> }
 	| { outcome: "claimed"; packageId: Id<"packages"> };
 
-export type PackageCheckoutClaimPackage = Pick<
-	Doc<"packages">,
-	"status" | "stripeSessionId" | "packageCheckoutClaimedAt"
->;
+export interface PackageCheckoutClaimPackage {
+	status: Doc<"packages">["status"];
+	stripeSessionId?: string;
+	packageCheckoutClaimedAt?: number;
+}
 
 export function validatePackageClaimStripeSession<T extends PackageCheckoutClaimPackage>(
 	packageFromDb: T,

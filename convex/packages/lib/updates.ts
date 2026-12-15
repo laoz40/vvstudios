@@ -1,4 +1,5 @@
 import { err, errAsync, ok, okAsync, type ResultAsync } from "neverthrow";
+import type { WithoutSystemFields } from "convex/server";
 import { packageFormSchema } from "#studio/features/booking-form/lib/booking-form-model";
 import { calculatePackageAmounts } from "#/domain/booking/pricing";
 import { type PackageSize } from "#/domain/booking/price-constants";
@@ -15,7 +16,7 @@ import { normalizePhone } from "#/domain/booking/contact";
 import type { MutationCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
 
-export type CreatePendingPackageArgs = {
+export interface CreatePackageRequestArgs extends BookingAddonQuantities {
 	name: string;
 	phone: string;
 	accountName: string;
@@ -25,37 +26,21 @@ export type CreatePendingPackageArgs = {
 	addons: BookingAddon[];
 	notes?: string;
 	packageSize: PackageSize;
+}
+
+export interface CreatePendingPackageArgs extends CreatePackageRequestArgs {
 	singleSessionAmount: number;
 	packageSubtotalAmount: number;
 	discountPercent: number;
 	discountAmount: number;
 	totalDueAmount: number;
 	invoiceLineItems: Doc<"packages">["invoiceLineItems"];
-} & BookingAddonQuantities;
+}
 
-export type CreatePackageRequestArgs = Omit<
-	CreatePendingPackageArgs,
-	| "singleSessionAmount"
-	| "packageSubtotalAmount"
-	| "discountPercent"
-	| "discountAmount"
-	| "totalDueAmount"
-	| "invoiceLineItems"
->;
-
-export type UpdatePackageArgs = {
+export interface UpdatePackageArgs extends CreatePackageRequestArgs {
 	packageId: Id<"packages">;
-	name: string;
-	phone: string;
-	accountName: string;
-	abn?: string;
-	email: string;
-	duration: string;
-	addons: BookingAddon[];
-	notes?: string;
-	packageSize: PackageSize;
 	expiresAt?: number;
-} & BookingAddonQuantities;
+}
 
 type ParsedPackage = ReturnType<typeof packageFormSchema.parse>;
 
@@ -293,7 +278,7 @@ export function patchPackageRowInstagramHandle(
 
 export function insertPendingPackageRow(
 	ctx: MutationCtx,
-	packageRecord: Omit<Doc<"packages">, "_id" | "_creationTime">
+	packageRecord: WithoutSystemFields<Doc<"packages">>
 ) {
 	return okOrThrow(
 		ctx.db

@@ -40,7 +40,11 @@ export function requirePackageSessionForReschedule(
 	return ok(session);
 }
 
-type SessionDriveSetupTarget = Pick<Doc<"bookings">, "_id" | "packageId" | "status">;
+interface SessionDriveSetupTarget {
+	_id: Id<"bookings">;
+	packageId?: Id<"packages">;
+	status: Doc<"bookings">["status"];
+}
 
 export interface SessionDriveSetupArgs {
 	confirmBooking?: boolean;

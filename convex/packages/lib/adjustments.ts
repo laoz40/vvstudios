@@ -105,10 +105,12 @@ type PackageAdjustmentEvaluation =
 			totalAmount: number;
 	  };
 
-export type PackageAdjustmentSession = Pick<
-	Doc<"bookings">,
-	"_id" | "duration" | "sessionStartAt" | "addons"
->;
+export interface PackageAdjustmentSession {
+	_id: Id<"bookings">;
+	duration: string;
+	sessionStartAt: number;
+	addons: Doc<"bookings">["addons"];
+}
 
 export function evaluatePackageAdjustment(
 	bookings: PackageAdjustmentSession[],
@@ -150,7 +152,7 @@ export function evaluatePackageAdjustment(
 	};
 }
 
-function getPackageSessionEndAt(booking: Pick<Doc<"bookings">, "duration" | "sessionStartAt">) {
+function getPackageSessionEndAt(booking: { duration: string; sessionStartAt: number }) {
 	const minutes = getDurationMinutes(booking.duration);
 
 	return minutes === null ? null : booking.sessionStartAt + minutes * 60 * 1000;

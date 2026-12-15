@@ -2,10 +2,11 @@ import { err, ok, type Result } from "neverthrow";
 import { exhaustiveCheck } from "#/lib/result";
 import type { Doc } from "#convex/_generated/dataModel";
 
-export type BookingClaimSession = Pick<
-	Doc<"bookings">,
-	"status" | "stripeSessionId" | "bookingConfirmationClaimedAt"
->;
+export interface BookingClaimSession {
+	status: Doc<"bookings">["status"];
+	stripeSessionId?: string;
+	bookingConfirmationClaimedAt?: number;
+}
 
 export type BookingClaimStatusError =
 	| { reason: "BOOKING_INVALID_STATUS"; status: "cancelled" | "abandoned" }
