@@ -183,7 +183,7 @@ export function SessionMessagesDialog({
 						{hasUnread && (
 							<span
 								aria-hidden
-								className="absolute -top-0.75 -right-0.75 size-2.25 rounded-full border border-primary/50 bg-primary ring-2 ring-background"
+								className="absolute -top-0.75 -right-0.75 size-2.25 rounded-full bg-primary"
 							/>
 						)}
 					</span>
