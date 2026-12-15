@@ -1,21 +1,21 @@
 import { expect, type Page } from "@playwright/test";
 
-export interface BookingContactDetails {
+interface BookingContactDetails {
 	accountName: string;
 	email: string;
 	name: string;
 	phone: string;
 }
 
-export interface FillBookingFormOptions {
+interface FillBookingFormOptions {
 	contactDetails?: BookingContactDetails;
 	monthOffset?: number;
 	startingDayIndex?: number;
 }
 
-export type PackageSizeOption = 4 | 8 | 12;
+type PackageSizeOption = 4 | 8 | 12;
 
-export interface FillPackageBookingFormOptions {
+interface FillPackageBookingFormOptions {
 	contactDetails?: BookingContactDetails;
 	packageSize?: PackageSizeOption;
 }
@@ -399,7 +399,7 @@ export async function completeStripePayment(page: Page) {
 	]);
 }
 
-export interface ExpectBookingConfirmedOptions {
+interface ExpectBookingConfirmedOptions {
 	packageSize?: PackageSizeOption;
 }
 

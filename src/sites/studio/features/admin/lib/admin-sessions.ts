@@ -15,6 +15,8 @@ export type DriveDialogStatus = NonNullable<
 
 type AdminSessionPage = FunctionReturnType<typeof api.sessions.admin.listSessions>;
 
+export type AdminSessionRow = AdminSessionPage["page"][number];
+
 export type SessionRecord = Doc<"bookings"> & {
 	edits?: AdminSessionPage["page"][number]["edits"];
 	paidAmount?: number | null;
@@ -129,12 +131,9 @@ export type SessionSortId = "session" | "createdAt";
 
 export type SessionSorting = { id: SessionSortId; desc: boolean }[];
 
-export type SessionListSortDirection = "asc" | "desc";
+type SessionListSortDirection = "asc" | "desc";
 
-export type SessionListQuerySort = {
-	sortBy: SessionSortId;
-	sortDirection: SessionListSortDirection;
-};
+type SessionListQuerySort = { sortBy: SessionSortId; sortDirection: SessionListSortDirection };
 
 export type AdminSessionsView = "inbox" | "all";
 

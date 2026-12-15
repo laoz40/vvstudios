@@ -6,11 +6,11 @@ import {
 } from "#/domain/booking/catalog";
 import { ADDON_PRICES, DURATION_PRICES, type PackageSize } from "#/domain/booking/price-constants";
 
-export type BillableSessionScope = { sessionCount: 1 | PackageSize };
+type BillableSessionScope = { sessionCount: 1 | PackageSize };
 
-export type BillableLineItem = { amount: number; description: string };
+type BillableLineItem = { amount: number; description: string };
 
-export type PricedLineItem = BillableLineItem & { quantity: number; unitAmount: number };
+type PricedLineItem = BillableLineItem & { quantity: number; unitAmount: number };
 
 function formatAddonBillableDescription(
 	addon: BookingAddon,
@@ -82,17 +82,13 @@ export function buildAddonPricedLine(addon: BookingAddon, quantity: number): Pri
 	};
 }
 
-export type SessionPriceInput = {
+type SessionPriceInput = {
 	duration: string;
 	addons: readonly BookingAddon[];
 	addonQuantity: (addon: BookingAddon) => number;
 };
 
-export type SessionPriceAmounts = {
-	addonsAmount: number;
-	baseAmount: number;
-	subtotalAmount: number;
-};
+type SessionPriceAmounts = { addonsAmount: number; baseAmount: number; subtotalAmount: number };
 
 export function buildSessionPriceLines(input: {
 	duration: BookingDuration | "";
@@ -130,7 +126,7 @@ export function getSessionPriceAmounts(input: SessionPriceInput): SessionPriceAm
 	return { baseAmount, addonsAmount, subtotalAmount: baseAmount + addonsAmount };
 }
 
-export type PackagePriceInput = {
+type PackagePriceInput = {
 	addons: readonly BookingAddon[];
 	addonQuantityPerSession: (addon: BookingAddon) => number;
 	duration: BookingDuration | "";

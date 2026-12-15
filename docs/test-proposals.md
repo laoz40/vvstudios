@@ -179,3 +179,19 @@ Check for an equivalent proposal before adding an entry. Keep unapproved entries
 - Risk: 5 of 10. The admin can miss confirmation that the session has a new calendar event and repeat the edit.
 - Gap: Session rescheduling coverage exercises the customer flow. It does not exercise the admin confirmation flow for a no-charge edit.
 - Level: E2E. Confirm the change from the dashboard and assert that the replacement event dialog opens.
+
+### Keep staff messages out of client scheduling and delivery
+
+- A client can edit and clear package session notes. Each change appears once in Messages. The scheduling link shows only the latest client text and the delivery dialog starts with no internal messages.
+- A staff reply could replace the client's notes or appear in an email to the client.
+- The risk is 9 out of 10 because the client could receive private staff conversations.
+- The editor dashboard checks cover the restricted session list and imported notes. The package scheduling flow does not include staff replies.
+- Extend the package scheduling E2E flow to check the same session through the dashboard and client link.
+
+### Keep unread session messages separate for each viewer
+
+- An admin opens a long conversation, scrolls partway and marks a read reply as unread. After closing and reopening, that reply and unseen messages still show New. Other viewed replies lose New. The assigned editor's unread messages stay unchanged.
+- Closing could clear the whole conversation or change another person's read status.
+- Risk is 5 out of 10. A missed client update can lead to an incorrect edit.
+- Existing dashboard checks do not cover read status or partial scrolling.
+- Use an end-to-end check with two signed-in browser contexts to cover visibility, persistence and separate identities.

@@ -15,6 +15,8 @@
 		"scripts/*.mjs",
 		// Invoked by convex deploy --cmd in GitHub Actions
 		"scripts/prepare-convex-preview.ts",
+		// Invoked by GitHub Actions E2E job to skip non-runtime PRs
+		"scripts/should-run-e2e.ts",
 		"tools/type-contract/neverthrow-endpoints.ts",
 		// Discovered and executed by scripts/lint.ts
 		"tools/checks/*.ts"
@@ -26,8 +28,6 @@
 		{ "file": "src/config/sites.ts", "exports": ["parentSite"] }
 	],
 	"ignoreFindings": [
-		// agent/plan docs, not app entry points
-		"plans/**",
 		// convex-test setup intentionally imports test files
 		"convex/test.setup.ts",
 		"convex/tests/**",
@@ -40,7 +40,10 @@
 		// only imported from convex tests
 		"convex-test",
 		// Oxlint discovers and runs the tsrs-lint binary.
-		"tsrs"
+		"tsrs",
+		// kept as direct dependencies so Convex Node externalPackages preserves pdfkit standard fonts and unicode-properties data.trie for @react-pdf/renderer
+		"pdfkit",
+		"unicode-properties"
 	],
 	"rules": {
 		"unused-files": "error",

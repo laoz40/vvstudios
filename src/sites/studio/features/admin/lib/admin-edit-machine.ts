@@ -47,12 +47,12 @@ export type AdminEditPhase<TDraft extends EditInvoiceDraft = EditInvoiceDraft> =
 			invoiceSent: boolean;
 	  };
 
-export type AdminEditState<TDraft extends EditInvoiceDraft = EditInvoiceDraft> = {
+type AdminEditState<TDraft extends EditInvoiceDraft = EditInvoiceDraft> = {
 	phase: AdminEditPhase<TDraft>;
 	pendingInvoiceAttempt: AdminEditPendingInvoiceAttempt<TDraft> | null;
 };
 
-export type AdminEditEvent<TDraft extends EditInvoiceDraft = EditInvoiceDraft> =
+type AdminEditEvent<TDraft extends EditInvoiceDraft = EditInvoiceDraft> =
 	| { type: "directSaveStarted" }
 	| { type: "confirmationOpened"; draft: TDraft; warnings: AdminEditConfirmationWarnings }
 	| { type: "invoiceCheckStarted"; draft: TDraft; warnings: AdminEditConfirmationWarnings }

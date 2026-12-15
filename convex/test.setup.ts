@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
-import { register } from "@convex-dev/rate-limiter/test";
+import { register as registerMigrations } from "@convex-dev/migrations/test";
+import { register as registerRateLimiter } from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import schema from "#convex/schema";
 
@@ -14,7 +15,8 @@ const modules = import.meta.glob([
 
 export function createConvexTest() {
 	const testClient = convexTest(schema, modules);
-	register(testClient);
+	registerMigrations(testClient);
+	registerRateLimiter(testClient);
 
 	return testClient;
 }

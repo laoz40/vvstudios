@@ -28,7 +28,7 @@ const copy = {
 	bookingBufferNote: `Sessions require a ${BOOKING_EVENT_BUFFER_MINUTES}-minute buffer between bookings to allow time for studio setup.`
 } as const;
 
-export interface BookingDateTimePickerProps {
+interface BookingDateTimePickerProps {
 	availability: AvailabilityPickerState;
 	dateError?: React.ReactNode;
 	disabled?: boolean;
@@ -105,7 +105,8 @@ export function BookingDateTimePicker({
 								month_caption: "flex h-10 w-full items-center justify-center px-10",
 								caption_label:
 									"font-medium select-none outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-								table: "w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-1",
+								month_grid:
+									"w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-1",
 								day: "aspect-auto p-0.5 md:p-1",
 								day_button:
 									"h-11 py-0 md:h-12 xl:h-14 xl:text-lg! data-[selected-single=true]:!bg-primary data-[selected-single=true]:!text-primary-foreground"

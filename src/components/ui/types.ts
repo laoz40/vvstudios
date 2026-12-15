@@ -28,6 +28,7 @@ export interface AnimatedIconProps extends Omit<
 	| "onDragStart"
 	| "onDrop"
 	| "values"
+	| "fx"
 > {
 	/** Icon size in pixels or CSS string */
 	size?: number | string;

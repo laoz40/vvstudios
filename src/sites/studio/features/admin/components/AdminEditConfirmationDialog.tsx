@@ -20,7 +20,7 @@ import {
 
 type ChangedFieldListProps = { fields: string[]; title: string; description?: string };
 
-export type AdminEditConfirmationDialogProps = {
+type AdminEditConfirmationDialogProps = {
 	confirmation: AdminEditConfirmationController;
 	nonPricingTitle?: string;
 	title?: string;

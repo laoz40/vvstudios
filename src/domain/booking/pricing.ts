@@ -14,7 +14,7 @@ export function isPackageSize(value: unknown): value is PackageSize {
 	return PACKAGE_SIZES.some((size) => size === value);
 }
 
-export type PackageAmounts = {
+type PackageAmounts = {
 	discountAmount: number;
 	discountPercent: number;
 	packageSize: PackageSize;
@@ -23,7 +23,7 @@ export type PackageAmounts = {
 	totalDueAmount: number;
 };
 
-export type PackagePricingValues = {
+type PackagePricingValues = {
 	addons: readonly BookingAddon[];
 	duration: BookingDuration | "";
 	packageSize: PackageSize;

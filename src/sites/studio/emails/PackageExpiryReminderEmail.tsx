@@ -8,7 +8,7 @@ import {
 import { Heading, Section, Text } from "@react-email/components";
 import { StudioEmailLayout, EmailSignoff } from "#studio/emails/StudioEmailLayout";
 
-export interface PackageExpiryReminderEmailProps {
+interface PackageExpiryReminderEmailProps {
 	expiresAtLabel: string;
 	name: string;
 	remainingSessions: number;

@@ -125,6 +125,7 @@ import type * as email_services_hostBookingEmails from "../email/services/hostBo
 import type * as email_services_packageReminderEmails from "../email/services/packageReminderEmails.js";
 import type * as email_services_templateEmails from "../email/services/templateEmails.js";
 import type * as env from "../env.js";
+import type * as envSchema from "../envSchema.js";
 import type * as feedback_lib_feedback from "../feedback/lib/feedback.js";
 import type * as feedback_public from "../feedback/public.js";
 import type * as feedback_services_submitFeedback from "../feedback/services/submitFeedback.js";
@@ -183,7 +184,6 @@ import type * as packages_lib_reminderDb from "../packages/lib/reminderDb.js";
 import type * as packages_lib_reminders from "../packages/lib/reminders.js";
 import type * as packages_lib_scheduling from "../packages/lib/scheduling.js";
 import type * as packages_lib_schedulingActionBoundaries from "../packages/lib/schedulingActionBoundaries.js";
-import type * as packages_lib_sessionBookings from "../packages/lib/sessionBookings.js";
 import type * as packages_lib_sessionMutationsSteps from "../packages/lib/sessionMutationsSteps.js";
 import type * as packages_lib_sessionSchedulingSteps from "../packages/lib/sessionSchedulingSteps.js";
 import type * as packages_lib_submissionRateLimit from "../packages/lib/submissionRateLimit.js";
@@ -247,9 +247,12 @@ import type * as sessions_lib_calendarEventPayload from "../sessions/lib/calenda
 import type * as sessions_lib_calendarTime from "../sessions/lib/calendarTime.js";
 import type * as sessions_lib_checkout from "../sessions/lib/checkout.js";
 import type * as sessions_lib_editorAssignmentSteps from "../sessions/lib/editorAssignmentSteps.js";
+import type * as sessions_lib_insertBooking from "../sessions/lib/insertBooking.js";
 import type * as sessions_lib_listAdminSessions from "../sessions/lib/listAdminSessions.js";
 import type * as sessions_lib_lookup from "../sessions/lib/lookup.js";
+import type * as sessions_lib_messages from "../sessions/lib/messages.js";
 import type * as sessions_lib_notesEmail from "../sessions/lib/notesEmail.js";
+import type * as sessions_lib_notesMigration from "../sessions/lib/notesMigration.js";
 import type * as sessions_lib_notesNotification from "../sessions/lib/notesNotification.js";
 import type * as sessions_lib_pendingCheckoutSession from "../sessions/lib/pendingCheckoutSession.js";
 import type * as sessions_lib_reminderCron from "../sessions/lib/reminderCron.js";
@@ -263,6 +266,8 @@ import type * as sessions_lib_schedulingArgs from "../sessions/lib/schedulingArg
 import type * as sessions_lib_schedulingSave from "../sessions/lib/schedulingSave.js";
 import type * as sessions_lib_schedulingSaveSteps from "../sessions/lib/schedulingSaveSteps.js";
 import type * as sessions_lib_slotReservationAction from "../sessions/lib/slotReservationAction.js";
+import type * as sessions_messages from "../sessions/messages.js";
+import type * as sessions_migrations from "../sessions/migrations.js";
 import type * as sessions_notesEmail from "../sessions/notesEmail.js";
 import type * as sessions_reminderEmail from "../sessions/reminderEmail.js";
 import type * as sessions_reminders from "../sessions/reminders.js";
@@ -276,6 +281,7 @@ import type * as sessions_services_deliverables from "../sessions/services/deliv
 import type * as sessions_services_editor from "../sessions/services/editor.js";
 import type * as sessions_services_editorAssignment from "../sessions/services/editorAssignment.js";
 import type * as sessions_services_lookup from "../sessions/services/lookup.js";
+import type * as sessions_services_messages from "../sessions/services/messages.js";
 import type * as sessions_services_mutations from "../sessions/services/mutations.js";
 import type * as sessions_services_notesEmail from "../sessions/services/notesEmail.js";
 import type * as sessions_services_queries from "../sessions/services/queries.js";
@@ -285,6 +291,7 @@ import type * as sessions_services_reschedule from "../sessions/services/resched
 import type * as sessions_services_rescheduleEmails from "../sessions/services/rescheduleEmails.js";
 import type * as sessions_services_reservations from "../sessions/services/reservations.js";
 import type * as sessions_services_schedulingSave from "../sessions/services/schedulingSave.js";
+import type * as shared_adminListValidators from "../shared/adminListValidators.js";
 import type * as shared_auth from "../shared/auth.js";
 import type * as shared_lib_adminSearch_adminListSearchPage from "../shared/lib/adminSearch/adminListSearchPage.js";
 import type * as shared_lib_adminSearch_adminListVisibility from "../shared/lib/adminSearch/adminListVisibility.js";
@@ -474,6 +481,7 @@ declare const fullApi: ApiFromModules<{
   "email/services/packageReminderEmails": typeof email_services_packageReminderEmails;
   "email/services/templateEmails": typeof email_services_templateEmails;
   env: typeof env;
+  envSchema: typeof envSchema;
   "feedback/lib/feedback": typeof feedback_lib_feedback;
   "feedback/public": typeof feedback_public;
   "feedback/services/submitFeedback": typeof feedback_services_submitFeedback;
@@ -532,7 +540,6 @@ declare const fullApi: ApiFromModules<{
   "packages/lib/reminders": typeof packages_lib_reminders;
   "packages/lib/scheduling": typeof packages_lib_scheduling;
   "packages/lib/schedulingActionBoundaries": typeof packages_lib_schedulingActionBoundaries;
-  "packages/lib/sessionBookings": typeof packages_lib_sessionBookings;
   "packages/lib/sessionMutationsSteps": typeof packages_lib_sessionMutationsSteps;
   "packages/lib/sessionSchedulingSteps": typeof packages_lib_sessionSchedulingSteps;
   "packages/lib/submissionRateLimit": typeof packages_lib_submissionRateLimit;
@@ -596,9 +603,12 @@ declare const fullApi: ApiFromModules<{
   "sessions/lib/calendarTime": typeof sessions_lib_calendarTime;
   "sessions/lib/checkout": typeof sessions_lib_checkout;
   "sessions/lib/editorAssignmentSteps": typeof sessions_lib_editorAssignmentSteps;
+  "sessions/lib/insertBooking": typeof sessions_lib_insertBooking;
   "sessions/lib/listAdminSessions": typeof sessions_lib_listAdminSessions;
   "sessions/lib/lookup": typeof sessions_lib_lookup;
+  "sessions/lib/messages": typeof sessions_lib_messages;
   "sessions/lib/notesEmail": typeof sessions_lib_notesEmail;
+  "sessions/lib/notesMigration": typeof sessions_lib_notesMigration;
   "sessions/lib/notesNotification": typeof sessions_lib_notesNotification;
   "sessions/lib/pendingCheckoutSession": typeof sessions_lib_pendingCheckoutSession;
   "sessions/lib/reminderCron": typeof sessions_lib_reminderCron;
@@ -612,6 +622,8 @@ declare const fullApi: ApiFromModules<{
   "sessions/lib/schedulingSave": typeof sessions_lib_schedulingSave;
   "sessions/lib/schedulingSaveSteps": typeof sessions_lib_schedulingSaveSteps;
   "sessions/lib/slotReservationAction": typeof sessions_lib_slotReservationAction;
+  "sessions/messages": typeof sessions_messages;
+  "sessions/migrations": typeof sessions_migrations;
   "sessions/notesEmail": typeof sessions_notesEmail;
   "sessions/reminderEmail": typeof sessions_reminderEmail;
   "sessions/reminders": typeof sessions_reminders;
@@ -625,6 +637,7 @@ declare const fullApi: ApiFromModules<{
   "sessions/services/editor": typeof sessions_services_editor;
   "sessions/services/editorAssignment": typeof sessions_services_editorAssignment;
   "sessions/services/lookup": typeof sessions_services_lookup;
+  "sessions/services/messages": typeof sessions_services_messages;
   "sessions/services/mutations": typeof sessions_services_mutations;
   "sessions/services/notesEmail": typeof sessions_services_notesEmail;
   "sessions/services/queries": typeof sessions_services_queries;
@@ -634,6 +647,7 @@ declare const fullApi: ApiFromModules<{
   "sessions/services/rescheduleEmails": typeof sessions_services_rescheduleEmails;
   "sessions/services/reservations": typeof sessions_services_reservations;
   "sessions/services/schedulingSave": typeof sessions_services_schedulingSave;
+  "shared/adminListValidators": typeof shared_adminListValidators;
   "shared/auth": typeof shared_auth;
   "shared/lib/adminSearch/adminListSearchPage": typeof shared_lib_adminSearch_adminListSearchPage;
   "shared/lib/adminSearch/adminListVisibility": typeof shared_lib_adminSearch_adminListVisibility;

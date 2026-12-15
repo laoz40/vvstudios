@@ -3,7 +3,6 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
 import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import type { BookingAddon } from "#/domain/booking/catalog";
-import { buildBookingSearchBlob } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 import { normalizePhone } from "#/domain/booking/contact";
 import { okOrThrow } from "#convex/shared/lib/result";
 import type { SessionAvailabilityValidationError } from "#convex/sessions/lib/calendarTime";
@@ -64,18 +63,6 @@ export function buildPendingPaymentBookingFields(
 		archived: false,
 		driveClientId
 	};
-}
-
-export function insertPendingPaymentBooking(
-	ctx: MutationCtx,
-	bookingFields: PendingPaymentBookingInsertFields
-): ResultAsync<{ bookingId: Doc<"bookings">["_id"] }, never> {
-	return okOrThrow(
-		ctx.db.insert("bookings", {
-			...bookingFields,
-			searchBlob: buildBookingSearchBlob(bookingFields)
-		})
-	).map((bookingId) => ({ bookingId }));
 }
 
 export function rejectPendingPaymentSlotConflict(

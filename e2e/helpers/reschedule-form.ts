@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { pickFirstBookableDateAndTime } from "./booking-form";
 
-export interface ExistingBookingSummary {
+interface ExistingBookingSummary {
 	date: string;
 	time: string;
 }

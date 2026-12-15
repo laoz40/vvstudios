@@ -5,6 +5,7 @@ import { ok, safeTry } from "neverthrow";
 import { tupleErr, tupleOk } from "#/lib/result";
 import { loadDeliverablesCustomerTypeForBooking } from "#convex/editor/services/loadSessionForDeliverables";
 import { internalMutation, internalQuery, mutation, query } from "#convex/_generated/server";
+import { adminListQueryArgsValidator } from "#convex/shared/adminListValidators";
 import { requirePermission } from "#convex/shared/services/auth";
 import { archivePastDeadCheckoutBatch } from "#convex/sessions/services/archive";
 import { listSessionsService } from "#convex/sessions/services/adminList";
@@ -18,9 +19,7 @@ import {
 	archiveSessionFromAdmin,
 	cancelSessionAfterCalendarEventDeleted,
 	saveSessionInstagramHandleByStripeSessionId,
-	writeSessionAdminNotesFromAdmin,
-	writeSessionEditStatusFromEditor,
-	writeSessionEditorNotesFromEditor
+	writeSessionEditStatusFromEditor
 } from "#convex/sessions/services/mutations";
 import {
 	loadBookingRowOrNull,
@@ -55,12 +54,8 @@ export const getDeliverablesCustomerType = query({
 
 export const listSessions = query({
 	args: {
-		paginationOpts: paginationOptsValidator,
-		sortBy: v.optional(v.union(v.literal("session"), v.literal("createdAt"))),
-		sortDirection: v.optional(v.union(v.literal("asc"), v.literal("desc"))),
-		view: v.optional(v.union(v.literal("inbox"), v.literal("all"))),
-		includeStale: v.optional(v.boolean()),
-		searchQuery: v.optional(v.string())
+		...adminListQueryArgsValidator,
+		sortBy: v.optional(v.union(v.literal("session"), v.literal("createdAt")))
 	},
 	handler: async (ctx, args) => {
 		const result = await listSessionsService(ctx, args);
@@ -130,16 +125,6 @@ export const archivePastDeadCheckoutSessions = mutation({
 
 			return ok(archivedSessions);
 		}).match(tupleOk, tupleErr)
-});
-
-export const updateSessionAdminNotes = mutation({
-	args: { bookingId: v.id("bookings"), adminNotes: v.string() },
-	handler: (ctx, args) => writeSessionAdminNotesFromAdmin(ctx, args).match(tupleOk, tupleErr)
-});
-
-export const updateSessionNotes = mutation({
-	args: { bookingId: v.id("bookings"), editorNotes: v.string() },
-	handler: (ctx, args) => writeSessionEditorNotesFromEditor(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const updateSessionEditStatus = mutation({

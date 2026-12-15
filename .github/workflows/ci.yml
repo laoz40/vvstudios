@@ -87,21 +87,34 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
 
+      - name: Check if E2E is required
+        id: e2e-filter
+        if: github.event_name == 'pull_request'
+        run: |
+          bun scripts/should-run-e2e.ts \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}"
+
       - name: Install dependencies
+        if: github.event_name != 'pull_request' || steps.e2e-filter.outputs.run == 'true'
         run: bun install --frozen-lockfile
 
       - name: Get installed Playwright version
+        if: github.event_name != 'pull_request' || steps.e2e-filter.outputs.run == 'true'
         id: playwright-version
         run: echo "version=$(bun -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
 
       # A cache saved by a dev push is available to other PRs.
       - name: Cache Playwright headless Chromium
+        if: github.event_name != 'pull_request' || steps.e2e-filter.outputs.run == 'true'
         uses: actions/cache@v4
         id: playwright-cache
         with:
@@ -110,11 +123,11 @@ jobs:
           lookup-only: ${{ github.event_name == 'push' }}
 
       - name: Install Playwright headless Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        if: (github.event_name != 'pull_request' || steps.e2e-filter.outputs.run == 'true') && steps.playwright-cache.outputs.cache-hit != 'true'
         run: bunx playwright install --only-shell chromium
 
       - name: Deploy to the PR's Convex preview
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.e2e-filter.outputs.run == 'true'
         id: preview
         env:
           # Timestamped request-size/compression diagnostics. Avoid --verbose,
@@ -133,11 +146,11 @@ jobs:
             --cmd "bun scripts/prepare-convex-preview.ts" --cmd-url-env-var-name VITE_CONVEX_URL
 
       - name: Type-check regenerated Convex API and frontend
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.e2e-filter.outputs.run == 'true'
         run: bun check --no-script
 
       - name: Record preview
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.e2e-filter.outputs.run == 'true'
         env:
           PREVIEW_URL: ${{ steps.preview.outputs.url }}
           PREVIEW_NAME: e2e-pr-${{ github.event.pull_request.number }}
@@ -146,7 +159,7 @@ jobs:
             "$PREVIEW_NAME" "$PREVIEW_URL" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run E2E
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.e2e-filter.outputs.run == 'true'
         env:
           VITE_CONVEX_URL: ${{ steps.preview.outputs.url }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.E2E_VITE_CLERK_PUBLISHABLE_KEY }}
@@ -158,7 +171,7 @@ jobs:
         run: bun run test:e2e
 
       - name: Upload Playwright report
-        if: failure() && github.event_name == 'pull_request'
+        if: failure() && github.event_name == 'pull_request' && steps.e2e-filter.outputs.run == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-pr-${{ github.event.pull_request.number }}-${{ github.run_attempt }}

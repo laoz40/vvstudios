@@ -32,8 +32,13 @@ export const listActiveJobs = query({
 	args: { tokenIdentifier: v.string() },
 	handler: (ctx, args) =>
 		safeTry(async function* () {
-			yield* requirePermission(ctx, "update:editor-access");
-			const activeJobs = yield* loadEditorActiveJobs(ctx, args.tokenIdentifier);
+			const identity = yield* requirePermission(ctx, "update:editor-access");
+
+			const activeJobs = yield* loadEditorActiveJobs(
+				ctx,
+				args.tokenIdentifier,
+				identity.tokenIdentifier
+			);
 
 			return ok(activeJobs);
 		}).match(tupleOk, tupleErr)

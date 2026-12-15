@@ -4,7 +4,7 @@ import { exhaustiveCheck } from "#/lib/result";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { BookingAddon } from "#/domain/booking/catalog";
 
-export type AdminPackageStatus = Doc<"packages">["status"];
+type AdminPackageStatus = Doc<"packages">["status"];
 
 export type AdminPackageRecord = Doc<"packages"> & {
 	paidAmount?: number | null;
@@ -59,16 +59,16 @@ export type AdminPackageRow = {
 	archived: boolean;
 };
 
-export type AdminPackageDashboardDate =
+type AdminPackageDashboardDate =
 	| { kind: "adjustment_due"; timestamp: number }
 	| { kind: "package_expiry"; timestamp: number }
 	| { kind: "missing_package_expiry" };
 
 export type AdminPackageSort = { isDescending: boolean };
 
-export type PackageListSortDirection = "asc" | "desc";
+type PackageListSortDirection = "asc" | "desc";
 
-export type PackageListQuerySort = { sortDirection: PackageListSortDirection };
+type PackageListQuerySort = { sortDirection: PackageListSortDirection };
 
 export function toPackageListQuerySort(sort: AdminPackageSort): PackageListQuerySort {
 	return { sortDirection: sort.isDescending ? "desc" : "asc" };
@@ -84,7 +84,7 @@ const PACKAGE_EXPIRY_REMINDER_DAYS_PER_REMAINING_SESSION = 7;
 
 export type AdminPackagesView = "inbox" | "all";
 
-export type AdminPackageStatusDisplay = { className: string; icon: LucideIcon; label: string };
+type AdminPackageStatusDisplay = { className: string; icon: LucideIcon; label: string };
 
 export function getAdminPackageStatusDisplay(
 	packageRow: Pick<AdminPackageRow, "expiresAt" | "isPaid" | "status"> & {

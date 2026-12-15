@@ -36,12 +36,10 @@ export function buildSessionCalendarConfirmationPatch(
 	return patch;
 }
 
-type ClientRescheduleFieldPatchArgs = { addons?: BookingAddon[]; notes?: string; service?: string };
-
-type ClientRescheduleFieldPatch = { addons?: BookingAddon[]; notes?: string; service?: string };
+type ClientRescheduleFieldPatch = { addons?: BookingAddon[]; service?: string };
 
 export function buildClientRescheduleFieldPatch(
-	args: ClientRescheduleFieldPatchArgs
+	args: ClientRescheduleFieldPatch
 ): ClientRescheduleFieldPatch {
 	const patch: ClientRescheduleFieldPatch = {};
 
@@ -53,14 +51,10 @@ export function buildClientRescheduleFieldPatch(
 		patch.addons = args.addons;
 	}
 
-	if (args.notes !== undefined) {
-		patch.notes = args.notes;
-	}
-
 	return patch;
 }
 
-type ClientSessionRescheduleOptionalPatchArgs = ClientRescheduleFieldPatchArgs &
+type ClientSessionRescheduleOptionalPatchArgs = ClientRescheduleFieldPatch &
 	SessionCalendarConfirmationPatchArgs;
 
 export function buildClientSessionRescheduleOptionalPatch(

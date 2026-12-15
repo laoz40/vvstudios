@@ -1,3 +1,5 @@
+import { latestClientNotes } from "#convex/sessions/lib/messages";
+import type { QueryCtx } from "#convex/_generated/server";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 
 type PackageSessionSummary = {
@@ -11,7 +13,8 @@ type PackageSessionSummary = {
 	googleEventId?: string;
 };
 
-export function buildPackageTokenCustomerView(
+export async function buildPackageTokenCustomerView(
+	ctx: QueryCtx,
 	packageRecord: Doc<"packages">,
 	sessions: Doc<"bookings">[]
 ) {
@@ -28,24 +31,26 @@ export function buildPackageTokenCustomerView(
 		packageSize: packageRecord.packageSize,
 		expiresAt: packageRecord.expiresAt,
 		defaultSpace: packageRecord.defaultSpace,
-		sessions: sessions.map((session) => {
-			const mappedSession: PackageSessionSummary = {
-				_id: session._id,
-				date: session.date,
-				time: session.time,
-				sessionStartAt: session.sessionStartAt,
-				notes: session.notes ?? "",
-				service: session.service,
-				addons: session.addons
-			};
+		sessions: await Promise.all(
+			sessions.map(async (session) => {
+				const mappedSession: PackageSessionSummary = {
+					_id: session._id,
+					date: session.date,
+					time: session.time,
+					sessionStartAt: session.sessionStartAt,
+					notes: (await latestClientNotes(ctx, session._id)) ?? "",
+					service: session.service,
+					addons: session.addons
+				};
 
-			if (!session.googleEventId) {
+				if (!session.googleEventId) {
+					return mappedSession;
+				}
+
+				mappedSession.googleEventId = session.googleEventId;
+
 				return mappedSession;
-			}
-
-			mappedSession.googleEventId = session.googleEventId;
-
-			return mappedSession;
-		})
+			})
+		)
 	};
 }

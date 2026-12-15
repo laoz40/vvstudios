@@ -1,4 +1,4 @@
-export type SessionCustomerSummaryProps = { bookingEmail: string; bookingName: string };
+type SessionCustomerSummaryProps = { bookingEmail: string; bookingName: string };
 
 export function SessionCustomerSummary({ bookingEmail, bookingName }: SessionCustomerSummaryProps) {
 	return (

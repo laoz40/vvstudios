@@ -6,8 +6,7 @@ import { action } from "#convex/_generated/server";
 import { tupleErr, tupleOk, type Result } from "#/lib/result";
 import type { Id } from "#convex/_generated/dataModel";
 import type { CreateEmbeddedCheckoutSessionError } from "#convex/stripe/services/checkoutSession";
-import { bookingAddonQuantitiesValidator } from "#convex/sessions/checkout";
-import { bookingAddonsValidator } from "#convex/schema";
+import { bookingDetailsFieldsValidator } from "#convex/sessions/checkout";
 import {
 	closeAbandonedBookingStripeCheckout,
 	createPendingBookingForStripeCheckout,
@@ -19,18 +18,10 @@ import {
 // Creates a pending booking, opens a Stripe checkout session, then links both records.
 export const createEmbeddedCheckoutSession = action({
 	args: {
-		name: v.string(),
-		phone: v.string(),
-		accountName: v.string(),
-		abn: v.optional(v.string()),
-		email: v.string(),
+		...bookingDetailsFieldsValidator,
 		date: v.string(),
 		time: v.string(),
-		duration: v.string(),
-		service: v.string(),
-		addons: bookingAddonsValidator,
-		...bookingAddonQuantitiesValidator,
-		notes: v.optional(v.string())
+		service: v.string()
 	},
 	handler: async (
 		ctx,

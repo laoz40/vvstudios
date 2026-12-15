@@ -145,12 +145,8 @@ export class ModuleGraph {
 
 	private exportedOrigins(file: string, name: string, seen: Set<ts.Node>): Origin[] {
 		const source = this.source(file);
-		const symbol =
-			source &&
-			this.project.checker
-				.getSymbolAtLocation(source)
-				?.getExports()
-				.find((symbol) => symbol.name === name);
+		const exports = source && this.project.checker.getSymbolAtLocation(source)?.getExports();
+		const symbol = exports && [...exports.values()].find((exported) => exported.name === name);
 		return symbol ? this.symbolOrigins(symbol, seen) : [{ file, name }];
 	}
 

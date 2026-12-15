@@ -41,7 +41,7 @@ export type BuildSessionCheckoutLineItemsInput = {
 	addons: readonly BookingAddon[];
 } & BookingAddonQuantities;
 
-export type BuildSessionCheckoutLineItemsError = { reason: "BOOKING_INVALID_DURATION" };
+type BuildSessionCheckoutLineItemsError = { reason: "BOOKING_INVALID_DURATION" };
 
 export function buildSessionCheckoutLineItems(
 	input: BuildSessionCheckoutLineItemsInput
@@ -68,7 +68,7 @@ export type PackageCheckoutLineItems = {
 	lineItems: SessionCheckoutLineItem[];
 };
 
-export type PackageCheckoutPricing = {
+type PackageCheckoutPricing = {
 	duration: string;
 	addons: readonly BookingAddon[];
 	packageSize: PackageSize;
@@ -78,7 +78,7 @@ export type PackageCheckoutPricing = {
 	handcraftedClipsQuantity?: string;
 };
 
-export type BuildPackageCheckoutLineItemsError = { reason: "BOOKING_INVALID_DURATION" };
+type BuildPackageCheckoutLineItemsError = { reason: "BOOKING_INVALID_DURATION" };
 
 export function buildPackageCheckoutLineItems(
 	packageFromDb: PackageCheckoutPricing

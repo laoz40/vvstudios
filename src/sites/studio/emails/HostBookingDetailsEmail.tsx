@@ -51,7 +51,7 @@ interface HostPackageBookingDetailsEmailProps extends HostBookingBaseDetailsEmai
 	invoiceDueAtLabel: string;
 }
 
-export type HostBookingDetailsEmailProps =
+type HostBookingDetailsEmailProps =
 	| HostSingleBookingDetailsEmailProps
 	| HostRescheduledBookingDetailsEmailProps
 	| HostPackageBookingDetailsEmailProps;

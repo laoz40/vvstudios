@@ -4,9 +4,9 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
 import {
 	type CreatePendingCheckoutSessionArgs,
-	buildPendingPaymentBookingFields,
-	insertPendingPaymentBooking
+	buildPendingPaymentBookingFields
 } from "#convex/sessions/lib/pendingCheckoutSession";
+import { insertBookingWithClientNotes } from "#convex/sessions/lib/insertBooking";
 import { mergeDeadCheckoutBookingUpdates, patchBookingFields } from "#convex/sessions/lib/archive";
 import type {
 	DeletePendingSessionDecision,
@@ -34,10 +34,10 @@ export function insertPendingCheckoutBookingFields(
 	sessionStartAt: number,
 	driveClientId: Id<"driveClients">
 ) {
-	return insertPendingPaymentBooking(
+	return insertBookingWithClientNotes(
 		ctx,
 		buildPendingPaymentBookingFields(args, sessionStartAt, driveClientId)
-	);
+	).map((bookingId) => ({ bookingId }));
 }
 
 export function validateSessionExpiryWithBooking(booking: Doc<"bookings"> | null) {
