@@ -26,8 +26,9 @@ export const messagesGuide = {
 				marked <strong>New</strong>. Closing it marks unread messages as read for you.
 			</p>
 			<p>
-				Choose <strong>Mark as unread</strong> on a message you received and already read. It shows{" "}
-				<strong>New</strong> right away and stays unread when you close the conversation.
+				Click the <strong>Mark as unread</strong> icon next to the timestamp on a message you
+				received and already read. It shows <strong>New</strong> right away and stays unread when
+				you close the conversation.
 			</p>
 			<p>
 				Only admins and the assigned editor can see the conversation. When you send a message, the
