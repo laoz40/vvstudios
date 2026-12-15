@@ -21,9 +21,8 @@ export function SessionNotesEmail({
 	sessionDateLabel,
 	notes
 }: SessionNotesEmailProps) {
-	const headingText = kind === "admin" ? "Admin notes updated" : "Editor notes updated";
+	const headingText = kind === "admin" ? "New message from VV Studios" : "New message from editor";
 	const dashboardLabel = kind === "admin" ? "Open editor dashboard" : "Open admin dashboard";
-	const notesText = notes.length > 0 ? notes : "Notes were cleared.";
 
 	return (
 		<StudioEmailLayout preview={`${headingText} for ${clientName}'s ${sessionDateLabel} session.`}>
@@ -33,9 +32,11 @@ export function SessionNotesEmail({
 				<br />
 				{sessionDateLabel}
 			</Text>
-			<Section style={notesSection}>
-				<Text style={notesStyle}>{notesText}</Text>
-			</Section>
+			{notes.length > 0 ? (
+				<Section style={notesSection}>
+					<Text style={notesStyle}>{notes}</Text>
+				</Section>
+			) : null}
 			<Section style={buttonWrapper}>
 				<Button
 					href={buildStudioDashboardUrl()}
