@@ -4,6 +4,7 @@ import {
 	buildBookingSearchBlob,
 	buildPackageSearchBlob
 } from "#convex/shared/lib/adminSearch/adminSearchBlob";
+import { appendClientNotes } from "#convex/sessions/lib/messages";
 import type { createConvexTest } from "#convex/test.setup";
 import { normalizePhone } from "#/domain/booking/contact";
 
@@ -27,7 +28,7 @@ export const adminIdentity = {
 
 type BookingSearchBlobSource = Pick<
 	BookingInsert,
-	"name" | "phone" | "accountName" | "abn" | "email" | "instagramHandle" | "receiptNumber" | "notes"
+	"name" | "phone" | "accountName" | "abn" | "email" | "instagramHandle" | "receiptNumber"
 >;
 
 type PackageSearchBlobSource = Pick<
@@ -61,28 +62,39 @@ function packageDocument(
 	return { ...merged, searchBlob };
 }
 
-export async function seedBooking(t: TestClient, overrides: Partial<BookingInsert> = {}) {
-	return await t.run((ctx) =>
-		ctx.db.insert(
-			"bookings",
-			bookingDocument({
-				name: "Test customer",
-				phone: "0400000000",
-				accountName: "Test account",
-				email: "customer@example.com",
-				date: "2030-01-10",
-				time: "10:00",
-				sessionStartAt: Date.parse("2030-01-09T23:00:00.000Z"),
-				duration: "1h",
-				service: "Table Setup",
-				addons: [],
-				status: "confirmed",
-				archived: false,
-				pendingPaymentCreatedAt: Date.parse("2030-01-01T00:00:00.000Z"),
-				...overrides
-			})
-		)
-	);
+export async function seedBooking(
+	t: TestClient,
+	overrides: Partial<BookingInsert> & { notes?: string } = {}
+) {
+	const { notes, ...bookingOverrides } = overrides;
+
+	return await t.run(async (ctx) => {
+		const doc = bookingDocument({
+			name: "Test customer",
+			phone: "0400000000",
+			accountName: "Test account",
+			email: "customer@example.com",
+			date: "2030-01-10",
+			time: "10:00",
+			sessionStartAt: Date.parse("2030-01-09T23:00:00.000Z"),
+			duration: "1h",
+			service: "Table Setup",
+			addons: [],
+			status: "confirmed",
+			archived: false,
+			pendingPaymentCreatedAt: Date.parse("2030-01-01T00:00:00.000Z"),
+			...bookingOverrides
+		});
+
+		const bookingId = await ctx.db.insert("bookings", {
+			...doc,
+			searchBlob: bookingOverrides.searchBlob ?? buildBookingSearchBlob({ ...doc, notes })
+		});
+
+		await appendClientNotes(ctx, bookingId, notes);
+
+		return bookingId;
+	});
 }
 
 export async function seedPackage(t: TestClient, overrides: Partial<PackageInsert> = {}) {

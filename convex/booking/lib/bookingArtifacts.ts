@@ -111,8 +111,10 @@ function getCustomInvoiceFieldDefaults(
 	};
 }
 
+type BookingWithClientNotes = Doc<"bookings"> & { notes?: string };
+
 function getBookingInvoiceParseInput(
-	booking: Doc<"bookings">,
+	booking: BookingWithClientNotes,
 	customInvoice: Doc<"customInvoices"> | undefined
 ) {
 	const {
@@ -147,7 +149,7 @@ function getBookingInvoiceParseInput(
 }
 
 export function parseSessionForBookingDocument(
-	booking: Doc<"bookings">,
+	booking: BookingWithClientNotes,
 	customInvoice?: Doc<"customInvoices">
 ) {
 	const parsed = bookingSchema.safeParse(getBookingInvoiceParseInput(booking, customInvoice));
@@ -169,7 +171,7 @@ function getBookingInvoiceService(
 }
 
 export function createBookingInvoiceArtifactsForBooking(
-	booking: Doc<"bookings">,
+	booking: BookingWithClientNotes,
 	createdAt: number,
 	options: {
 		customInvoice?: Doc<"customInvoices">;
@@ -223,7 +225,7 @@ export function createBookingInvoiceArtifactsForBooking(
 }
 
 export function createBookingReceiptArtifactsForBooking(
-	booking: Doc<"bookings">,
+	booking: BookingWithClientNotes,
 	createdAt: number,
 	options: { leadTimeMinutes: number; rescheduleUrl?: string }
 ) {

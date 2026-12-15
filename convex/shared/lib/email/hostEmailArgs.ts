@@ -17,9 +17,8 @@ type SessionHostDetails = Pick<
 	| "service"
 	| "duration"
 	| "addons"
-	| "notes"
 > &
-	BookingAddonQuantities;
+	BookingAddonQuantities & { notes?: string };
 
 export function buildSessionHostDetailsEmailArgs(
 	bookingId: Id<"bookings">,
