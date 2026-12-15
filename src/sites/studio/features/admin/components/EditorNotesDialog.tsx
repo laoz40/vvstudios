@@ -20,13 +20,16 @@ import {
 	type ManagedEditor
 } from "#studio/features/admin/lib/editor-management";
 
-type EditorNotesDialogProps = {
+interface EditorNotesDialogProps {
 	editor: ManagedEditor;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
-};
+}
 
-type EditorNotesDialogFormProps = { editor: ManagedEditor; onOpenChange: (open: boolean) => void };
+interface EditorNotesDialogFormProps {
+	editor: ManagedEditor;
+	onOpenChange: (open: boolean) => void;
+}
 
 function EditorNotesDialogForm({ editor, onOpenChange }: EditorNotesDialogFormProps) {
 	const updateContractorNotes = useMutation(api.contractors.admin.updateContractorNotes);

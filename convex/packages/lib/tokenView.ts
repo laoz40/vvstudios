@@ -2,7 +2,7 @@ import { latestClientNotes } from "#convex/sessions/lib/messages";
 import type { QueryCtx } from "#convex/_generated/server";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 
-type PackageSessionSummary = {
+interface PackageSessionSummary {
 	_id: Id<"bookings">;
 	date: string;
 	time: string;
@@ -11,7 +11,7 @@ type PackageSessionSummary = {
 	service: string;
 	addons: Doc<"bookings">["addons"];
 	googleEventId?: string;
-};
+}
 
 export async function buildPackageTokenCustomerView(
 	ctx: QueryCtx,

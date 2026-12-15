@@ -17,7 +17,9 @@ const BOOKING_FORM_ERROR_FIELD_ORDER = [
 	"notes"
 ];
 
-type BookingFormRef = { current: HTMLFormElement | null };
+interface BookingFormRef {
+	current: HTMLFormElement | null;
+}
 
 export function scrollToFirstBookingFormError(formRef: BookingFormRef) {
 	requestAnimationFrame(() => {

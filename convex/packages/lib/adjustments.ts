@@ -15,7 +15,10 @@ export const PACKAGE_ADJUSTMENT_PAYMENT_DUE_MS = 7 * 24 * MILLISECONDS_PER_HOUR;
 
 export const REMOTE_PODCAST_ADJUSTMENT_RATE = ADDON_PRICES["Remote Podcast"];
 
-export type PackageAdjustmentEmailClaim = { attempt: "automatic" | "retry"; now: number };
+export interface PackageAdjustmentEmailClaim {
+	attempt: "automatic" | "retry";
+	now: number;
+}
 
 export function validatePackageAdjustmentEmailClaim(
 	adjustment: Extract<Doc<"packageAdjustments">, { outcome: "invoice_required" }>,
@@ -155,11 +158,11 @@ function getPackageSessionEndAt(booking: Pick<Doc<"bookings">, "duration" | "ses
 
 type ReadyPackageAdjustment = Extract<PackageAdjustmentEvaluation, { kind: "ready" }>;
 
-type PackageAdjustmentRecordArgs = {
+interface PackageAdjustmentRecordArgs {
 	packageId: Id<"packages">;
 	trigger: Doc<"packageAdjustments">["trigger"];
 	createdAt: number;
-};
+}
 
 export function insertNoChargePackageAdjustment(
 	ctx: MutationCtx,

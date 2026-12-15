@@ -15,7 +15,10 @@ import {
 import { deliverablesEmailErrorToast } from "#studio/features/sessions/lib/deliverables-email-errors";
 import { getSydneyDateValue } from "#studio/lib/bookingdatetime";
 
-type SessionDeliverablesDialogProps = { session: SessionRecord; onClose: () => void };
+interface SessionDeliverablesDialogProps {
+	session: SessionRecord;
+	onClose: () => void;
+}
 
 export function SessionDeliverablesDialog({ session, onClose }: SessionDeliverablesDialogProps) {
 	const sendSessionDeliverablesEmail = useAction(

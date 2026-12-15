@@ -134,7 +134,7 @@ export type SendPackageHostDetailsEmailArgs = {
 	invoiceDueAt: number;
 } & BookingAddonQuantities;
 
-export type SendDeliverablesReviewReadyHostEmailArgs = {
+export interface SendDeliverablesReviewReadyHostEmailArgs {
 	clientName: string;
 	deliverablesFolderUrl?: string;
 	editLabel?: string;
@@ -143,31 +143,31 @@ export type SendDeliverablesReviewReadyHostEmailArgs = {
 	idempotencyKey?: string;
 	revisionRoundNumbers?: number[];
 	sessionDate: string;
-};
+}
 
-export type SendPackageExpiryReminderEmailArgs = {
+export interface SendPackageExpiryReminderEmailArgs {
 	packageId: Id<"packages">;
 	email: string;
 	expiresAt: number;
 	name: string;
 	remainingSessions: number;
-};
+}
 
-export type SendClientAssetsEmailArgs = {
+export interface SendClientAssetsEmailArgs {
 	bookingId: Id<"bookings">;
 	assetsUrl: string;
 	name: string;
-};
+}
 
-export type SendEditorAssignmentEmailArgs = {
+export interface SendEditorAssignmentEmailArgs {
 	bookingId: Id<"bookings">;
 	editorName: string;
 	sessionName: string;
 	sessionStartAt: number;
 	editorDueDate?: string;
-};
+}
 
-export type SendSessionDeliverablesEmailArgs = {
+export interface SendSessionDeliverablesEmailArgs {
 	bookingId: Id<"bookings">;
 	date: string;
 	driveLink: string;
@@ -178,7 +178,7 @@ export type SendSessionDeliverablesEmailArgs = {
 	isRevision?: boolean;
 	name: string;
 	revisionInfo?: DeliverablesRevisionInfo;
-};
+}
 
 const ownerFirstName = getOwnerFirstName(BOOKING_INVOICE_BUSINESS.ownerName);
 

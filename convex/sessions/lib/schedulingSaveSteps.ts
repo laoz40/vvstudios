@@ -19,11 +19,11 @@ import type {
 } from "#convex/sessions/lib/schedulingArgs";
 import { requireSessionReservation } from "#convex/sessions/lib/schedulingSave";
 
-export type ResolvedAdminSessionUpdate = {
+export interface ResolvedAdminSessionUpdate {
 	session: Doc<"bookings">;
 	updatePatch: AdminSessionTimingPatch;
 	timingChanged: boolean;
-};
+}
 
 type AdminSessionDatabasePatch = AdminSessionTimingPatch & {
 	googleCalendarId?: string;

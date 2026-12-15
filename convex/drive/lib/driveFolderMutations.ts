@@ -108,11 +108,11 @@ export function saveDriveClientFolderRow(
 	return fromConvexTuple(ctx.runMutation(internal.sessions.drive.saveDriveClientFolder, args));
 }
 
-type SavedDriveClientFolderRow = {
+interface SavedDriveClientFolderRow {
 	driveClientId: Id<"driveClients">;
 	folderId: string;
 	assetsFolder: { id: string; url: string } | undefined;
-};
+}
 
 export function saveDriveClientFolderRowIfRequested(
 	ctx: ActionCtx,

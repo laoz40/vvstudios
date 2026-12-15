@@ -3,11 +3,11 @@ import { exhaustiveCheck } from "#/lib/result";
 
 export type EditorWorkStatus = "assigned" | "editing" | "unassigned";
 
-export type AdminEditorProfile = {
+export interface AdminEditorProfile {
 	tokenIdentifier: string;
 	displayName: string;
 	isActive: boolean;
-};
+}
 
 type EditorAccessErrorReason =
 	| "EDITOR_NOT_FOUND"
@@ -16,7 +16,7 @@ type EditorAccessErrorReason =
 	| "NOT_AUTHORIZED"
 	| "UNEXPECTED_ERROR";
 
-export type ManagedEditor = {
+export interface ManagedEditor {
 	tokenIdentifier: string;
 	displayName: string;
 	email: string;
@@ -27,7 +27,7 @@ export type ManagedEditor = {
 	totalEdits: number;
 	activeJobs: number;
 	workStatus: EditorWorkStatus;
-};
+}
 
 export const editorWorkStatusLabels = {
 	assigned: "Assigned",

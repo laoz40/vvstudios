@@ -193,12 +193,12 @@ export interface DeliverablesRevisionInfo {
 
 type RevisionChangeScope = "corrections_only" | "stylised_allowed";
 
-type RevisionAddonRule = {
+interface RevisionAddonRule {
 	readonly freeRounds: number;
 	readonly scope: RevisionChangeScope;
 	readonly scopeSummary: string;
 	readonly requiresClipNumber: boolean;
-};
+}
 
 export const REVISION_RULES_BY_ADDON = {
 	"Essential Edit": {

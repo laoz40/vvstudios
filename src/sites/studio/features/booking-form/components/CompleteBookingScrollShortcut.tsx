@@ -5,11 +5,11 @@ import { Button } from "#/components/ui/button";
 import { useCompleteBookingShortcut } from "#studio/features/booking-form/hooks/useCompleteBookingShortcut";
 import { useBookingFormContext } from "#studio/features/booking-form/lib/booking-form-context";
 
-type CompleteBookingScrollShortcutProps = {
+interface CompleteBookingScrollShortcutProps {
 	completeBookingTargetRef: RefObject<HTMLElement | null>;
 	dateTimeSectionRef: RefObject<HTMLElement | null>;
 	visible: boolean;
-};
+}
 
 export function CompleteBookingScrollShortcut({
 	completeBookingTargetRef,

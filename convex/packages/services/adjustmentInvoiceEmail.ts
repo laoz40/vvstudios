@@ -30,16 +30,16 @@ export type ClaimPackageAdjustmentInvoiceEmailArgs = PackageAdjustmentEmailClaim
 	adjustmentId: Id<"packageAdjustments">;
 };
 
-type ClaimedPackageAdjustmentInvoiceEmailArgs = {
+interface ClaimedPackageAdjustmentInvoiceEmailArgs {
 	adjustmentId: Id<"packageAdjustments">;
 	claimedAt: number;
 	stripeInvoiceId?: string;
-};
+}
 
-type MarkPackageAdjustmentPaymentStatusArgs = {
+interface MarkPackageAdjustmentPaymentStatusArgs {
 	adjustmentId: Id<"packageAdjustments">;
 	paid: boolean;
-};
+}
 
 type ClaimPackageAdjustmentInvoiceEmailError =
 	| { reason: "PACKAGE_ADJUSTMENT_NOT_FOUND" }

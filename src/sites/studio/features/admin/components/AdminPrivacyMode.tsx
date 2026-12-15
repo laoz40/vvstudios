@@ -5,12 +5,12 @@ import {
 	storePrivacyMode
 } from "#studio/features/admin/lib/admin-dashboard-preferences";
 
-type AdminPrivacyModeContextValue = {
+interface AdminPrivacyModeContextValue {
 	isPrivacyModeEnabled: boolean;
 	isRowRevealed: (rowId: string) => boolean;
 	setPrivacyModeEnabled: (enabled: boolean) => void;
 	toggleRowPrivacy: (rowId: string) => void;
-};
+}
 
 const AdminPrivacyModeContext = createContext<AdminPrivacyModeContextValue | null>(null);
 

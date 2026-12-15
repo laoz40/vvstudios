@@ -1,18 +1,18 @@
 import type { BookingAddon } from "#/domain/booking/catalog";
 
-type SessionCalendarConfirmationPatchArgs = {
+interface SessionCalendarConfirmationPatchArgs {
 	confirmBooking?: boolean;
 	googleCalendarId?: string;
 	googleEventId?: string;
-};
+}
 
-export type SessionCalendarConfirmationPatch = {
+export interface SessionCalendarConfirmationPatch {
 	bookingConfirmedAt?: number;
 	bookingFailureCode?: undefined;
 	googleCalendarId?: string;
 	googleEventId?: string;
 	status?: "confirmed";
-};
+}
 
 export function buildSessionCalendarConfirmationPatch(
 	args: SessionCalendarConfirmationPatchArgs
@@ -36,7 +36,10 @@ export function buildSessionCalendarConfirmationPatch(
 	return patch;
 }
 
-type ClientRescheduleFieldPatch = { addons?: BookingAddon[]; service?: string };
+interface ClientRescheduleFieldPatch {
+	addons?: BookingAddon[];
+	service?: string;
+}
 
 export function buildClientRescheduleFieldPatch(
 	args: ClientRescheduleFieldPatch

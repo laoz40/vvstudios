@@ -13,12 +13,12 @@ import {
 } from "#studio/features/admin/lib/download-admin-booking-invoice";
 import { SERVICES, type BookingService } from "#/domain/booking/catalog";
 
-export type PreviousCustomInvoiceItem = {
+export interface PreviousCustomInvoiceItem {
 	id: Id<"customInvoices">;
 	invoiceNumber: string;
 	description: string;
 	total: string;
-};
+}
 
 type CustomInvoiceRecord = Doc<"customInvoices">;
 

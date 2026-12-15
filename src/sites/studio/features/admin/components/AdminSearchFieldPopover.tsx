@@ -7,13 +7,13 @@ import { cn } from "#/lib/utils";
 import { copyText } from "#studio/features/admin/lib/clipboard";
 import { formatAdminSearchNarrowQuery } from "#studio/features/admin/lib/admin-search-narrow";
 
-export type AdminSearchFieldPopoverExtraField = {
+export interface AdminSearchFieldPopoverExtraField {
 	fieldLabel: string;
 	searchPrefix: string;
 	value: string;
-};
+}
 
-type AdminSearchFieldPopoverProps = {
+interface AdminSearchFieldPopoverProps {
 	additionalFields?: AdminSearchFieldPopoverExtraField[];
 	children: ReactNode;
 	className?: string;
@@ -21,7 +21,7 @@ type AdminSearchFieldPopoverProps = {
 	onSearch: (searchQuery: string) => void;
 	searchPrefix: string;
 	value: string;
-};
+}
 
 function AdminSearchFieldPopoverSection({
 	fieldLabel,

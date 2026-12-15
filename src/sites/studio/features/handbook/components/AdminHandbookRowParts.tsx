@@ -16,7 +16,7 @@ import type { DeliverableStatus } from "#studio/features/sessions/lib/edit-statu
 
 import type { SessionMessage } from "#studio/features/sessions/lib/session-messages";
 
-export type MockAdminSession = {
+export interface MockAdminSession {
 	id: string;
 	name: string;
 	account: string;
@@ -44,7 +44,7 @@ export type MockAdminSession = {
 	totalAmount: string;
 	deliverableStatus: DeliverableStatus;
 	archived: boolean;
-};
+}
 
 export const INITIAL_MOCK_ADMIN_SESSIONS: MockAdminSession[] = [
 	{

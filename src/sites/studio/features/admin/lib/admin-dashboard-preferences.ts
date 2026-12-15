@@ -52,17 +52,17 @@ const adminDashboardPreferencesSchema = z.object({
 	sessions: storedSessionsTablePreferencesSchema.optional()
 });
 
-type PackagesTablePreferences = {
+interface PackagesTablePreferences {
 	sorting: AdminPackageSort;
 	packagesView: AdminPackagesView;
 	showStalePackages: boolean;
-};
+}
 
-type SessionsTablePreferences = {
+interface SessionsTablePreferences {
 	sorting: SessionSorting;
 	sessionsView: AdminSessionsView;
 	showStaleSessions: boolean;
-};
+}
 
 type AdminDashboardPreferences = z.infer<typeof adminDashboardPreferencesSchema>;
 

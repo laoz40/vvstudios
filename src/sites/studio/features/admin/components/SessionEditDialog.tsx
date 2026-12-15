@@ -35,7 +35,10 @@ import {
 import { resolveBookingReceiptNumberForDisplay } from "#studio/features/booking-invoice/lib/receipt-number";
 import { toOptionId } from "#studio/lib/bookingdatetime";
 
-type SessionEditDialogProps = { session: SessionRecord; onClose: () => void };
+interface SessionEditDialogProps {
+	session: SessionRecord;
+	onClose: () => void;
+}
 
 const compactFieldClassName = "grid gap-1.5";
 
@@ -140,13 +143,13 @@ function SessionEditServiceField() {
 	);
 }
 
-type SessionEditDialogFormProps = {
+interface SessionEditDialogFormProps {
 	session: SessionRecord;
 	onClose: () => void;
 	onSave: (values: SessionEditDraft) => Promise<void>;
 	isSaving: boolean;
 	billingSummary?: EditPaymentSummaryData | null;
-};
+}
 
 function SessionEditDialogForm({
 	session,

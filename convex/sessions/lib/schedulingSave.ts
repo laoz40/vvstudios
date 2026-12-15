@@ -42,13 +42,13 @@ export function requirePackageSessionForReschedule(
 
 type SessionDriveSetupTarget = Pick<Doc<"bookings">, "_id" | "packageId" | "status">;
 
-export type SessionDriveSetupArgs = {
+export interface SessionDriveSetupArgs {
 	confirmBooking?: boolean;
 	duration: string;
 	session: SessionDriveSetupTarget;
 	sessionStartAt: number;
 	timingChanged: boolean;
-};
+}
 
 export function scheduleDriveSetupWhenConfirmed(
 	ctx: MutationCtx,

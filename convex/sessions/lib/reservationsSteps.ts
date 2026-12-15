@@ -107,23 +107,23 @@ export function reservationConflictsWithSlot(args: {
 	return conflictingConfirmedBooking || conflictingReservation;
 }
 
-export type ReserveSessionArgs = {
+export interface ReserveSessionArgs {
 	bookingId: Id<"bookings">;
 	duration: string;
 	eventBufferMinutes: number;
 	now: number;
 	sessionStartAt: number;
-};
+}
 
 export type ReserveSessionOutcome =
 	| { outcome: "unavailable" }
 	| { outcome: "reserved"; reservation: SessionReservation };
 
-export type ReservationContext = {
+export interface ReservationContext {
 	ctx: MutationCtx;
 	args: ReserveSessionArgs;
 	session: Doc<"bookings">;
-};
+}
 
 export function loadConfirmedReservationBookings(context: ReservationContext) {
 	const searchPaddingMs =

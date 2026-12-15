@@ -14,10 +14,10 @@ import { AdminAvailabilitySettingsButton } from "#studio/features/admin/componen
 import { AdminPrivacyToggle } from "#studio/features/admin/components/AdminPrivacyToggle";
 import { DashboardHandbookButton } from "#studio/components/DashboardHandbookButton";
 
-type AdminDashboardMenuProps = {
+interface AdminDashboardMenuProps {
 	email: string | null;
 	onOpenAvailabilitySettings: MouseEventHandler<HTMLButtonElement>;
-};
+}
 
 export function AdminDashboardMenu({ email, onOpenAvailabilitySettings }: AdminDashboardMenuProps) {
 	return (

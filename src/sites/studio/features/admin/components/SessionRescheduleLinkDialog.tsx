@@ -16,7 +16,10 @@ import { exhaustiveCheck, tryCatch } from "#/lib/result";
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 import { copyText } from "#studio/features/admin/lib/clipboard";
 
-type SessionRescheduleLinkDialogProps = { session: SessionRecord; onClose: () => void };
+interface SessionRescheduleLinkDialogProps {
+	session: SessionRecord;
+	onClose: () => void;
+}
 
 export function SessionRescheduleLinkDialog({
 	session,

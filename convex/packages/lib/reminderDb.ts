@@ -3,7 +3,10 @@ import type { MutationCtx } from "#convex/_generated/server";
 import type { PackageReminderType } from "#convex/packages/lib/reminders";
 import { okOrThrow } from "#convex/shared/lib/result";
 
-type PackageReminderArgs = { packageId: Doc<"packages">["_id"]; reminderType: PackageReminderType };
+interface PackageReminderArgs {
+	packageId: Doc<"packages">["_id"];
+	reminderType: PackageReminderType;
+}
 
 export function patchPackageReminderEmailClaimed(
 	ctx: MutationCtx,

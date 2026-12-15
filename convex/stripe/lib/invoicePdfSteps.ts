@@ -17,9 +17,9 @@ import {
 	validatePackageReceiptDownload
 } from "#convex/stripe/lib/invoiceDownloads";
 
-type PdfArtifactsValue<TData> = {
+interface PdfArtifactsValue<TData> {
 	artifacts: { data: TData; pdf: { contentType: string; filename: string } };
-};
+}
 
 function loadValidatedPublicBookingInvoice(booking: Doc<"bookings">) {
 	return validateBookingInvoiceDownload(booking, Date.now()).map(

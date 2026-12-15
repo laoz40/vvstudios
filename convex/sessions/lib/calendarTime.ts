@@ -27,7 +27,7 @@ export interface BusyWindow {
 	start: string;
 }
 
-export type SessionAvailabilityValidationError = {
+export interface SessionAvailabilityValidationError {
 	reason:
 		| "BOOKING_INVALID_DATE"
 		| "BOOKING_INVALID_DURATION"
@@ -37,7 +37,7 @@ export type SessionAvailabilityValidationError = {
 		| "BOOKING_TOO_SOON"
 		| "BOOKING_TIME_UNAVAILABLE"
 		| "INVALID_ZONED_TIME";
-};
+}
 
 export type SessionTimeParseError =
 	| { reason: "BOOKING_INVALID_DATE" }
@@ -45,7 +45,7 @@ export type SessionTimeParseError =
 	| { reason: "BOOKING_INVALID_TIME" }
 	| { reason: "INVALID_ZONED_TIME" };
 
-export type SessionAvailabilityArgs = {
+export interface SessionAvailabilityArgs {
 	date: string;
 	duration: string;
 	latestBookableDate?: Date;
@@ -53,7 +53,7 @@ export type SessionAvailabilityArgs = {
 	settings: BookingAvailabilitySettings;
 	time: string;
 	timeZone: string;
-};
+}
 
 export function parseDurationMinutes(
 	duration: string

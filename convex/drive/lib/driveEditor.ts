@@ -10,12 +10,12 @@ import type { SavedDrivePermission } from "#convex/drive/lib/googleDrive";
 import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import { okOrThrow } from "#convex/shared/lib/result";
 
-export type EditorDriveSetupRecord = {
+export interface EditorDriveSetupRecord {
 	booking: Doc<"bookings">;
 	driveClient: Doc<"driveClients">;
 	driveSession: Doc<"driveSessions">;
 	editor: Doc<"editorProfiles">;
-};
+}
 
 type EditorClientDriveData = [
 	Doc<"driveClients"> | null,
@@ -39,7 +39,7 @@ export function getEditorPermissionFolder(
 	return setup.driveSession.sessionFolder;
 }
 
-export type EditorDriveAccessToRemove = {
+export interface EditorDriveAccessToRemove {
 	assetsFolderId: string | null;
 	assetsPermission: SavedDrivePermission | null;
 	editorRetired: boolean;
@@ -49,7 +49,7 @@ export type EditorDriveAccessToRemove = {
 	driveSessionId: Id<"driveSessions">;
 	sessionFolderId: string | null;
 	sessionPermission: SavedDrivePermission | null;
-};
+}
 
 function getAssetsAccessToRemove(args: {
 	assetsPermissionRecord: Doc<"driveClientEditorPermissions"> | null;
@@ -280,7 +280,7 @@ export function markPreviousEditorRemovalFailedForSession(
 	);
 }
 
-export type FailedEditorRemoval = {
+export interface FailedEditorRemoval {
 	driveSessionId: Id<"driveSessions">;
 	editorTokenIdentifier: string;
 	editorRetired: boolean;
@@ -289,7 +289,7 @@ export type FailedEditorRemoval = {
 	deliverablesFolderId: string | null;
 	assetsFolderId: string | null;
 	driveClientEditorPermissionId: Id<"driveClientEditorPermissions"> | null;
-};
+}
 
 // The retry re-finds the failed editor's permissions by email and role because the saved
 // permission fields now belong to the replacement editor.
@@ -418,13 +418,13 @@ export function markEditorDriveAccessRevokedForSession(
 	);
 }
 
-export type EditorDriveSetupRecordError = {
+export interface EditorDriveSetupRecordError {
 	reason:
 		| "BOOKING_NOT_FOUND"
 		| "DRIVE_FOLDERS_NOT_READY"
 		| "EDITOR_NOT_ACTIVE"
 		| "EDITOR_NOT_ASSIGNED";
-};
+}
 
 export function editorDriveSetupFromLoaded(
 	setup: DriveSetupInfo | null,
@@ -558,7 +558,7 @@ export function writeEditorDrivePermissionsStatus(
 	);
 }
 
-export type EditorAssignmentEmailClaim = {
+export interface EditorAssignmentEmailClaim {
 	bookingId: Id<"bookings">;
 	claimedAt: number;
 	editorEmail: string;
@@ -566,7 +566,7 @@ export type EditorAssignmentEmailClaim = {
 	editorTokenIdentifier: string;
 	sessionName: string;
 	sessionStartAt: number | undefined;
-};
+}
 
 export function claimEditorAssignmentEmailForEditor(
 	ctx: MutationCtx,

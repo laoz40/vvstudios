@@ -6,7 +6,7 @@ import {
 } from "#studio/features/admin/components/AdminSearchFieldPopover";
 import { useAdminPrivacyMode } from "#studio/features/admin/components/AdminPrivacyMode";
 
-type PrivacySensitiveTextProps = {
+interface PrivacySensitiveTextProps {
 	additionalPopoverFields?: AdminSearchFieldPopoverExtraField[];
 	children: ReactNode;
 	className?: string;
@@ -16,7 +16,7 @@ type PrivacySensitiveTextProps = {
 	rowId: string;
 	searchPrefix?: string;
 	value: string;
-};
+}
 
 export function PrivacySensitiveText({
 	additionalPopoverFields,

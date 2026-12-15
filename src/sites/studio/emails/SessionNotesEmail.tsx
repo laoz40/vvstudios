@@ -8,12 +8,12 @@ import {
 import { Button, Heading, Section, Text } from "@react-email/components";
 import { StudioEmailLayout } from "#studio/emails/StudioEmailLayout";
 
-type SessionNotesEmailProps = {
+interface SessionNotesEmailProps {
 	kind: "admin" | "editor";
 	clientName: string;
 	sessionDateLabel: string;
 	notes: string;
-};
+}
 
 export function SessionNotesEmail({
 	kind,

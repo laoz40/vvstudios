@@ -18,7 +18,10 @@ import {
 	findDriveFolderByMarker
 } from "#convex/drive/services/googleDriveOperations";
 
-export type SessionFolderSetup = { drive: DriveClient; sessionFolderId: string };
+export interface SessionFolderSetup {
+	drive: DriveClient;
+	sessionFolderId: string;
+}
 
 export function verifyAndRenameDriveFolder(
 	drive: DriveClient,

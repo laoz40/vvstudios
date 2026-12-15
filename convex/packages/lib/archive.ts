@@ -69,12 +69,12 @@ export type PackageAdjustmentArchiveState =
 	| { outcome: "no_charge" }
 	| { outcome: "invoice_required"; paymentStatus: "paid" | "unpaid" };
 
-export type PackageAutoArchiveContext = {
+export interface PackageAutoArchiveContext {
 	packageRecord: Doc<"packages">;
 	sessions: Doc<"bookings">[];
 	adjustment: PackageAdjustmentArchiveState | null;
 	customStripeSummary: ReturnType<typeof summarizeCustomPackageStripeInvoices>;
-};
+}
 
 export function toPackageAdjustmentArchiveState(
 	adjustment: Doc<"packageAdjustments"> | null

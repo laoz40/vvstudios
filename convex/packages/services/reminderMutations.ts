@@ -12,7 +12,10 @@ import {
 	type PackageReminderType
 } from "#convex/packages/lib/reminders";
 
-type PackageReminderArgs = { packageId: Doc<"packages">["_id"]; reminderType: PackageReminderType };
+interface PackageReminderArgs {
+	packageId: Doc<"packages">["_id"];
+	reminderType: PackageReminderType;
+}
 
 export function claimPackageReminderEmail(
 	ctx: MutationCtx,

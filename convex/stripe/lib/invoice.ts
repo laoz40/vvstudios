@@ -14,9 +14,14 @@ import { BOOKING_INVOICE_CURRENCY } from "#/domain/booking/price-constants";
 
 export const ADMIN_STRIPE_INVOICE_DAYS_UNTIL_DUE = 7;
 
-export type StripeInvoiceLineItem = { description: string; amount: number };
+export interface StripeInvoiceLineItem {
+	description: string;
+	amount: number;
+}
 
-export type StripeInvoiceSenderIdentity = { email?: string };
+export interface StripeInvoiceSenderIdentity {
+	email?: string;
+}
 
 export function requireStripeInvoiceCustomerId(stripeCustomerId: string | undefined) {
 	if (!stripeCustomerId) {
@@ -88,11 +93,11 @@ type StripeInvoiceMetadata =
 	| { kind: "booking"; bookingId: Id<"bookings">; requestId: string }
 	| { kind: "package"; packageId: Id<"packages">; requestId: string };
 
-type CreateStripeInvoiceInput = {
+interface CreateStripeInvoiceInput {
 	stripeCustomerId: string;
 	lineItems: StripeInvoiceLineItem[];
 	metadata: StripeInvoiceMetadata;
-};
+}
 
 type StripeInvoiceIdempotencyStep = "create" | "item" | "finalize" | "send";
 

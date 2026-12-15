@@ -1,11 +1,11 @@
 import { exhaustiveCheck } from "#/lib/result";
 import type { ParsedAdminSearchQuery } from "#/domain/admin-search/adminSearchQuery";
 
-export type AdminPackagePartialFieldSearchArgs = {
+export interface AdminPackagePartialFieldSearchArgs {
 	indexName: "search_admin_name" | "search_admin_account" | "search_admin_ig";
 	searchField: "name" | "accountName" | "instagramHandle";
 	searchText: string;
-};
+}
 
 export type AdminBookingPartialFieldSearchArgs =
 	| AdminPackagePartialFieldSearchArgs

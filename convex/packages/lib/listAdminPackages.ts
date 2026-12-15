@@ -31,28 +31,31 @@ export type AdminPackagesView = AdminArchivedListView;
 
 export type AdminPackageListSortDirection = "asc" | "desc";
 
-type AdminPackagePaginationOpts = { numItems: number; cursor: string | null };
+interface AdminPackagePaginationOpts {
+	numItems: number;
+	cursor: string | null;
+}
 
-export type ListAdminPackagesArgs = {
+export interface ListAdminPackagesArgs {
 	sortDirection?: AdminPackageListSortDirection;
 	view?: AdminPackagesView;
 	includeStale?: boolean;
 	paginationOpts: AdminPackagePaginationOpts;
 	searchQuery?: string;
-};
+}
 
-type AdminPackageSearchContext = {
+interface AdminPackageSearchContext {
 	sortDirection: AdminPackageListSortDirection;
 	view: AdminPackagesView;
 	includeStale: boolean;
 	paginationOpts: AdminPackagePaginationOpts;
-};
+}
 
-type AdminBlobSearchIndexArgs = {
+interface AdminBlobSearchIndexArgs {
 	searchText: string;
 	view: AdminArchivedListView;
 	paginationOpts: AdminPackagePaginationOpts;
-};
+}
 
 type AdminPackageFieldSearchIndexArgs = AdminPackagePartialFieldSearchArgs &
 	AdminBlobSearchIndexArgs;

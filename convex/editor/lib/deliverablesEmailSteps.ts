@@ -27,7 +27,10 @@ export type SendDeliverablesError =
 	| { reason: "EMAIL_RESPONSE_FAILED" }
 	| DriveError;
 
-type DeliverablesFolder = { id: string; url: string };
+interface DeliverablesFolder {
+	id: string;
+	url: string;
+}
 
 export function parseSavedDeliverablesFolderFromSetup(setupInfo: DriveSetupInfo | null) {
 	const deliverablesFolder = setupInfo?.driveSession?.deliverablesFolder;
@@ -56,13 +59,13 @@ export function queryDeliverablesCustomerType(ctx: ActionCtx, session: Doc<"book
 	);
 }
 
-export type DeliverablesEmailLock = {
+export interface DeliverablesEmailLock {
 	bookingId: Id<"bookings">;
 	editId: Id<"edits">;
 	recipient: DeliverablesEmailRecipient;
 	lockId: string;
 	revisionRoundIds?: Id<"revisionRounds">[];
-};
+}
 
 export function buildDeliverablesIdempotencyKey(
 	edit: Pick<DeliverablesEmailLock, "editId">,

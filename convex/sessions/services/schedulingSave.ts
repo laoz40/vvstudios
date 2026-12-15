@@ -28,11 +28,11 @@ import {
 } from "#convex/sessions/lib/schedulingSaveSteps";
 
 /** Loaded booking + computed patch + flags, before any write. */
-export type ResolvedAdminSessionUpdate = {
+export interface ResolvedAdminSessionUpdate {
 	session: Doc<"bookings">;
 	updatePatch: AdminSessionTimingPatch;
 	timingChanged: boolean;
-};
+}
 
 function writeSessionBookingPatchWithDriveSetup(args: {
 	ctx: MutationCtx;

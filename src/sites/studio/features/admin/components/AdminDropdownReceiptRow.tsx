@@ -5,11 +5,11 @@ import HashtagIcon from "#/components/ui/hashtag-icon";
 import { copyText } from "#studio/features/admin/lib/clipboard";
 import { formatAdminSearchNarrowQuery } from "#studio/features/admin/lib/admin-search-narrow";
 
-type AdminDropdownReceiptRowProps = {
+interface AdminDropdownReceiptRowProps {
 	copyLabel: string;
 	onSearch: (searchQuery: string) => void;
 	value: string;
-};
+}
 
 export function AdminDropdownReceiptRow({
 	copyLabel,

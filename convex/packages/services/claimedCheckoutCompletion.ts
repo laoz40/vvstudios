@@ -17,7 +17,9 @@ import {
 	type PackagePaidEmailError
 } from "#convex/packages/services/paidEmailSend";
 
-type CompleteClaimedPackageCheckoutSuccess = { outcome: "completed" };
+interface CompleteClaimedPackageCheckoutSuccess {
+	outcome: "completed";
+}
 
 type CompleteClaimedPackageCheckoutError =
 	| PackagePaidEmailError

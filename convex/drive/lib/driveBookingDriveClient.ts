@@ -4,11 +4,13 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
 
-export type LinkBookingDriveClientError = { reason: "BOOKING_NOT_FOUND" };
+export interface LinkBookingDriveClientError {
+	reason: "BOOKING_NOT_FOUND";
+}
 
-export type SyncBookingDriveClientIdFromSessionError = {
+export interface SyncBookingDriveClientIdFromSessionError {
 	reason: "BOOKING_NOT_FOUND" | "DRIVE_RECORD_NOT_FOUND";
-};
+}
 
 export function loadDriveClientRow(
 	ctx: Pick<QueryCtx, "db">,

@@ -20,7 +20,7 @@ export type AdminPackageRecord = Doc<"packages"> & {
 	customStripeInvoicesSummary?: { paymentStatus: "paid" | "unpaid"; totalAmount: number } | null;
 };
 
-export type AdminPackageRow = {
+export interface AdminPackageRow {
 	id: Doc<"packages">["_id"];
 	customerName: string;
 	customerEmail: string;
@@ -57,18 +57,22 @@ export type AdminPackageRow = {
 	stripeCustomerId?: string;
 	stripePaymentIntentId?: string;
 	archived: boolean;
-};
+}
 
 type AdminPackageDashboardDate =
 	| { kind: "adjustment_due"; timestamp: number }
 	| { kind: "package_expiry"; timestamp: number }
 	| { kind: "missing_package_expiry" };
 
-export type AdminPackageSort = { isDescending: boolean };
+export interface AdminPackageSort {
+	isDescending: boolean;
+}
 
 type PackageListSortDirection = "asc" | "desc";
 
-type PackageListQuerySort = { sortDirection: PackageListSortDirection };
+interface PackageListQuerySort {
+	sortDirection: PackageListSortDirection;
+}
 
 export function toPackageListQuerySort(sort: AdminPackageSort): PackageListQuerySort {
 	return { sortDirection: sort.isDescending ? "desc" : "asc" };
@@ -84,7 +88,11 @@ const PACKAGE_EXPIRY_REMINDER_DAYS_PER_REMAINING_SESSION = 7;
 
 export type AdminPackagesView = "inbox" | "all";
 
-type AdminPackageStatusDisplay = { className: string; icon: LucideIcon; label: string };
+interface AdminPackageStatusDisplay {
+	className: string;
+	icon: LucideIcon;
+	label: string;
+}
 
 export function getAdminPackageStatusDisplay(
 	packageRow: Pick<AdminPackageRow, "expiresAt" | "isPaid" | "status"> & {

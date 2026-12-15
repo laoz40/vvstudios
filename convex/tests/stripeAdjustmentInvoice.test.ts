@@ -20,12 +20,12 @@ import { mswServer } from "#/tests/mswServer";
 
 const now = Date.parse("2030-01-10T00:00:00.000Z");
 
-type StripeRequest = {
+interface StripeRequest {
 	method: string;
 	path: string;
 	params: Record<string, string>;
 	idempotencyKey: string | null;
-};
+}
 
 let requests: StripeRequest[];
 

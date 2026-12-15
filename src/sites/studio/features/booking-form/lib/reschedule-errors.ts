@@ -4,7 +4,10 @@ import type { api } from "#convex/_generated/api";
 import type { UnexpectedError } from "#/lib/result";
 import { bookingConvexErrorMessages } from "#studio/features/booking-form/lib/booking-convex-errors";
 
-export type RescheduleLinkInvalidContent = { title: string; description: string };
+export interface RescheduleLinkInvalidContent {
+	title: string;
+	description: string;
+}
 
 type RescheduleLinkLookupError = NonNullable<
 	FunctionReturnType<typeof api.sessions.reschedule.getRescheduleSessionByToken>[0]

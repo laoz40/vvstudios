@@ -47,7 +47,11 @@ export function validateAdminPackageReceipt(packageRecord: Doc<"packages">) {
 	return ok({ packageRecord, receiptCreatedAt });
 }
 
-export type InvoicePdfPayload = { content: ArrayBuffer; contentType: string; filename: string };
+export interface InvoicePdfPayload {
+	content: ArrayBuffer;
+	contentType: string;
+	filename: string;
+}
 
 export function toInvoicePdfPayload(
 	pdfContent: Uint8Array<ArrayBuffer>,

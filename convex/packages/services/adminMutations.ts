@@ -23,12 +23,15 @@ import {
 } from "#convex/packages/lib/adminMutations";
 import { patchPackageSessionBookingsContactSearch } from "#convex/packages/services/contactSearch";
 
-type ArchivePackageArgs = { packageId: Id<"packages">; archived: boolean };
+interface ArchivePackageArgs {
+	packageId: Id<"packages">;
+	archived: boolean;
+}
 
-type ValidatedPackageUpdate = {
+interface ValidatedPackageUpdate {
 	existingPackage: Doc<"packages">;
 	updatedPackage: Parameters<typeof buildPackageUpdatePatch>[1];
-};
+}
 
 function parseAdminPackageUpdate(args: UpdatePackageArgs, existingPackage: Doc<"packages">) {
 	return safeTry(function* () {

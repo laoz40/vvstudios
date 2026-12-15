@@ -4,7 +4,9 @@ import { err, errAsync, ok, okAsync } from "neverthrow";
 import { internalQuery, query } from "../../../convex/_generated/server";
 import { importedAsyncResultHelper, importedResultHelper, type AliasedResult } from "./helper";
 
-type FixtureError = { reason: "fixture" };
+interface FixtureError {
+	reason: "fixture";
+}
 
 type TupleResult<T, E> = [E, null] | [null, T];
 

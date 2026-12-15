@@ -56,10 +56,10 @@ import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 import { useStatusActions } from "#studio/features/admin/hooks/useStatusActions";
 import { useNow } from "#studio/hooks/useNow";
 
-type SessionActionsMenuProps = {
+interface SessionActionsMenuProps {
 	session: SessionRecord;
 	onReceiptSearch: (searchQuery: string) => void;
-};
+}
 
 function canSetDeliverablesStatusToSent(details: SessionActionDetails, session: SessionRecord) {
 	return (
@@ -178,11 +178,11 @@ function SessionOtherMenuReceiptRow({
 	);
 }
 
-type SessionBillingMenuProps = {
+interface SessionBillingMenuProps {
 	session: SessionRecord;
 	receiptActions: ReturnType<typeof useReceiptActions>;
 	downloadAction: ReturnType<typeof useDownloadLegacyInvoice>;
-};
+}
 
 function SessionBillingMenu({ session, receiptActions, downloadAction }: SessionBillingMenuProps) {
 	const { packageId } = session;

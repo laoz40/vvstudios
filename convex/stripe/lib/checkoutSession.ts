@@ -16,9 +16,13 @@ import type {
 	SessionCheckoutLineItem
 } from "#studio/features/booking-invoice/lib/stripe-checkout-line-items";
 
-export type StripeCheckoutCreateFailed = { reason: "STRIPE_CHECKOUT_CREATE_FAILED" };
+export interface StripeCheckoutCreateFailed {
+	reason: "STRIPE_CHECKOUT_CREATE_FAILED";
+}
 
-export type StripeCheckoutCloseFailed = { reason: "STRIPE_CHECKOUT_CLOSE_FAILED" };
+export interface StripeCheckoutCloseFailed {
+	reason: "STRIPE_CHECKOUT_CLOSE_FAILED";
+}
 
 export type SessionCheckoutBooking = {
 	name: string;
@@ -32,7 +36,10 @@ export type SessionCheckoutBooking = {
 	notes?: string;
 } & BuildSessionCheckoutLineItemsInput;
 
-type SessionCheckoutDraft = { bookingId: Id<"bookings">; lineItems: SessionCheckoutLineItem[] };
+interface SessionCheckoutDraft {
+	bookingId: Id<"bookings">;
+	lineItems: SessionCheckoutLineItem[];
+}
 
 type StripeCheckoutDraft = SessionCheckoutDraft & {
 	stripeCustomerId: string;
@@ -159,11 +166,11 @@ export function linkStripeCheckoutToPendingBooking(
 	}));
 }
 
-type PackageCheckoutDraft = {
+interface PackageCheckoutDraft {
 	packageId: Id<"packages">;
 	lineItems: SessionCheckoutLineItem[];
 	discount: PackageCheckoutDiscount;
-};
+}
 
 type StripePackageCheckoutDraft = PackageCheckoutDraft & {
 	stripeCustomerId: string;
@@ -236,12 +243,12 @@ export function createEmbeddedStripePackageCheckoutSession(
 	});
 }
 
-type StripeCheckoutCloseArgs = {
+interface StripeCheckoutCloseArgs {
 	stripeSessionId: string;
 	bookingId?: Id<"bookings">;
 	packageId?: Id<"packages">;
 	revisionRoundId?: Id<"revisionRounds">;
-};
+}
 
 async function expireCheckoutSessionOrReadTerminal(stripe: Stripe, stripeSessionId: string) {
 	return stripe.checkout.sessions.expire(stripeSessionId).catch(async (expireError) => {

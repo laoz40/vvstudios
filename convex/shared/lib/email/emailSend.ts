@@ -37,25 +37,27 @@ export function getHostEmails() {
 		.filter(Boolean);
 }
 
-type ResendEmailHeaders = {
-	Authorization: string;
-	"Content-Type": string;
-	"Idempotency-Key"?: string;
-};
+interface ResendEmailAttachment {
+	content: string;
+	contentType: string;
+	filename: string;
+}
 
-type ResendEmailAttachment = { content: string; contentType: string; filename: string };
-
-type ResendEmailBody = {
+interface ResendEmailBody {
 	from: string;
 	to: string[];
 	subject: string;
 	html: string;
 	attachments?: ResendEmailAttachment[];
-};
+}
 
-export type EmailRequestError = { reason: "EMAIL_REQUEST_FAILED" };
+export interface EmailRequestError {
+	reason: "EMAIL_REQUEST_FAILED";
+}
 
-export type EmailResponseError = { reason: "EMAIL_RESPONSE_FAILED" };
+export interface EmailResponseError {
+	reason: "EMAIL_RESPONSE_FAILED";
+}
 
 function requestEmail(args: {
 	to: string[];
@@ -71,13 +73,13 @@ function requestEmail(args: {
 		contentType: attachment.contentType
 	}));
 
-	const headers: ResendEmailHeaders = {
+	const headers = new Headers({
 		Authorization: `Bearer ${env.RESEND_API_KEY}`,
 		"Content-Type": "application/json"
-	};
+	});
 
 	if (args.idempotencyKey) {
-		headers["Idempotency-Key"] = args.idempotencyKey;
+		headers.set("Idempotency-Key", args.idempotencyKey);
 	}
 
 	const requestBody: ResendEmailBody = {

@@ -16,7 +16,7 @@ export type SessionCalendarEventDetails = {
 	service: string;
 } & BookingAddonQuantities;
 
-export type SessionCalendarEventRecord = {
+export interface SessionCalendarEventRecord {
 	date: string;
 	duration: string;
 	email: string;
@@ -24,13 +24,13 @@ export type SessionCalendarEventRecord = {
 	googleEventId?: string;
 	name: string;
 	time: string;
-};
+}
 
-export type GoogleCalendarEventClient = {
+export interface GoogleCalendarEventClient {
 	calendar: Pick<calendar_v3.Calendar, "events">;
 	calendarId: string;
 	timeZone: string;
-};
+}
 
 export function toSessionCalendarEventDetails(
 	source: SessionCalendarEventDetails

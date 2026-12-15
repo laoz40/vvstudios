@@ -11,13 +11,17 @@ import {
 import type { DriveSetupInfo, SetupError } from "#convex/drive/lib/sessionFolders/driveSetupInfo";
 import { requireSavedDriveFolder } from "#convex/drive/lib/folderSetupDecisions";
 
-type SessionFolderInput = {
+interface SessionFolderInput {
 	driveClientId: Id<"driveClients">;
 	sessionParentId: string;
 	sessionFolderNumber: number;
-};
+}
 
-type DriveFolderCreateInput = { name: string; parentId: string; marker: string };
+interface DriveFolderCreateInput {
+	name: string;
+	parentId: string;
+	marker: string;
+}
 
 export function clearSessionFolderState(setupInfo: DriveSetupInfo) {
 	if (setupInfo.driveSession !== null) {
@@ -129,7 +133,7 @@ export function childFolderSaveArgs(
 	return bookingId === null ? null : { bookingId, name, folder };
 }
 
-type SessionParentRequests = {
+interface SessionParentRequests {
 	directParentId: string | null;
 	verificationFolderId: string | null;
 	creation: DriveFolderCreateInput | null;
@@ -137,7 +141,7 @@ type SessionParentRequests = {
 	clearPackageFolderBookingId: Id<"bookings"> | null;
 	sharedFolderSave: { bookingId: Id<"bookings">; folder: SavedDriveFolder } | null;
 	saveCreatedFolderBookingId: Id<"bookings"> | null;
-};
+}
 
 export function selectSessionParentRequests(
 	setupInfo: DriveSetupInfo,

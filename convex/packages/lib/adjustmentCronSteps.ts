@@ -25,10 +25,10 @@ type PackageAdjustmentRecordPlan =
 	| { kind: "record"; evaluation: ReadyPackageAdjustment }
 	| { kind: "skip"; nextCheckAt: number | null };
 
-type PackageAdjustmentSessions = {
+interface PackageAdjustmentSessions {
 	packageRecord: Doc<"packages">;
 	bookings: PackageAdjustmentSession[];
-};
+}
 
 export function hasAdjustableStatus(packageRecord: Doc<"packages"> | null) {
 	return packageRecord !== null && isPaidPackageStatus(packageRecord.status);
@@ -56,11 +56,11 @@ export function keepCompletedPackageSessions(sessions: PackageAdjustmentSessions
 		: null;
 }
 
-export type RecordAdjustmentArgs = {
+export interface RecordAdjustmentArgs {
 	packageId: Id<"packages">;
 	trigger: Doc<"packageAdjustments">["trigger"];
 	createdAt: number;
-};
+}
 
 export function loadPackageWithoutAdjustment(
 	ctx: MutationCtx,

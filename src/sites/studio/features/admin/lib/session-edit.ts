@@ -11,7 +11,7 @@ type SessionUpdateError = UpdateSessionFromAdminError | UnexpectedError;
 
 type ParsedSessionValues = ReturnType<typeof bookingSchema.parse>;
 
-type SessionUpdateInput = {
+interface SessionUpdateInput {
 	bookingId: SessionRecord["_id"];
 	name: string;
 	phone: string;
@@ -28,7 +28,7 @@ type SessionUpdateInput = {
 	clipsPackageQuantity?: string;
 	handcraftedClipsQuantity?: string;
 	notes?: string;
-};
+}
 
 type ParsedSessionEditDraft =
 	| { status: "booking-invalid"; message: string }

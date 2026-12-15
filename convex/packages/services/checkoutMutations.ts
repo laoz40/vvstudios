@@ -18,12 +18,12 @@ import { lookupPackageByStripeSessionId, normalizePackageId } from "#convex/pack
 import { getPackageFromDb } from "#convex/packages/services/lookup";
 import { patchPackageStripeCheckoutIds } from "#convex/packages/lib/updates";
 
-type ClaimPackageCheckoutPaymentArgs = {
+interface ClaimPackageCheckoutPaymentArgs {
 	packageId: string;
 	stripeSessionId: string;
 	stripePaymentIntentId?: string;
 	originalPaidAmount?: number;
-};
+}
 
 export function writePackageStripeCheckoutIds(
 	ctx: MutationCtx,

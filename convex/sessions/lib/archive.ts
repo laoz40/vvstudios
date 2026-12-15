@@ -27,17 +27,17 @@ function shouldArchiveDeadCheckoutBooking(sessionStartAt: number, now = Date.now
 	return sessionStartAt < now;
 }
 
-export type ArchivePastDeadCheckoutBatchResult = {
+export interface ArchivePastDeadCheckoutBatchResult {
 	continueCursor: string | null;
 	isDone: boolean;
 	newlyArchived: number;
 	scanned: number;
-};
+}
 
-export type SessionStripeArchiveSummary = {
+export interface SessionStripeArchiveSummary {
 	session: Doc<"bookings">;
 	stripeSummary: StripeInvoiceAmountSummary | null;
-};
+}
 
 export function loadDeadCheckoutArchivePage(
 	ctx: MutationCtx,

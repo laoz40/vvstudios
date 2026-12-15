@@ -28,15 +28,15 @@ export type RevisionRoundDot =
 	| { kind: "requested"; roundNumber: number; dueAt: number; inAdminReview: boolean }
 	| { kind: "delivered"; roundNumber: number; deliveredAt: number | null };
 
-export type DeliverableRevisionRound = {
+export interface DeliverableRevisionRound {
 	_id: SessionEditWithRevisions["revisionRounds"][number]["_id"];
 	roundNumber: number;
 	feedbackCount: number;
 	dueAt: number;
 	inAdminReview: boolean;
-};
+}
 
-export type EditRevisionSummary = {
+export interface EditRevisionSummary {
 	dueAt: number | null;
 	openRoundsCount: number;
 	handedOffRoundsCount: number;
@@ -44,7 +44,7 @@ export type EditRevisionSummary = {
 	sentOpenRevisionWindowEndsAt: number | null;
 	roundDots: RevisionRoundDot[] | null;
 	requiresClipNumber: boolean;
-};
+}
 
 function getRoundDueAt(round: SessionEditWithRevisions["revisionRounds"][number]) {
 	return round.dueAt ?? getRevisionWindowEndsAt(round.requestedAt);

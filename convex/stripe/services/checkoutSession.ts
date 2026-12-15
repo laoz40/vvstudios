@@ -40,9 +40,9 @@ export type CloseEmbeddedCheckoutSessionError =
 	| { reason: "STRIPE_CHECKOUT_CLOSE_FAILED" }
 	| { reason: "STRIPE_SESSION_MISMATCH" };
 
-type CloseEmbeddedCheckoutSessionSuccess = {
+interface CloseEmbeddedCheckoutSessionSuccess {
 	outcome: "already_complete" | "abandoned" | "not_found" | "not_pending";
-};
+}
 
 export function parsePublicBookingForCheckout(args: CreateEmbeddedCheckoutSessionArgs) {
 	return parsePublicCheckoutBooking(args);

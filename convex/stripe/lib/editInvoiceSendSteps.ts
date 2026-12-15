@@ -21,7 +21,10 @@ export type SessionEditContext = Omit<
 	"ctx" | "args"
 >;
 
-export type CachePaymentResult = { id: string; reason: string | null };
+export interface CachePaymentResult {
+	id: string;
+	reason: string | null;
+}
 
 export function quoteRecipientCustomerId(
 	needsCustomerEmail: true,

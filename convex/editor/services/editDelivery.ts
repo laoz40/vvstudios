@@ -34,7 +34,10 @@ import { getSessionFromDb } from "#convex/sessions/services/lookup";
 import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import { requirePermission } from "#convex/shared/services/auth";
 
-type EditIdentity = { bookingId: Id<"bookings">; editId: Id<"edits"> };
+interface EditIdentity {
+	bookingId: Id<"bookings">;
+	editId: Id<"edits">;
+}
 
 function loadSessionEdit(ctx: MutationCtx, session: Doc<"bookings">, editId: Id<"edits">) {
 	return safeTry(async function* () {

@@ -37,32 +37,35 @@ export type AdminSessionsView = AdminArchivedListView;
 
 export type AdminSessionListSortDirection = "asc" | "desc";
 
-type AdminSessionPaginationOpts = { numItems: number; cursor: string | null };
+interface AdminSessionPaginationOpts {
+	numItems: number;
+	cursor: string | null;
+}
 
 type SessionListSortBy = "session" | "createdAt";
 
-export type ListAdminSessionsArgs = {
+export interface ListAdminSessionsArgs {
 	sortBy?: SessionListSortBy;
 	sortDirection?: AdminSessionListSortDirection;
 	view?: AdminSessionsView;
 	includeStale?: boolean;
 	paginationOpts: AdminSessionPaginationOpts;
 	searchQuery?: string;
-};
+}
 
-type AdminSessionSearchContext = {
+interface AdminSessionSearchContext {
 	sortBy: SessionListSortBy;
 	sortDirection: AdminSessionListSortDirection;
 	view: AdminSessionsView;
 	includeStale: boolean;
 	paginationOpts: AdminSessionPaginationOpts;
-};
+}
 
-type AdminBlobSearchIndexArgs = {
+interface AdminBlobSearchIndexArgs {
 	searchText: string;
 	view: AdminArchivedListView;
 	paginationOpts: AdminSessionPaginationOpts;
-};
+}
 
 type AdminBookingFieldSearchIndexArgs = AdminBookingPartialFieldSearchArgs &
 	AdminBlobSearchIndexArgs;

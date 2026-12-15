@@ -2,7 +2,11 @@ import type { Doc } from "#convex/_generated/dataModel";
 
 export const SLOT_RESERVATION_TTL_MS = 10 * 60 * 1000;
 
-export type SessionReservation = { reservedAt: number; sessionStartAt: number; duration: string };
+export interface SessionReservation {
+	reservedAt: number;
+	sessionStartAt: number;
+	duration: string;
+}
 
 export type SessionReservationBooking = Pick<
 	Doc<"bookings">,

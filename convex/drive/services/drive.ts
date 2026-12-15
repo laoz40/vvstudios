@@ -18,7 +18,11 @@ import { setupEditorAccess } from "#convex/drive/services/editorDrivePermissions
 
 export type SetupError = LibSetupError;
 
-type DriveSetupLoadArgs = { bookingId: Id<"bookings">; sessionStartAt?: number; duration?: string };
+interface DriveSetupLoadArgs {
+	bookingId: Id<"bookings">;
+	sessionStartAt?: number;
+	duration?: string;
+}
 
 export function loadValidatedDriveSetup(ctx: ActionCtx, args: DriveSetupLoadArgs) {
 	return safeTry(async function* () {

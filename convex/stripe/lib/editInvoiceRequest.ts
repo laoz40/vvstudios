@@ -5,13 +5,13 @@ import { err, ok } from "neverthrow";
 import type { EditInvoiceDraft } from "#convex/stripe/editInvoiceValidators";
 import type { EditInvoiceContext, EditInvoiceQuote } from "#convex/stripe/lib/editInvoiceBilling";
 
-export type ConfirmEditInvoiceArgs = {
+export interface ConfirmEditInvoiceArgs {
 	draft: EditInvoiceDraft;
 	requestId: string;
 	revision: string;
 	total: number;
 	amount: number;
-};
+}
 
 export function buildInvoiceRequestId(
 	draft: EditInvoiceDraft | undefined,

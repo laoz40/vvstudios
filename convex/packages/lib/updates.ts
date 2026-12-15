@@ -84,18 +84,18 @@ export function buildPackageReceiptEmailAttemptPatch(
 	};
 }
 
-type PackageReceiptEmailAttemptArgs = {
+interface PackageReceiptEmailAttemptArgs {
 	packageId: Id<"packages">;
 	status: "sent" | "failed";
 	receiptNumber?: string;
 	failureCode?: string;
-};
+}
 
 export function packageReceiptNumberForSync(args: PackageReceiptEmailAttemptArgs) {
 	return args.receiptNumber ?? "";
 }
 
-type PendingPackageRecord = {
+interface PendingPackageRecord {
 	name: string;
 	phone: string;
 	accountName: string;
@@ -118,7 +118,7 @@ type PendingPackageRecord = {
 	status: "pending_payment";
 	createdAt: number;
 	archived: false;
-};
+}
 
 export function buildPendingPackageRecord(args: CreatePendingPackageArgs, createdAt: number) {
 	const phone = normalizePhone(args.phone);
@@ -216,7 +216,7 @@ export function validatePackageUpdate(
 	return ok(updatedPackage);
 }
 
-type PackageUpdatePatch = {
+interface PackageUpdatePatch {
 	name: string;
 	phone: string;
 	accountName: string;
@@ -237,7 +237,7 @@ type PackageUpdatePatch = {
 	discountAmount: number;
 	totalDueAmount: number;
 	invoiceLineItems: Doc<"packages">["invoiceLineItems"];
-};
+}
 
 export function buildPackageUpdatePatch(args: UpdatePackageArgs, updatedPackage: ParsedPackage) {
 	const amounts = calculatePackageAmounts(updatedPackage);

@@ -7,11 +7,11 @@ import type { DriveClient } from "#convex/drive/lib/googleDrive";
 import { writePreviousEditorRemovalFailed } from "#convex/drive/lib/editorDrivePermissionsSteps";
 import { loadEditorAssetPermissionRetirementInfo } from "#convex/drive/lib/driveEditor";
 
-export type EditorRetirementSessionRows = {
+export interface EditorRetirementSessionRows {
 	permissionSessions: Doc<"driveSessions">[];
 	failedRemovalSessions: Doc<"driveSessions">[];
 	assignedBookings: Doc<"bookings">[];
-};
+}
 
 export function getCompletedEditorBookingIds(bookings: Doc<"bookings">[]) {
 	return bookings.flatMap((booking) => (booking.editStatus === "completed" ? [booking._id] : []));
@@ -95,11 +95,11 @@ export function getEditorRetirementAction(
 	return "none";
 }
 
-export type RetiredAssetPermission = {
+export interface RetiredAssetPermission {
 	assetsFolderId: string | null;
 	bookingId: Id<"bookings"> | null;
 	permission: Doc<"driveClientEditorPermissions">;
-};
+}
 
 export function requireRetiredAssetPermissionRemoval(
 	asset: RetiredAssetPermission,

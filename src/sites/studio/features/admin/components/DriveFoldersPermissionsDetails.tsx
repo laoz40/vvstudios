@@ -14,7 +14,10 @@ type EditorDrivePermissions = NonNullable<DriveDialogStatus["editorDrivePermissi
 
 type DriveStatusRowVariant = "complete" | "attention" | "waiting";
 
-type DriveStatus = { variant: DriveStatusRowVariant; label: string };
+interface DriveStatus {
+	variant: DriveStatusRowVariant;
+	label: string;
+}
 
 const clientPermissionStatuses = {
 	ready: { variant: "complete", label: "Google Drive folders shared with the client" },

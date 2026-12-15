@@ -14,14 +14,14 @@ export function isPackageSize(value: unknown): value is PackageSize {
 	return PACKAGE_SIZES.some((size) => size === value);
 }
 
-type PackageAmounts = {
+interface PackageAmounts {
 	discountAmount: number;
 	discountPercent: number;
 	packageSize: PackageSize;
 	packageSubtotalAmount: number;
 	singleSessionAmount: number;
 	totalDueAmount: number;
-};
+}
 
 type PackagePricingValues = {
 	addons: readonly BookingAddon[];

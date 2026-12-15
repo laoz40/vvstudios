@@ -3,23 +3,26 @@ import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { DriveClient, DriveError, SavedDrivePermission } from "#convex/drive/lib/googleDrive";
 import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
-export type SavedFolder = { id: string; url: string };
+export interface SavedFolder {
+	id: string;
+	url: string;
+}
 
-export type ClientFolderSetup = {
+export interface ClientFolderSetup {
 	drive: DriveClient;
 	clientFolderId: string;
 	driveClientId: Id<"driveClients">;
 	assetsFolder?: SavedFolder;
-};
+}
 
-type SetupPackage = {
+interface SetupPackage {
 	_id: Id<"packages">;
 	packageSize: Doc<"packages">["packageSize"];
 	paidAt?: number;
 	createdAt: number;
-};
+}
 
-export type DriveSetupInfo = {
+export interface DriveSetupInfo {
 	booking: {
 		_id: Id<"bookings">;
 		name: string;
@@ -52,7 +55,7 @@ export type DriveSetupInfo = {
 		deliverablesFolder?: SavedFolder;
 	} | null;
 	sharedPackageFolder?: SavedFolder;
-};
+}
 
 export type SetupError =
 	| DriveError

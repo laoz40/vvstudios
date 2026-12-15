@@ -28,11 +28,11 @@ import { SessionServiceCell } from "#studio/features/sessions/components/Session
 import { formatBookingDateMedium, formatBookingTimeLabel } from "#studio/lib/bookingdatetime";
 import { getEditorEditDueAt } from "#/domain/booking/editor-due";
 
-type ContractorJobsDialogProps = {
+interface ContractorJobsDialogProps {
 	editor: ManagedEditor;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
-};
+}
 
 function ActiveJobsContent({ editor, open }: { editor: ManagedEditor; open: boolean }) {
 	const [referenceDate] = useState(() => Temporal.Now.instant());

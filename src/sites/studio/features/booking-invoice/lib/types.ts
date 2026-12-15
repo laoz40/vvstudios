@@ -76,7 +76,7 @@ export type PackageReceiptBuilderInput = {
 	scheduleUrl?: string;
 } & BookingAddonQuantities;
 
-type BookingReceiptSharedData = {
+interface BookingReceiptSharedData {
 	amounts: BookingReceiptMoneyAmounts;
 	booking: BookingInvoiceData["booking"];
 	branding: BookingInvoiceData["branding"];
@@ -84,7 +84,7 @@ type BookingReceiptSharedData = {
 	lineItems: BookingInvoiceLineItem[];
 	notes: { cancellationPolicy: string };
 	receipt: { number: string; receiptDate: string; receiptDateLabel: string; title: string };
-};
+}
 
 export type BookingReceiptData =
 	| (BookingReceiptSharedData & { kind: "booking"; rescheduleUrl?: string })

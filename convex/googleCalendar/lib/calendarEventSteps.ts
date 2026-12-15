@@ -19,11 +19,11 @@ import {
 } from "#convex/sessions/lib/calendarEventPayload";
 import { buildEventWindow } from "#convex/sessions/lib/calendarTime";
 
-export type SessionCalendarTimingUpdateResult = {
+export interface SessionCalendarTimingUpdateResult {
 	googleCalendarId?: string;
 	googleEventId?: string;
 	outcome?: "replacementCreated";
-};
+}
 
 export function deleteFoundEvent(
 	client: GoogleCalendarEventClient,

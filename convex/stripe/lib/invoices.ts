@@ -6,10 +6,10 @@ import type { StripeInvoiceLineItem } from "#convex/stripe/lib/invoice";
 
 export type StripeInvoiceKind = Doc<"stripeInvoices">["kind"];
 
-export type StripeInvoiceAmountSummary = {
+export interface StripeInvoiceAmountSummary {
 	paymentStatus: Doc<"stripeInvoices">["paymentStatus"];
 	totalAmount: number;
-};
+}
 
 export type StripeInvoicePaymentClaim =
 	| { outcome: "already_completed" }
@@ -18,16 +18,16 @@ export type StripeInvoicePaymentClaim =
 
 export type StripeInvoiceInsert = Omit<Doc<"stripeInvoices">, "_id" | "_creationTime">;
 
-export type StripeInvoiceInsertResult = {
+export interface StripeInvoiceInsertResult {
 	stripeInvoiceRecordId: Id<"stripeInvoices">;
 	created: boolean;
-};
+}
 
-export type StripeInvoiceDuplicateCandidates = {
+export interface StripeInvoiceDuplicateCandidates {
 	stripeInvoice: Doc<"stripeInvoices"> | null;
 	request: Doc<"stripeInvoices"> | null;
 	adjustment: Doc<"stripeInvoices"> | null;
-};
+}
 
 export type StripeInvoiceInsertDecision =
 	| { kind: "existing"; stripeInvoiceRecordId: Id<"stripeInvoices"> }

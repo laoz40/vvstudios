@@ -13,7 +13,7 @@ type UpdatePackageFromAdminResult = FunctionReturnType<
 
 type ParsedPackageValues = ReturnType<typeof packageFormSchema.parse>;
 
-type PackageUpdateInput = {
+interface PackageUpdateInput {
 	packageId: AdminPackageRow["id"];
 	name: string;
 	phone: string;
@@ -29,7 +29,7 @@ type PackageUpdateInput = {
 	notes?: string;
 	packageSize: ParsedPackageValues["packageSize"];
 	expiresAt?: number;
-};
+}
 
 export function buildPackageUpdateInput(
 	packageRow: AdminPackageRow,

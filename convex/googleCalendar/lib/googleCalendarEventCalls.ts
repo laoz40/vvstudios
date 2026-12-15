@@ -9,20 +9,20 @@ import {
 import { logError } from "#convex/shared/lib/logger";
 import { tryPromise } from "#convex/shared/lib/result";
 
-export type GoogleCalendarDeleteError = {
+export interface GoogleCalendarDeleteError {
 	reason:
 		| "GOOGLE_CALENDAR_DELETE_FAILED"
 		| "GOOGLE_CALENDAR_AUTH_FAILED"
 		| "GOOGLE_CALENDAR_RATE_LIMITED";
-};
+}
 
-export type GoogleCalendarTimingMutationError = {
+export interface GoogleCalendarTimingMutationError {
 	reason:
 		| "GOOGLE_CALENDAR_AUTH_FAILED"
 		| "GOOGLE_CALENDAR_CREATE_FAILED"
 		| "GOOGLE_CALENDAR_RATE_LIMITED"
 		| "GOOGLE_CALENDAR_UPDATE_FAILED";
-};
+}
 
 export type OrphanedSessionCalendarEventCleanupError = GoogleCalendarDeleteError;
 
@@ -122,7 +122,9 @@ export function listGoogleCalendarEventsInWindow({
 	}).map((response) => response.data.items ?? []);
 }
 
-export type GoogleCalendarEventMissing = { kind: "missing" };
+export interface GoogleCalendarEventMissing {
+	kind: "missing";
+}
 
 export function getGoogleCalendarEvent({
 	calendar,

@@ -16,10 +16,10 @@ type UnlockRescheduleLinkError =
 	| { reason: "RESCHEDULE_LINK_NOT_FOUND" }
 	| { reason: "RESCHEDULE_LINK_USED" };
 
-export type ValidRescheduleDetails = {
+export interface ValidRescheduleDetails {
 	session: Doc<"bookings">;
 	link: Doc<"bookingRescheduleLinks">;
-};
+}
 
 export function loadValidRescheduleLinkAndSession(
 	ctx: ActionCtx,

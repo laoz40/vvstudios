@@ -10,7 +10,7 @@ export type SaveAdminSessionUpdateArgs = AdminSessionUpdateArgs & {
 	reservation?: SessionReservation;
 };
 
-export type SaveClientSessionRescheduleArgs = {
+export interface SaveClientSessionRescheduleArgs {
 	bookingId: Id<"bookings">;
 	date: string;
 	time: string;
@@ -23,4 +23,4 @@ export type SaveClientSessionRescheduleArgs = {
 	googleEventId?: string;
 	packageId?: Id<"packages">;
 	reservation: SessionReservation;
-};
+}

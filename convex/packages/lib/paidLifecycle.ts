@@ -20,7 +20,7 @@ export function rejectAlreadyPaidPackage(
 	return ok(packageFromDb);
 }
 
-export type PackagePaidLifecyclePatch = {
+export interface PackagePaidLifecyclePatch {
 	expiresAt: number;
 	paidAt: number;
 	packageReminderState: undefined;
@@ -29,7 +29,7 @@ export type PackagePaidLifecyclePatch = {
 	status: "schedule_email_failed";
 	receiptNumber?: string;
 	searchBlob?: string;
-};
+}
 
 export function buildPackagePaidLifecyclePatch(
 	packageFromDb: Doc<"packages">,

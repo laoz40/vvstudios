@@ -102,11 +102,11 @@ function isCapacityConsumingPackageSession(session: SessionRecord) {
 	return session.packageId !== undefined && sessionConsumesPackageCapacity(session);
 }
 
-export type SessionActionDetails = {
+export interface SessionActionDetails {
 	canGenerateRescheduleLink: boolean;
 	canManageConfirmedSession: boolean;
 	isPastSession: boolean;
-};
+}
 
 function isManageableConfirmedSession(session: SessionRecord) {
 	return session.status === "confirmed" || session.status === "email_failed";
@@ -134,7 +134,10 @@ export type SessionSorting = { id: SessionSortId; desc: boolean }[];
 
 type SessionListSortDirection = "asc" | "desc";
 
-type SessionListQuerySort = { sortBy: SessionSortId; sortDirection: SessionListSortDirection };
+interface SessionListQuerySort {
+	sortBy: SessionSortId;
+	sortDirection: SessionListSortDirection;
+}
 
 export type AdminSessionsView = "inbox" | "all";
 

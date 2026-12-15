@@ -5,7 +5,9 @@ import type { MutationCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
 import { parseDurationMinutes } from "#convex/sessions/lib/calendarTime";
 
-type DriveSchedulingError = { reason: "BOOKING_INVALID_DURATION" };
+interface DriveSchedulingError {
+	reason: "BOOKING_INVALID_DURATION";
+}
 
 export function scheduleDriveSetup(
 	ctx: MutationCtx,

@@ -10,7 +10,11 @@ const clerkUserResponseSchema = z.object({
 		.optional()
 });
 
-export type TempClerkEditor = { userId: string; email: string; displayName: string };
+export interface TempClerkEditor {
+	userId: string;
+	email: string;
+	displayName: string;
+}
 
 function clerkSecret() {
 	const secret = getE2eClerkSecretKey();

@@ -85,10 +85,10 @@ export function requireClientAssetsEmailBooking(
 		: okAsync({ booking, driveClientId: booking.driveClientId });
 }
 
-export type ClientAssetsEmailBooking = {
+export interface ClientAssetsEmailBooking {
 	booking: Doc<"bookings">;
 	driveClientId: Id<"driveClients">;
-};
+}
 
 export function claimClientAssetsEmailFromRows(
 	ctx: MutationCtx,
@@ -171,14 +171,14 @@ function canClaimClientAssetsEmailSend(args: {
 	);
 }
 
-export type ClientAssetsEmailClaim = {
+export interface ClientAssetsEmailClaim {
 	assetsUrl: string;
 	assetsFolderId: string;
 	bookingId: Id<"bookings">;
 	claimedAt: number;
 	email: string;
 	name: string;
-};
+}
 
 export function claimClientAssetsEmailRecord(
 	ctx: MutationCtx,

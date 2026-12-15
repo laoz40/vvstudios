@@ -34,12 +34,12 @@ import {
 
 type Viewer = "admin" | "editor";
 
-type MessageSession = {
+interface MessageSession {
 	_id: Id<"bookings">;
 	name: string;
 	date: string;
 	conversation: { count: number; hasUnread: boolean; latest: SessionMessage | null };
-};
+}
 
 export function SessionMessagesCell({
 	session,

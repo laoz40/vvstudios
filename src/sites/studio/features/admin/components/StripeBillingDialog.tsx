@@ -23,21 +23,24 @@ import {
 	type StripeInvoiceBillingLink
 } from "#studio/features/admin/lib/stripe-invoice-billing";
 
-type StripeBillingDialogProps = {
+interface StripeBillingDialogProps {
 	target: NonNullable<Parameters<typeof useStripeBillingInvoices>[0]>;
 	customerEmail: string;
 	customerName: string;
 	onClose: () => void;
-};
+}
 
-type LoadingBillingLink = { link: StripeInvoiceBillingLink; stripeInvoiceId: string };
+interface LoadingBillingLink {
+	link: StripeInvoiceBillingLink;
+	stripeInvoiceId: string;
+}
 
-type StripeBillingLinkButtonProps = {
+interface StripeBillingLinkButtonProps {
 	disabled: boolean;
 	isLoading: boolean;
 	label: string;
 	onClick: () => void;
-};
+}
 
 function StripeBillingLinkButton({
 	disabled,

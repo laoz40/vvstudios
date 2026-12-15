@@ -22,10 +22,10 @@ import {
 	type RecordAdjustmentArgs
 } from "#convex/packages/lib/adjustmentCronSteps";
 
-type PackageAdjustmentSessions = {
+interface PackageAdjustmentSessions {
 	packageRecord: Doc<"packages">;
 	bookings: PackageAdjustmentSession[];
-};
+}
 
 export function loadExpiredPackageAdjustmentSessions(
 	ctx: MutationCtx,

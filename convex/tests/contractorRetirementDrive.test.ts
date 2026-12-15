@@ -42,9 +42,17 @@ const customerAssetsFolderId = "customer-assets-folder";
 
 type TestClient = ReturnType<typeof createConvexTest>;
 
-type DriveGrant = { id: string; emailAddress: string; role: string; type: "user" };
+interface DriveGrant {
+	id: string;
+	emailAddress: string;
+	role: string;
+	type: "user";
+}
 
-type DeleteRequest = { fileId: string; permissionId: string };
+interface DeleteRequest {
+	fileId: string;
+	permissionId: string;
+}
 
 const remotePermissions = new Map<string, DriveGrant[]>();
 

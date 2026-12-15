@@ -10,11 +10,11 @@ import { DashboardHandbookButton } from "#studio/components/DashboardHandbookBut
 import { AdminDashboardTabs } from "#studio/features/admin/components/AdminDashboardTabs";
 import type { AdminDashboardView } from "#studio/features/admin/lib/admin-dashboard-store";
 
-type AdminDashboardShellProps = {
+interface AdminDashboardShellProps {
 	activeView: AdminDashboardView;
 	email: string | null;
 	onActiveViewChange: (view: AdminDashboardView) => void;
-};
+}
 
 export function AdminDashboardShell({
 	activeView,

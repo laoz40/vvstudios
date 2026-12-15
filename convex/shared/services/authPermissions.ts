@@ -13,7 +13,9 @@ import { loadActionEditor } from "#convex/shared/lib/authActions";
 import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import type { Permission } from "#/lib/permissions";
 
-export type PermissionActionError = { reason: "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" };
+export interface PermissionActionError {
+	reason: "NOT_AUTHENTICATED" | "NOT_AUTHORIZED";
+}
 
 export function requireUser(ctx: Pick<QueryCtx, "auth">) {
 	return safeTry(async function* () {

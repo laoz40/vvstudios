@@ -12,7 +12,7 @@ export interface AdminSessionGoogleCalendarClient {
 	timeZone: string;
 }
 
-export type SessionTimingSyncArgs = {
+export interface SessionTimingSyncArgs {
 	bypassAvailabilitySettings?: boolean;
 	session: Doc<"bookings">;
 	client: AdminSessionGoogleCalendarClient;
@@ -22,10 +22,10 @@ export type SessionTimingSyncArgs = {
 	createMissingEvent?: boolean;
 	settings: BookingAvailabilitySettings;
 	time: string;
-};
+}
 
-export type SessionCalendarTimingUpdateResult = {
+export interface SessionCalendarTimingUpdateResult {
 	googleCalendarId?: string;
 	googleEventId?: string;
 	outcome?: "replacementCreated";
-};
+}

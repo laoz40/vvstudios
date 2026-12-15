@@ -7,12 +7,12 @@ import { cn } from "#/lib/utils";
 
 type BookingActionButtonChild = AnimatedIconButtonProps["children"];
 
-type BookingActionButtonProps = {
+interface BookingActionButtonProps {
 	children: BookingActionButtonChild;
 	disabled?: boolean;
 	emphasis: "primary" | "secondary";
 	icon: "arrow" | "home" | "phone";
-};
+}
 
 const bookingActionButtonClassName = "h-auto w-full sm:w-auto px-8 py-3 text-base font-medium";
 

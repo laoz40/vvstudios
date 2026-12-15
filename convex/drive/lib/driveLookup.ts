@@ -5,13 +5,13 @@ import { okOrThrow } from "#convex/shared/lib/result";
 
 export const DRIVE_EMAIL_CLAIM_TIMEOUT_MS = 15 * 60 * 1000;
 
-export type DriveSetupInfo = {
+export interface DriveSetupInfo {
 	booking: Doc<"bookings">;
 	driveClient: Doc<"driveClients"> | null;
 	driveSession: Doc<"driveSessions"> | null;
 	packageRecord: Doc<"packages"> | null;
 	sharedPackageFolder: Doc<"driveSessions">["packageFolder"] | undefined;
-};
+}
 
 export function resolveDriveClientForBooking(
 	ctx: QueryCtx,

@@ -15,7 +15,7 @@ type PackagesTablePreferences = ReturnType<typeof readStoredPackagesTablePrefere
 
 const ADMIN_TABLE_SEARCH_DEBOUNCE_MS = 300;
 
-type AdminDashboardState = {
+interface AdminDashboardState {
 	activeView: AdminDashboardView;
 	sessions: SessionsTablePreferences;
 	packages: PackagesTablePreferences;
@@ -23,7 +23,7 @@ type AdminDashboardState = {
 	debouncedSessionSearch: string;
 	packageSearch: string;
 	debouncedPackageSearch: string;
-};
+}
 
 const initialDashboardView = {
 	activeView: "sessions",

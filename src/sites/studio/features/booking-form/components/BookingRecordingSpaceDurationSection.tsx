@@ -28,13 +28,13 @@ const sectionCopy = {
 		"Each session includes three Sony cameras, up to four RØDE PodMics, and cinematic overhead lighting."
 } as const;
 
-type DurationOption = {
+interface DurationOption {
 	value: BookingFormValues["duration"];
 	label: string;
 	originalPrice: string;
 	discountedPrice: string;
 	badgeLabel?: string;
-};
+}
 
 const durationOptions: DurationOption[] = [
 	{

@@ -22,11 +22,11 @@ import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import type { CompleteClaimedSessionSuccess } from "#convex/booking/lib/confirmationSteps";
 import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
-type FailBookingConfirmationMutationArgs = {
+interface FailBookingConfirmationMutationArgs {
 	bookingId: Id<"bookings">;
 	failureCode: string;
 	reservation?: SessionReservation;
-};
+}
 
 function failBookingConfirmation(
 	ctx: ActionCtx,
@@ -55,7 +55,10 @@ export type CompleteClaimedSessionError =
 
 export type GoogleCalendarClient = ReturnType<typeof getGoogleCalendarClient>;
 
-type ClaimedSessionStepDone = { kind: "done"; outcome: CompleteClaimedSessionSuccess };
+interface ClaimedSessionStepDone {
+	kind: "done";
+	outcome: CompleteClaimedSessionSuccess;
+}
 
 export type VerifyClaimedBookingScheduleResult = { kind: "schedulable" } | ClaimedSessionStepDone;
 

@@ -41,7 +41,7 @@ import {
 } from "#studio/features/sessions/lib/dashboard-addons";
 import { DashboardAddonBadge } from "#studio/features/sessions/components/SessionServiceCell";
 
-type MockPackage = {
+interface MockPackage {
 	id: string;
 	customerName: string;
 	accountName: string;
@@ -60,7 +60,7 @@ type MockPackage = {
 	adjustmentAmount: string | null;
 	adjustmentPaid: boolean;
 	archived: boolean;
-};
+}
 
 const INITIAL_MOCK_PACKAGES: MockPackage[] = [
 	{

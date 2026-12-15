@@ -22,16 +22,21 @@ import { getPackageSessionAddons, type BookingService } from "#/domain/booking/c
 
 type RecordingSpace = BookingService;
 
-type PackageSessionRequestArgs = { token: string; date: string; time: string; now: number };
+interface PackageSessionRequestArgs {
+	token: string;
+	date: string;
+	time: string;
+	now: number;
+}
 
 type PackageRescheduleRequestArgs = PackageSessionRequestArgs & { bookingId: Id<"bookings"> };
 
-export type PackageUnscheduleRequestDetails = {
+export interface PackageUnscheduleRequestDetails {
 	session: Doc<"bookings">;
 	packageRecord: ValidPackage;
-};
+}
 
-export type SaveCreatedPackageSessionArgs = {
+export interface SaveCreatedPackageSessionArgs {
 	token: string;
 	date: string;
 	time: string;
@@ -41,7 +46,7 @@ export type SaveCreatedPackageSessionArgs = {
 	now: number;
 	googleCalendarId?: string;
 	googleEventId?: string;
-};
+}
 
 export function attachPackageSessionForToken(
 	ctx: QueryCtx,
@@ -224,16 +229,16 @@ export function packageDriveClientArgs(record: ValidPackage) {
 	};
 }
 
-export type PackageSessionRequestDetails = {
+export interface PackageSessionRequestDetails {
 	packageRecord: ValidPackage;
 	eventBufferMinutes: number;
 	leadTimeMinutes: number;
 	sessionStartAt: number;
-};
+}
 
-export type PackageRescheduleRequestDetails = {
+export interface PackageRescheduleRequestDetails {
 	session: Doc<"bookings">;
 	packageRecord: ValidPackage;
 	eventBufferMinutes: number;
 	sessionStartAt: number;
-};
+}

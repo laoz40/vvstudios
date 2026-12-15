@@ -4,7 +4,7 @@ import { Button } from "#/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "#/components/ui/dialog";
 import { BusyDialog } from "#studio/features/admin/components/BusyDialog";
 
-type AdminConfirmDialogProps = {
+interface AdminConfirmDialogProps {
 	isBusy: boolean;
 	onClose: () => void;
 	onConfirm: () => void;
@@ -15,7 +15,7 @@ type AdminConfirmDialogProps = {
 	busyLabel: string;
 	destructive?: boolean;
 	children: ReactNode;
-};
+}
 
 export function AdminConfirmDialog({
 	isBusy,

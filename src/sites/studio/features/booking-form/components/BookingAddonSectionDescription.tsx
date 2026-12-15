@@ -10,7 +10,9 @@ const sectionDescriptions = {
 	"Clip Services": "Select the short-form clip services you want for your social media content."
 } as const satisfies Record<BookingAddonSectionTitle, string>;
 
-type BookingAddonSectionDescriptionProps = { sectionTitle: BookingAddonSectionTitle };
+interface BookingAddonSectionDescriptionProps {
+	sectionTitle: BookingAddonSectionTitle;
+}
 
 export function BookingAddonSectionDescription({
 	sectionTitle

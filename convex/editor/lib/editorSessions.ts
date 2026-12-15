@@ -14,9 +14,12 @@ export type DeliverablesEligibilitySession = Pick<
 	"status" | "sessionStartAt" | "assignedEditorTokenIdentifier"
 >;
 
-export type DeliverablesSessionAccess<
+export interface DeliverablesSessionAccess<
 	T extends DeliverablesEligibilitySession = DeliverablesEligibilitySession
-> = { identity: UserIdentity; session: T };
+> {
+	identity: UserIdentity;
+	session: T;
+}
 
 export type DeliverablesCustomerType = "first-time" | "recurring";
 

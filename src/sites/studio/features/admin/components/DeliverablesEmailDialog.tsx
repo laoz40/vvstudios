@@ -25,7 +25,7 @@ import {
 import { EDITOR_EDIT_DUE_DAYS_AFTER_SESSION } from "#/domain/booking/editor-due";
 import type { Doc } from "#convex/_generated/dataModel";
 
-type SessionDeliveryOutcome = {
+interface SessionDeliveryOutcome {
 	kind: "session";
 	markAsSentAfterSending: boolean;
 	editorDueDate: string;
@@ -33,22 +33,22 @@ type SessionDeliveryOutcome = {
 	isStatusRepair: boolean;
 	hasAssignedEditor: boolean;
 	onMarkAsSentAfterSendingChange: (markAsSentAfterSending: boolean) => void;
-};
+}
 
-type EditRevisionDeliveryOutcome = {
+interface EditRevisionDeliveryOutcome {
 	kind: "edit_revision";
 	label: string;
 	deliverableRounds: ReadonlyArray<DeliverableRevisionRound>;
 	selectedRoundIds: ReadonlyArray<DeliverableRevisionRound["_id"]>;
 	onToggleRound: (roundId: DeliverableRevisionRound["_id"], checked: boolean) => void;
-};
+}
 
 type DeliverablesOutcome =
 	| SessionDeliveryOutcome
 	| { kind: "edit"; label: string }
 	| EditRevisionDeliveryOutcome;
 
-type DeliverablesEmailDialogProps = {
+interface DeliverablesEmailDialogProps {
 	bookingId: Doc<"bookings">["_id"];
 	bookingName: string;
 	deliverablesFolderName: string;
@@ -61,7 +61,7 @@ type DeliverablesEmailDialogProps = {
 	onClose: () => void;
 	onSend: () => void;
 	recipient: string;
-};
+}
 
 function getDialogTitle(outcome: DeliverablesOutcome) {
 	switch (outcome.kind) {

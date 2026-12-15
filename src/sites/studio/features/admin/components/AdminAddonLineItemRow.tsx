@@ -21,14 +21,14 @@ import {
 	type AdminAddonLineItemDraft
 } from "#studio/features/admin/lib/admin-addon-line-items";
 
-type AdminAddonLineItemRowProps = {
+interface AdminAddonLineItemRowProps {
 	drafts: AdminAddonLineItemDraft[];
 	draft: AdminAddonLineItemDraft;
 	index: number;
 	isDisabled: boolean;
 	onChange: (update: Partial<AdminAddonLineItemDraft>) => void;
 	onRemove: () => void;
-};
+}
 
 function isBookingAddon(value: string): value is BookingAddon {
 	return ADDON_OPTIONS.some((addon) => addon === value);

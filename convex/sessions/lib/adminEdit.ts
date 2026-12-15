@@ -75,11 +75,11 @@ const sessionGoogleEventFields: readonly SessionEditField[] = [
 	"handcraftedClipsQuantity"
 ];
 
-type SessionFieldChangeSummary = {
+interface SessionFieldChangeSummary {
 	changedFields: SessionEditField[];
 	timingFieldsChanged: boolean;
 	googleEventFieldsChanged: boolean;
-};
+}
 
 type SessionWithClientNotes = Doc<"bookings"> & { notes?: string };
 
@@ -124,7 +124,7 @@ export function getSessionEditFieldChanges(
 	};
 }
 
-export type AdminSessionTimingPatch = {
+export interface AdminSessionTimingPatch {
 	name: string;
 	phone: string;
 	accountName: string;
@@ -143,7 +143,7 @@ export type AdminSessionTimingPatch = {
 	reminderEmailClaimedAt?: undefined;
 	reminderEmailSentAt?: undefined;
 	reminderEmailFailureCode?: undefined;
-};
+}
 
 export function buildAdminSessionUpdatePatch({
 	session,
@@ -242,13 +242,13 @@ export function selectSessionTimingEditsRequiringSettingsValidation(
 	return args.bypassAvailabilitySettings ? [] : [args];
 }
 
-export type SessionSchedulingAvailabilityArgs = {
+export interface SessionSchedulingAvailabilityArgs {
 	calendar: GoogleCalendarLike;
 	calendarIds: string[];
 	session: Doc<"bookings">;
 	settings: BookingAvailabilitySettings;
 	timeZone: string;
-};
+}
 
 export function selectAvailableSessionSchedulingChecks(
 	available: boolean,
@@ -263,6 +263,6 @@ export function sessionTimingAvailabilityResult(isAvailable: boolean) {
 
 export type AdminSessionUpdateArgs = SessionEditValues & { bookingId: Id<"bookings"> };
 
-export type AdminSessionUpdateResult = {
+export interface AdminSessionUpdateResult {
 	googleOutcome?: "createdFromFailed" | "replacementCreated";
-};
+}

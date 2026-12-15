@@ -17,7 +17,10 @@ import {
 	mapSessionCustomInvoicesToListItems
 } from "#studio/features/admin/lib/legacy-custom-invoices";
 
-type LegacyCustomInvoicesDialogProps = { session: SessionRecord; onClose: () => void };
+interface LegacyCustomInvoicesDialogProps {
+	session: SessionRecord;
+	onClose: () => void;
+}
 
 export function LegacyCustomInvoicesDialog({ session, onClose }: LegacyCustomInvoicesDialogProps) {
 	const customInvoicesResult = useQuery(api.stripe.customInvoices.listCustomInvoicesForBooking, {

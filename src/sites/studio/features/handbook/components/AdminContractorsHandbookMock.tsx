@@ -54,7 +54,7 @@ import {
 	deliverableStatusLabelMap
 } from "#studio/features/sessions/lib/edit-status-display";
 
-type MockContractor = {
+interface MockContractor {
 	id: string;
 	name: string;
 	email: string;
@@ -65,7 +65,7 @@ type MockContractor = {
 	lastAssigned: string;
 	notes: string;
 	isActive: boolean;
-};
+}
 
 const INITIAL_MOCK_CONTRACTORS: MockContractor[] = [
 	{

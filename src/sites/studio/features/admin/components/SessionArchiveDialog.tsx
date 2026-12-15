@@ -3,7 +3,10 @@ import { useSessionArchive } from "#studio/features/admin/hooks/useSessionArchiv
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 import { formatBookingDateMedium, formatBookingTimeLabel } from "#studio/lib/bookingdatetime";
 
-type SessionArchiveDialogProps = { session: SessionRecord; onClose: () => void };
+interface SessionArchiveDialogProps {
+	session: SessionRecord;
+	onClose: () => void;
+}
 
 export function SessionArchiveDialog({ session, onClose }: SessionArchiveDialogProps) {
 	const action = useSessionArchive(session, onClose);

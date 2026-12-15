@@ -1,10 +1,10 @@
 import { LoaderCircle } from "lucide-react";
 
-type InfiniteScrollSentinelProps = {
+interface InfiniteScrollSentinelProps {
 	canLoadMore: boolean;
 	isLoadingMore: boolean;
 	onLoadMore: () => void;
-};
+}
 
 export function InfiniteScrollSentinel({
 	canLoadMore,

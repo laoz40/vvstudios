@@ -10,20 +10,20 @@ import type { ParsedPackageRequest } from "#convex/packages/lib/updates";
 import { fromConvexTuple } from "#convex/shared/lib/result";
 import { isPaidPackageStatus } from "#convex/shared/lib/status";
 
-export type PaidPackageResult = {
+export interface PaidPackageResult {
 	expiresAt: number;
 	paidAt: number;
 	packageRecord: Doc<"packages">;
 	token: string;
-};
+}
 
-export type PackagePaidEmailContext = {
+export interface PackagePaidEmailContext {
 	expiresAt: number;
 	leadTimeMinutes: number;
 	packageRecord: Doc<"packages">;
 	paidAt: number;
 	scheduleUrl: string;
-};
+}
 
 export function buildPackageScheduleUrl(baseUrl: string, token: string) {
 	const url = new URL(`/package-schedule/${encodeURIComponent(token)}`, baseUrl);

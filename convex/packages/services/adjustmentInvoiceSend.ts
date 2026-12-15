@@ -24,10 +24,10 @@ import {
 import type { StripeApiFailure } from "#convex/stripe/lib/apiErrors";
 import { getStripeClient, type StripeClient } from "#convex/stripe/lib/client";
 
-export type SendPackageAdjustmentInvoiceArgs = {
+export interface SendPackageAdjustmentInvoiceArgs {
 	adjustmentId: Id<"packageAdjustments">;
 	attempt: "automatic" | "retry";
-};
+}
 
 type PackageAdjustmentClaimError =
 	| { reason: "PACKAGE_ADJUSTMENT_NOT_FOUND" }

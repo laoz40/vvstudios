@@ -14,7 +14,9 @@ import {
 	markReminderFailedAfterEmailError
 } from "#convex/booking/lib/sessionReminderEmailSteps";
 
-type ReminderClaim = { session: Doc<"bookings"> };
+interface ReminderClaim {
+	session: Doc<"bookings">;
+}
 
 function claimSessionReminderSend(
 	ctx: ActionCtx,

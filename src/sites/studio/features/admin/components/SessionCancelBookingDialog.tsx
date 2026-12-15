@@ -8,7 +8,10 @@ import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 import { resolveBookingReceiptNumberForDisplay } from "#studio/features/booking-invoice/lib/receipt-number";
 import { formatBookingDateMedium, formatBookingTimeLabel } from "#studio/lib/bookingdatetime";
 
-type SessionCancelBookingDialogProps = { session: SessionRecord; onClose: () => void };
+interface SessionCancelBookingDialogProps {
+	session: SessionRecord;
+	onClose: () => void;
+}
 
 export function SessionCancelBookingDialog({ session, onClose }: SessionCancelBookingDialogProps) {
 	const cancelBookingFromAdmin = useAction(api.googleCalendar.calendar.cancelBookingFromAdmin);

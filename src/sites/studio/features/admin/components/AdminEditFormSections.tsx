@@ -41,17 +41,17 @@ type PricingDraft = {
 	duration: BookingFormValues["duration"];
 } & BookingAddonQuantities;
 
-type PricingDraftSource = {
+interface PricingDraftSource {
 	get: () => PricingDraft;
 	subscribe: (listener: (value: PricingDraft) => void) => { unsubscribe: () => void };
-};
+}
 
-type AdminEditFormContextValue = {
+interface AdminEditFormContextValue {
 	idPrefix: string;
 	isSaving: boolean;
 	pricingSource: PricingDraftSource;
 	setDuration: (duration: BookingFormValues["duration"]) => void;
-};
+}
 
 const AdminEditFormContext = createContext<AdminEditFormContextValue | null>(null);
 

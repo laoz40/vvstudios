@@ -50,14 +50,14 @@ function getSessionInvoiceState(
 	return { kind: "loaded", invoices: result[1] };
 }
 
-type SessionAmountDetailsProps = {
+interface SessionAmountDetailsProps {
 	checkoutAmount: number | null;
 	checkoutPaymentId?: string;
 	estimatedPrice: number | null;
 	paidRemainingBalanceAmount: number;
 	stripeInvoicesSummary: SessionRecord["stripeInvoicesSummary"];
 	invoiceState?: InvoiceState;
-};
+}
 
 function StripePaymentAmount({
 	paymentId,

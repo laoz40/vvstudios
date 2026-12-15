@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 
 export type HandbookRole = "admin" | "editor";
 
-export type HandbookSection = {
+export interface HandbookSection {
 	id: string;
 	label: string;
 	title: string;
 	tryIt: string;
 	renderGuide: () => ReactNode;
 	renderMock: () => ReactNode;
-};
+}
 
 const guideAttribute = "data-handbook-guide";
 

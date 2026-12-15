@@ -29,9 +29,12 @@ export type DriveEditorPermissionsError =
 	  }
 	| { reason: "PREVIOUS_EDITOR_REMOVAL_NOT_FOUND" };
 
-export type EditorPermissionRequirement = { fileId: string; role: "reader" | "writer" };
+export interface EditorPermissionRequirement {
+	fileId: string;
+	role: "reader" | "writer";
+}
 
-type EditorAssignmentEmailClaim = {
+interface EditorAssignmentEmailClaim {
 	bookingId: Id<"bookings">;
 	claimedAt: number;
 	editorEmail: string;
@@ -40,7 +43,7 @@ type EditorAssignmentEmailClaim = {
 	sessionName: string;
 	sessionStartAt: number;
 	editorDueDate?: string;
-};
+}
 
 export function loadEditorDriveSetup(
 	ctx: ActionCtx,

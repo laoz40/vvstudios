@@ -10,7 +10,10 @@ import { loadDriveSessionRowByBookingId } from "#convex/drive/lib/driveBookingDr
 import { saveSessionEditStatus } from "#convex/editor/services/sessionEditStatus";
 import { archiveSessionWhenFullyDone } from "#convex/sessions/services/archive";
 
-type DeliverablesEditAccess = { identity: UserIdentity; session: Doc<"bookings"> };
+interface DeliverablesEditAccess {
+	identity: UserIdentity;
+	session: Doc<"bookings">;
+}
 
 export function writeSessionEditStatusWithHostNotification(
 	ctx: MutationCtx,

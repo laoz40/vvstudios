@@ -59,7 +59,10 @@ export type DriveEditorPermissionsError =
 	  }
 	| { reason: "PREVIOUS_EDITOR_REMOVAL_NOT_FOUND" };
 
-type EditorPermissionRequirement = { fileId: string; role: "reader" | "writer" };
+interface EditorPermissionRequirement {
+	fileId: string;
+	role: "reader" | "writer";
+}
 
 export function loadEditorDriveAccessToRemove(
 	ctx: ActionCtx,
@@ -170,7 +173,7 @@ function grantEditorDrivePermissions(
 	});
 }
 
-type EditorAssignmentEmailClaim = {
+interface EditorAssignmentEmailClaim {
 	bookingId: Id<"bookings">;
 	claimedAt: number;
 	editorEmail: string;
@@ -179,7 +182,7 @@ type EditorAssignmentEmailClaim = {
 	sessionName: string;
 	sessionStartAt: number;
 	editorDueDate?: string;
-};
+}
 
 function sendClaimedEditorAssignmentEmail(ctx: ActionCtx, claim: EditorAssignmentEmailClaim) {
 	const sendAndSave = safeTry(async function* () {

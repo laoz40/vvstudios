@@ -22,25 +22,25 @@ import { CopyRecordIdsMenuItems } from "#studio/features/admin/components/Stripe
 import type { usePackageRowActions } from "#studio/features/admin/hooks/usePackagePaymentActions";
 import type { AdminPackageRow } from "#studio/features/admin/lib/admin-packages";
 
-type PackageOtherActionsMenuProps = {
+interface PackageOtherActionsMenuProps {
 	actions: ReturnType<typeof usePackageRowActions>;
 	onReceiptSearch: (searchQuery: string) => void;
 	packageRow: AdminPackageRow;
-};
+}
 
-type PackageInvoiceActionsProps = {
+interface PackageInvoiceActionsProps {
 	actions: ReturnType<typeof usePackageRowActions>;
 	canResendPackageEmail: boolean;
 	packageRow: AdminPackageRow;
-};
+}
 
-type PackageReceiptMenuItemsProps = {
+interface PackageReceiptMenuItemsProps {
 	packageRow: AdminPackageRow;
 	actions: ReturnType<typeof usePackageRowActions>;
 	canResendPackageEmail: boolean;
 	isActionPending: boolean;
 	pendingAction: ReturnType<typeof usePackageRowActions>["pendingAction"];
-};
+}
 
 function PackageReceiptMenuItems({
 	packageRow,

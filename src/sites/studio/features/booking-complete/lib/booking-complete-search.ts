@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { searchOptionalField } from "#studio/lib/search-schema";
 
-export type BookingCompleteSearch = { session_id?: string };
+export interface BookingCompleteSearch {
+	session_id?: string;
+}
 
 const nonEmptySearchStringSchema = z.string().min(1);
 

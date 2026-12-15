@@ -1,7 +1,7 @@
-export type LogContext = {
+export interface LogContext {
 	operation: string;
 	[key: string]: string | number | boolean | null | undefined;
-};
+}
 
 /** Log an operational failure once, where it is caught, with selected diagnostic context. */
 export function logError(context: LogContext & { reason: string }, cause?: unknown) {

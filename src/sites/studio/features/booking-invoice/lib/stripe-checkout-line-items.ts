@@ -12,10 +12,10 @@ import {
 import { BOOKING_INVOICE_CURRENCY, type PackageSize } from "#/domain/booking/price-constants";
 import { calculatePackageAmounts } from "#/domain/booking/pricing";
 
-export type SessionCheckoutLineItem = {
+export interface SessionCheckoutLineItem {
 	quantity: number;
 	price_data: { currency: string; unit_amount: number; product_data: { name: string } };
-};
+}
 
 function audToStripeUnitAmount(amount: number) {
 	return Math.round(amount * 100);
@@ -41,7 +41,9 @@ export type BuildSessionCheckoutLineItemsInput = {
 	addons: readonly BookingAddon[];
 } & BookingAddonQuantities;
 
-type BuildSessionCheckoutLineItemsError = { reason: "BOOKING_INVALID_DURATION" };
+interface BuildSessionCheckoutLineItemsError {
+	reason: "BOOKING_INVALID_DURATION";
+}
 
 export function buildSessionCheckoutLineItems(
 	input: BuildSessionCheckoutLineItemsInput
@@ -61,14 +63,17 @@ export function buildSessionCheckoutLineItems(
 	return ok(lineItems);
 }
 
-export type PackageCheckoutDiscount = { amount: number; description: string };
+export interface PackageCheckoutDiscount {
+	amount: number;
+	description: string;
+}
 
-export type PackageCheckoutLineItems = {
+export interface PackageCheckoutLineItems {
 	discount: PackageCheckoutDiscount;
 	lineItems: SessionCheckoutLineItem[];
-};
+}
 
-type PackageCheckoutPricing = {
+interface PackageCheckoutPricing {
 	duration: string;
 	addons: readonly BookingAddon[];
 	packageSize: PackageSize;
@@ -76,9 +81,11 @@ type PackageCheckoutPricing = {
 	completeEditQuantity?: string;
 	clipsPackageQuantity?: string;
 	handcraftedClipsQuantity?: string;
-};
+}
 
-type BuildPackageCheckoutLineItemsError = { reason: "BOOKING_INVALID_DURATION" };
+interface BuildPackageCheckoutLineItemsError {
+	reason: "BOOKING_INVALID_DURATION";
+}
 
 export function buildPackageCheckoutLineItems(
 	packageFromDb: PackageCheckoutPricing

@@ -4,11 +4,11 @@ import { cn } from "#/lib/utils";
 
 type AdminInboxAllView = "inbox" | "all";
 
-type AdminInboxAllViewTabsProps = {
+interface AdminInboxAllViewTabsProps {
 	allTabLabel: string;
 	onViewChange: (view: AdminInboxAllView) => void;
 	view: AdminInboxAllView;
-};
+}
 
 function isAdminInboxAllView(value: string): value is AdminInboxAllView {
 	return value === "inbox" || value === "all";

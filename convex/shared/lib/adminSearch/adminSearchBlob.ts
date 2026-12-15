@@ -64,7 +64,10 @@ function loadAssignedEditorDisplayName(ctx: QueryCtx, tokenIdentifier: string) {
 export type BookingSearchPatchOverrides = Partial<BookingSearchBlobFields> &
 	Pick<Partial<Doc<"bookings">>, "assignedEditorTokenIdentifier" | "assignedEditorDisplayName">;
 
-export type BookingSearchBlobPatch = { searchBlob: string; assignedEditorDisplayName?: string };
+export interface BookingSearchBlobPatch {
+	searchBlob: string;
+	assignedEditorDisplayName?: string;
+}
 
 export function searchBlobPatchForBookingAsync(
 	ctx: QueryCtx,

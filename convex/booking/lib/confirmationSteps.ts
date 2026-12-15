@@ -6,7 +6,7 @@ import type { ActionCtx } from "#convex/_generated/server";
 import { fromConvexTuple } from "#convex/shared/lib/result";
 import type { BookingClaimOutcome } from "#convex/booking/lib/confirmationMutationsSteps";
 
-export type CompleteClaimedSessionSuccess = {
+export interface CompleteClaimedSessionSuccess {
 	outcome:
 		| "already_completed"
 		| "completed"
@@ -14,7 +14,7 @@ export type CompleteClaimedSessionSuccess = {
 		| "booking_invalid_input"
 		| "google_calendar_create_failed"
 		| "reservation_lost";
-};
+}
 
 type CompleteSessionCheckoutSuccess =
 	| CompleteClaimedSessionSuccess

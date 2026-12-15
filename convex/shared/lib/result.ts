@@ -6,7 +6,10 @@ export function okOrThrow<T>(promise: Promise<T>) {
 	return ResultAsync.fromSafePromise(promise);
 }
 
-type TryPromiseOptions<T, E> = { try: () => Promise<T>; catch: (cause: unknown) => E };
+interface TryPromiseOptions<T, E> {
+	try: () => Promise<T>;
+	catch: (cause: unknown) => E;
+}
 
 /** Maps expected promise failures into domain errors. Sync throws in `try` are caught too. */
 export function tryPromise<T, E>(options: TryPromiseOptions<T, E>) {

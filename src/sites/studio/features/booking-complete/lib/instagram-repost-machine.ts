@@ -1,6 +1,9 @@
 import { exhaustiveCheck } from "#/lib/result";
 
-type InstagramRepostState = { kind: "editing" | "saving" | "submitted"; instagramHandle: string };
+interface InstagramRepostState {
+	kind: "editing" | "saving" | "submitted";
+	instagramHandle: string;
+}
 
 type InstagramRepostEvent =
 	| { type: "handleChanged"; instagramHandle: string }

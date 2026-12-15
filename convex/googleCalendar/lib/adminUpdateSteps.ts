@@ -102,14 +102,14 @@ export function resolveConfirmedGoogleSyncOutcome(
 	return saveAdminFieldsOnly(args);
 }
 
-export type AdminUpdateContext = {
+export interface AdminUpdateContext {
 	args: AdminSessionUpdateArgs;
 	session: Doc<"bookings">;
 	client: AdminSessionGoogleCalendarClient;
 	ctx: ActionCtx;
 	reservation?: SessionReservation;
 	settings: BookingAvailabilitySettings;
-};
+}
 
 export type PromotedAdminUpdateContext = AdminUpdateContext & { googleEventId: string | undefined };
 

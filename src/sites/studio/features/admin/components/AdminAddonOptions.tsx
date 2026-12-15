@@ -11,12 +11,12 @@ import {
 import { type BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import { type BookingFormValues } from "#studio/features/booking-form/lib/booking-form-model";
 
-type AdminAddonOptionsProps = {
+interface AdminAddonOptionsProps {
 	initialAddons: BookingFormValues["addons"];
 	initialQuantities: BookingAddonQuantities;
 	disabled: boolean;
 	onChange: (nextValues: { addons: BookingFormValues["addons"] } & BookingAddonQuantities) => void;
-};
+}
 
 export function AdminAddonOptions({
 	initialAddons,

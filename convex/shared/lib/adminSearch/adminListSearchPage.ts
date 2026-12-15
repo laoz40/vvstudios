@@ -2,16 +2,19 @@ import type { PaginationResult } from "convex/server";
 
 export type AdminArchivedListView = "inbox" | "all";
 
-export type AdminSearchListPage<T> = {
+export interface AdminSearchListPage<T> {
 	continueCursor: string;
 	isDone: boolean;
 	page: T[];
 	splitCursor?: string | null;
 	pageStatus?: "SplitRecommended" | "SplitRequired" | null;
 	refineSearch?: boolean;
-};
+}
 
-type AdminBlobSearchPaginationOpts = { numItems: number; cursor: string | null };
+interface AdminBlobSearchPaginationOpts {
+	numItems: number;
+	cursor: string | null;
+}
 
 type AdminSearchPageFetcher<T> = (
 	cursor: string | null,

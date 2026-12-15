@@ -5,7 +5,9 @@ import type { ActionCtx, MutationCtx, QueryCtx } from "#convex/_generated/server
 import { okOrThrow } from "#convex/shared/lib/result";
 import { isPaidPackageStatus } from "#convex/shared/lib/status";
 
-export type PackageLookupError = { reason: "PACKAGE_NOT_FOUND" };
+export interface PackageLookupError {
+	reason: "PACKAGE_NOT_FOUND";
+}
 
 export function packageOrNotFound(packageFromDb: Doc<"packages"> | null) {
 	if (packageFromDb === null) {

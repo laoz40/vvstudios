@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 
-type StudioLegalPageSection = { body: ReactNode; title: string };
+interface StudioLegalPageSection {
+	body: ReactNode;
+	title: string;
+}
 
-type StudioLegalPageProps = {
+interface StudioLegalPageProps {
 	lastUpdated: string;
 	sections: readonly StudioLegalPageSection[];
 	title: string;
-};
+}
 
 export function StudioLegalPage({ lastUpdated, sections, title }: StudioLegalPageProps) {
 	return (

@@ -43,30 +43,38 @@ export type RescheduleSessionError =
 
 export type ValidRescheduleDetails = LibValidRescheduleDetails;
 
-export type RescheduleSessionArgs = { date: string; time: string; token: string };
+export interface RescheduleSessionArgs {
+	date: string;
+	time: string;
+	token: string;
+}
 
-type RescheduleReservation = { reservedAt: number; sessionStartAt: number; duration: string };
+interface RescheduleReservation {
+	reservedAt: number;
+	sessionStartAt: number;
+	duration: string;
+}
 
-export type RescheduleState = {
+export interface RescheduleState {
 	link: Doc<"bookingRescheduleLinks">;
 	lockedAt: number;
 	reservation: RescheduleReservation;
 	session: Doc<"bookings">;
 	settings: BookingAvailabilitySettings;
-};
+}
 
-type RescheduledSessionTimingUpdate = {
+interface RescheduledSessionTimingUpdate {
 	googleCalendarId?: string;
 	googleEventId?: string;
 	sessionStartAt: number;
-};
+}
 
-export type ValidatedRescheduleTarget = {
+export interface ValidatedRescheduleTarget {
 	calendarClient: ReturnType<typeof getGoogleCalendarClient>;
 	details: ValidRescheduleDetails;
 	sessionStartAt: number;
 	settings: BookingAvailabilitySettings;
-};
+}
 
 function enforceRescheduleSubmitRateLimit(
 	ctx: ActionCtx,

@@ -26,16 +26,16 @@ import type {
 } from "#studio/features/booking-invoice/lib/types";
 import { logError } from "#convex/shared/lib/logger";
 
-export type PackageReceiptArtifactOptions = {
+export interface PackageReceiptArtifactOptions {
 	leadTimeMinutes: number;
 	scheduleExpiresAtLabel?: string;
 	scheduleUrl?: string;
-};
+}
 
-export type PackageAdjustmentInvoiceInput = {
+export interface PackageAdjustmentInvoiceInput {
 	adjustment: Extract<Doc<"packageAdjustments">, { outcome: "invoice_required" }>;
 	packageRecord: Doc<"packages">;
-};
+}
 
 export type PackageInvoiceInput = Pick<
 	Doc<"packages">,

@@ -14,7 +14,7 @@ import {
 } from "#convex/stripe/lib/editInvoiceLineItems";
 import type { StripeInvoiceLineItem } from "#convex/stripe/lib/invoice";
 
-export type EditInvoiceQuote = {
+export interface EditInvoiceQuote {
 	target: EditInvoiceTarget;
 	currentTotal: number;
 	total: number;
@@ -25,7 +25,7 @@ export type EditInvoiceQuote = {
 	customerEmail: string;
 	revision: string;
 	requestId: string;
-};
+}
 
 export function getDraftTarget(draft: EditInvoiceDraft): EditInvoiceTarget {
 	return draft.kind === "booking"
@@ -33,10 +33,10 @@ export function getDraftTarget(draft: EditInvoiceDraft): EditInvoiceTarget {
 		: { kind: "package", packageId: draft.values.packageId };
 }
 
-export type BillingRecord = {
+export interface BillingRecord {
 	target: EditInvoiceTarget;
 	record: Doc<"bookings"> | Doc<"packages">;
-};
+}
 
 export type EditInvoiceContext = BillingRecord & {
 	invoices: Doc<"stripeInvoices">[];

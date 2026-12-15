@@ -58,7 +58,10 @@ function getSavedSessionFolderName(
 	return formatDriveNumberedSessionFolderName(sessionFolderNumber, booking.sessionStartAt);
 }
 
-type DriveStatusFolder = { name: DriveStatusFolderName; url: string | undefined };
+interface DriveStatusFolder {
+	name: DriveStatusFolderName;
+	url: string | undefined;
+}
 
 type SavedPackageFolder = NonNullable<Doc<"driveSessions">["packageFolder"]>;
 
@@ -83,18 +86,18 @@ function getSavedFolderRows(
 	];
 }
 
-type DriveStatusArgs = {
+interface DriveStatusArgs {
 	driveClient: Doc<"driveClients"> | null;
 	driveSetupFailed: boolean;
 	sharedPackageFolder: SavedPackageFolder | undefined;
-};
+}
 
-type DriveDisplayStatus = {
+interface DriveDisplayStatus {
 	status: "failed" | "not_created" | "incomplete" | "ready";
 	packageFolderName: string | undefined;
 	sessionFolderName: string | undefined;
 	folders?: DriveStatusFolder[];
-};
+}
 
 function getNoSessionDriveStatus(
 	args: DriveStatusArgs,
@@ -261,13 +264,13 @@ export function hasDriveWorkflowFailure(args: {
 	return args.previousEditorRemovalFailed;
 }
 
-type DriveWorkflowFailureInputs = {
+interface DriveWorkflowFailureInputs {
 	booking: Doc<"bookings"> | null;
 	driveClient: Doc<"driveClients"> | null;
 	driveSession: Doc<"driveSessions"> | null;
 	packageRecord: Doc<"packages"> | null;
 	sharedPackageFolder: SavedPackageFolder | undefined;
-};
+}
 
 function computeHasDriveWorkflowFailure(args: DriveWorkflowFailureInputs) {
 	const folderStatus = buildDriveStatus({
@@ -462,13 +465,13 @@ export async function getDriveWorkflowFailureForBooking(ctx: QueryCtx, booking: 
 	});
 }
 
-export type EditorSessionDriveFolders = {
+export interface EditorSessionDriveFolders {
 	assets: NonNullable<Doc<"driveClients">["assetsFolder"]>;
 	deliverables: NonNullable<Doc<"driveSessions">["deliverablesFolder"]>;
 	rawMedia: NonNullable<Doc<"driveSessions">["rawMediaFolder"]>;
 	session: NonNullable<Doc<"driveSessions">["sessionFolder"]>;
 	sessionFolderName: string;
-};
+}
 
 function buildEditorDrivePermissionsStatus(
 	booking: Doc<"bookings"> | null,

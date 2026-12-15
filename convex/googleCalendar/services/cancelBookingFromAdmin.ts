@@ -55,7 +55,7 @@ export function cleanupAdminCancelledBookingDrive(ctx: ActionCtx, bookingId: Id<
 	});
 }
 
-export type CancelBookingFromAdminError = {
+export interface CancelBookingFromAdminError {
 	reason:
 		| "NOT_AUTHENTICATED"
 		| "NOT_AUTHORIZED"
@@ -63,4 +63,4 @@ export type CancelBookingFromAdminError = {
 		| "GOOGLE_CALENDAR_AUTH_FAILED"
 		| "GOOGLE_CALENDAR_DELETE_FAILED"
 		| "GOOGLE_CALENDAR_RATE_LIMITED";
-};
+}

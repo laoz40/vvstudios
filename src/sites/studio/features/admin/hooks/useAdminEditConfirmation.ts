@@ -15,19 +15,19 @@ import {
 	type AdminEditPendingInvoiceAttempt
 } from "#studio/features/admin/lib/admin-edit-machine";
 
-type PreparedAdminEdit<TDraft extends EditInvoiceDraft> = {
+interface PreparedAdminEdit<TDraft extends EditInvoiceDraft> {
 	draft: TDraft;
 	warnings: AdminEditConfirmationWarnings;
 	requiresConfirmation: boolean;
-};
+}
 
-export type AdminEditConfirmationController = {
+export interface AdminEditConfirmationController {
 	phase: AdminEditPhase;
 	isOpen: boolean;
 	confirm: () => void;
 	dismiss: () => void;
 	retryInvoiceCheck: () => void;
-};
+}
 
 export function useAdminEditConfirmation<TDraft extends EditInvoiceDraft>({
 	target,

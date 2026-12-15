@@ -11,11 +11,11 @@ import {
 } from "#convex/packages/lib/updates";
 import { getPackageFromDb } from "#convex/packages/services/lookup";
 
-type PackageReceiptEmailAttemptArgs = {
+interface PackageReceiptEmailAttemptArgs {
 	packageId: Id<"packages">;
 	status: "sent" | "failed";
 	receiptNumber?: string;
-};
+}
 
 function patchReceiptEmailForPackage(
 	ctx: MutationCtx,

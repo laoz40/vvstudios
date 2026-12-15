@@ -10,21 +10,23 @@ import type {
 	SendSessionHostDetailsEmailArgs
 } from "#convex/shared/lib/email/emailRenders";
 
-type ReceiptEmailArtifacts = { pdf: { contentType: string; filename: string } };
+interface ReceiptEmailArtifacts {
+	pdf: { contentType: string; filename: string };
+}
 
-export type BookingReceiptEmailOptions = {
+export interface BookingReceiptEmailOptions {
 	leadTimeMinutes: number;
 	reschedule?: SendSessionHostDetailsEmailArgs["reschedule"];
 	rescheduleUrl?: string;
 	skipHostEmail?: boolean;
-};
+}
 
-export type PackageReceiptEmailOptions = {
+export interface PackageReceiptEmailOptions {
 	expiresAt?: number;
 	leadTimeMinutes: number;
 	scheduleUrl: string;
 	skipHostEmail?: boolean;
-};
+}
 
 export function buildPackageReceiptEmailOptions(options: PackageReceiptEmailOptions) {
 	return {

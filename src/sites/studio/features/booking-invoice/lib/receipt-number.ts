@@ -1,6 +1,9 @@
 import { formatBookingInvoiceNumber } from "#studio/features/booking-invoice/lib/build-booking-invoice-data";
 
-type ReceiptNumberSource = { _id: string; receiptNumber?: string };
+interface ReceiptNumberSource {
+	_id: string;
+	receiptNumber?: string;
+}
 
 type BookingReceiptDisplaySource = ReceiptNumberSource & {
 	packageId?: string;

@@ -5,7 +5,9 @@ import { REMINDER_BATCH_SIZE } from "#convex/shared/lib/reminderScheduleTime";
 import { okOrThrow } from "#convex/shared/lib/result";
 import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
-type ReminderBookingArgs = { bookingId: Id<"bookings"> };
+interface ReminderBookingArgs {
+	bookingId: Id<"bookings">;
+}
 
 export function validateSendableUnclaimedReminder(
 	session: Doc<"bookings">

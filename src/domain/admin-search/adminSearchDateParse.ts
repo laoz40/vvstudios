@@ -7,7 +7,10 @@ import {
 	type CalendarDate
 } from "#/domain/time/studio-time";
 
-type AdminSearchSessionStartRange = { rangeEnd: number; rangeStart: number };
+interface AdminSearchSessionStartRange {
+	rangeEnd: number;
+	rangeStart: number;
+}
 
 const ENGLISH_MONTH_NAMES: { month: number; names: string[] }[] = [
 	{ month: 1, names: ["jan", "january"] },

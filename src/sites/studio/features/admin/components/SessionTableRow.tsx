@@ -106,11 +106,11 @@ function SessionEditorNameCell({
 	);
 }
 
-type SessionTableRowProps = {
+interface SessionTableRowProps {
 	columnCount: number;
 	onReceiptSearch: (searchQuery: string) => void;
 	session: AdminSessionRow;
-};
+}
 
 function SessionAmountCell({ rowId, session }: { rowId: string; session: SessionRecord }) {
 	const packageSessionProgressLabel = getPackageSessionProgressLabel(session);

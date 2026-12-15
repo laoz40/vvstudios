@@ -33,11 +33,11 @@ export function DashboardAddonBadge({
 	);
 }
 
-type SessionServiceCellProps<TSession extends BookingAddonQuantities> = {
+interface SessionServiceCellProps<TSession extends BookingAddonQuantities> {
 	className?: string;
 	duration?: string;
 	session: TSession & { addons: readonly string[]; service: string };
-};
+}
 
 export function SessionServiceCell<TSession extends BookingAddonQuantities>({
 	className,

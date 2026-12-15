@@ -30,12 +30,12 @@ import {
 } from "#studio/lib/landing-styles";
 import { useFadeInAnimation } from "#studio/hooks/useFadeInAnimation";
 
-type PricingAddOn = {
+interface PricingAddOn {
 	label: string;
 	price: string;
 	description: string;
 	icon: ComponentType<ComponentProps<"svg">>;
-};
+}
 
 const pricingPageCopy = {
 	title: "Session pricing",
@@ -138,7 +138,7 @@ const editingAddOns: readonly PricingAddOn[] = [
 	}
 ];
 
-type PricingAddonFeatureSectionProps = {
+interface PricingAddonFeatureSectionProps {
 	addOns: readonly PricingAddOn[];
 	fadeInAnimation: ReturnType<typeof useFadeInAnimation>;
 	image: PhotoGalleryImage;
@@ -146,7 +146,7 @@ type PricingAddonFeatureSectionProps = {
 	onSelectImage: (image: PhotoGalleryImage) => void;
 	sectionId?: string;
 	title: string;
-};
+}
 
 function PricingAddonFeatureSection({
 	addOns,
@@ -218,12 +218,12 @@ function PricingAddonFeatureSection({
 	);
 }
 
-type PricingSectionProps = {
+interface PricingSectionProps {
 	headingLevel?: "h1" | "h2";
 	className?: string;
 	compact?: boolean;
 	fadeIn?: boolean;
-};
+}
 
 export function PricingSection({
 	headingLevel = "h2",

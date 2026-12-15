@@ -11,7 +11,9 @@ import {
 	validateSendableUnclaimedReminder
 } from "#convex/sessions/lib/reminderDb";
 
-type ReminderBookingArgs = { bookingId: Id<"bookings"> };
+interface ReminderBookingArgs {
+	bookingId: Id<"bookings">;
+}
 
 function claimReminderAfterSessionStep(
 	ctx: MutationCtx,

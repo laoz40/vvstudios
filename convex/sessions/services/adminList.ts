@@ -9,7 +9,9 @@ import {
 	patchSessionInstagramHandle
 } from "#convex/sessions/lib/adminList";
 
-type PaginationArgs = { paginationOpts: { numItems: number; cursor: string | null } };
+interface PaginationArgs {
+	paginationOpts: { numItems: number; cursor: string | null };
+}
 
 type SessionListSortBy = "session" | "createdAt";
 

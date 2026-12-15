@@ -16,7 +16,10 @@ const diagnosticKinds = [
 
 type CheckoutDiagnosticKind = (typeof diagnosticKinds)[number];
 
-type CheckoutObserver = { entries: string[]; observer: MutationObserver };
+interface CheckoutObserver {
+	entries: string[];
+	observer: MutationObserver;
+}
 
 declare global {
 	interface Window {
