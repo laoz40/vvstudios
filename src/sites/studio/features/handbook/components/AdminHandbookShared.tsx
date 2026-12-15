@@ -1,9 +1,9 @@
 import { MockConversation } from "#studio/features/handbook/components/SessionMessagesMock";
 import { cn } from "#/lib/utils";
 import {
+	adminSessionTableRowClassName,
 	adminTableActionsCellClassName,
-	adminTableActionsColumnClassName,
-	adminTableRowClassName
+	adminTableActionsColumnClassName
 } from "#studio/features/admin/lib/admin-table-styles";
 import { useState, type ReactNode } from "react";
 import { Badge } from "#/components/ui/badge";
@@ -231,6 +231,7 @@ function MockAdminSessionRow({
 					name={session.name}
 					date={session.date}
 					viewer="admin"
+					previewLines={2}
 					messages={session.messages ?? []}
 					onReply={(message) =>
 						onUpdateSession(session.id, { messages: [...(session.messages ?? []), message] })
@@ -253,7 +254,7 @@ function MockAdminSessionRow({
 	};
 
 	return (
-		<TableRow className={cn(adminTableRowClassName, "bg-background hover:bg-background")}>
+		<TableRow className={cn(adminSessionTableRowClassName, "bg-background hover:bg-background")}>
 			{columns.map((col) => cellMap[col])}
 		</TableRow>
 	);

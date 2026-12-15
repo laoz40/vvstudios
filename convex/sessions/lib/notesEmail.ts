@@ -8,14 +8,16 @@ type SessionNotesEmailArgs = {
 } & ({ kind: "admin"; editorEmail: string } | { kind: "editor" });
 
 export function buildSessionNotesEmailRequest(args: SessionNotesEmailArgs, html: string) {
-	const label = args.kind === "admin" ? "Admin" : "Editor";
+	const subjectPrefix =
+		args.kind === "admin" ? "New message from VV Studios" : "New message from editor";
+
 	const recipients = args.kind === "admin" ? [args.editorEmail] : getHostEmails();
 
 	return recipients.length === 0
 		? null
 		: {
 				to: recipients,
-				subject: `${label} notes updated: ${args.clientName} (${args.sessionDate})`,
+				subject: `${subjectPrefix}: ${args.clientName} (${args.sessionDate})`,
 				html,
 				logContext: {
 					operation: `email.sendSessionNotes.${args.kind}`,
