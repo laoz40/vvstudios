@@ -8,12 +8,17 @@ import {
 	sortDashboardAddons
 } from "#studio/features/sessions/lib/dashboard-addons";
 
+interface AdminSessionServiceDetails extends BookingAddonQuantities {
+	addons: readonly string[];
+	service: string;
+}
+
 export function AdminSessionServiceCell({
 	className,
 	session
 }: {
 	className?: string;
-	session: BookingAddonQuantities & { addons: readonly string[]; service: string };
+	session: AdminSessionServiceDetails;
 }) {
 	const shortService = formatAdminDashboardServiceLabel(session.service);
 	const sortedAddons = sortDashboardAddons(session.addons);

@@ -29,6 +29,13 @@ import {
 	getSavePackageBookingToastMessage
 } from "#studio/features/booking-form/lib/package-scheduling-errors";
 
+interface PackageSessionEditorScheduling {
+	availability: ReturnType<typeof usePackageSchedule>["availability"];
+	timeSelectionMessage: ReturnType<typeof usePackageSchedule>["timeSelectionMessage"];
+	invalidateCalendarCache: ReturnType<typeof usePackageSchedule>["invalidateCalendarCache"];
+	noticeWindowLabel: ReturnType<typeof usePackageSchedule>["noticeWindowLabel"];
+}
+
 export function PackageSessionEditorDialog({
 	booking,
 	packageData,
@@ -38,10 +45,7 @@ export function PackageSessionEditorDialog({
 }: {
 	booking?: PackageSession;
 	packageData: PackageData;
-	scheduling: Pick<
-		ReturnType<typeof usePackageSchedule>,
-		"availability" | "timeSelectionMessage" | "invalidateCalendarCache" | "noticeWindowLabel"
-	>;
+	scheduling: PackageSessionEditorScheduling;
 	sessionNumber: number;
 	token: string;
 }) {

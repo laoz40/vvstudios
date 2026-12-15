@@ -79,16 +79,19 @@ function getSessionArchiveActionLabel(isUpdatingArchive: boolean, isArchived: bo
 	return "Unarchive session";
 }
 
+interface DeliverablesControlsProps {
+	session: SessionRecord;
+	isMenuOpen: boolean;
+	details: SessionActionDetails;
+	statusActions: ReturnType<typeof useStatusActions>;
+}
+
 function DeliverablesControls({
 	isMenuOpen,
 	session,
 	details,
 	statusActions
-}: Pick<SessionActionsMenuProps, "session"> & {
-	isMenuOpen: boolean;
-	details: SessionActionDetails;
-	statusActions: ReturnType<typeof useStatusActions>;
-}) {
+}: DeliverablesControlsProps) {
 	function handleDeliverableStatusClick(
 		option: Parameters<typeof statusActions.handleUpdateEditStatus>[0]
 	) {
@@ -259,6 +262,12 @@ function SessionBillingMenu({ session, receiptActions, downloadAction }: Session
 	);
 }
 
+interface SessionOtherActionsMenuProps extends SessionBillingMenuProps {
+	onReceiptSearch: SessionActionsMenuProps["onReceiptSearch"];
+	details: SessionActionDetails;
+	statusActions: ReturnType<typeof useStatusActions>;
+}
+
 function SessionOtherActionsMenu({
 	session,
 	details,
@@ -266,11 +275,7 @@ function SessionOtherActionsMenu({
 	receiptActions,
 	downloadAction,
 	statusActions
-}: SessionBillingMenuProps &
-	Pick<SessionActionsMenuProps, "onReceiptSearch"> & {
-		details: SessionActionDetails;
-		statusActions: ReturnType<typeof useStatusActions>;
-	}) {
+}: SessionOtherActionsMenuProps) {
 	const otherMenuIconRef = useRef<AnimatedIconHandle | null>(null);
 
 	return (

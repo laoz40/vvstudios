@@ -25,14 +25,17 @@ import {
 import { EDITOR_EDIT_DUE_DAYS_AFTER_SESSION } from "#/domain/booking/editor-due";
 import type { Doc } from "#convex/_generated/dataModel";
 
-interface SessionDeliveryOutcome {
-	kind: "session";
+interface SessionDeliveryOutcomeFields {
 	markAsSentAfterSending: boolean;
 	editorDueDate: string;
 	onEditorDueDateChange: (date: string) => void;
 	isStatusRepair: boolean;
 	hasAssignedEditor: boolean;
 	onMarkAsSentAfterSendingChange: (markAsSentAfterSending: boolean) => void;
+}
+
+interface SessionDeliveryOutcome extends SessionDeliveryOutcomeFields {
+	kind: "session";
 }
 
 interface EditRevisionDeliveryOutcome {
@@ -239,6 +242,11 @@ export function DeliverablesEmailDialog({
 	);
 }
 
+interface DeliveryOutcomeFieldsProps extends SessionDeliveryOutcomeFields {
+	bookingId: Doc<"bookings">["_id"];
+	isSending: boolean;
+}
+
 function DeliveryOutcomeFields({
 	bookingId,
 	markAsSentAfterSending,
@@ -248,8 +256,7 @@ function DeliveryOutcomeFields({
 	isSending,
 	isStatusRepair,
 	hasAssignedEditor
-}: Omit<SessionDeliveryOutcome, "kind"> &
-	Pick<DeliverablesEmailDialogProps, "bookingId" | "isSending">) {
+}: DeliveryOutcomeFieldsProps) {
 	return (
 		<>
 			<FieldSet disabled={isSending || isStatusRepair}>

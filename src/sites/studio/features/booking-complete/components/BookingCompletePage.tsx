@@ -155,7 +155,11 @@ export function BookingCompletePage({ search }: { search: BookingCompleteSearch 
 	);
 }
 
-type PackageCompleteStatusRecord = Pick<Doc<"packages">, "_id" | "status" | "packageSize">;
+interface PackageCompleteStatusRecord {
+	_id: Doc<"packages">["_id"];
+	status: Doc<"packages">["status"];
+	packageSize: Doc<"packages">["packageSize"];
+}
 
 function PackageCompleteStatus({
 	packageRecord,

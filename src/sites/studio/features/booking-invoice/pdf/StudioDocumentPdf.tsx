@@ -2,12 +2,10 @@ import { Document, Link, Page, Polygon, StyleSheet, Svg, Text, View } from "@rea
 import type { ReactNode } from "react";
 import { formatAud } from "#/domain/booking/money";
 import { BOOKING_INVOICE_BUSINESS } from "#studio/features/booking-invoice/lib/constants";
-import type { BookingInvoiceData } from "#studio/features/booking-invoice/lib/types";
+import type { StudioDocumentData } from "#studio/features/booking-invoice/lib/types";
 
 interface StudioDocumentPdfProps {
-	data: Pick<BookingInvoiceData, "booking" | "branding" | "customer" | "lineItems"> & {
-		notes: Pick<BookingInvoiceData["notes"], "cancellationPolicy">;
-	};
+	data: StudioDocumentData;
 	title: string;
 	details: { label: string; value: string }[];
 	sessionLabel: string;

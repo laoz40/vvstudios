@@ -11,13 +11,17 @@ import { Slot } from "radix-ui";
 import { Button, buttonVariants } from "#/components/ui/button";
 import type { AnimatedIconHandle, AnimatedIconProps } from "#/components/ui/types";
 
-export type AnimatedIconButtonProps = VariantProps<typeof buttonVariants> &
-	Omit<ComponentProps<"button">, "children"> & {
-		children: ReactElement;
-		icon: ComponentType<AnimatedIconProps & { ref?: Ref<AnimatedIconHandle> }>;
-		iconPosition?: "before" | "after";
-		iconProps?: AnimatedIconProps;
-	};
+interface AnimatedIconComponentProps extends AnimatedIconProps {
+	ref?: Ref<AnimatedIconHandle>;
+}
+
+export interface AnimatedIconButtonProps
+	extends VariantProps<typeof buttonVariants>, ComponentProps<"button"> {
+	children: ReactElement;
+	icon: ComponentType<AnimatedIconComponentProps>;
+	iconPosition?: "before" | "after";
+	iconProps?: AnimatedIconProps;
+}
 
 export function AnimatedIconButton({
 	children,

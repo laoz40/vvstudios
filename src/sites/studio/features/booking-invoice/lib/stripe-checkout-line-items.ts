@@ -36,10 +36,10 @@ function toSessionCheckoutLineItem(pricedLine: {
 	};
 }
 
-export type BuildSessionCheckoutLineItemsInput = {
+export interface BuildSessionCheckoutLineItemsInput extends BookingAddonQuantities {
 	duration: string;
 	addons: readonly BookingAddon[];
-} & BookingAddonQuantities;
+}
 
 interface BuildSessionCheckoutLineItemsError {
 	reason: "BOOKING_INVALID_DURATION";

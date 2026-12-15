@@ -68,11 +68,17 @@ export function BookingResult({ booking, content, receiptTarget }: BookingResult
 	);
 }
 
+interface BookingResultDescriptionProps {
+	content: BookingResultContent;
+	receiptTarget?: InstagramPromptTarget;
+	status?: BookingStatus["status"];
+}
+
 function BookingResultDescription({
 	content,
 	receiptTarget,
 	status
-}: Pick<BookingResultProps, "content" | "receiptTarget"> & { status?: BookingStatus["status"] }) {
+}: BookingResultDescriptionProps) {
 	const className = "max-w-2xl text-base leading-normal text-muted-foreground";
 
 	if (!receiptTarget) {

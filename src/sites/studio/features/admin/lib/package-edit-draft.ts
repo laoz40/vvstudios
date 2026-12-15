@@ -6,7 +6,7 @@ import type { AdminPackageRow } from "#studio/features/admin/lib/admin-packages"
 import { toAdminSessionDuration } from "#studio/features/admin/lib/admin-sessions";
 import { getSydneyDateValue, getSydneyTimeValue } from "#studio/lib/bookingdatetime";
 
-export type PackageEditDraft = {
+export interface PackageEditDraft extends BookingAddonQuantities {
 	accountName: string;
 	addons: BookingFormValues["addons"];
 	abn: string;
@@ -18,7 +18,7 @@ export type PackageEditDraft = {
 	expiresTime: string;
 	notes: string;
 	packageSize: PackageSize;
-} & BookingAddonQuantities;
+}
 
 export function buildPackageEditDraft(packageRow: AdminPackageRow): PackageEditDraft {
 	return {

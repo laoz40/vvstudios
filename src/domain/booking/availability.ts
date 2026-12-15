@@ -18,13 +18,16 @@ export interface BookingAvailabilitySettings {
 	weekSchedule: BookingDaySchedule[];
 }
 
-export interface BusyPeriod {
+interface BusyTimeRange {
+	endAt: number;
+	startAt: number;
+}
+
+export interface BusyPeriod extends BusyTimeRange {
 	calendarId?: string;
 	end: string;
-	endAt: number;
 	eventId?: string;
 	start: string;
-	startAt: number;
 }
 
 export interface BusyDayWindow {
@@ -76,7 +79,7 @@ export function overlapsBufferedBusyPeriod({
 }: {
 	startAt: number;
 	endAt: number;
-	busyPeriod: Pick<BusyPeriod, "startAt" | "endAt">;
+	busyPeriod: BusyTimeRange;
 	bufferMs: number;
 }) {
 	return startAt < busyPeriod.endAt + bufferMs && endAt > busyPeriod.startAt - bufferMs;

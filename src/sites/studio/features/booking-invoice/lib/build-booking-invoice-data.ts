@@ -76,14 +76,16 @@ function buildPackageInvoiceLineItems(input: {
 	return [...baseLineItems, ...input.addonLineItems, ...discountLineItems];
 }
 
+interface PackageInvoiceLineItemSnapshotInput extends BookingAddonQuantities {
+	addons: BookingInvoiceBuilderInput["addons"];
+	discountAmount: number;
+	discountPercent: number;
+	duration: BookingInvoiceBuilderInput["duration"] | "";
+	packageSize: number;
+}
+
 export function createPackageInvoiceLineItemSnapshot(
-	input: {
-		addons: BookingInvoiceBuilderInput["addons"];
-		discountAmount: number;
-		discountPercent: number;
-		duration: BookingInvoiceBuilderInput["duration"] | "";
-		packageSize: number;
-	} & BookingAddonQuantities
+	input: PackageInvoiceLineItemSnapshotInput
 ): BookingInvoiceLineItem[] {
 	const addonQuantities = pickBookingAddonQuantities(input);
 

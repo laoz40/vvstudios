@@ -31,13 +31,13 @@ interface HostBookingBaseDetailsEmailProps {
 	notes?: string;
 }
 
-interface HostSingleBookingDetailsEmailProps extends HostBookingBaseDetailsEmailProps {
+interface HostSingleBookingTiming {
 	kind?: "single";
 	date: string;
 	time: string;
 }
 
-interface HostRescheduledBookingDetailsEmailProps extends HostBookingBaseDetailsEmailProps {
+interface HostRescheduledBookingTiming {
 	kind: "rescheduled";
 	date: string;
 	time: string;
@@ -45,24 +45,32 @@ interface HostRescheduledBookingDetailsEmailProps extends HostBookingBaseDetails
 	originalTime: string;
 }
 
-interface HostPackageBookingDetailsEmailProps extends HostBookingBaseDetailsEmailProps {
+interface HostPackageBookingTiming {
 	kind: "package";
 	packageSize: PackageSize;
 	invoiceDueAtLabel: string;
 }
+
+type HostBookingTiming =
+	| HostSingleBookingTiming
+	| HostRescheduledBookingTiming
+	| HostPackageBookingTiming;
+
+interface HostSingleBookingDetailsEmailProps
+	extends HostBookingBaseDetailsEmailProps, HostSingleBookingTiming {}
+
+interface HostRescheduledBookingDetailsEmailProps
+	extends HostBookingBaseDetailsEmailProps, HostRescheduledBookingTiming {}
+
+interface HostPackageBookingDetailsEmailProps
+	extends HostBookingBaseDetailsEmailProps, HostPackageBookingTiming {}
 
 type HostBookingDetailsEmailProps =
 	| HostSingleBookingDetailsEmailProps
 	| HostRescheduledBookingDetailsEmailProps
 	| HostPackageBookingDetailsEmailProps;
 
-function getHostBookingEmailCopy(
-	name: string,
-	bookingDetails:
-		| Omit<HostSingleBookingDetailsEmailProps, keyof HostBookingBaseDetailsEmailProps>
-		| Omit<HostRescheduledBookingDetailsEmailProps, keyof HostBookingBaseDetailsEmailProps>
-		| Omit<HostPackageBookingDetailsEmailProps, keyof HostBookingBaseDetailsEmailProps>
-) {
+function getHostBookingEmailCopy(name: string, bookingDetails: HostBookingTiming) {
 	if (bookingDetails.kind === "package") {
 		return {
 			headingText: "New package booking request",

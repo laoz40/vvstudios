@@ -22,16 +22,17 @@ import {
 	getStripeInvoiceAmountClassName
 } from "#studio/features/admin/lib/stripe-invoice-billing";
 
+interface SessionInvoiceItem {
+	stripeInvoiceId: Doc<"stripeInvoices">["stripeInvoiceId"];
+	kind: Doc<"stripeInvoices">["kind"];
+	totalAmount: Doc<"stripeInvoices">["totalAmount"];
+	paymentStatus: Doc<"stripeInvoices">["paymentStatus"];
+}
+
 type InvoiceState =
 	| { kind: "loading" }
 	| { kind: "error" }
-	| {
-			kind: "loaded";
-			invoices: readonly Pick<
-				Doc<"stripeInvoices">,
-				"stripeInvoiceId" | "kind" | "totalAmount" | "paymentStatus"
-			>[];
-	  };
+	| { kind: "loaded"; invoices: readonly SessionInvoiceItem[] };
 
 const loadingInvoiceState: InvoiceState = { kind: "loading" };
 
@@ -50,12 +51,15 @@ function getSessionInvoiceState(
 	return { kind: "loaded", invoices: result[1] };
 }
 
-interface SessionAmountDetailsProps {
+interface SessionAmountBaseProps {
 	checkoutAmount: number | null;
 	checkoutPaymentId?: string;
 	estimatedPrice: number | null;
 	paidRemainingBalanceAmount: number;
 	stripeInvoicesSummary: SessionRecord["stripeInvoicesSummary"];
+}
+
+interface SessionAmountDetailsProps extends SessionAmountBaseProps {
 	invoiceState?: InvoiceState;
 }
 
@@ -201,18 +205,20 @@ function SessionAmountDetails({
 	);
 }
 
+interface SessionAmountPopoverProps extends SessionAmountBaseProps {
+	rowId: string;
+	bookingId: Id<"bookings">;
+	receiptAmount: number | null;
+	showBookingAmount: boolean;
+}
+
 export function SessionAmountPopover({
 	rowId,
 	bookingId,
 	receiptAmount,
 	showBookingAmount,
 	...details
-}: Omit<SessionAmountDetailsProps, "invoiceState"> & {
-	rowId: string;
-	bookingId: Id<"bookings">;
-	receiptAmount: number | null;
-	showBookingAmount: boolean;
-}) {
+}: SessionAmountPopoverProps) {
 	const [open, setOpen] = useState(false);
 	const titleId = useId();
 	const { isPrivacyModeEnabled, isRowRevealed, toggleRowPrivacy } = useAdminPrivacyMode();

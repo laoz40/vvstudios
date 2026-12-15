@@ -1,11 +1,12 @@
 import type { EditInvoiceQuote } from "#convex/stripe/lib/editInvoiceBilling";
 import { formatAudAmount } from "#/domain/booking/money";
 
-export function EditInvoicePreview({
-	quote
-}: {
-	quote: Pick<EditInvoiceQuote, "lineItems" | "amount">;
-}) {
+interface EditInvoicePreviewQuote {
+	lineItems: EditInvoiceQuote["lineItems"];
+	amount: EditInvoiceQuote["amount"];
+}
+
+export function EditInvoicePreview({ quote }: { quote: EditInvoicePreviewQuote }) {
 	return (
 		<section className="grid gap-3 rounded-lg border p-3">
 			<h3 className="text-sm font-bold">Stripe invoice preview</h3>

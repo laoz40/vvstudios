@@ -1,4 +1,5 @@
 import type { FunctionReturnType } from "convex/server";
+import type { BookingAddonQuantities } from "#/domain/booking/addon-quantities";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { api } from "#convex/_generated/api";
 import {
@@ -13,23 +14,20 @@ export type SessionEditWithRevisions = NonNullable<
 	FunctionReturnType<typeof api.sessions.admin.listEditorSessions>["page"][number]["edits"]
 >[number];
 
-export type SessionRevisionContext = Pick<
-	Doc<"bookings">,
-	| "addons"
-	| "essentialEditQuantity"
-	| "completeEditQuantity"
-	| "clipsPackageQuantity"
-	| "handcraftedClipsQuantity"
-	| "editDeliveryMode"
->;
+export interface SessionRevisionContext extends BookingAddonQuantities {
+	addons: Doc<"bookings">["addons"];
+	editDeliveryMode?: Doc<"bookings">["editDeliveryMode"];
+}
 
 export type RevisionRoundDot =
 	| { kind: "not_requested"; roundNumber: number }
 	| { kind: "requested"; roundNumber: number; dueAt: number; inAdminReview: boolean }
 	| { kind: "delivered"; roundNumber: number; deliveredAt: number | null };
 
-export interface DeliverableRevisionRound {
-	_id: SessionEditWithRevisions["revisionRounds"][number]["_id"];
+export interface DeliverableRevisionRound<
+	RoundId extends string = SessionEditWithRevisions["revisionRounds"][number]["_id"]
+> {
+	_id: RoundId;
 	roundNumber: number;
 	feedbackCount: number;
 	dueAt: number;

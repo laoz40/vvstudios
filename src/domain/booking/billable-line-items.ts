@@ -15,7 +15,10 @@ interface BillableLineItem {
 	description: string;
 }
 
-type PricedLineItem = BillableLineItem & { quantity: number; unitAmount: number };
+interface PricedLineItem extends BillableLineItem {
+	quantity: number;
+	unitAmount: number;
+}
 
 function formatAddonBillableDescription(
 	addon: BookingAddon,

@@ -43,9 +43,13 @@ export function adminAddonLineItemsFromState(
 	});
 }
 
+export interface AdminAddonLineItemsState extends BookingAddonQuantities {
+	addons: BookingAddon[];
+}
+
 export function adminAddonStateFromLineItems(
 	drafts: readonly AdminAddonLineItemDraft[]
-): { addons: BookingAddon[] } & BookingAddonQuantities {
+): AdminAddonLineItemsState {
 	let addons: BookingAddon[] = [];
 	const quantities: BookingAddonQuantities = {};
 

@@ -14,19 +14,18 @@ import {
 } from "#/domain/booking/addon-quantities";
 import type { BookingService } from "#/domain/booking/catalog";
 
-type DownloadAdminBookingInvoiceInput = {
+interface DownloadAdminBookingInvoiceInput extends BookingAddonQuantities {
 	session: SessionRecord;
 	addons?: BookingFormValues["addons"];
 	createdAt?: number;
-} & BookingAddonQuantities & {
-		dueDate?: string;
-		duration?: BookingFormValues["duration"];
-		includeDepositLineItem?: boolean;
-		invoiceNumber?: string;
-		leadTimeMinutes: number;
-		service?: BookingService | null;
-		customTotalDueAmount?: number;
-	};
+	dueDate?: string;
+	duration?: BookingFormValues["duration"];
+	includeDepositLineItem?: boolean;
+	invoiceNumber?: string;
+	leadTimeMinutes: number;
+	service?: BookingService | null;
+	customTotalDueAmount?: number;
+}
 
 export type DownloadAdminBookingInvoiceResult = Result<
 	{ downloaded: true },

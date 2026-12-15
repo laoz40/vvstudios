@@ -13,7 +13,7 @@ type Assert<T extends true> = T;
 
 type Equal<Left, Right> = [Left] extends [Right] ? ([Right] extends [Left] ? true : false) : false;
 
-type IsAny<Value> = 0 extends 1 & Value ? true : false;
+type IsAny<Value> = boolean extends (Value extends never ? true : false) ? true : false;
 
 type ContainsNeverthrow<Value> =
 	IsAny<Value> extends true
@@ -38,11 +38,11 @@ type BadEndpointPaths<EndpointTree, Prefix extends string = ""> =
 					: never
 			: never
 		: {
-				[Key in keyof EndpointTree & string]: BadEndpointPaths<
+				[Key in Extract<keyof EndpointTree, string>]: BadEndpointPaths<
 					EndpointTree[Key],
 					Prefix extends "" ? Key : `${Prefix}.${Key}`
 				>;
-			}[keyof EndpointTree & string];
+			}[Extract<keyof EndpointTree, string>];
 
 type GeneratedPublicBadPaths = BadEndpointPaths<typeof api>;
 

@@ -4,14 +4,15 @@ import { startOfMonth } from "#studio/lib/bookingdatetime";
 import { useBookingCalendarData } from "#studio/features/booking-form/hooks/useBookingCalendarData";
 import {
 	getAvailabilityPicker,
+	type AvailabilityPickerView,
 	type CalendarSelection
 } from "#studio/features/booking-form/lib/availability-picker-machine";
 import type { BookingCalendarSource } from "#studio/features/booking-form/lib/booking-calendar-source";
 
-export type AvailabilityPickerState = Omit<ReturnType<typeof getAvailabilityPicker>, "validity"> & {
+export interface AvailabilityPickerState extends AvailabilityPickerView {
 	calendarMonth: Temporal.PlainDate;
 	setCalendarMonth: (date: Temporal.PlainDate) => void;
-};
+}
 
 export function useBookingCalendar({
 	source,

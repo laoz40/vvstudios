@@ -12,16 +12,28 @@ import { formatStaffReviewEditDescription } from "#/domain/revisions/rules";
 import { StudioEmailLayout } from "#studio/emails/StudioEmailLayout";
 import { hostBookingQuotes } from "#studio/emails/host-booking-quotes";
 
-export type DeliverablesReviewReadyEmailProps = {
+interface DeliverablesReviewReadyEmailBaseProps {
 	clientName: string;
 	deliverablesFolderUrl?: string;
 	editorName: string;
 	editorNotes?: string;
 	sessionDateLabel: string;
-} & (
-	| { kind: "session"; quoteIndex: number }
-	| { kind: "edit"; editLabel: string; revisionRoundNumbers?: number[] }
-);
+}
+
+interface SessionDeliverablesReviewReadyEmailProps extends DeliverablesReviewReadyEmailBaseProps {
+	kind: "session";
+	quoteIndex: number;
+}
+
+interface EditDeliverablesReviewReadyEmailProps extends DeliverablesReviewReadyEmailBaseProps {
+	kind: "edit";
+	editLabel: string;
+	revisionRoundNumbers?: number[];
+}
+
+export type DeliverablesReviewReadyEmailProps =
+	| SessionDeliverablesReviewReadyEmailProps
+	| EditDeliverablesReviewReadyEmailProps;
 
 export function DeliverablesReviewReadyEmail(props: DeliverablesReviewReadyEmailProps) {
 	const { clientName, deliverablesFolderUrl, editorName, editorNotes, sessionDateLabel } = props;

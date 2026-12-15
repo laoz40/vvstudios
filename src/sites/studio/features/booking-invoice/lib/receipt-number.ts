@@ -5,12 +5,12 @@ interface ReceiptNumberSource {
 	receiptNumber?: string;
 }
 
-type BookingReceiptDisplaySource = ReceiptNumberSource & {
+interface BookingReceiptDisplaySource extends ReceiptNumberSource {
 	packageId?: string;
 	paymentCompletedAt?: number;
 	bookingConfirmedAt?: number;
 	status: string;
-};
+}
 
 export function resolveBookingReceiptNumberForDisplay(
 	booking: BookingReceiptDisplaySource

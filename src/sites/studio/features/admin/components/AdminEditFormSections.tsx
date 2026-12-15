@@ -36,10 +36,10 @@ const accordionTriggerClassName = "!py-3 !text-base !font-bold hover:!text-prima
 
 const accordionContentClassName = "space-y-3 pb-3 pt-1 text-sm md:text-sm md:pb-3";
 
-type PricingDraft = {
+interface PricingDraft extends BookingAddonQuantities {
 	addons: BookingFormValues["addons"];
 	duration: BookingFormValues["duration"];
-} & BookingAddonQuantities;
+}
 
 interface PricingDraftSource {
 	get: () => PricingDraft;

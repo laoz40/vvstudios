@@ -66,7 +66,7 @@ export function normalizeEditDraftAddonQuantities(values: BookingAddonQuantities
 
 type DraftFieldValue = string | number | readonly string[] | undefined;
 
-export function getChangedAdminEditFields<T extends Record<string, DraftFieldValue>>(
+export function getChangedAdminEditFields<T extends { [K in keyof T]: DraftFieldValue }>(
 	draft: T,
 	labels: Record<Extract<keyof T, string>, string>,
 	originalDraft: T

@@ -23,12 +23,17 @@ interface PackageAmounts {
 	totalDueAmount: number;
 }
 
-type PackagePricingValues = {
+interface PackagePricingValues extends BookingAddonQuantities {
 	addons: readonly BookingAddon[];
 	duration: BookingDuration | "";
 	packageSize: PackageSize;
 	includeDiscount?: boolean;
-} & BookingAddonQuantities;
+}
+
+interface BookingTotalValues extends BookingAddonQuantities {
+	addons: readonly BookingAddon[];
+	duration: string;
+}
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -36,9 +41,7 @@ function roundMoneyAmount(amount: number) {
 	return Math.round(amount * 100) / 100;
 }
 
-export function getBookingTotal(
-	values: { addons: readonly BookingAddon[]; duration: string } & BookingAddonQuantities
-) {
+export function getBookingTotal(values: BookingTotalValues) {
 	const addonQuantities = pickBookingAddonQuantities(values);
 
 	return getSessionPriceAmounts({

@@ -6,20 +6,19 @@ import {
 	toAdminSessionDuration
 } from "#studio/features/admin/lib/admin-sessions";
 
-export type SessionEditDraft = {
+export interface SessionEditDraft extends BookingAddonQuantities {
 	accountName: string;
 	addons: BookingFormValues["addons"];
 	abn: string;
 	date: string;
-} & BookingAddonQuantities & {
-		duration: BookingFormValues["duration"];
-		email: string;
-		name: string;
-		notes: string;
-		phone: string;
-		service: SessionRecord["service"];
-		time: string;
-	};
+	duration: BookingFormValues["duration"];
+	email: string;
+	name: string;
+	notes: string;
+	phone: string;
+	service: SessionRecord["service"];
+	time: string;
+}
 
 export function buildSessionEditDraft(session: SessionRecord): SessionEditDraft {
 	return {

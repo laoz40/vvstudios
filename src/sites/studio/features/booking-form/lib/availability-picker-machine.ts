@@ -9,7 +9,7 @@ import {
 	type BusyWindowsByMonth
 } from "#studio/features/booking-form/lib/monthly-availability";
 import { formatMonthKey } from "#studio/lib/bookingdatetime";
-import { type BookingAvailabilitySettings } from "#/domain/booking/availability";
+import type { BookingAvailabilitySettings, BusyPeriod } from "#/domain/booking/availability";
 
 export type AvailabilityState =
 	| { kind: "loading" }
@@ -151,7 +151,23 @@ function getSelectedSlot({ availability, calendar, selection }: AvailabilityPick
 	};
 }
 
-export function getAvailabilityPicker(input: AvailabilityPickerInput) {
+export interface AvailabilityPickerView {
+	availabilityError: string;
+	availableTimes: string[];
+	disabledDates: (date: Temporal.PlainDate) => boolean;
+	isLoadingMonthAvailability: boolean;
+	isSelectedDateInPast: boolean;
+	isViewingSelectedMonth: boolean;
+	selectedBusyPeriods: BusyPeriod[];
+	selectedDate: Temporal.PlainDate | undefined;
+	unavailableDates: (date: Temporal.PlainDate) => boolean;
+}
+
+interface AvailabilityPickerResult extends AvailabilityPickerView {
+	validity: SelectionValidity;
+}
+
+export function getAvailabilityPicker(input: AvailabilityPickerInput): AvailabilityPickerResult {
 	const { availability, calendar, selection } = input;
 	const slot = getSelectedSlot(input);
 	const { currentTimestamp, lastBookableDate, settings, today } = calendar.dateRange;

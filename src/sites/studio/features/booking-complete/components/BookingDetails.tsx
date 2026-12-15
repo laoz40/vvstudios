@@ -1,23 +1,21 @@
 import { type ReactNode } from "react";
 import type { BookingStatus } from "#studio/features/booking-complete/lib/booking-status";
-import { pickBookingAddonQuantities } from "#/domain/booking/addon-quantities";
-import { formatEditingAddonList } from "#/domain/booking/addon-quantities";
+import {
+	formatEditingAddonList,
+	pickBookingAddonQuantities,
+	type BookingAddonQuantities
+} from "#/domain/booking/addon-quantities";
 import { formatBookingTimeRange } from "#/domain/time/studio-time";
 import { formatBookingDate } from "#studio/lib/bookingdatetime";
 
-export type BookingDetailsData = Pick<
-	BookingStatus,
-	| "status"
-	| "date"
-	| "time"
-	| "duration"
-	| "service"
-	| "addons"
-	| "essentialEditQuantity"
-	| "completeEditQuantity"
-	| "clipsPackageQuantity"
-	| "handcraftedClipsQuantity"
->;
+export interface BookingDetailsData extends BookingAddonQuantities {
+	status: BookingStatus["status"];
+	date: BookingStatus["date"];
+	time: BookingStatus["time"];
+	duration: BookingStatus["duration"];
+	service: BookingStatus["service"];
+	addons: BookingStatus["addons"];
+}
 
 interface BookingDetailsProps {
 	booking: BookingDetailsData;

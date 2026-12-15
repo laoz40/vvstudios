@@ -9,6 +9,7 @@ import {
 	getAddonQuantity
 } from "#studio/features/booking-invoice/lib/calculate-booking-invoice-amounts";
 import type {
+	BookingDocumentCustomer,
 	BookingInvoiceBuilderInput,
 	BookingInvoiceLineItem
 } from "#studio/features/booking-invoice/lib/types";
@@ -29,10 +30,11 @@ export function formatCalendarDate(value: string) {
 	return formatDocumentDateLabel(Temporal.PlainDate.from(value));
 }
 
-export function formatDocumentAddons(
-	input: { addons: BookingAddon[] } & BookingAddonQuantities,
-	includeAmounts = false
-) {
+interface DocumentAddonsInput extends BookingAddonQuantities {
+	addons: BookingAddon[];
+}
+
+export function formatDocumentAddons(input: DocumentAddonsInput, includeAmounts = false) {
 	const addonQuantities = pickBookingAddonQuantities(input);
 
 	return (
@@ -83,6 +85,6 @@ export function buildDocumentCustomer({
 	email,
 	name,
 	phone
-}: Pick<BookingInvoiceBuilderInput, "abn" | "accountName" | "email" | "name" | "phone">) {
+}: BookingDocumentCustomer) {
 	return { abn, accountName, email, name, phone };
 }

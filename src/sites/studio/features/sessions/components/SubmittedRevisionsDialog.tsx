@@ -36,7 +36,10 @@ export interface SubmittedRevisionRound {
 
 type RoundStatusVariant = "client" | "editor" | "admin";
 
-function formatSubmittedRoundStatus(round: Pick<SubmittedRevisionRound, "status" | "dueAt">) {
+function formatSubmittedRoundStatus(round: {
+	status: SubmittedRevisionRound["status"];
+	dueAt: SubmittedRevisionRound["dueAt"];
+}) {
 	if (round.status === "delivered") {
 		return "Delivered";
 	}

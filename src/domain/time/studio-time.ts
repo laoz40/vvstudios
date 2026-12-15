@@ -382,7 +382,9 @@ function getOrdinalSuffix(day: number) {
 	}
 }
 
-type TimeZoneDate = CalendarDate & { hour: number };
+interface TimeZoneDate extends CalendarDate {
+	hour: number;
+}
 
 export function getTimeZoneDate(
 	timestamp: Temporal.Instant | number,
