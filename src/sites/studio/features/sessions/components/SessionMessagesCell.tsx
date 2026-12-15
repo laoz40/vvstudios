@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { ArrowUp, LoaderCircle, MessageCircle, XIcon } from "lucide-react";
+import { ArrowUp, LoaderCircle, MessageCircle, MessageSquareDot, XIcon } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { api } from "#convex/_generated/api";
@@ -16,6 +16,7 @@ import {
 	DialogTrigger
 } from "#/components/ui/dialog";
 import { Textarea } from "#/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { cn } from "#/lib/utils";
 import { tryCatch, type Result } from "#/lib/result";
 import { useMountEffect } from "#/lib/use-mount-effect";
@@ -151,7 +152,7 @@ export function SessionMessagesDialog({
 				<Button
 					type="button"
 					variant="ghost"
-					className="h-auto w-full px-1 py-1.5 text-left font-normal"
+					className="group/messages h-auto w-full px-1 py-1.5 text-left font-normal"
 					aria-label={`Open messages for ${sessionLabel}, ${count} total${hasUnread ? ", unread messages" : ""}`}>
 					<span className="min-w-0 flex-1 text-muted-foreground">
 						{latest ? (
@@ -176,7 +177,7 @@ export function SessionMessagesDialog({
 							"No messages"
 						)}
 					</span>
-					<span className="relative inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium text-foreground">
+					<span className="relative inline-flex shrink-0 items-center gap-1.5 rounded-md bg-foreground/8 px-2 py-1 text-xs font-medium text-foreground transition-colors group-hover/messages:bg-foreground/14">
 						<MessageCircle aria-hidden />
 						{count}
 						{hasUnread && (
@@ -334,7 +335,7 @@ export function MessageHistory({
 							}
 							data-unread={shouldMarkRead ? message.sequence : undefined}
 							className="border-t py-4 wrap-anywhere">
-							<div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-base text-muted-foreground">
+							<div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-muted-foreground">
 								<span className={cn("font-semibold", messageRoleClassNames[message.role])}>
 									{message.sender}
 								</span>
@@ -350,33 +351,44 @@ export function MessageHistory({
 										<span>{messageRoleLabels[message.role]}</span>
 									)
 								)}
-								{unread && (
-									<span className="rounded bg-primary/20 px-1.5 py-0.5 text-xs font-semibold text-foreground">
-										New
-									</span>
-								)}
-								{message.sentAt !== undefined && (
-									<time
-										className="ml-auto text-muted-foreground"
-										dateTime={Temporal.Instant.fromEpochMilliseconds(message.sentAt).toString()}>
-										{formatShortMonthFullDate(message.sentAt)} ·{" "}
-										{formatBookingTimestampTime(message.sentAt)}
-									</time>
-								)}
+								<div className="ml-auto flex items-center gap-2">
+									{unread && (
+										<span className="rounded bg-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
+											New
+										</span>
+									)}
+									{!message.isOwn && !unread && (
+										<Tooltip>
+											<TooltipTrigger asChild>
+												<Button
+													type="button"
+													variant="ghost"
+													size="icon-xs"
+													className="text-muted-foreground hover:text-foreground"
+													aria-label="Mark as unread"
+													onClick={() => void keepUnread(message.sequence)}>
+													<MessageSquareDot
+														aria-hidden
+														className="size-3.5"
+													/>
+												</Button>
+											</TooltipTrigger>
+											<TooltipContent>Mark as unread</TooltipContent>
+										</Tooltip>
+									)}
+									{message.sentAt !== undefined && (
+										<time
+											className="text-muted-foreground"
+											dateTime={Temporal.Instant.fromEpochMilliseconds(message.sentAt).toString()}>
+											{formatShortMonthFullDate(message.sentAt)} ·{" "}
+											{formatBookingTimestampTime(message.sentAt)}
+										</time>
+									)}
+								</div>
 							</div>
 							<p className="text-base leading-relaxed font-normal whitespace-pre-wrap text-foreground">
 								{sessionMessageText(message)}
 							</p>
-							{!message.isOwn && !unread && (
-								<div className="mt-1.5 flex justify-end">
-									<button
-										type="button"
-										className="rounded px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
-										onClick={() => void keepUnread(message.sequence)}>
-										Mark as unread
-									</button>
-								</div>
-							)}
 						</div>
 					);
 				})}
