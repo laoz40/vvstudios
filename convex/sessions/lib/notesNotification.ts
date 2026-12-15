@@ -5,20 +5,10 @@ import type { MutationCtx } from "#convex/_generated/server";
 import { lookupEditorProfileByToken } from "#convex/shared/lib/editorProfiles";
 import { okOrThrow } from "#convex/shared/lib/result";
 
-function hasUpdatedNotes(previousNotes: string | undefined, nextNotes: string) {
-	const notes = nextNotes.trim();
-
-	return notes !== "" && notes !== (previousNotes ?? "");
-}
-
-export function loadEditorForAdminNotesNotification(
-	ctx: MutationCtx,
-	session: Doc<"bookings">,
-	adminNotes: string
-) {
+export function loadEditorForAdminNotesNotification(ctx: MutationCtx, session: Doc<"bookings">) {
 	const editorTokenIdentifier = session.assignedEditorTokenIdentifier;
 
-	if (!hasUpdatedNotes(session.adminNotes, adminNotes) || !editorTokenIdentifier) {
+	if (!editorTokenIdentifier) {
 		return okAsync(null);
 	}
 
@@ -31,7 +21,7 @@ export function scheduleAdminNotesEmail(
 	adminNotes: string,
 	editor: Doc<"editorProfiles"> | null | undefined
 ): ResultAsync<null, never> {
-	if (!editor?.isActive || !editor.email || !hasUpdatedNotes(session.adminNotes, adminNotes)) {
+	if (!editor?.isActive || !editor.email || !adminNotes.trim()) {
 		return okAsync(null);
 	}
 
@@ -56,10 +46,6 @@ export function scheduleEditorNotesEmail(
 	session: Doc<"bookings">,
 	editorNotes: string
 ): ResultAsync<null, never> {
-	if (!hasUpdatedNotes(session.editorNotes, editorNotes)) {
-		return okAsync(null);
-	}
-
 	return okOrThrow(
 		ctx.scheduler
 			.runAfter(0, internal.sessions.notesEmail.sendSessionNotesEmail, {

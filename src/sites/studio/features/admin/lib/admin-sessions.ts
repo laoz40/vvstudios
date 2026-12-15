@@ -15,6 +15,8 @@ export type DriveDialogStatus = NonNullable<
 
 type AdminSessionPage = FunctionReturnType<typeof api.sessions.admin.listSessions>;
 
+export type AdminSessionRow = AdminSessionPage["page"][number];
+
 export type SessionRecord = Doc<"bookings"> & {
 	edits?: AdminSessionPage["page"][number]["edits"];
 	paidAmount?: number | null;

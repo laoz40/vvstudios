@@ -1,3 +1,7 @@
+import {
+	messagesGuide,
+	SessionMessagesMock
+} from "#studio/features/handbook/components/SessionMessagesMock";
 import type { HandbookSection } from "#studio/features/handbook/lib/handbook-search";
 import { ShieldCheckIcon } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
@@ -203,7 +207,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 						"Customer, Contact, Editor",
 						"Click to copy the value or filter the table by that exact field."
 					],
-					["service", "Service", "Hover a setup or add-on badge to see its full name."],
+					["service", "Services", "Hover a setup or add-on badge to see its full name."],
 					[
 						"amount",
 						"Amount",
@@ -220,11 +224,13 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 		),
 		renderMock: () => <AdminClickableCellsMock />
 	},
+	{ ...messagesGuide, renderMock: () => <SessionMessagesMock viewer="admin" /> },
 	{
 		id: "dropdown-menu",
 		label: "Dropdown menu",
 		title: "Session dropdown menu",
-		tryIt: "Open the ... menu on any row to try the main actions and the Other submenu.",
+		tryIt:
+			"Open the session actions menu, choose an editor, and confirm with a practice brief. Open Messages on that row to read it.",
 		renderGuide: () => (
 			<div className="flex flex-col gap-4">
 				<HandbookReferenceTable
@@ -239,12 +245,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 						[
 							"editor",
 							"Editor selector",
-							"Assign or change the editor for the session. If long notes push the confirmation below the visible area, scroll inside the dialog."
-						],
-						[
-							"admin-notes",
-							"Write admin notes",
-							"Add or update internal notes and briefs for the editor."
+							"Assign or change the editor for the session. Add an optional assignment brief to post it in Messages when you confirm."
 						],
 						[
 							"drive",
@@ -453,7 +454,7 @@ export const ADMIN_HANDBOOK_SECTIONS: [HandbookSection, ...HandbookSection[]] = 
 							[
 								"active-jobs",
 								"Active jobs popup",
-								"Click the Active jobs number to view every active session assigned to that contractor (note: this popup will be reworked soon)."
+								"Click the Active jobs count to see assigned sessions. Open Messages there to read or reply to the same conversation as in Sessions."
 							],
 							[
 								"invite",

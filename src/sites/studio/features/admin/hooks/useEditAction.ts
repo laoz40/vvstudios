@@ -17,6 +17,7 @@ import { getSessionEditWarningState } from "#studio/features/admin/lib/session-e
 import type { SessionRecord } from "#studio/features/admin/lib/admin-sessions";
 
 export function useEditAction(session: SessionRecord, onClose: () => void) {
+	const [initialNotes] = useState(session.notes ?? "");
 	const updateSession = useAction(api.googleCalendar.calendar.updateSessionFromAdmin);
 	const [isReplacementEventDialogOpen, setIsReplacementEventDialogOpen] = useState(false);
 
@@ -65,7 +66,7 @@ export function useEditAction(session: SessionRecord, onClose: () => void) {
 		await edit.submitEdit({
 			draft: {
 				kind: "booking",
-				values: buildSessionUpdateInput(session, parsedDraft.parsedValues)
+				values: buildSessionUpdateInput(session._id, initialNotes, parsedDraft.parsedValues)
 			},
 			warnings: {
 				primaryFieldLabels: warningState.googleEventFieldLabels,

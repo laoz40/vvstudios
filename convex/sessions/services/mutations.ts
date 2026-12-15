@@ -4,7 +4,7 @@ import { requireSessionLevelEditing } from "#convex/editor/lib/editDelivery";
 import { resetEditorAssignmentEmail } from "#convex/drive/lib/driveEditor";
 import { loadDriveSessionRowByBookingId } from "#convex/drive/lib/driveBookingDriveClient";
 import { scheduleEditorDriveAccessSetup } from "#convex/editor/lib/editorAssignments";
-import { ok, safeTry, type ResultAsync } from "neverthrow";
+import { ok, safeTry, ResultAsync } from "neverthrow";
 import type { UserIdentity } from "convex/server";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
@@ -13,9 +13,7 @@ import { updateSessionEditorAssignment } from "#convex/sessions/services/editorA
 import {
 	getSessionEditStatusPermission,
 	requireDeliverablesEligibility,
-	requireDeliverablesOwnership,
-	saveSessionAdminNotes,
-	saveSessionEditorNotes
+	requireDeliverablesOwnership
 } from "#convex/editor/lib/editorSessions";
 import { mergeDeadCheckoutBookingUpdates, patchBookingFields } from "#convex/sessions/lib/archive";
 import { writeSessionEditStatusWithHostNotification } from "#convex/sessions/services/deliverables";
@@ -23,11 +21,7 @@ import { getSessionByStripeSessionId, getSessionFromDb } from "#convex/sessions/
 import { requirePermission } from "#convex/shared/services/auth";
 import { requireConfirmedBookingSession } from "#convex/sessions/lib/adminList";
 import { writeSessionInstagramHandle } from "#convex/sessions/services/adminList";
-import {
-	loadEditorForAdminNotesNotification,
-	scheduleAdminNotesEmail,
-	scheduleEditorNotesEmail
-} from "#convex/sessions/lib/notesNotification";
+import { appendStaffMessage } from "#convex/sessions/lib/messages";
 
 function loadDeliverablesAccessStep(
 	ctx: MutationCtx,
@@ -73,18 +67,21 @@ export function assignSessionEditorFromAdmin(
 	}
 > {
 	return safeTry(async function* () {
-		yield* requirePermission(ctx, "assign:session-editor");
+		const identity = yield* requirePermission(ctx, "assign:session-editor");
 		const session = yield* getSessionFromDb(ctx, args.bookingId);
 
-		return ok(
-			yield* updateSessionEditorAssignment(
-				ctx,
-				session,
-				args.editorTokenIdentifier,
-				args.adminNotes,
-				args.editorDueDate
-			)
+		yield* updateSessionEditorAssignment(
+			ctx,
+			session,
+			args.editorTokenIdentifier,
+			args.adminNotes,
+			args.editorDueDate
 		);
+		yield* ResultAsync.fromSafePromise(
+			appendStaffMessage(ctx, session._id, identity, args.adminNotes.trim())
+		);
+
+		return ok(null);
 	});
 }
 
@@ -97,36 +94,6 @@ export function archiveSessionFromAdmin(
 		yield* getSessionFromDb(ctx, args.bookingId);
 
 		return ok(yield* setBookingArchived(ctx, args.bookingId, args.archived));
-	});
-}
-
-export function writeSessionAdminNotesFromAdmin(
-	ctx: MutationCtx,
-	args: { bookingId: Id<"bookings">; adminNotes: string }
-) {
-	return safeTry(async function* () {
-		yield* requirePermission(ctx, "assign:session-editor");
-		const session = yield* getSessionFromDb(ctx, args.bookingId);
-
-		yield* saveSessionAdminNotes(ctx, session, args.adminNotes);
-		const editor = yield* loadEditorForAdminNotesNotification(ctx, session, args.adminNotes);
-
-		return ok(yield* scheduleAdminNotesEmail(ctx, session, args.adminNotes, editor));
-	});
-}
-
-export function writeSessionEditorNotesFromEditor(
-	ctx: MutationCtx,
-	args: { bookingId: Id<"bookings">; editorNotes: string }
-) {
-	return safeTry(async function* () {
-		const identity = yield* requirePermission(ctx, "update:deliverables");
-		const access = yield* loadDeliverablesAccessStep(ctx, args.bookingId, identity);
-		const ownedAccess = yield* requireDeliverablesOwnership(access);
-
-		yield* saveSessionEditorNotes(ctx, ownedAccess.session, args.editorNotes);
-
-		return ok(yield* scheduleEditorNotesEmail(ctx, ownedAccess.session, args.editorNotes));
 	});
 }
 

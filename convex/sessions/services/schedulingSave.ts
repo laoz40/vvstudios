@@ -1,7 +1,7 @@
-import { ok, safeTry } from "neverthrow";
+import { appendClientNotes } from "#convex/sessions/lib/messages";
+import { ok, safeTry, ResultAsync } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
-import type { BookingSearchPatchOverrides } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 import { searchBlobPatchForBookingAsync } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 
 import { type AdminSessionTimingPatch } from "#convex/sessions/lib/adminEdit";
@@ -24,7 +24,6 @@ import {
 	adminUpdatePatchForSession,
 	requireAdminReservation,
 	resolvedAdminSessionUpdate,
-	validatedClientRescheduleSearchOverrides,
 	requireClientRescheduleReservation
 } from "#convex/sessions/lib/schedulingSaveSteps";
 
@@ -35,25 +34,23 @@ export type ResolvedAdminSessionUpdate = {
 	timingChanged: boolean;
 };
 
-/** Booking that passed package/reservation checks, before patch. */
-export type ValidatedClientSessionReschedule = {
-	session: Doc<"bookings">;
-	searchOverrides: BookingSearchPatchOverrides;
-};
-
 function writeSessionBookingPatchWithDriveSetup(args: {
 	ctx: MutationCtx;
 	bookingId: Doc<"bookings">["_id"];
 	booking: Doc<"bookings">;
 	patch: Partial<Doc<"bookings">>;
-	searchOverrides?: BookingSearchPatchOverrides;
+	clientNotes: string | undefined;
 	driveSetup: SessionDriveSetupArgs;
 }) {
 	return safeTry(async function* () {
+		yield* ResultAsync.fromSafePromise(
+			appendClientNotes(args.ctx, args.bookingId, args.clientNotes)
+		);
+
 		const searchBlobPatch = yield* searchBlobPatchForBookingAsync(
 			args.ctx,
 			args.booking,
-			args.searchOverrides
+			args.patch
 		);
 
 		yield* patchBookingFields(args.ctx, args.bookingId, { ...args.patch, ...searchBlobPatch });
@@ -93,16 +90,16 @@ export function validateClientSessionReschedule(
 		const packageSession = yield* requirePackageSessionForReschedule(session, args.packageId);
 		const reservedSession = yield* requireClientRescheduleReservation(args, now, packageSession);
 
-		return ok(validatedClientRescheduleSearchOverrides(args, reservedSession));
+		return ok(reservedSession);
 	});
 }
 
 export function patchClientSessionReschedule(
 	ctx: MutationCtx,
 	args: SaveClientSessionRescheduleArgs,
-	validated: ValidatedClientSessionReschedule
+	session: Doc<"bookings">
 ) {
-	return writeSessionBookingPatchWithDriveSetup(buildClientSessionWriteArgs(ctx, args, validated));
+	return writeSessionBookingPatchWithDriveSetup(buildClientSessionWriteArgs(ctx, args, session));
 }
 
 export function schedulePackageAdjustmentAfterReschedule(

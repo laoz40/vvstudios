@@ -102,11 +102,11 @@ type EditorSelectProps = {
 	activeEditors: ActiveEditor[];
 	isLoadingEditors: boolean;
 	isEditorListUnavailable: boolean;
-	session: SessionRecord;
+	session: Pick<SessionRecord, "name" | "assignedEditorTokenIdentifier">;
 	onSelect: (value: string) => void;
 };
 
-function EditorSelect({
+export function EditorSelect({
 	activeEditors,
 	isLoadingEditors,
 	isEditorListUnavailable,
@@ -163,18 +163,6 @@ function EditorSelect({
 			</SelectContent>
 		</Select>
 	);
-}
-
-function useAdminNotesDraft(notes: string | undefined) {
-	const [adminNotes, setAdminNotes] = useState(notes ?? "");
-	const [previousNotes, setPreviousNotes] = useState(notes);
-
-	if (previousNotes !== notes) {
-		setPreviousNotes(notes);
-		setAdminNotes(notes ?? "");
-	}
-
-	return [adminNotes, setAdminNotes] as const;
 }
 
 export function SessionEditorAssignment({
@@ -242,15 +230,8 @@ export function SessionEditorAssignmentDialog({
 	);
 
 	const [isSaving, setIsSaving] = useState(false);
-	const dialogTitleRef = useRef<HTMLHeadingElement>(null);
 
-	const [editorDueDate, setEditorDueDate] = useState(
-		() => session.editorDueDate ?? getSydneyDateValue(getEditorEditDueAt(session.sessionStartAt))
-	);
-
-	const [adminNotes, setAdminNotes] = useAdminNotesDraft(session.adminNotes);
-
-	async function confirmAssignment() {
+	async function confirmAssignment(editorDueDate: string, brief: string) {
 		setIsSaving(true);
 		const editorTokenIdentifier = nextEditor?.tokenIdentifier ?? null;
 
@@ -258,7 +239,7 @@ export function SessionEditorAssignmentDialog({
 			assignSessionEditor({
 				bookingId: session._id,
 				editorTokenIdentifier,
-				adminNotes,
+				adminNotes: brief,
 				editorDueDate: editorDueDate || undefined
 			})
 		);
@@ -275,7 +256,44 @@ export function SessionEditorAssignmentDialog({
 		showAssignmentError(error);
 	}
 
-	const isReassignment = session.assignedEditorTokenIdentifier !== undefined;
+	return (
+		<EditorAssignmentConfirmation
+			sessionId={session._id}
+			initialDueDate={
+				session.editorDueDate ?? getSydneyDateValue(getEditorEditDueAt(session.sessionStartAt))
+			}
+			isReassignment={session.assignedEditorTokenIdentifier !== undefined}
+			assignedEditor={assignedEditor}
+			nextEditor={nextEditor}
+			isSaving={isSaving}
+			onClose={onClose}
+			onConfirm={(dueDate, brief) => void confirmAssignment(dueDate, brief)}
+		/>
+	);
+}
+
+export function EditorAssignmentConfirmation({
+	sessionId,
+	initialDueDate,
+	isReassignment,
+	assignedEditor,
+	nextEditor,
+	isSaving = false,
+	onClose,
+	onConfirm
+}: {
+	sessionId: string;
+	initialDueDate: string;
+	isReassignment: boolean;
+	assignedEditor: ActiveEditor | undefined;
+	nextEditor: ActiveEditor | null;
+	isSaving?: boolean;
+	onClose: () => void;
+	onConfirm: (dueDate: string, brief: string) => void;
+}) {
+	const dialogTitleRef = useRef<HTMLHeadingElement>(null);
+	const [editorDueDate, setEditorDueDate] = useState(initialDueDate);
+	const [brief, setBrief] = useState("");
 
 	let dialogTitle = "Assign editor?";
 
@@ -321,33 +339,37 @@ export function SessionEditorAssignmentDialog({
 					)}
 					{nextEditor ? (
 						<Field>
-							<FieldLabel htmlFor={`assignment-due-date-${session._id}`}>Due date</FieldLabel>
+							<FieldLabel htmlFor={`assignment-due-date-${sessionId}`}>Due date</FieldLabel>
 							<Input
-								id={`assignment-due-date-${session._id}`}
+								id={`assignment-due-date-${sessionId}`}
 								type="date"
 								value={editorDueDate}
 								disabled={isSaving}
-								aria-describedby={`assignment-due-date-help-${session._id}`}
+								aria-describedby={`assignment-due-date-help-${sessionId}`}
 								onChange={(event) => setEditorDueDate(event.target.value)}
 							/>
-							<FieldDescription id={`assignment-due-date-help-${session._id}`}>
+							<FieldDescription id={`assignment-due-date-help-${sessionId}`}>
 								Default is {EDITOR_EDIT_DUE_DAYS_AFTER_SESSION} days after the session.
 							</FieldDescription>
 						</Field>
 					) : null}
-					<Field>
-						<FieldLabel htmlFor={`assignment-admin-notes-${session._id}`}>Admin notes</FieldLabel>
-						<Textarea
-							id={`assignment-admin-notes-${session._id}`}
-							className="min-h-40"
-							value={adminNotes}
-							disabled={isSaving}
-							placeholder="Add instructions for the editor..."
-							onChange={(event) => setAdminNotes(event.target.value)}
-						/>
-					</Field>
+					{nextEditor ? (
+						<Field>
+							<FieldLabel htmlFor={`assignment-admin-notes-${sessionId}`}>
+								Assignment brief (optional)
+							</FieldLabel>
+							<Textarea
+								id={`assignment-admin-notes-${sessionId}`}
+								className="min-h-40"
+								value={brief}
+								disabled={isSaving}
+								placeholder="Add instructions for the editor..."
+								onChange={(event) => setBrief(event.target.value)}
+							/>
+							<FieldDescription>The brief appears in Messages for this session.</FieldDescription>
+						</Field>
+					) : null}
 				</div>
-
 				<DialogFooter>
 					<Button
 						variant="outline"
@@ -358,7 +380,7 @@ export function SessionEditorAssignmentDialog({
 					<Button
 						variant={isReassignment ? "destructive" : "default"}
 						disabled={isSaving}
-						onClick={() => void confirmAssignment()}>
+						onClick={() => onConfirm(editorDueDate, brief)}>
 						{isSaving ? (
 							<>
 								<LoaderCircle

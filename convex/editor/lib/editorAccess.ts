@@ -3,7 +3,7 @@ import { err, ok, type ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { okOrThrow } from "#convex/shared/lib/result";
-import { listActiveEditorJobs } from "#convex/editor/lib/activeJobs";
+import { isActiveEditorJob } from "#convex/editor/lib/activeJobs";
 import { isConfirmedSessionStatus } from "#convex/shared/lib/status";
 
 export function assertEditorProfileFound(editor: Doc<"editorProfiles"> | null) {
@@ -61,11 +61,13 @@ export function getEditorWorkload(ctx: QueryCtx, tokenIdentifier: string) {
 			)
 			.collect()
 	).map((assignedBookings) => {
+		const now = Date.now();
+
 		return {
 			workStatus: getEditorWorkStatusFromBookings(
 				assignedBookings.slice(0, ASSIGNED_SESSION_LIMIT)
 			),
-			activeJobs: listActiveEditorJobs(assignedBookings, Date.now())
+			activeJobs: assignedBookings.filter((booking) => isActiveEditorJob(booking, now))
 		};
 	});
 }

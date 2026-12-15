@@ -22,13 +22,12 @@ import MailFilledIcon from "#/components/ui/mail-filled-icon";
 import PenIcon from "#/components/ui/pen-icon";
 import PhoneVolume from "#/components/ui/phone-volume";
 import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectTrigger,
-	SelectValue
-} from "#/components/ui/select";
+	EditorAssignmentConfirmation,
+	EditorSelect
+} from "#studio/features/admin/components/SessionEditorAssignment";
+import type { ActiveEditor } from "#studio/features/admin/lib/admin-session-modal-store";
+import { getBookingStartTimestamp, getEditorEditDueAt } from "#/domain/booking/editor-due";
+import { getSydneyDateValue } from "#studio/lib/bookingdatetime";
 import Stack3Icon from "#/components/ui/stack-3-icon";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import TrashIcon from "#/components/ui/trash-icon";
@@ -45,6 +44,23 @@ import {
 import { MockActionDialogs } from "#studio/features/handbook/components/AdminHandbookActionDialogs";
 import type { MockAdminSession } from "#studio/features/handbook/components/AdminHandbookRowParts";
 
+const mockEditors: ActiveEditor[] = [
+	{
+		tokenIdentifier: "Sam",
+		displayName: "Sam",
+		email: "sam@example.com",
+		totalEdits: 38,
+		workStatus: "editing"
+	},
+	{
+		tokenIdentifier: "Maya",
+		displayName: "Maya",
+		email: "maya@example.com",
+		totalEdits: 4,
+		workStatus: "assigned"
+	}
+];
+
 export function MockSessionActionsMenu({
 	session,
 	onSearch,
@@ -60,6 +76,12 @@ export function MockSessionActionsMenu({
 	const [deliverEmailOpen, setDeliverEmailOpen] = useState(false);
 	const [stripeBillingOpen, setStripeBillingOpen] = useState(false);
 	const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
+
+	const [menuOpen, setMenuOpen] = useState(false);
+
+	const [pendingAssignment, setPendingAssignment] = useState<{
+		editor: ActiveEditor | null;
+	} | null>(null);
 
 	const isPackageSession = session.packageLabel !== null;
 
@@ -90,7 +112,10 @@ export function MockSessionActionsMenu({
 
 	return (
 		<>
-			<DropdownMenu modal={false}>
+			<DropdownMenu
+				modal={false}
+				open={menuOpen}
+				onOpenChange={setMenuOpen}>
 				<DropdownMenuTrigger asChild>
 					<Button
 						type="button"
@@ -165,34 +190,22 @@ export function MockSessionActionsMenu({
 								</Tabs>
 							</div>
 							<div className="flex flex-col gap-2 px-2 pb-2">
-								<Select
-									value={session.editor}
-									onValueChange={(editor) => {
-										onUpdateSession(session.id, { editor });
-										toast.success(`Assigned ${editor}.`);
-									}}>
-									<SelectTrigger
-										size="sm"
-										className="w-full bg-background/60"
-										aria-label={`Editor assigned to ${session.name}`}>
-										<SelectValue placeholder="No editor assigned" />
-									</SelectTrigger>
-									<SelectContent className="bg-background">
-										<SelectGroup>
-											<SelectItem value="Sam">Sam</SelectItem>
-											<SelectItem value="Maya">Maya</SelectItem>
-										</SelectGroup>
-									</SelectContent>
-								</Select>
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									className="w-full bg-background/60"
-									onClick={() => toast.info("Opens Admin notes.")}>
-									<PenIcon aria-hidden />
-									Write admin notes
-								</Button>
+								<EditorSelect
+									activeEditors={mockEditors}
+									isLoadingEditors={false}
+									isEditorListUnavailable={false}
+									session={{
+										name: session.name,
+										assignedEditorTokenIdentifier: session.editor || undefined
+									}}
+									onSelect={(editor) => {
+										setMenuOpen(false);
+										setPendingAssignment({
+											editor:
+												mockEditors.find((option) => option.tokenIdentifier === editor) ?? null
+										});
+									}}
+								/>
 							</div>
 							<DropdownMenuSeparator />
 							<DropdownMenuSub>
@@ -333,6 +346,42 @@ export function MockSessionActionsMenu({
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
+
+			{pendingAssignment && (
+				<EditorAssignmentConfirmation
+					sessionId={`handbook-${session.id}`}
+					initialDueDate={
+						session.editorDueDate ??
+						getSydneyDateValue(getEditorEditDueAt(getBookingStartTimestamp(session.date, "12:00")))
+					}
+					isReassignment={Boolean(session.editor)}
+					assignedEditor={mockEditors.find((editor) => editor.tokenIdentifier === session.editor)}
+					nextEditor={pendingAssignment.editor}
+					onClose={() => setPendingAssignment(null)}
+					onConfirm={(editorDueDate, brief) => {
+						const editor = pendingAssignment.editor?.tokenIdentifier ?? "";
+						onUpdateSession(session.id, {
+							editor,
+							editorDueDate: editor ? editorDueDate : undefined,
+							messages:
+								editor && brief.trim()
+									? [
+											...(session.messages ?? []),
+											{
+												sequence: (session.messages?.length ?? 0) + 1,
+												role: "admin",
+												sender: "Lee",
+												text: brief.trim(),
+												sentAt: Temporal.Now.instant().epochMilliseconds
+											}
+										]
+									: session.messages
+						});
+						setPendingAssignment(null);
+						toast.success(editor ? "Editor assigned." : "Editor unassigned.");
+					}}
+				/>
+			)}
 
 			<MockActionDialogs
 				session={session}

@@ -1,6 +1,7 @@
+import type { QueryCtx } from "#convex/_generated/server";
+import { conversationSummary, latestClientNotes } from "#convex/sessions/lib/messages";
 import { loadSessionEditsWithRevisions } from "#convex/editor/lib/edits";
 import type { Doc } from "#convex/_generated/dataModel";
-import type { QueryCtx } from "#convex/_generated/server";
 import { exhaustiveCheck } from "#/lib/result";
 import { env } from "#convex/env";
 import { sessionConsumesPackageCapacity } from "#/domain/booking/package-capacity";
@@ -416,11 +417,14 @@ async function paginateAdminSessionsWithoutSearch(
 async function loadAdminSessionListRows(ctx: QueryCtx, sessionsPage: Doc<"bookings">[]) {
 	return Promise.all(
 		sessionsPage.map(async (session) => {
-			const [hasDriveWorkflowFailure, stripeInvoicesResult, editsResult] = await Promise.all([
-				getDriveWorkflowFailureForBooking(ctx, session),
-				listStripeInvoicesForBooking(ctx, session._id),
-				loadSessionEditsWithRevisions(ctx, session)
-			]);
+			const [hasDriveWorkflowFailure, stripeInvoicesResult, editsResult, conversation, notes] =
+				await Promise.all([
+					getDriveWorkflowFailureForBooking(ctx, session),
+					listStripeInvoicesForBooking(ctx, session._id),
+					loadSessionEditsWithRevisions(ctx, session),
+					conversationSummary(ctx, session._id),
+					latestClientNotes(ctx, session._id)
+				]);
 
 			const invoices = stripeInvoicesResult.unwrapOr([]);
 			const edits = editsResult.unwrapOr(undefined);
@@ -435,15 +439,21 @@ async function loadAdminSessionListRows(ctx: QueryCtx, sessionsPage: Doc<"bookin
 					: 0
 			});
 
-			if (!session.packageId) {
-				return { ...session, edits, hasDriveWorkflowFailure, stripeInvoicesSummary, paidAmount };
-			}
+			const row = {
+				...session,
+				conversation,
+				notes,
+				edits,
+				hasDriveWorkflowFailure,
+				stripeInvoicesSummary,
+				paidAmount
+			};
+
+			if (!session.packageId) return row;
 
 			const packageRecord = await ctx.db.get("packages", session.packageId);
 
-			if (!packageRecord) {
-				return { ...session, edits, hasDriveWorkflowFailure, stripeInvoicesSummary, paidAmount };
-			}
+			if (!packageRecord) return row;
 
 			const packageSessions = (
 				await getCapacityConsumingPackageSessions(ctx, packageRecord._id, packageRecord.packageSize)
@@ -458,10 +468,7 @@ async function loadAdminSessionListRows(ctx: QueryCtx, sessionsPage: Doc<"bookin
 			]);
 
 			return {
-				...session,
-				edits,
-				hasDriveWorkflowFailure,
-				stripeInvoicesSummary,
+				...row,
 				paidAmount: calculatePaidAmount({
 					originalPaidAmount: packageRecord.originalPaidAmount ?? null,
 					invoices: [...packageInvoices.unwrapOr([]), ...sessionInvoices.unwrapOr([])]

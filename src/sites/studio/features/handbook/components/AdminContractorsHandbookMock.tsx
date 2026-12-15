@@ -1,3 +1,8 @@
+import { MockConversation } from "#studio/features/handbook/components/SessionMessagesMock";
+import { EditDueCell } from "#studio/features/sessions/components/SessionEditCells";
+import type { SessionMessage } from "#studio/features/sessions/lib/session-messages";
+import { getBookingStartTimestamp, getEditorEditDueAt } from "#/domain/booking/editor-due";
+import { formatBookingDateMedium, formatBookingTimeLabel } from "#studio/lib/bookingdatetime";
 import {
 	adminTableActionsCellClassName,
 	adminTableActionsColumnClassName,
@@ -10,7 +15,8 @@ import {
 	NotebookPenIcon,
 	ShieldCheckIcon,
 	UserRoundPlusIcon,
-	UserRoundXIcon
+	UserRoundXIcon,
+	XIcon
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
@@ -18,6 +24,7 @@ import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
+	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
@@ -99,12 +106,44 @@ const INITIAL_MOCK_CONTRACTORS: MockContractor[] = [
 	}
 ];
 
+const mockActiveJobs = [
+	{
+		contractorId: "c1",
+		name: "Alex Rivera",
+		account: "Rivera Media",
+		date: "2026-05-12",
+		time: "10:00",
+		service: "Complete Edit",
+		status: "editing"
+	},
+	{
+		contractorId: "c1",
+		name: "Jordan Lee",
+		account: "Jordan Lee",
+		date: "2026-05-14",
+		time: "11:00",
+		service: "Handcrafted Clips",
+		status: "to_edit"
+	},
+	{
+		contractorId: "c2",
+		name: "Cameron Wolfe",
+		account: "Wolfe Media",
+		date: "2026-05-13",
+		time: "14:00",
+		service: "Complete Edit",
+		status: "to_edit"
+	}
+] as const;
+
 export function AdminContractorsMock() {
 	const [contractors, setContractors] = useState<MockContractor[]>(INITIAL_MOCK_CONTRACTORS);
 	const [showRetired, setShowRetired] = useState(false);
 	const [inviteOpen, setInviteOpen] = useState(false);
 	const [inviteEmail, setInviteEmail] = useState("");
 	const [jobsContractor, setJobsContractor] = useState<MockContractor | null>(null);
+	const [jobMessages, setJobMessages] = useState<Record<string, SessionMessage[]>>({});
+	const activeJobs = mockActiveJobs.filter((job) => job.contractorId === jobsContractor?.id);
 	const reduceMotion = useReducedMotion();
 
 	const visibleContractors = showRetired
@@ -325,38 +364,80 @@ export function AdminContractorsMock() {
 				onOpenChange={(open) => {
 					if (!open) setJobsContractor(null);
 				}}>
-				<DialogContent className="sm:max-w-lg">
-					<DialogHeader>
-						<DialogTitle>Active jobs - {jobsContractor?.name}</DialogTitle>
-						<DialogDescription>
-							Sessions currently assigned to this contractor (this view will be reworked soon).
-						</DialogDescription>
+				<DialogContent className="flex flex-col gap-4">
+					<DialogHeader className="pr-8">
+						<DialogTitle>Active jobs</DialogTitle>
+						<DialogDescription>Jobs assigned to {jobsContractor?.name}</DialogDescription>
 					</DialogHeader>
-					{jobsContractor && jobsContractor.activeJobs > 0 ? (
-						<div className="flex flex-col gap-2 text-sm">
-							<div className="flex items-center justify-between rounded-md border border-border px-3 py-2">
-								<div>
-									<p className="font-medium text-foreground">Alex Rivera · Rivera Media</p>
-									<p className="text-xs text-muted-foreground">12 May 2026 · Complete Edit</p>
-								</div>
-								<Badge className={deliverableStatusBadgeClassNameMap.editing}>
-									{deliverableStatusLabelMap.editing}
-								</Badge>
-							</div>
+					{activeJobs.length > 0 ? (
+						<div className="min-h-0 flex-1 overflow-auto rounded-md border">
+							<FixedDataTable
+								minWidthClassName="min-w-5xl"
+								columns={[
+									{ key: "status", colClassName: "w-32", header: "Status" },
+									{ key: "client", colClassName: "w-36", header: "Client" },
+									{ key: "session", colClassName: "w-36", header: "Session" },
+									{ key: "service", colClassName: "w-48", header: "Services" },
+									{ key: "due", colClassName: "w-36", header: "Due" },
+									{ key: "messages", colClassName: "w-72", header: "Messages" }
+								]}>
+								{activeJobs.map((job) => (
+									<TableRow key={job.name}>
+										<TableCell className="align-top">
+											<Badge className={deliverableStatusBadgeClassNameMap[job.status]}>
+												{deliverableStatusLabelMap[job.status]}
+											</Badge>
+										</TableCell>
+										<TableCell className="align-top">
+											<p className="font-medium">{job.name}</p>
+											<p className="text-sm text-muted-foreground">{job.account}</p>
+										</TableCell>
+										<TableCell className="align-top">
+											<p className="font-medium">{formatBookingDateMedium(job.date)}</p>
+											<p className="text-sm text-muted-foreground">
+												{formatBookingTimeLabel(job.time)}
+											</p>
+										</TableCell>
+										<TableCell className="align-top">{job.service}</TableCell>
+										<TableCell className="align-top">
+											<EditDueCell
+												dueAt={getEditorEditDueAt(getBookingStartTimestamp(job.date, job.time))}
+												view="edits"
+												dateOnly
+											/>
+										</TableCell>
+										<TableCell className="align-top">
+											<MockConversation
+												name={job.name}
+												date={job.date}
+												viewer="admin"
+												messages={jobMessages[job.name] ?? []}
+												onReply={(message) =>
+													setJobMessages((current) => ({
+														...current,
+														[job.name]: [...(current[job.name] ?? []), message]
+													}))
+												}
+											/>
+										</TableCell>
+									</TableRow>
+								))}
+							</FixedDataTable>
 						</div>
 					) : (
-						<p className="py-4 text-center text-sm text-muted-foreground">
+						<p className="py-8 text-center text-muted-foreground">
 							This contractor has no active jobs.
 						</p>
 					)}
-					<DialogFooter>
+					<DialogClose asChild>
 						<Button
-							type="button"
-							variant="outline"
-							onClick={() => setJobsContractor(null)}>
-							Close
+							aria-label="Close active jobs"
+							className="absolute top-3 right-3"
+							size="icon-sm"
+							variant="ghost">
+							<XIcon aria-hidden />
 						</Button>
-					</DialogFooter>
+					</DialogClose>
 				</DialogContent>
 			</Dialog>
 		</div>

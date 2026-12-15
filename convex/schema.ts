@@ -273,6 +273,24 @@ export default defineSchema({
 		.index("by_tokenHash", ["tokenHash"])
 		.index("by_bookingId_and_status", ["bookingId", "status"]),
 
+	sessionMessages: defineTable({
+		bookingId: v.id("bookings"),
+		sequence: v.number(),
+		role: v.union(v.literal("client"), v.literal("admin"), v.literal("editor")),
+		text: v.string(),
+		author: v.union(
+			v.object({ kind: v.literal("legacy") }),
+			v.object({ kind: v.literal("client"), sentAt: v.number() }),
+			v.object({
+				kind: v.literal("staff"),
+				tokenIdentifier: v.string(),
+				name: v.string(),
+				sentAt: v.number()
+			})
+		)
+	})
+		.index("by_bookingId_sequence", ["bookingId", "sequence"])
+		.index("by_bookingId_role_sequence", ["bookingId", "role", "sequence"]),
 	bookings: defineTable({
 		// Customer/contact fields
 		name: v.string(),

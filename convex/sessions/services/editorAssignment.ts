@@ -64,15 +64,7 @@ function saveSessionEditorAssignmentWithAccess(
 		const { edits, ...editing } = planEditingForAssignment(session, editor !== undefined);
 
 		yield* insertEdits(ctx, edits);
-		yield* saveEditorAssignment(
-			ctx,
-			session,
-			editor,
-			adminNotes,
-			editorDueDate,
-			searchBlobPatch,
-			editing
-		);
+		yield* saveEditorAssignment(ctx, session, editor, editorDueDate, searchBlobPatch, editing);
 		yield* patchLastAssignedIfEditor(ctx, editor);
 		yield* scheduleAdminNotesEmail(ctx, session, adminNotes, editor);
 		yield* scheduleDriveAccessRemovalIfNeeded(

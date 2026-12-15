@@ -1,7 +1,6 @@
 import { exhaustiveCheck } from "#/lib/result";
 import { DriveFoldersDialog } from "#studio/features/admin/components/DriveFoldersDialog";
 import { LegacyCustomInvoicesDialog } from "#studio/features/admin/components/LegacyCustomInvoicesDialog";
-import { SessionAdminNotesDialog } from "#studio/features/admin/components/SessionAdminNotesDialog";
 import { SessionArchiveDialog } from "#studio/features/admin/components/SessionArchiveDialog";
 import { SessionCancelBookingDialog } from "#studio/features/admin/components/SessionCancelBookingDialog";
 import { SessionDeliverablesDialog } from "#studio/features/admin/components/SessionDeliverablesDialog";
@@ -69,14 +68,6 @@ export function AdminSessionModalHost({ sessions }: { sessions: SessionRecord[] 
 		case "legacyCustomInvoices":
 			return (
 				<LegacyCustomInvoicesDialog
-					key={session._id}
-					session={session}
-					onClose={onClose}
-				/>
-			);
-		case "adminNotes":
-			return (
-				<SessionAdminNotesDialog
 					key={session._id}
 					session={session}
 					onClose={onClose}

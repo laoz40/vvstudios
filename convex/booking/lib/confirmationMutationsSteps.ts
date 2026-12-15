@@ -1,3 +1,4 @@
+import { latestClientNotes } from "#convex/sessions/lib/messages";
 import { err, ok, okAsync, type Result, type ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
@@ -30,7 +31,7 @@ export type BookingClaimOutcome =
 	| { outcome: "already_claimed" }
 	| { outcome: "claimed"; session: ReturnType<typeof buildClaimedBookingSession> };
 
-export function buildClaimedBookingSession(session: Doc<"bookings">) {
+export function buildClaimedBookingSession(session: Doc<"bookings">, notes: string | undefined) {
 	return {
 		_id: session._id,
 		name: session.name,
@@ -43,7 +44,7 @@ export function buildClaimedBookingSession(session: Doc<"bookings">) {
 		duration: session.duration,
 		service: session.service,
 		addons: session.addons,
-		notes: session.notes
+		notes
 	};
 }
 
@@ -95,7 +96,10 @@ export function writeBookingClaimPatch(
 		stripeSessionId: args.stripeSessionId,
 		originalPaidAmount: args.originalPaidAmount,
 		stripePaymentIntentId: args.stripePaymentIntentId
-	}).map(() => ({ outcome: "claimed" as const, session: buildClaimedBookingSession(session) }));
+	}).map(async () => ({
+		outcome: "claimed" as const,
+		session: buildClaimedBookingSession(session, await latestClientNotes(ctx, session._id))
+	}));
 }
 
 type ReceiptWriteRequest = { bookingId: Id<"bookings">; receiptNumber: string };

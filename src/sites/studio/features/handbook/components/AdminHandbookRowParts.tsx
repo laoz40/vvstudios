@@ -14,6 +14,8 @@ import {
 } from "#studio/features/admin/components/AdminSearchFieldPopover";
 import type { DeliverableStatus } from "#studio/features/sessions/lib/edit-status-display";
 
+import type { SessionMessage } from "#studio/features/sessions/lib/session-messages";
+
 export type MockAdminSession = {
 	id: string;
 	name: string;
@@ -23,6 +25,8 @@ export type MockAdminSession = {
 	receipt: string;
 	ig: string;
 	editor: string;
+	editorDueDate?: string;
+	messages?: SessionMessage[];
 	abn: string;
 	date: string;
 	dateDisplay: string;
@@ -35,9 +39,6 @@ export type MockAdminSession = {
 	completeEditQuantity: string;
 	handcraftedClipsQuantity: string;
 	packageLabel: string | null;
-	clientNotes: string;
-	editorNotes: string;
-	adminNotes: string;
 	checkoutAmount: string;
 	invoiceAmount: string | null;
 	totalAmount: string;
@@ -67,9 +68,6 @@ export const INITIAL_MOCK_ADMIN_SESSIONS: MockAdminSession[] = [
 		completeEditQuantity: "1",
 		handcraftedClipsQuantity: "3",
 		packageLabel: null,
-		clientNotes: "Two guests, bringing USB drive for logo.",
-		editorNotes: "Mic 2 clipped briefly at 12:10, cleaned up.",
-		adminNotes: "Upbeat intro music + brand yellow captions.",
 		checkoutAmount: "$390.00",
 		invoiceAmount: "$110.00",
 		totalAmount: "$500.00",
@@ -97,9 +95,6 @@ export const INITIAL_MOCK_ADMIN_SESSIONS: MockAdminSession[] = [
 		completeEditQuantity: "1",
 		handcraftedClipsQuantity: "0",
 		packageLabel: "2 of 4",
-		clientNotes: "Regular monthly episode.",
-		editorNotes: "",
-		adminNotes: "Priority turnaround requested.",
 		checkoutAmount: "$520.00",
 		invoiceAmount: null,
 		totalAmount: "$520.00",
@@ -127,9 +122,6 @@ export const INITIAL_MOCK_ADMIN_SESSIONS: MockAdminSession[] = [
 		completeEditQuantity: "1",
 		handcraftedClipsQuantity: "0",
 		packageLabel: null,
-		clientNotes: "Solo video podcast.",
-		editorNotes: "Delivered final cut.",
-		adminNotes: "",
 		checkoutAmount: "$260.00",
 		invoiceAmount: null,
 		totalAmount: "$260.00",

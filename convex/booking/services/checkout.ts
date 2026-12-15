@@ -17,7 +17,11 @@ import type {
 	DeletePendingSessionSuccess,
 	ExpireSessionError
 } from "#convex/sessions/lib/checkout";
-import { getBookingRow, lookupBookingByStripeSessionId } from "#convex/sessions/lib/lookup";
+import {
+	bookingWithClientNotes,
+	getBookingRow,
+	lookupBookingByStripeSessionId
+} from "#convex/sessions/lib/lookup";
 import {
 	type CreatePendingCheckoutSessionArgs,
 	findPendingPaymentBookingAtStartTime,
@@ -76,7 +80,9 @@ export function createPendingCheckoutBooking(
 }
 
 export function loadBookingRowByStripeSessionId(ctx: QueryCtx, stripeSessionId: string) {
-	return lookupBookingByStripeSessionId(ctx, stripeSessionId);
+	return lookupBookingByStripeSessionId(ctx, stripeSessionId).map((booking) =>
+		bookingWithClientNotes(ctx, booking)
+	);
 }
 
 export function writeBookingStripeCheckoutIds(
