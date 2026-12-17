@@ -45,12 +45,6 @@ export function dueExpiryReminder(record: PackageExpiryReminderCandidate, now: n
 	return { ...record, expiresAt };
 }
 
-export function selectDueExpiryReminders(record: PackageExpiryReminderCandidate, now: number) {
-	const due = dueExpiryReminder(record, now);
-
-	return due === null ? [] : [due];
-}
-
 export function claimExpiryReminder(
 	ctx: ActionCtx,
 	now: number,
