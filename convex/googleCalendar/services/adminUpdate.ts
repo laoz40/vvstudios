@@ -1,6 +1,6 @@
 "use node";
 
-import { err, ok, ResultAsync, safeTry } from "neverthrow";
+import { err, ok, safeTry } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo";
@@ -17,6 +17,7 @@ import { toSessionCalendarEventDetails } from "#convex/sessions/lib/calendarEven
 import { updateSessionTimingWithGoogleCalendar } from "#convex/googleCalendar/services/calendarTimingSync";
 import type { SessionReservation } from "#convex/sessions/lib/reservations";
 import {
+	didSessionTimingChange,
 	getSessionStartAt,
 	type AdminSessionUpdateArgs,
 	type AdminSessionUpdateError,
@@ -37,15 +38,8 @@ import {
 	failedSessionAvailabilityArgs,
 	promotedSessionSaveArgs,
 	cleanupPromotedEventAfterSaveFailure,
-	selectFailedAdminSessions,
-	selectNonFailedAdminSessions,
-	selectDraftAdminSessions,
-	selectConfirmedAdminSessions,
-	selectConfirmedSessionsNeedingGoogleSync,
-	selectConfirmedSessionsNeedingFieldsOnly,
-	selectAdminSessionsWithTimingChanges,
-	selectAdminSessionsWithoutTimingChanges,
-	selectAdminSessionsNeedingHostNotification,
+	classifyAdminSessionSync,
+	shouldNotifyAdminHost,
 	type AdminUpdateContext,
 	type PromotedAdminUpdateContext
 } from "#convex/googleCalendar/lib/adminUpdateSteps";
@@ -172,24 +166,21 @@ function updateAndSaveConfirmed(context: AdminUpdateContext) {
 }
 
 function syncAdminSessionGoogleAndSave(context: AdminUpdateContext) {
-	return ResultAsync.combine([
-		...selectFailedAdminSessions(context).map(promoteFailedSession),
-		...selectNonFailedAdminSessions(context).map(syncNonFailedAdminSession)
-	]).map((results) => results[0] ?? {});
-}
+	return safeTry(async function* () {
+		const mode = classifyAdminSessionSync(context);
 
-function syncNonFailedAdminSession(context: AdminUpdateContext) {
-	return ResultAsync.combine([
-		...selectDraftAdminSessions(context).map(validateAndSaveDraft),
-		...selectConfirmedAdminSessions(context).map(syncConfirmedAdminSession)
-	]).map((results) => results[0] ?? {});
-}
-
-function syncConfirmedAdminSession(context: AdminUpdateContext) {
-	return ResultAsync.combine([
-		...selectConfirmedSessionsNeedingGoogleSync(context).map(updateAndSaveConfirmed),
-		...selectConfirmedSessionsNeedingFieldsOnly(context).map(saveAdminFieldsOnly)
-	]).map((results) => results[0] ?? {});
+		switch (mode) {
+			case "failed":
+				return ok(yield* promoteFailedSession(context));
+			case "draft":
+				return ok(yield* validateAndSaveDraft(context));
+			case "sync_google":
+				return ok(yield* updateAndSaveConfirmed(context));
+			case "fields_only":
+			default:
+				return ok(yield* saveAdminFieldsOnly(context));
+		}
+	});
 }
 
 function reserveAdminSlot(context: AdminUpdateContext, sessionStartAt: number) {
@@ -244,10 +235,13 @@ function reserveAndSyncAdminSession(context: AdminUpdateContext) {
 }
 
 export function syncAdminBookingGoogleCalendarAndDb(context: AdminUpdateContext) {
-	return ResultAsync.combine([
-		...selectAdminSessionsWithTimingChanges(context).map(reserveAndSyncAdminSession),
-		...selectAdminSessionsWithoutTimingChanges(context).map(syncAdminSessionGoogleAndSave)
-	]).map((results) => results[0] ?? {});
+	return safeTry(async function* () {
+		const timingChanged = didSessionTimingChange(context.session, context.args);
+
+		if (timingChanged) return ok(yield* reserveAndSyncAdminSession(context));
+
+		return ok(yield* syncAdminSessionGoogleAndSave(context));
+	});
 }
 
 export function notifyHostIfNeeded(
@@ -256,17 +250,20 @@ export function notifyHostIfNeeded(
 	session: Doc<"bookings">,
 	result: AdminSessionUpdateResult
 ) {
-	return ResultAsync.combine(
-		selectAdminSessionsNeedingHostNotification(args, session, result).map(
-			({ args: eligibleArgs, session: eligibleSession, result: eligibleResult }) =>
-				notifyHostOfAdminSessionReschedule(ctx, {
-					bookingId: eligibleArgs.bookingId,
-					originalDate: eligibleSession.date,
-					originalTime: eligibleSession.time,
-					result: eligibleResult
-				})
-		)
-	).map((results) => results[0] ?? result);
+	return safeTry(async function* () {
+		const shouldNotify = shouldNotifyAdminHost(args, session, result);
+
+		if (!shouldNotify) return ok(result);
+
+		return ok(
+			yield* notifyHostOfAdminSessionReschedule(ctx, {
+				bookingId: args.bookingId,
+				originalDate: session.date,
+				originalTime: session.time,
+				result
+			})
+		);
+	});
 }
 
 export type UpdateSessionFromAdminError =

@@ -78,49 +78,6 @@ type PreparedClaimedCalendarEvent =
 	| { kind: "ready"; body: calendar_v3.Schema$Event }
 	| ClaimedSessionStepDone;
 
-export function selectPendingClaimedSessions(loaded: LoadedClaimedSession) {
-	return loaded.kind === "pending" ? [loaded.session] : [];
-}
-
-export function selectSchedulableClaimedSessions(
-	schedule: VerifyClaimedBookingScheduleResult,
-	session: Doc<"bookings">
-) {
-	return schedule.kind === "schedulable" ? [session] : [];
-}
-
-export function selectClaimedBookingReservations(hold: ReserveClaimedBookingSlotResult) {
-	return hold.kind === "reserved" ? [hold.reservation] : [];
-}
-
-export function selectCreatedClaimedCalendarEvents(
-	calendar: InsertClaimedBookingCalendarEventResult
-) {
-	return calendar.kind === "created" ? [calendar] : [];
-}
-
-export function selectConfirmedClaimedBookings(saved: boolean, session: Doc<"bookings">) {
-	return saved ? [session] : [];
-}
-
-export function resolveClaimedSessionCompletion(
-	decision:
-		| LoadedClaimedSession
-		| VerifyClaimedBookingScheduleResult
-		| ReserveClaimedBookingSlotResult
-		| InsertClaimedBookingCalendarEventResult,
-	completions: CompleteClaimedSessionSuccess[]
-): CompleteClaimedSessionSuccess {
-	if (decision.kind === "done") return decision.outcome;
-
-	const [completion] = completions;
-
-	if (completion === undefined)
-		throw new Error("Pending claimed booking did not produce a completion");
-
-	return completion;
-}
-
 export function buildClaimedCalendarEventOrFail(
 	ctx: ActionCtx,
 	session: Doc<"bookings">,
@@ -148,24 +105,6 @@ export function buildClaimedCalendarEventOrFail(
 	}
 
 	return okAsync({ kind: "ready", body: payload.value });
-}
-
-export function selectReadyClaimedCalendarPayloads(prepared: PreparedClaimedCalendarEvent) {
-	return prepared.kind === "ready" ? [prepared.body] : [];
-}
-
-export function resolveClaimedCalendarCreation(
-	prepared: PreparedClaimedCalendarEvent,
-	creations: InsertClaimedBookingCalendarEventResult[]
-): InsertClaimedBookingCalendarEventResult {
-	if (prepared.kind === "done") return prepared;
-
-	const [creation] = creations;
-
-	if (creation === undefined)
-		throw new Error("Valid claimed booking did not produce a calendar result");
-
-	return creation;
 }
 
 export function requireClaimed(

@@ -118,44 +118,16 @@ export interface PromotedAdminUpdateContext extends AdminUpdateContext {
 	googleEventId: string | undefined;
 }
 
-export function selectFailedAdminSessions(context: AdminUpdateContext) {
-	return context.session.status === "failed" ? [context] : [];
-}
+export function classifyAdminSessionSync(
+	context: AdminUpdateContext
+): "failed" | "draft" | "sync_google" | "fields_only" {
+	if (context.session.status === "failed") return "failed";
 
-export function selectNonFailedAdminSessions(context: AdminUpdateContext) {
-	return context.session.status === "failed" ? [] : [context];
-}
+	if (!isConfirmedSessionStatus(context.session.status)) return "draft";
 
-export function selectDraftAdminSessions(context: AdminUpdateContext) {
-	return !isConfirmedSessionStatus(context.session.status) ? [context] : [];
-}
+	if (shouldSyncConfirmedToGoogle(context.session, context.args)) return "sync_google";
 
-export function selectConfirmedAdminSessions(context: AdminUpdateContext) {
-	return isConfirmedSessionStatus(context.session.status) ? [context] : [];
-}
-
-export function selectConfirmedSessionsNeedingGoogleSync(context: AdminUpdateContext) {
-	return shouldSyncConfirmedToGoogle(context.session, context.args) ? [context] : [];
-}
-
-export function selectConfirmedSessionsNeedingFieldsOnly(context: AdminUpdateContext) {
-	return shouldSyncConfirmedToGoogle(context.session, context.args) ? [] : [context];
-}
-
-export function selectAdminSessionsWithTimingChanges(context: AdminUpdateContext) {
-	return didSessionTimingChange(context.session, context.args) ? [context] : [];
-}
-
-export function selectAdminSessionsWithoutTimingChanges(context: AdminUpdateContext) {
-	return didSessionTimingChange(context.session, context.args) ? [] : [context];
-}
-
-export function selectAdminSessionsNeedingHostNotification(
-	args: AdminSessionUpdateArgs,
-	session: Doc<"bookings">,
-	result: AdminSessionUpdateResult
-) {
-	return shouldNotifyAdminHost(args, session, result) ? [{ args, session, result }] : [];
+	return "fields_only";
 }
 
 export function failedSessionAvailabilityArgs({
