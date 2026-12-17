@@ -68,20 +68,6 @@ export function getConfirmedEditAction(
 	return ok("send" as const);
 }
 
-export function selectConfirmedEditSaveDrafts(
-	action: "complete" | "save" | "send",
-	draft: EditInvoiceDraft
-) {
-	return action === "save" ? [draft] : [];
-}
-
-export function selectConfirmedEditSendRequests(
-	action: "complete" | "save" | "send",
-	args: ConfirmEditInvoiceArgs
-) {
-	return action === "send" ? [args] : [];
-}
-
 export function validateNoInvoiceRequired(quote: EditInvoiceQuote) {
 	if (quote.amount > 0) return err({ reason: "INVOICE_CONFIRMATION_REQUIRED" });
 

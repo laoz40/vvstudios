@@ -295,26 +295,6 @@ export function getInvoiceTimingDraft(
 	return draft;
 }
 
-export function selectInvoiceTimingDrafts(
-	draft: EditInvoiceDraft | undefined,
-	quote: EditInvoiceQuote
-) {
-	const timingDraft = getInvoiceTimingDraft(draft, quote);
-
-	return timingDraft === null ? [] : [timingDraft];
-}
-
-export function splitEditDraftsByKind(draft: EditInvoiceDraft) {
-	return {
-		bookingDrafts: draft.kind === "booking" ? [draft] : [],
-		packageDrafts: draft.kind === "package" ? [draft] : []
-	};
-}
-
-export function selectDraftsRequiringInvoice(
-	draft: EditInvoiceDraft,
-	currentTotal: number,
-	nextTotal: number
-) {
-	return nextTotal <= currentTotal ? [] : [draft];
+export function doesEditRequireInvoice(currentTotal: number, nextTotal: number) {
+	return nextTotal > currentTotal;
 }
