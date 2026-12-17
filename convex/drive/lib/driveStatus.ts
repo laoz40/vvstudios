@@ -4,7 +4,7 @@ import type { QueryCtx } from "#convex/_generated/server";
 import { bookingRequiresClientAssetsEmail } from "#convex/booking/lib/addonQuantities";
 import { loadDriveSessionRowByBookingId } from "#convex/drive/lib/driveBookingDriveClient";
 import { isClientFolderSharingDismissed } from "#convex/drive/lib/driveClientAccess";
-import { resolveDriveClientForBooking, type DriveSetupInfo } from "#convex/drive/lib/driveLookup";
+import { resolveDriveClientForBooking } from "#convex/drive/lib/driveLookup";
 import {
 	loadDriveClientForSetupBooking,
 	loadDriveSetupPackageRecord,
@@ -26,10 +26,6 @@ type ClientDrivePermissionsDisplayStatus =
 	| "skipped";
 
 type AssetsEmailDisplayStatus = "failed" | "not_applicable" | "not_sent" | "pending" | "sent";
-
-export function selectDriveSetupsForStatus(setup: DriveSetupInfo | null) {
-	return setup === null ? [] : [setup];
-}
 
 type DriveStatusFolderName = "Assets" | "Package" | "Session" | DriveChildFolderName;
 

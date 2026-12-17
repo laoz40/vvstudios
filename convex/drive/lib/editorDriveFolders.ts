@@ -47,12 +47,3 @@ export function editorDriveFoldersForRows(
 		session: sessionFolder
 	};
 }
-
-export function selectEditorDriveFolderDetails(
-	session: Doc<"driveSessions"> | null,
-	client: DriveClient
-) {
-	const folders = editorDriveFoldersForRows(session, client);
-
-	return session === null || folders === null ? [] : [{ session, folders }];
-}

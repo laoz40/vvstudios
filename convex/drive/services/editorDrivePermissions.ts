@@ -7,7 +7,7 @@ import {
 	writeEditorPermission,
 	claimEditorEmail,
 	editorPermissionCleanupFolder,
-	selectBookingsForEditorAccessSetup,
+	requireBookingIdForEditorAccessSetup,
 	requireEditorFolder,
 	requireEditorFolders,
 	writeEditorPermissionsReady,
@@ -263,10 +263,9 @@ export function setupEditorAccessIfAssigned(
 ): ResultAsync<null, DriveEditorPermissionsError> {
 	return safeTry(async function* () {
 		const setup = yield* queryDriveSetup(ctx, args.bookingId);
-		const bookingIds = yield* selectBookingsForEditorAccessSetup(setup);
-		yield* ResultAsync.combine(
-			bookingIds.map((bookingId) => setupEditorAccess(ctx, { bookingId }))
-		);
+		const bookingId = yield* requireBookingIdForEditorAccessSetup(setup);
+
+		if (bookingId !== null) yield* setupEditorAccess(ctx, { bookingId });
 
 		return ok(null);
 	});

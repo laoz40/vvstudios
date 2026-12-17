@@ -1,12 +1,7 @@
 "use node";
 
-import { ok, ResultAsync, safeTry } from "neverthrow";
-import {
-	driveTreeEmptyCheckPlan,
-	driveChildDeletionTargets,
-	selectRemainingDriveTreeChecks,
-	selectDriveFolderTrees
-} from "#convex/drive/lib/driveFolderTreeValidation";
+import { ok, type ResultAsync, safeTry } from "neverthrow";
+import { isListedDriveFolder } from "#convex/drive/lib/driveFolderTreeValidation";
 import type { DriveClient, DriveError, ListedDriveChild } from "#convex/drive/lib/googleDrive";
 import {
 	deleteDriveItem,
@@ -17,22 +12,18 @@ function areListedDriveChildrenEmpty(
 	drive: DriveClient,
 	children: ListedDriveChild[]
 ): ResultAsync<boolean, DriveError> {
-	const plan = driveTreeEmptyCheckPlan(children);
-
 	return safeTry(async function* () {
-		const childResults = yield* ResultAsync.combine(
-			plan.folderIds.map((folderId) => isDriveFolderTreeEmpty(drive, folderId))
-		);
+		for (const child of children) {
+			const isFolder = isListedDriveFolder(child);
 
-		const childIsEmpty = childResults[0] ?? plan.isEmpty;
+			if (!isFolder) return ok(false);
 
-		const remainingResults = yield* ResultAsync.combine(
-			selectRemainingDriveTreeChecks(plan.remainingLists, childIsEmpty).map((remaining) =>
-				areListedDriveChildrenEmpty(drive, remaining)
-			)
-		);
+			const childIsEmpty = yield* isDriveFolderTreeEmpty(drive, child.id);
 
-		return ok(remainingResults[0] ?? childIsEmpty);
+			if (!childIsEmpty) return ok(false);
+		}
+
+		return ok(true);
 	});
 }
 
@@ -51,12 +42,13 @@ function deleteDriveFolderTreeChildren(
 ): ResultAsync<null, DriveError> {
 	return safeTry(async function* () {
 		for (const child of children) {
-			const targets = driveChildDeletionTargets(child);
+			const isFolder = isListedDriveFolder(child);
 
-			yield* ResultAsync.combine([
-				...targets.folderIds.map((id) => deleteDriveFolderTree(drive, id)),
-				...targets.fileIds.map((id) => deleteDriveItem(drive, id))
-			]);
+			if (isFolder) {
+				yield* deleteDriveFolderTree(drive, child.id);
+			} else {
+				yield* deleteDriveItem(drive, child.id);
+			}
 		}
 
 		return ok(yield* deleteDriveItem(drive, folderId));
@@ -73,21 +65,14 @@ export function deleteDriveFolderTree(drive: DriveClient, folderId: string) {
 
 export function cleanDriveFolderTreeIfEmpty(drive: DriveClient | null, folderId: string | null) {
 	return safeTry(async function* () {
-		const results = yield* ResultAsync.combine(
-			selectDriveFolderTrees(drive, folderId, true).map((root) =>
-				safeTry(async function* () {
-					const isEmpty = yield* isDriveFolderTreeEmpty(root.drive, root.folderId);
-					yield* ResultAsync.combine(
-						selectDriveFolderTrees(root.drive, root.folderId, isEmpty).map((emptyRoot) =>
-							deleteDriveFolderTree(emptyRoot.drive, emptyRoot.folderId)
-						)
-					);
+		if (drive === null) return ok(true);
 
-					return ok(isEmpty);
-				})
-			)
-		);
+		if (folderId === null) return ok(true);
 
-		return ok(results[0] ?? true);
+		const isEmpty = yield* isDriveFolderTreeEmpty(drive, folderId);
+
+		if (isEmpty) yield* deleteDriveFolderTree(drive, folderId);
+
+		return ok(isEmpty);
 	});
 }

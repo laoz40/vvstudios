@@ -1,6 +1,6 @@
 "use node";
 
-import { err, ok, ResultAsync, safeTry } from "neverthrow";
+import { err, ok, type ResultAsync, safeTry } from "neverthrow";
 import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import { validateDriveSetup } from "#convex/drive/lib/sessionFolders/driveSetupInfo";
@@ -13,12 +13,14 @@ import {
 } from "#convex/drive/lib/googleDrive";
 import { findDrivePermission } from "#convex/drive/services/googleDriveOperations";
 import { getOrCreateAnyonePermission } from "#convex/drive/services/googleDrivePermissions";
-import { dismissedClientFolderPermission } from "#convex/drive/lib/driveClientAccess";
+import {
+	dismissedClientFolderPermission,
+	isClientFolderSharingDismissed
+} from "#convex/drive/lib/driveClientAccess";
 import { sendClientAssetsEmail } from "#convex/email/services/templateEmails";
 import { queryDriveSetup } from "#convex/drive/lib/driveSetupLoad";
 import {
 	claimClientAssetsEmailAttempt,
-	clientDriveSharingTargets,
 	recoverNonSendableClientAssetsEmail,
 	requireMissingClientShareTarget,
 	requireReadyBookingDriveFolders as requireReadyFolders,
@@ -196,14 +198,13 @@ function applyClientDrivePermissionsForDrive(
 	setup: ReadyBookingDriveFolders,
 	drive: DriveClient
 ) {
-	const targets = clientDriveSharingTargets(setup);
+	return safeTry(async function* () {
+		const dismissed = isClientFolderSharingDismissed(setup.driveClient.clientFolderPermission);
 
-	return ResultAsync.combine([
-		...targets.dismissed.map((dismissed) =>
-			applySkippedClientDrivePermissions(ctx, dismissed, drive)
-		),
-		...targets.active.map((active) => applyActiveClientDrivePermissions(ctx, active, drive))
-	]).map(() => setup);
+		if (dismissed) return ok(yield* applySkippedClientDrivePermissions(ctx, setup, drive));
+
+		return ok(yield* applyActiveClientDrivePermissions(ctx, setup, drive));
+	});
 }
 
 export function requireClientDrivePermissions(
