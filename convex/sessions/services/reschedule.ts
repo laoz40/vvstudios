@@ -16,7 +16,7 @@ import {
 	validateAdminSessionForReschedule,
 	validatePublicFailedSessionForReschedule,
 	validateRescheduleLinkSession,
-	selectNextRescheduleLinkInvalidationBatches
+	hasMoreRescheduleLinksToInvalidate
 } from "#convex/sessions/lib/rescheduleLinks";
 import { getSessionByStripeSessionId, getSessionFromDb } from "#convex/sessions/services/lookup";
 import { requirePermission } from "#convex/shared/services/auth";
@@ -65,11 +65,11 @@ function invalidateNextRescheduleLinksBatch(
 		const activeLinks = yield* listActiveRescheduleLinks(ctx, args.bookingId);
 		yield* markRescheduleLinksUsed(ctx, activeLinks, args.now);
 
-		const nextBatches = selectNextRescheduleLinkInvalidationBatches(activeLinks, args).map(
-			(nextArgs) => invalidateNextRescheduleLinksBatch(ctx, nextArgs)
-		);
+		const hasMore = hasMoreRescheduleLinksToInvalidate(activeLinks);
 
-		return ok(yield* ResultAsync.combine(nextBatches).map(() => null));
+		if (hasMore) yield* invalidateNextRescheduleLinksBatch(ctx, args);
+
+		return ok(null);
 	});
 }
 

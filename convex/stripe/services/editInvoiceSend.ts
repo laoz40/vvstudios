@@ -25,9 +25,8 @@ import {
 import {
 	getDraftTarget,
 	buildEditInvoiceQuote,
-	selectInvoiceTimingDrafts,
-	selectDraftsRequiringInvoice,
-	splitEditDraftsByKind,
+	getInvoiceTimingDraft,
+	doesEditRequireInvoice,
 	type EditInvoiceContext,
 	type EditInvoiceQuote
 } from "#convex/stripe/lib/editInvoiceBilling";
@@ -35,8 +34,6 @@ import {
 	buildInvoiceRequestId,
 	validateConfirmedQuote,
 	getConfirmedEditAction,
-	selectConfirmedEditSaveDrafts,
-	selectConfirmedEditSendRequests,
 	validateNoInvoiceRequired,
 	type ConfirmEditInvoiceArgs
 } from "#convex/stripe/lib/editInvoiceRequest";
@@ -140,11 +137,9 @@ function validateInvoiceTimingFromAction(
 	quote: EditInvoiceQuote
 ) {
 	return safeTry(async function* () {
-		yield* ResultAsync.combine(
-			selectInvoiceTimingDrafts(draft, quote).map((timing) =>
-				validateInvoiceTimingQuote(ctx, timing, quote)
-			)
-		);
+		const timing = getInvoiceTimingDraft(draft, quote);
+
+		if (timing !== null) yield* validateInvoiceTimingQuote(ctx, timing, quote);
 
 		return ok(quote);
 	});
@@ -214,15 +209,10 @@ function saveSessionEditAndNotifyHost(
 }
 
 function saveBookingOrPackageChanges(ctx: ActionCtx, draft: EditInvoiceDraft) {
-	const { bookingDrafts, packageDrafts } = splitEditDraftsByKind(draft);
-
 	return safeTry(async function* () {
-		const results = yield* ResultAsync.combine([
-			...bookingDrafts.map((bookingDraft) => saveBookingDraft(ctx, bookingDraft)),
-			...packageDrafts.map((packageDraft) => savePackageEditDraft(ctx, packageDraft))
-		]);
+		if (draft.kind === "booking") return ok(yield* saveBookingDraft(ctx, draft));
 
-		return ok(results[0] ?? {});
+		return ok(yield* savePackageEditDraft(ctx, draft));
 	});
 }
 
@@ -243,11 +233,9 @@ function checkEditNeedsNoInvoice(
 	context: EditInvoiceContext
 ) {
 	return safeTry(async function* () {
-		yield* ResultAsync.combine(
-			selectDraftsRequiringInvoice(draft, context.currentTotal, context.total).map(
-				(eligibleDraft) => checkEditInvoiceRequirement(ctx, eligibleDraft, context)
-			)
-		);
+		const requiresInvoice = doesEditRequireInvoice(context.currentTotal, context.total);
+
+		if (requiresInvoice) yield* checkEditInvoiceRequirement(ctx, draft, context);
 
 		return ok(null);
 	});
@@ -305,19 +293,15 @@ export function finishConfirmedEdit(
 	return safeTry(async function* () {
 		const action = yield* getConfirmedEditAction(args, context, Date.now());
 
-		const saved = yield* ResultAsync.combine(
-			selectConfirmedEditSaveDrafts(action, args.draft).map((draft) =>
-				saveChangesAfterInvoice(ctx, draft)
-			)
-		);
-
-		const sent = yield* ResultAsync.combine(
-			selectConfirmedEditSendRequests(action, args).map((request) =>
-				sendConfirmedEditInvoice(ctx, request, identity, context)
-			)
-		);
-
-		return ok(sent[0] ?? saved[0] ?? {});
+		switch (action) {
+			case "save":
+				return ok(yield* saveChangesAfterInvoice(ctx, args.draft));
+			case "send":
+				return ok(yield* sendConfirmedEditInvoice(ctx, args, identity, context));
+			case "complete":
+			default:
+				return ok({});
+		}
 	});
 }
 

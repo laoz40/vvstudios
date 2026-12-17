@@ -1,12 +1,9 @@
-import { ok, Result, ResultAsync, safeTry } from "neverthrow";
+import { ok, safeTry } from "neverthrow";
 import { isTimeSlotAvailable } from "#convex/sessions/lib/calendarTime";
 import { checkSessionMeetsAvailabilitySettings } from "#convex/sessions/services/calendarTime";
 import {
-	selectChangedSessionTimingEdits,
-	selectAvailableSessionSchedulingChecks,
-	selectSessionTimingEditsRequiringSettingsValidation,
+	didSessionTimingChange,
 	sessionTimingAvailabilityResult,
-	type AdminSessionUpdateError,
 	type ValidateSessionTimingEditArgs,
 	type SessionSchedulingAvailabilityArgs
 } from "#convex/sessions/lib/adminEdit";
@@ -46,67 +43,65 @@ function loadAvailableBusyWindowsForSessionTimingEdit(args: ValidateSessionTimin
 }
 
 function validateChangedSessionTiming(args: ValidateSessionTimingEditArgs) {
-	const settingsValidation: Result<null[], AdminSessionUpdateError> = Result.combine(
-		selectSessionTimingEditsRequiringSettingsValidation(args).map((eligibleArgs) =>
-			checkSessionMeetsAvailabilitySettings({
-				date: eligibleArgs.next.date,
-				duration: eligibleArgs.next.duration,
-				settings: eligibleArgs.settings,
-				time: eligibleArgs.next.time,
-				timeZone: eligibleArgs.timeZone
-			})
-		)
-	);
-
 	return safeTry(async function* () {
-		yield* settingsValidation;
+		if (!args.bypassAvailabilitySettings) {
+			yield* checkSessionMeetsAvailabilitySettings({
+				date: args.next.date,
+				duration: args.next.duration,
+				settings: args.settings,
+				time: args.next.time,
+				timeZone: args.timeZone
+			});
+		}
 
 		return ok(yield* loadAvailableBusyWindowsForSessionTimingEdit(args));
 	});
 }
 
 export function validateSessionTimingEdit(args: ValidateSessionTimingEditArgs) {
-	return ResultAsync.combine(
-		selectChangedSessionTimingEdits(args).map(validateChangedSessionTiming)
-	).map(() => null);
+	return safeTry(async function* () {
+		const timingChanged = didSessionTimingChange(args.existing, args.next);
+
+		if (!timingChanged) return ok(null);
+
+		return ok(yield* validateChangedSessionTiming(args));
+	});
 }
 
 export function verifySessionCanBeScheduled(args: SessionSchedulingAvailabilityArgs) {
 	const { session, settings, timeZone } = args;
 
 	return safeTry(async function* () {
-		const available = yield* checkSessionMeetsAvailabilitySettings({
+		const meetsSettings = yield* checkSessionMeetsAvailabilitySettings({
 			date: session.date,
 			duration: session.duration,
 			settings,
 			time: session.time,
 			timeZone
 		})
-			.map(() => selectAvailableSessionSchedulingChecks(true, args))
-			.orElse(() => ok([]));
+			.map(() => true)
+			.orElse(() => ok(false));
 
-		const results = yield* ResultAsync.combine(
-			available.map((eligibleArgs) =>
-				tryGoogleCalendarAvailability(() =>
-					getBusyWindows({
-						calendar: eligibleArgs.calendar,
-						calendarIds: eligibleArgs.calendarIds,
-						date: eligibleArgs.session.date,
-						timeZone: eligibleArgs.timeZone
-					})
-				).map((busyWindows) =>
-					isTimeSlotAvailable({
-						busyWindows,
-						date: eligibleArgs.session.date,
-						duration: eligibleArgs.session.duration,
-						eventBufferMinutes: eligibleArgs.settings.eventBufferMinutes,
-						time: eligibleArgs.session.time,
-						timeZone: eligibleArgs.timeZone
-					})
-				)
-			)
+		if (!meetsSettings) return ok(false);
+
+		const busyWindows = yield* tryGoogleCalendarAvailability(() =>
+			getBusyWindows({
+				calendar: args.calendar,
+				calendarIds: args.calendarIds,
+				date: session.date,
+				timeZone
+			})
 		);
 
-		return ok(results[0] ?? false);
+		return ok(
+			isTimeSlotAvailable({
+				busyWindows,
+				date: session.date,
+				duration: session.duration,
+				eventBufferMinutes: settings.eventBufferMinutes,
+				time: session.time,
+				timeZone
+			})
+		);
 	});
 }

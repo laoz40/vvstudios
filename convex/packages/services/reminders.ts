@@ -7,7 +7,7 @@ import { listPackagesInExpiryReminderWindow } from "#convex/packages/lib/reminde
 import {
 	expiryReminderCandidate,
 	eligibleExpiryCandidates,
-	selectDueExpiryReminders,
+	dueExpiryReminder,
 	claimExpiryReminder,
 	markExpiryReminderSent,
 	markExpiryReminderFailed,
@@ -82,11 +82,9 @@ function deliverPackageExpiryReminders(
 ) {
 	return isolateExpiryReminder(
 		safeTry(async function* () {
-			yield* ResultAsync.combine(
-				selectDueExpiryReminders(record, now).map((due) =>
-					deliverEligibleExpiryReminder(ctx, now, due)
-				)
-			);
+			const due = dueExpiryReminder(record, now);
+
+			if (due !== null) yield* deliverEligibleExpiryReminder(ctx, now, due);
 
 			return ok(null);
 		}),

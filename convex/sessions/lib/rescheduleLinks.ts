@@ -177,11 +177,8 @@ export function listActiveRescheduleLinks(ctx: MutationCtx, bookingId: Id<"booki
 	);
 }
 
-export function selectNextRescheduleLinkInvalidationBatches(
-	links: Doc<"bookingRescheduleLinks">[],
-	args: { bookingId: Id<"bookings">; now: number }
-) {
-	return links.length >= RESCHEDULE_LINK_INVALIDATION_BATCH_SIZE ? [args] : [];
+export function hasMoreRescheduleLinksToInvalidate(links: Doc<"bookingRescheduleLinks">[]) {
+	return links.length >= RESCHEDULE_LINK_INVALIDATION_BATCH_SIZE;
 }
 
 export function markRescheduleLinksUsed(

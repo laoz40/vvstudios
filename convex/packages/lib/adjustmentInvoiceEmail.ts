@@ -15,8 +15,8 @@ import { getCustomerAddonDisplayLabel } from "#/domain/booking/catalog";
 
 type InvoiceAdjustment = Extract<Doc<"packageAdjustments">, { outcome: "invoice_required" }>;
 
-export function selectAdjustmentEmailsForClaim(adjustment: InvoiceAdjustment, claimedAt: number) {
-	return adjustment.invoiceEmailClaimedAt === claimedAt ? [adjustment] : [];
+export function doesAdjustmentEmailClaimMatch(adjustment: InvoiceAdjustment, claimedAt: number) {
+	return adjustment.invoiceEmailClaimedAt === claimedAt;
 }
 
 export function patchStalledAdjustmentEmail(

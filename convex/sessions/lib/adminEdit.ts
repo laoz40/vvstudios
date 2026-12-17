@@ -240,29 +240,12 @@ export function didSessionTimingChange(existing: SessionTimingValues, next: Sess
 	);
 }
 
-export function selectChangedSessionTimingEdits(args: ValidateSessionTimingEditArgs) {
-	return didSessionTimingChange(args.existing, args.next) ? [args] : [];
-}
-
-export function selectSessionTimingEditsRequiringSettingsValidation(
-	args: ValidateSessionTimingEditArgs
-) {
-	return args.bypassAvailabilitySettings ? [] : [args];
-}
-
 export interface SessionSchedulingAvailabilityArgs {
 	calendar: GoogleCalendarLike;
 	calendarIds: string[];
 	session: Doc<"bookings">;
 	settings: BookingAvailabilitySettings;
 	timeZone: string;
-}
-
-export function selectAvailableSessionSchedulingChecks(
-	available: boolean,
-	args: SessionSchedulingAvailabilityArgs
-) {
-	return available ? [args] : [];
 }
 
 export function sessionTimingAvailabilityResult(isAvailable: boolean) {

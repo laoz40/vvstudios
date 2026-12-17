@@ -1,4 +1,4 @@
-import { okAsync, ResultAsync, type ResultAsync as ResultAsyncType, ok, safeTry } from "neverthrow";
+import { okAsync, type ResultAsync as ResultAsyncType, ok, safeTry } from "neverthrow";
 import type { PackageAdjustmentInvoiceInput } from "#convex/booking/lib/bookingArtifacts";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx } from "#convex/_generated/server";
@@ -18,7 +18,7 @@ import { recordPackageAdjustmentStripeInvoice } from "#convex/stripe/services/in
 import { requirePermission } from "#convex/shared/services/auth";
 import {
 	adjustmentStripeInvoiceRecordArgs,
-	selectAdjustmentEmailsForClaim,
+	doesAdjustmentEmailClaimMatch,
 	patchStalledAdjustmentEmail,
 	lookupPackageAdjustmentForPayment,
 	scheduleStalledAdjustmentEmailFailure,
@@ -115,13 +115,11 @@ function writeSentAdjustmentInvoiceWhenClaimMatches(
 	adjustment: PackageAdjustmentInvoiceRow
 ) {
 	return safeTry(async function* () {
-		const updates = yield* ResultAsync.combine(
-			selectAdjustmentEmailsForClaim(adjustment, args.claimedAt).map((claimed) =>
-				writeSentAdjustmentInvoice(ctx, args, claimed)
-			)
-		);
+		const matches = doesAdjustmentEmailClaimMatch(adjustment, args.claimedAt);
 
-		return ok(updates[0] ?? { updated: false });
+		if (!matches) return ok({ updated: false });
+
+		return ok(yield* writeSentAdjustmentInvoice(ctx, args, adjustment));
 	});
 }
 
