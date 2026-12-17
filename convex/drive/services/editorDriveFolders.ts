@@ -1,9 +1,9 @@
-import { ok, ResultAsync, safeTry } from "neverthrow";
+import { ok, type ResultAsync, safeTry } from "neverthrow";
 import type { Doc } from "#convex/_generated/dataModel";
 import type { QueryCtx } from "#convex/_generated/server";
 import { loadDriveClientRow } from "#convex/drive/lib/driveBookingDriveClient";
 import {
-	selectEditorDriveFolderDetails,
+	editorDriveFoldersForRows,
 	loadAssignedEditorDriveSession
 } from "#convex/drive/lib/editorDriveFolders";
 import type { EditorSessionDriveFolders } from "#convex/drive/lib/driveStatus";
@@ -15,18 +15,16 @@ export function loadEditorSessionDriveFolders(
 ): ResultAsync<EditorSessionDriveFolders | null, never> {
 	return safeTry(async function* () {
 		const session = yield* loadAssignedEditorDriveSession(ctx, booking);
-		const client = yield* loadDriveClientRow(ctx, session?.driveClientId ?? null);
-		const details = selectEditorDriveFolderDetails(session, client);
 
-		const folders = yield* ResultAsync.combine(
-			details.map((detail) =>
-				resolveSessionFolderDisplayName(ctx, booking, detail.session).map((sessionFolderName) => ({
-					...detail.folders,
-					sessionFolderName
-				}))
-			)
-		);
+		if (session === null) return ok(null);
 
-		return ok(folders[0] ?? null);
+		const client = yield* loadDriveClientRow(ctx, session.driveClientId);
+		const folders = editorDriveFoldersForRows(session, client);
+
+		if (folders === null) return ok(null);
+
+		const sessionFolderName = yield* resolveSessionFolderDisplayName(ctx, booking, session);
+
+		return ok({ ...folders, sessionFolderName });
 	});
 }
