@@ -21,7 +21,7 @@ Drive sharing for session folders uses the email saved for the Drive client. Thi
 ## Layer responsibilities
 
 - **Handlers**: own validators, endpoint step order, and response conversion (`.match(tupleOk, tupleErr)`, or plain Convex page throwing `ConvexError` for paginated queries). Compose named service steps with `safeTry` and `yield*`; do not hide a multi-step endpoint behind one mega-workflow service.
-- **Services**: compose lib operations and other services; each export owns one meaningful unit of work. Authorization services load identity and access, then delegate checks to lib.
+- **Services**: compose lib operations and other services; each export owns one meaningful unit of work. Authorization services load identity and access, then delegate checks to lib. Inside `safeTry` generators, services may use flat `if`/`switch` for routing and early exits on a plain identifier or member check (`saved`, `!saved`, `plan.isReady`), `===`/`!==` against a literal or `undefined`, or a `switch` on a plain identifier or member discriminant with literal cases. Keep compound logic, comparisons, calls, and domain decisions in `lib/`, and do not nest `if`/`switch` (including `else if`).
 - **Lib**: owns DB and external API operations, calculations, validation, domain decisions, and payload construction.
 
 Keep simple argument objects, projections, and response literals inline. Preserve domain reason codes, recovery behavior, step order, and sequential or parallel execution.
