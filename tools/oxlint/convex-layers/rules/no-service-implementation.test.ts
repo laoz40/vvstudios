@@ -1,5 +1,5 @@
-// Services allow value mappings, Result chains, delegated yields, and for...of in neverthrow safeTry.
-// Tests reject loops outside safeTry, for await, unrelated generators, raw awaits, branching, I/O, and operation dispatch.
+// Services allow value mappings, Result chains, delegated yields, and constrained for...of and flat if/switch in neverthrow safeTry.
+// Tests reject loops and branching outside safeTry, compound or nested conditions, for await, unrelated generators, raw awaits, I/O, and operation dispatch.
 import { describe, it } from "node:test";
 import { RuleTester } from "oxlint/plugins-dev";
 import { noServiceImplementationRule } from "./no-service-implementation.ts";
@@ -15,6 +15,36 @@ tester.run("convex-layers/no-service-implementation", noServiceImplementationRul
 			filename,
 			name: "sequential Result operations use a for...of loop in safeTry",
 			code: `import { ok, safeTry } from "neverthrow"; export function run(ctx, rows) { return safeTry(async function* () { for (const row of rows) { yield* save(ctx, row); } return ok(null); }); }`
+		},
+		{
+			filename,
+			name: "flat if with simple identifier truthiness and negation is allowed in safeTry",
+			code: `import { ok, safeTry } from "neverthrow"; export function run(ctx) { return safeTry(async function* () { const row = yield* load(ctx); if (!row) return ok(null); if (row.paid) yield* save(ctx, row); return ok(row); }); }`
+		},
+		{
+			filename,
+			name: "flat if with strict equality against literal or undefined is allowed in safeTry",
+			code: `import { ok, safeTry } from "neverthrow"; export function run(ctx) { return safeTry(async function* () { const plan = yield* load(ctx); if (plan.kind === "skip") return ok(null); if (plan.count !== 0) yield* save(ctx, plan); if (plan.note === null) return ok(null); if (plan.tag !== undefined) yield* notify(ctx, plan); return ok(plan); }); }`
+		},
+		{
+			filename,
+			name: "flat if with literal on the left side of strict equality is allowed in safeTry",
+			code: `import { ok, safeTry } from "neverthrow"; export function run(ctx) { return safeTry(async function* () { const plan = yield* load(ctx); if ("done" === plan.kind) return ok(null); if (undefined === plan.value) return ok(null); return ok(plan); }); }`
+		},
+		{
+			filename,
+			name: "flat if with else branch is allowed in safeTry",
+			code: `import { ok, safeTry } from "neverthrow"; export function run(ctx) { return safeTry(async function* () { const saved = yield* check(ctx); if (saved) { yield* update(ctx); } else { yield* create(ctx); } return ok(null); }); }`
+		},
+		{
+			filename,
+			name: "flat if inside for...of loop in safeTry is allowed",
+			code: `import { ok, safeTry } from "neverthrow"; export function run(rows) { return safeTry(async function* () { for (const row of rows) { if (row.paid) yield* save(row); } return ok(null); }); }`
+		},
+		{
+			filename,
+			name: "flat switch on plain identifier or member discriminant with literal cases is allowed in safeTry",
+			code: `import { ok, safeTry } from "neverthrow"; export function run(ctx) { return safeTry(async function* () { const plan = yield* load(ctx); switch (plan.kind) { case "create": yield* create(ctx); break; case "update": yield* update(ctx); break; case undefined: return ok(null); default: return ok(plan); } return ok(plan); }); }`
 		},
 		{
 			filename,
@@ -131,8 +161,8 @@ tester.run("convex-layers/no-service-implementation", noServiceImplementationRul
 		},
 		{
 			filename,
-			name: "sequential loops do not permit domain branching",
-			code: `import { ok, safeTry } from "neverthrow"; export function run(rows) { return safeTry(async function* () { for (const row of rows) { if (row.paid) yield* save(row); } return ok(null); }); }`,
+			name: "sequential loops do not permit compound branching",
+			code: `import { ok, safeTry } from "neverthrow"; export function run(rows) { return safeTry(async function* () { for (const row of rows) { if (row.paid && row.active) yield* save(row); } return ok(null); }); }`,
 			errors: [{ messageId: "implementation" }]
 		},
 		{
@@ -185,9 +215,44 @@ tester.run("convex-layers/no-service-implementation", noServiceImplementationRul
 		},
 		{
 			filename,
-			name: "safeTry does not move domain branches into services",
-			code: `import { ok, safeTry } from "neverthrow"; export function run(ctx) { return safeTry(async function* () { const row = yield* load(ctx); if (row) yield* save(ctx, row); return ok(null); }); }`,
-			errors: [{ messageId: "implementation" }]
+			name: "safeTry rejects logical operators in if conditions",
+			code: `import { ok, safeTry } from "neverthrow"; export function run(ctx) { return safeTry(async function* () { const row = yield* load(ctx); if (row.paid || row.free) yield* save(ctx, row); if (row.flag ?? false) yield* save(ctx, row); return ok(null); }); }`,
+			errors: [{ messageId: "implementation" }, { messageId: "implementation" }]
+		},
+		{
+			filename,
+			name: "safeTry rejects comparisons, arithmetic, and calls in if conditions",
+			code: `import { ok, safeTry } from "neverthrow"; export function run(ctx) { return safeTry(async function* () { const row = yield* load(ctx); if (row.count > 0) yield* save(ctx, row); if (row.a === row.b) yield* save(ctx, row); if (row.a + 1) yield* save(ctx, row); if (isReady(row)) yield* save(ctx, row); if (row.status == null) yield* save(ctx, row); return ok(null); }); }`,
+			errors: [
+				{ messageId: "implementation" },
+				{ messageId: "implementation" },
+				{ messageId: "implementation" },
+				{ messageId: "implementation" },
+				{ messageId: "implementation" }
+			]
+		},
+		{
+			filename,
+			name: "safeTry rejects nested if, else-if, and nested switch",
+			code: `import { ok, safeTry } from "neverthrow"; export function run(ctx) { return safeTry(async function* () { const a = yield* load(ctx); if (a.ready) { if (a.paid) yield* save(ctx, a); } if (a.one) { yield* first(ctx); } else if (a.two) { yield* second(ctx); } switch (a.kind) { case "x": if (a.paid) yield* save(ctx, a); break; case "y": switch (a.sub) { case "z": break; } break; } return ok(null); }); }`,
+			errors: [
+				{ messageId: "implementation" },
+				{ messageId: "implementation" },
+				{ messageId: "implementation" },
+				{ messageId: "implementation" }
+			]
+		},
+		{
+			filename,
+			name: "safeTry rejects switch on call, compound expression, or non-literal case",
+			code: `import { ok, safeTry } from "neverthrow"; export function run(ctx) { return safeTry(async function* () { const row = yield* load(ctx); switch (getKind(row)) { case "a": break; } switch (row.kind) { case other: break; } return ok(null); }); }`,
+			errors: [{ messageId: "implementation" }, { messageId: "implementation" }]
+		},
+		{
+			filename,
+			name: "branching outside safeTry or in unrelated generators is rejected",
+			code: `import { safeTry } from "./helpers"; export function run(row) { switch (row.kind) { case "a": return ok(null); } return safeTry(function* () { if (row.paid) save(row); }); }`,
+			errors: [{ messageId: "implementation" }, { messageId: "implementation" }]
 		},
 		{
 			filename,

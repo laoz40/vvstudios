@@ -177,6 +177,56 @@ export const noServiceImplementationRule = defineRule({
 			}
 			return false;
 		}
+		function isSimpleBranchValue(node: ESTree.Node): boolean {
+			if (node.type === "Identifier") return node.name !== "undefined";
+			if (node.type === "MemberExpression") {
+				return (
+					!node.optional &&
+					!node.computed &&
+					node.property.type === "Identifier" &&
+					isSimpleBranchValue(node.object)
+				);
+			}
+			return false;
+		}
+		function isSimpleBranchLiteral(node: ESTree.Node): boolean {
+			if (node.type === "Identifier") return node.name === "undefined";
+			if (node.type === "Literal") {
+				return (
+					node.value === null ||
+					typeof node.value === "string" ||
+					typeof node.value === "number" ||
+					typeof node.value === "boolean"
+				);
+			}
+			return false;
+		}
+		function isSimpleBranchCondition(node: ESTree.Node): boolean {
+			if (isSimpleBranchValue(node)) return true;
+			if (node.type === "UnaryExpression") {
+				return node.operator === "!" && isSimpleBranchValue(node.argument);
+			}
+			if (node.type === "BinaryExpression" && (node.operator === "===" || node.operator === "!==")) {
+				return (
+					(isSimpleBranchValue(node.left) && isSimpleBranchLiteral(node.right)) ||
+					(isSimpleBranchLiteral(node.left) && isSimpleBranchValue(node.right))
+				);
+			}
+			return false;
+		}
+		function isNestedBranch(node: ESTree.Node): boolean {
+			for (let parent: ESTree.Node | null = node.parent; parent; parent = parent.parent) {
+				if (parent.type === "IfStatement" || parent.type === "SwitchStatement") return true;
+				if (
+					parent.type === "ArrowFunctionExpression" ||
+					parent.type === "FunctionExpression" ||
+					parent.type === "FunctionDeclaration"
+				) {
+					return false;
+				}
+			}
+			return false;
+		}
 		function hasOptionalAccess(node: ESTree.Node): boolean {
 			if (node.type === "ChainExpression") return hasOptionalAccess(node.expression);
 			if (node.type === "MemberExpression") return node.optional || hasOptionalAccess(node.object);
@@ -234,8 +284,25 @@ export const noServiceImplementationRule = defineRule({
 					if (["runQuery", "runMutation", "runAction"].includes(method ?? "")) report(node);
 				}
 			},
-			IfStatement: report,
-			SwitchStatement: report,
+			IfStatement(node: ESTree.IfStatement) {
+				if (
+					!isInsideSafeTryGenerator(node) ||
+					isNestedBranch(node) ||
+					!isSimpleBranchCondition(node.test)
+				) {
+					report(node);
+				}
+			},
+			SwitchStatement(node: ESTree.SwitchStatement) {
+				if (
+					!isInsideSafeTryGenerator(node) ||
+					isNestedBranch(node) ||
+					!isSimpleBranchValue(node.discriminant) ||
+					node.cases.some((branch) => branch.test !== null && !isSimpleBranchLiteral(branch.test))
+				) {
+					report(node);
+				}
+			},
 			ForStatement: report,
 			ForInStatement: report,
 			ForOfStatement(node: ESTree.ForOfStatement) {
