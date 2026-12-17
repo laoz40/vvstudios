@@ -240,16 +240,16 @@ export function editorPermissionCleanupFolder(
 	return error.reason === "EDITOR_NOT_ACTIVE" ? (permissionFolder?.id ?? null) : null;
 }
 
-export function selectBookingsForEditorAccessSetup(
+export function requireBookingIdForEditorAccessSetup(
 	setup: DriveSetupInfo | null
-): Result<Id<"bookings">[], DriveEditorPermissionsError> {
+): Result<Id<"bookings"> | null, DriveEditorPermissionsError> {
 	if (setup === null) {
 		return err({ reason: "BOOKING_NOT_FOUND" });
 	}
 
 	return setup.booking.assignedEditorTokenIdentifier === undefined
-		? ok([])
-		: ok([setup.booking._id]);
+		? ok(null)
+		: ok(setup.booking._id);
 }
 
 export function requireEditorFolder(

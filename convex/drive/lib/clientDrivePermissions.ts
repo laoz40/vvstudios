@@ -5,16 +5,9 @@ import type { ActionCtx } from "#convex/_generated/server";
 import type { DriveSetupInfo } from "#convex/drive/lib/sessionFolders/driveSetupInfo";
 import type { DriveError, SavedDrivePermission } from "#convex/drive/lib/googleDrive";
 import { fromConvexTuple } from "#convex/shared/lib/result";
-import { isClientFolderSharingDismissed } from "#convex/drive/lib/driveClientAccess";
 
 export function requireMissingClientShareTarget(error: DriveClientPermissionsError) {
 	return error.reason === "GOOGLE_DRIVE_SHARE_TARGET_MISSING" ? ok(null) : err(error);
-}
-
-export function clientDriveSharingTargets(setup: ReadyBookingDriveFolders) {
-	const dismissed = isClientFolderSharingDismissed(setup.driveClient.clientFolderPermission);
-
-	return { dismissed: dismissed ? [setup] : [], active: dismissed ? [] : [setup] };
 }
 
 export function recoverNonSendableClientAssetsEmail(
