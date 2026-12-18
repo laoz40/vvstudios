@@ -11,7 +11,6 @@ import {
 	createPackageReceiptArtifacts
 } from "#convex/booking/lib/bookingArtifacts";
 import { getPackageForAction } from "#convex/packages/services/lookup";
-import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo";
 
 import { getSessionFromQuery } from "#convex/sessions/services/lookup";
 import {
@@ -89,10 +88,6 @@ export function loadPublicBookingInvoiceDownload(
 
 		return ok(download);
 	});
-}
-
-export function loadBookingSettingsForPdf(ctx: ActionCtx) {
-	return queryBookingAvailabilitySettings(ctx);
 }
 
 export function renderBookingReceiptPdfPayload(
