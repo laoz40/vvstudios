@@ -72,10 +72,6 @@ export function loadSettingsForEditableSession(
 	}));
 }
 
-export function parsePackageSessionStartAt(args: { date: string; time: string }) {
-	return getSessionStartAt(args.date, args.time, env.GOOGLE_CALENDAR_TIMEZONE);
-}
-
 export function parseRescheduleStartTimeForSession(
 	args: PackageRescheduleRequestArgs,
 	details: {

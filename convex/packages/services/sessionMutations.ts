@@ -2,9 +2,11 @@ import { ok, safeTry } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 
+import { env } from "#convex/env";
 import { getBookingAvailabilitySettings } from "#convex/booking/lib/settings";
 import { scheduleDriveSetup } from "#convex/drive/lib/driveScheduling";
 import { getOrCreateDriveClientId } from "#convex/drive/services/setup";
+import { getSessionStartAt } from "#convex/sessions/lib/adminEdit";
 import { insertBookingWithClientNotes } from "#convex/sessions/lib/insertBooking";
 
 import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/lib/adjustmentJobs";
@@ -29,7 +31,6 @@ import {
 	clearPendingPackageReminder,
 	attachPackageSessionForToken,
 	loadSettingsForEditableSession,
-	parsePackageSessionStartAt,
 	parseRescheduleStartTimeForSession
 } from "#convex/packages/lib/sessionMutationsSteps";
 
@@ -101,7 +102,7 @@ export function loadValidPackageAndBookingSettings(
 	});
 }
 
-export function rejectPackageCreateWhenUnavailableOrFull(
+export function rejectUnavailableOrFullPackageAndParseStartTime(
 	ctx: QueryCtx,
 	args: PackageSessionRequestArgs,
 	packageRecord: ValidPackage,
@@ -118,12 +119,14 @@ export function rejectPackageCreateWhenUnavailableOrFull(
 
 		yield* requireRemainingPackageCapacity(packageRecord, sessions);
 
-		return ok(null);
-	});
-}
+		const sessionStartAt = yield* getSessionStartAt(
+			args.date,
+			args.time,
+			env.GOOGLE_CALENDAR_TIMEZONE
+		);
 
-export function parsePackageSessionCreateStartTime(args: { date: string; time: string }) {
-	return parsePackageSessionStartAt(args);
+		return ok(sessionStartAt);
+	});
 }
 
 export function loadEditablePackageSessionForReschedule(
@@ -195,7 +198,12 @@ export function rejectFullPackageAndParseSessionStartTime(
 ) {
 	return safeTry(function* () {
 		yield* requireRemainingPackageCapacity(packageFromDb, packageSessions);
-		const sessionStartAt = yield* parsePackageSessionStartAt(args);
+
+		const sessionStartAt = yield* getSessionStartAt(
+			args.date,
+			args.time,
+			env.GOOGLE_CALENDAR_TIMEZONE
+		);
 
 		return ok(sessionStartAt);
 	});
@@ -228,16 +236,14 @@ export function insertPackageSessionBookingRow(
 	});
 }
 
-export function clearPackageExpiryReminderStateWhenPending(
+export function clearReminderAndSchedulePackageAdjustment(
 	ctx: MutationCtx,
 	packageFromDb: ValidPackage
 ) {
-	return clearPendingPackageReminder(ctx, packageFromDb);
-}
+	return safeTry(async function* () {
+		yield* clearPendingPackageReminder(ctx, packageFromDb);
+		yield* schedulePackageAdjustmentWhenSessionsComplete(ctx, packageFromDb._id);
 
-export function schedulePackageAdjustmentWhenAllSessionsBooked(
-	ctx: MutationCtx,
-	packageId: Id<"packages">
-) {
-	return schedulePackageAdjustmentWhenSessionsComplete(ctx, packageId);
+		return ok(null);
+	});
 }

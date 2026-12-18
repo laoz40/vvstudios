@@ -20,17 +20,15 @@ import {
 	loadPackageSessionOwnedByToken
 } from "#convex/packages/services/sessionCancel";
 import {
+	clearReminderAndSchedulePackageAdjustment,
 	rejectFullPackageAndParseSessionStartTime,
-	rejectPackageCreateWhenUnavailableOrFull,
+	rejectUnavailableOrFullPackageAndParseStartTime,
 	parsePackageRescheduleStartTime,
-	parsePackageSessionCreateStartTime,
-	clearPackageExpiryReminderStateWhenPending,
 	insertPackageSessionBookingRow,
 	loadEditablePackageSessionForReschedule,
 	loadValidPackageAndBookingSettings,
 	loadEditablePackageSessionForUnschedule,
-	loadValidPackageAndCapacityConsumingSessions,
-	schedulePackageAdjustmentWhenAllSessionsBooked
+	loadValidPackageAndCapacityConsumingSessions
 } from "#convex/packages/services/sessionMutations";
 import {
 	loadPackageCreateRequestAndCheckRateLimit,
@@ -222,8 +220,13 @@ export const validatePackageSessionRequest = internalQuery({
 	handler: (ctx, args) =>
 		safeTry(async function* () {
 			const { packageRecord, settings } = yield* loadValidPackageAndBookingSettings(ctx, args);
-			yield* rejectPackageCreateWhenUnavailableOrFull(ctx, args, packageRecord, settings);
-			const sessionStartAt = yield* parsePackageSessionCreateStartTime(args);
+
+			const sessionStartAt = yield* rejectUnavailableOrFullPackageAndParseStartTime(
+				ctx,
+				args,
+				packageRecord,
+				settings
+			);
 
 			return ok({
 				packageRecord,
@@ -276,8 +279,7 @@ export const saveCreatedPackageSession = internalMutation({
 				sessionStartAt
 			);
 
-			yield* clearPackageExpiryReminderStateWhenPending(ctx, packageFromDb);
-			yield* schedulePackageAdjustmentWhenAllSessionsBooked(ctx, packageFromDb._id);
+			yield* clearReminderAndSchedulePackageAdjustment(ctx, packageFromDb);
 
 			return ok({ bookingId });
 		}).match(tupleOk, tupleErr)
