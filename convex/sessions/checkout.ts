@@ -10,13 +10,13 @@ import { bookingAddonsValidator } from "#convex/schema";
 import {
 	abandonPendingCheckoutBooking,
 	createPendingCheckoutBooking,
-	enforceBookingSubmitRateLimit,
 	expirePendingCheckoutByStripeSessionId,
 	loadBookingRowByStripeSessionId,
 	parseCheckoutSessionStartTime,
 	rejectCheckoutSlotUnavailable,
 	writeBookingStripeCheckoutIds
 } from "#convex/booking/services/checkout";
+import { checkBookingSubmitRateLimit } from "#convex/shared/services/rateLimits";
 
 export const bookingAddonQuantitiesValidator = {
 	[BOOKING_ADDON_QUANTITY_FIELD_BY_ADDON["Essential Edit"]]: v.optional(v.string()),
@@ -40,7 +40,7 @@ export const bookingDetailsFieldsValidator = {
 export const checkSessionSubmitRateLimit = internalMutation({
 	args: { submitRateLimitKey: v.string() },
 	handler: (ctx, args) =>
-		enforceBookingSubmitRateLimit(ctx, args.submitRateLimitKey).match(tupleOk, tupleErr)
+		checkBookingSubmitRateLimit(ctx, args.submitRateLimitKey).match(tupleOk, tupleErr)
 });
 
 export const createPendingSession = internalMutation({
