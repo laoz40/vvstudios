@@ -10,7 +10,6 @@ import {
 	deleteFoundEvent,
 	deleteSavedCalendarEventIfFound,
 	findDeclinedSessionCalendarEvent,
-	insertCalendarEvent,
 	insertCalendarEventWhenMissing,
 	loadSavedCalendarEventForUpdate,
 	updateCalendarEventForExisting
@@ -54,15 +53,6 @@ export function deleteSessionCalendarEvent(args: {
 
 		return ok(result);
 	});
-}
-
-export function createSessionCalendarEvent(args: {
-	client: GoogleCalendarEventClient;
-	date: string;
-	details: SessionCalendarEventDetails;
-	time: string;
-}): ResultAsync<SessionCalendarTimingUpdateResult, SessionCalendarTimingUpdateError> {
-	return insertCalendarEvent(args);
 }
 
 function updateSavedCalendarEvent(args: {
