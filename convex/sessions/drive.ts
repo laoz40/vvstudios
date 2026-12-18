@@ -2,7 +2,10 @@ import { v } from "convex/values";
 import { tupleErr, tupleOk } from "#/lib/result";
 import { internalMutation, internalQuery } from "#convex/_generated/server";
 import * as clientAccess from "#convex/drive/services/clientAccess";
-import { getDriveSetup as getDriveSetupService } from "#convex/drive/services/driveSetupQuery";
+import {
+	getDeliverablesFolder as getDeliverablesFolderService,
+	getDriveSetup as getDriveSetupService
+} from "#convex/drive/services/driveSetupQuery";
 import * as editorPermissions from "#convex/drive/services/editorPermissions";
 import * as driveSetup from "#convex/drive/services/setup";
 import { drivePermissionValidator } from "#convex/shared/lib/driveValidators";
@@ -16,6 +19,11 @@ const savedDriveFolderValidator = v.object({
 export const getDriveSetup = internalQuery({
 	args: { bookingId: v.id("bookings") },
 	handler: (ctx, args) => getDriveSetupService(ctx, args.bookingId).match(tupleOk, tupleErr)
+});
+
+export const getDeliverablesFolder = internalQuery({
+	args: { bookingId: v.id("bookings") },
+	handler: (ctx, args) => getDeliverablesFolderService(ctx, args.bookingId).match(tupleOk, tupleErr)
 });
 
 export const saveDriveClientFolder = internalMutation({
