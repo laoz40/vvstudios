@@ -1,5 +1,24 @@
 const LIB_IMPORT_PREFIX = "#convex/lib/";
 
+export const CONVEX_BOUNDARY_LIB_PATHS = new Set([
+	"convex/shared/lib/result.ts",
+	"convex/shared/lib/logger.ts",
+	"convex/shared/lib/driveValidators.ts"
+]);
+
+const BOUNDARY_LIB_IMPORTS = new Set([
+	"#convex/shared/lib/result",
+	"#convex/shared/lib/result.ts",
+	"#convex/shared/lib/logger",
+	"#convex/shared/lib/logger.ts",
+	"#convex/shared/lib/driveValidators",
+	"#convex/shared/lib/driveValidators.ts"
+]);
+
+export function isConvexBoundaryLibImport(source: string): boolean {
+	return BOUNDARY_LIB_IMPORTS.has(source);
+}
+
 export function isConvexLibImport(source: string): boolean {
 	if (source === "#convex/lib" || source.startsWith(LIB_IMPORT_PREFIX)) {
 		return true;
