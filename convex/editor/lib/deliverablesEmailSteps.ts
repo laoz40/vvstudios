@@ -6,7 +6,6 @@ import type { DeliverablesCustomerType } from "#convex/editor/lib/editorSessions
 import type { Result as ConvexResult } from "#/lib/result";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { DriveError, ListedDriveChild } from "#convex/drive/lib/googleDrive";
-import type { DriveSetupInfo } from "#convex/drive/lib/sessionFolders/driveSetupInfo";
 import type {
 	EditActionError,
 	DeliverablesEmailRecipient,
@@ -32,14 +31,18 @@ interface DeliverablesFolder {
 	url: string;
 }
 
-export function parseSavedDeliverablesFolderFromSetup(setupInfo: DriveSetupInfo | null) {
-	const deliverablesFolder = setupInfo?.driveSession?.deliverablesFolder;
+export function queryDeliverablesFolder(ctx: ActionCtx, bookingId: Id<"bookings">) {
+	return fromConvexTuple(
+		ctx.runQuery(internal.sessions.drive.getDeliverablesFolder, { bookingId })
+	);
+}
 
-	if (deliverablesFolder === undefined) {
+export function requireSavedDeliverablesFolder(folder: DeliverablesFolder | null) {
+	if (folder === null) {
 		return errAsync({ reason: "GOOGLE_DRIVE_FOLDER_MISSING" as const });
 	}
 
-	return okAsync(deliverablesFolder);
+	return okAsync(folder);
 }
 
 export function requireNonEmptyDeliverablesFolder(

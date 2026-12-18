@@ -63,3 +63,11 @@ export function getDriveSetup(ctx: QueryCtx, bookingId: Id<"bookings">) {
 		return ok(setup);
 	});
 }
+
+export function getDeliverablesFolder(ctx: QueryCtx, bookingId: Id<"bookings">) {
+	return safeTry(async function* () {
+		const driveSession = yield* loadDriveSessionRowByBookingId(ctx, bookingId);
+
+		return ok(driveSession?.deliverablesFolder ?? null);
+	});
+}
