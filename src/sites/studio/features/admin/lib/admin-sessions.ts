@@ -32,7 +32,13 @@ export interface SessionRecord extends Doc<"bookings"> {
 	stripeInvoicesSummary?: { paymentStatus: "paid" | "unpaid"; totalAmount: number } | null;
 }
 
-export function getSessionPaidBookingAmount(session: SessionRecord) {
+interface SessionPaidBookingAmountInput {
+	originalPaidAmount?: SessionRecord["originalPaidAmount"];
+	paidRemainingBalance?: SessionRecord["paidRemainingBalance"];
+	remainingBalanceAmount?: SessionRecord["remainingBalanceAmount"];
+}
+
+export function getSessionPaidBookingAmount(session: SessionPaidBookingAmountInput) {
 	if (session.originalPaidAmount === undefined) return null;
 
 	return (
@@ -96,27 +102,26 @@ export function formatAdminDashboardDuration(duration: string | undefined) {
 	return duration;
 }
 
-function isCapacityConsumingPackageSession(session: SessionRecord) {
-	return session.packageId !== undefined && sessionConsumesPackageCapacity(session);
-}
-
 export interface SessionActionDetails {
 	canGenerateRescheduleLink: boolean;
 	canManageConfirmedSession: boolean;
 	isPastSession: boolean;
 }
 
-function isManageableConfirmedSession(session: SessionRecord) {
-	return session.status === "confirmed" || session.status === "email_failed";
+interface PackageSessionProgressInput {
+	packageId?: SessionRecord["packageId"];
+	status: SessionRecord["status"];
+	linkedPackageSize?: SessionRecord["linkedPackageSize"];
+	packageSessionPosition?: SessionRecord["packageSessionPosition"];
 }
 
-export function getPackageSessionProgressLabel(session: SessionRecord) {
+export function getPackageSessionProgressLabel(session: PackageSessionProgressInput) {
 	if (!session.packageId) {
 		return null;
 	}
 
 	if (
-		!isCapacityConsumingPackageSession(session) ||
+		!sessionConsumesPackageCapacity(session) ||
 		!session.linkedPackageSize ||
 		!session.packageSessionPosition
 	) {
@@ -159,19 +164,28 @@ export function shouldConfirmSessionArchive(session: SessionArchiveConfirmInput)
 	return session.editStatus !== "completed";
 }
 
+interface SessionActionDetailsInput {
+	date: SessionRecord["date"];
+	time: SessionRecord["time"];
+	status: SessionRecord["status"];
+	bookingFailureCode?: SessionRecord["bookingFailureCode"];
+}
+
 export function getSessionActionDetails(
-	session: SessionRecord,
+	session: SessionActionDetailsInput,
 	now = Date.now()
 ): SessionActionDetails {
 	const isPastSession = !isUpcomingBooking(session.date, session.time, now);
 
+	const canManageConfirmedSession =
+		session.status === "confirmed" || session.status === "email_failed";
+
 	return {
-		canManageConfirmedSession: isManageableConfirmedSession(session),
+		canManageConfirmedSession,
 		isPastSession,
 		canGenerateRescheduleLink:
 			!isPastSession &&
-			(session.status === "confirmed" ||
-				session.status === "email_failed" ||
+			(canManageConfirmedSession ||
 				(session.status === "failed" &&
 					(session.bookingFailureCode === "BOOKING_TIME_UNAVAILABLE" ||
 						session.bookingFailureCode === "GOOGLE_CALENDAR_CREATE_FAILED")))
