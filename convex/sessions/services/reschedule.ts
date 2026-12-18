@@ -29,7 +29,7 @@ function createActiveRescheduleLinkForSession(
 	now: number
 ) {
 	return safeTry(async function* () {
-		yield* writeRescheduleLinksUsedForBooking(ctx, { bookingId: session._id, now });
+		yield* invalidateNextRescheduleLinksBatch(ctx, { bookingId: session._id, now });
 
 		return ok(yield* createNewRescheduleLink(ctx, session, expiresAt, now));
 	});
@@ -73,13 +73,6 @@ function invalidateNextRescheduleLinksBatch(
 	});
 }
 
-export function writeRescheduleLinksUsedForBooking(
-	ctx: MutationCtx,
-	args: { bookingId: Id<"bookings">; now: number }
-) {
-	return invalidateNextRescheduleLinksBatch(ctx, args);
-}
-
 export function issueRescheduleLink(ctx: MutationCtx, session: Doc<"bookings">) {
 	return createActiveRescheduleLinkForSession(ctx, session, session.sessionStartAt, Date.now()).map(
 		rescheduleUrlFromLinkRow
@@ -112,7 +105,7 @@ export function markActiveRescheduleLinksUsedForBooking(
 	return safeTry(async function* () {
 		yield* getSessionFromDb(ctx, args.bookingId);
 
-		return ok(yield* writeRescheduleLinksUsedForBooking(ctx, args));
+		return ok(yield* invalidateNextRescheduleLinksBatch(ctx, args));
 	});
 }
 

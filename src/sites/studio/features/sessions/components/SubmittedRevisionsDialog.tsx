@@ -19,10 +19,10 @@ import {
 	withFeedbackRowKeys,
 	type RevisionFeedbackRowInput
 } from "#/domain/revisions/rules";
+import { formatTimestampDateShort } from "#/domain/time/studio-time";
 import { exhaustiveCheck } from "#/lib/result";
 import { cn } from "#/lib/utils";
 import { editStatuses } from "#studio/features/sessions/lib/edit-status-display";
-import { formatShortMonthFullDate } from "#studio/lib/bookingdatetime";
 
 export interface SubmittedRevisionRound {
 	_id: string;
@@ -54,7 +54,7 @@ function formatSubmittedRoundStatus(round: {
 function formatDeliveredRoundStatus(deliveredAt: number | null) {
 	return {
 		copy:
-			deliveredAt !== null ? `Delivered · ${formatShortMonthFullDate(deliveredAt)}` : "Delivered",
+			deliveredAt !== null ? `Delivered · ${formatTimestampDateShort(deliveredAt)}` : "Delivered",
 		textClassName: editStatuses.sent.className,
 		dotClassName: editStatuses.sent.segmentClassName
 	};

@@ -17,14 +17,11 @@ import {
 } from "#/components/ui/dialog";
 import { Textarea } from "#/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
+import { formatTimestampDateShort } from "#/domain/time/studio-time";
 import { cn } from "#/lib/utils";
 import { tryCatch, type Result } from "#/lib/result";
 import { useMountEffect } from "#/lib/use-mount-effect";
-import {
-	formatBookingDateMedium,
-	formatBookingTimestampTime,
-	formatShortMonthFullDate
-} from "#studio/lib/bookingdatetime";
+import { formatBookingDateMedium, formatBookingTimestampTime } from "#studio/lib/bookingdatetime";
 import {
 	messageRoleClassNames,
 	messageRoleLabels,
@@ -396,7 +393,7 @@ export function MessageHistory({
 										<time
 											className="text-muted-foreground"
 											dateTime={Temporal.Instant.fromEpochMilliseconds(message.sentAt).toString()}>
-											{formatShortMonthFullDate(message.sentAt)} ·{" "}
+											{formatTimestampDateShort(message.sentAt)} ·{" "}
 											{formatBookingTimestampTime(message.sentAt)}
 										</time>
 									)}

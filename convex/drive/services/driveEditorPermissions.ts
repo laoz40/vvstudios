@@ -5,15 +5,17 @@ import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import type { EditorDriveAccessToRemove } from "#convex/drive/lib/driveEditor";
 import {
-	loadEditorDriveAccessToRemove,
-	loadFailedEditorRemoval,
-	markPreviousEditorRemovalFailed,
 	removeFailedEditorDriveAccess,
 	removePreviousEditorDriveAccess,
 	setupEditorAccessIfAssigned,
 	type DriveEditorPermissionsError
 } from "#convex/drive/services/editorDrivePermissions";
-import { requireFailedEditorRemoval } from "#convex/drive/lib/editorDrivePermissionsSteps";
+import {
+	queryEditorAccessToRemove,
+	queryFailedEditorRemoval,
+	requireFailedEditorRemoval,
+	writePreviousEditorRemovalFailed
+} from "#convex/drive/lib/editorDrivePermissionsSteps";
 
 export type { DriveEditorPermissionsError };
 
@@ -22,7 +24,7 @@ export function retryFailedPreviousEditorRemoval(
 	args: { bookingId: Id<"bookings"> } | null
 ) {
 	return safeTry(async function* () {
-		const removal = yield* loadFailedEditorRemoval(ctx, args);
+		const removal = yield* queryFailedEditorRemoval(ctx, args);
 		const validRemoval = yield* requireFailedEditorRemoval(args, removal);
 
 		return ok(yield* removeFailedEditorDriveAccess(ctx, validRemoval));
@@ -37,7 +39,7 @@ function markPreviousEditorRemovalFailure(
 	error: DriveEditorPermissionsError
 ) {
 	return safeTry(async function* () {
-		yield* markPreviousEditorRemovalFailed(ctx, { bookingId, editorTokenIdentifier });
+		yield* writePreviousEditorRemovalFailed(ctx, { bookingId, editorTokenIdentifier });
 
 		return err(error);
 	});
@@ -74,7 +76,7 @@ export function runEditorDriveAccessUpdate(
 	args: { bookingId: Id<"bookings">; previousEditorTokenIdentifier: string }
 ) {
 	return safeTry(async function* () {
-		const access = yield* loadEditorDriveAccessToRemove(ctx, {
+		const access = yield* queryEditorAccessToRemove(ctx, {
 			bookingId: args.bookingId,
 			editorTokenIdentifier: args.previousEditorTokenIdentifier
 		});

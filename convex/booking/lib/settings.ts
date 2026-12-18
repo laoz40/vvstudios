@@ -8,7 +8,7 @@ import {
 import { parseScheduleTime, parseTimeToMinutes } from "#/domain/time/studio-time";
 import { okOrThrow } from "#convex/shared/lib/result";
 
-function getMainBookingSettingsRow(ctx: QueryCtx | MutationCtx) {
+export function getMainBookingSettingsRow(ctx: QueryCtx | MutationCtx) {
 	return okOrThrow(
 		ctx.db
 			.query("bookingSettings")
@@ -68,10 +68,6 @@ export function validateBookingSettings(settings: BookingAvailabilitySettings) {
 	}
 
 	return ok(settings);
-}
-
-export function lookupBookingAvailabilitySettingsRow(ctx: MutationCtx) {
-	return getMainBookingSettingsRow(ctx);
 }
 
 interface BookingAvailabilitySettingsRowValue extends BookingAvailabilitySettings {

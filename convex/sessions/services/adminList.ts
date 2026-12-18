@@ -4,7 +4,6 @@ import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { requirePermission } from "#convex/shared/services/auth";
 import { listAdminSessions, type AdminSessionsView } from "#convex/sessions/lib/listAdminSessions";
 import {
-	buildPublicSessionStatusResponse as buildPublicSessionStatusResponseFromLib,
 	buildInstagramSearchBlobPatch,
 	patchSessionInstagramHandle
 } from "#convex/sessions/lib/adminList";
@@ -23,10 +22,6 @@ interface ListSessionsArgs extends PaginationArgs {
 	view?: AdminSessionsView;
 	includeStale?: boolean;
 	searchQuery?: string;
-}
-
-export function buildPublicSessionStatusResponse(session: Doc<"bookings">) {
-	return buildPublicSessionStatusResponseFromLib(session);
 }
 
 export function listSessionsService(ctx: QueryCtx, args: ListSessionsArgs) {

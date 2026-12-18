@@ -5,7 +5,7 @@ import { ok, safeTry, type ResultAsync as NeverthrowResultAsync } from "neverthr
 import type { ActionCtx, MutationCtx, QueryCtx } from "#convex/_generated/server";
 import {
 	buildBookingAvailabilitySettingsRowValue,
-	lookupBookingAvailabilitySettingsRow,
+	getMainBookingSettingsRow,
 	readBookingAvailabilitySettings,
 	upsertBookingAvailabilitySettingsRow,
 	validateBookingSettings
@@ -16,7 +16,7 @@ function writeValidatedBookingSettings(
 	value: ReturnType<typeof buildBookingAvailabilitySettingsRowValue>
 ) {
 	return safeTry(async function* () {
-		const existing = yield* lookupBookingAvailabilitySettingsRow(ctx);
+		const existing = yield* getMainBookingSettingsRow(ctx);
 		const result = yield* upsertBookingAvailabilitySettingsRow(ctx, value, existing);
 
 		return ok(result);

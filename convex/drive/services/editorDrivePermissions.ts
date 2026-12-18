@@ -1,22 +1,20 @@
 "use node";
 
 import {
-	queryEditorAccessToRemove,
 	writePreviousEditorRemovalFailed,
-	queryFailedEditorRemoval,
 	writeEditorPermission,
 	claimEditorEmail,
 	editorPermissionCleanupFolder,
 	requireBookingIdForEditorAccessSetup,
 	requireEditorFolder,
 	requireEditorFolders,
-	writeEditorPermissionsReady,
+	markEditorPermissionsReady,
 	saveEditorPermissionsStatus,
 	saveFailedEditorAssignmentEmailResult,
-	saveSentEditorAssignmentEmailAfterSend,
+	saveSentEditorAssignmentEmailResult,
 	ignoreNonSendableEditorAssignmentEmail,
 	writePreviousEditorDriveAccessCleared,
-	clearFailedEditorDriveAccess,
+	clearFailedEditorDriveAccessRecord,
 	loadEditorDriveSetup
 } from "#convex/drive/lib/editorDrivePermissionsSteps";
 import { queryDriveSetup } from "#convex/drive/lib/driveSetupLoad";
@@ -62,27 +60,6 @@ export type DriveEditorPermissionsError =
 interface EditorPermissionRequirement {
 	fileId: string;
 	role: "reader" | "writer";
-}
-
-export function loadEditorDriveAccessToRemove(
-	ctx: ActionCtx,
-	args: { bookingId: Id<"bookings">; editorTokenIdentifier: string } | null
-): ResultAsync<EditorDriveAccessToRemove | null, DriveEditorPermissionsError> {
-	return queryEditorAccessToRemove(ctx, args);
-}
-
-export function markPreviousEditorRemovalFailed(
-	ctx: ActionCtx,
-	args: { bookingId: Id<"bookings">; editorTokenIdentifier: string }
-): ResultAsync<null, DriveEditorPermissionsError> {
-	return writePreviousEditorRemovalFailed(ctx, args);
-}
-
-export function loadFailedEditorRemoval(
-	ctx: ActionCtx,
-	args: { bookingId: Id<"bookings"> } | null
-): ResultAsync<FailedEditorRemoval | null, DriveEditorPermissionsError> {
-	return queryFailedEditorRemoval(ctx, args);
 }
 
 function requireEditorPermission(
@@ -167,7 +144,7 @@ function grantEditorDrivePermissions(
 		yield* requireEditorFolders(setup);
 		const drive = yield* loadDriveClient();
 		yield* applyEditorDrivePermissionsForDrive(ctx, setup, drive);
-		yield* writeEditorPermissionsReady(ctx, setup);
+		yield* markEditorPermissionsReady(ctx, setup);
 
 		return ok(null);
 	});
@@ -196,7 +173,7 @@ function sendClaimedEditorAssignmentEmail(ctx: ActionCtx, claim: EditorAssignmen
 			sessionStartAt: claim.sessionStartAt
 		});
 
-		return ok(yield* saveSentEditorAssignmentEmailAfterSend(ctx, claim));
+		return ok(yield* saveSentEditorAssignmentEmailResult(ctx, claim));
 	});
 
 	return sendAndSave.orElse((error) => recordFailedEditorAssignmentEmail(ctx, claim, error));
@@ -363,7 +340,7 @@ export function removeFailedEditorDriveAccess(
 		const drive = yield* loadDriveClientIfNeeded(removal !== null);
 		yield* revokeFailedEditorDrivePermissions(drive, removal);
 
-		return ok(yield* clearFailedEditorDriveAccess(ctx, removal));
+		return ok(yield* clearFailedEditorDriveAccessRecord(ctx, removal));
 	});
 }
 
@@ -431,7 +408,7 @@ function recordUnsavedEditorPermissionRemovalFailure(
 	removalError: DriveEditorPermissionsError
 ) {
 	return safeTry(async function* () {
-		yield* markPreviousEditorRemovalFailed(ctx, {
+		yield* writePreviousEditorRemovalFailed(ctx, {
 			bookingId: setup.booking._id,
 			editorTokenIdentifier: setup.editor.tokenIdentifier
 		});

@@ -1,6 +1,7 @@
+import { formatTimestampDateShort } from "#/domain/time/studio-time";
 import { AdminTableInlineFieldSeparator } from "#studio/features/admin/components/AdminDashboardTableUtils";
 import { PrivacySensitiveText } from "#studio/features/admin/components/PrivacySensitiveText";
-import { formatShortMonthFullDate, formatBookingTimestampTime } from "#studio/lib/bookingdatetime";
+import { formatBookingTimestampTime } from "#studio/lib/bookingdatetime";
 
 function formatInstagramHandle(instagramHandle: string) {
 	const trimmedHandle = instagramHandle.trim();
@@ -126,7 +127,7 @@ export function AdminContactCell({
 export function AdminCreatedCell({ timestamp }: { timestamp: number }) {
 	return (
 		<div className="flex flex-col gap-1 whitespace-normal">
-			<p className="font-medium whitespace-nowrap">{formatShortMonthFullDate(timestamp)}</p>
+			<p className="font-medium whitespace-nowrap">{formatTimestampDateShort(timestamp)}</p>
 			<p className="text-sm text-muted-foreground">{formatBookingTimestampTime(timestamp)}</p>
 		</div>
 	);

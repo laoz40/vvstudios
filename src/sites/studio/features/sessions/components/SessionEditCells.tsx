@@ -3,6 +3,7 @@ import { Clock } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { formatRevisionDeadline } from "#/domain/revisions/rules";
+import { formatTimestampDateShort } from "#/domain/time/studio-time";
 import { exhaustiveCheck } from "#/lib/result";
 import { cn } from "#/lib/utils";
 import { SubmittedRevisionsDialog } from "#studio/features/sessions/components/SubmittedRevisionsDialog";
@@ -14,8 +15,7 @@ import { editStatuses } from "#studio/features/sessions/lib/edit-status-display"
 import {
 	formatEditorEditDueDateTime,
 	formatEditorEditDueDateTimeSydney,
-	formatEditorEditDueLabel,
-	formatShortMonthFullDate
+	formatEditorEditDueLabel
 } from "#studio/lib/bookingdatetime";
 import { getEditorEditDueSubtitleClassName } from "#studio/features/sessions/lib/editor-due-display";
 
@@ -29,7 +29,7 @@ function formatRoundDotTooltip(dot: RevisionRoundDot) {
 				: `Revision ${dot.roundNumber}: Requested · Due ${formatEditorEditDueDateTimeSydney(dot.dueAt)}`;
 		case "delivered":
 			return dot.deliveredAt !== null
-				? `Revision ${dot.roundNumber}: Delivered · ${formatShortMonthFullDate(dot.deliveredAt)}`
+				? `Revision ${dot.roundNumber}: Delivered · ${formatTimestampDateShort(dot.deliveredAt)}`
 				: `Revision ${dot.roundNumber}: Delivered`;
 		default:
 			return exhaustiveCheck(dot);
@@ -78,7 +78,7 @@ export function EditDueCell({
 					type="button"
 					className="flex w-fit cursor-pointer flex-col gap-1 rounded-sm text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
 					<span className="font-medium">
-						{dateOnly ? formatShortMonthFullDate(dueAt) : formatEditorEditDueDateTime(dueAt, now)}
+						{dateOnly ? formatTimestampDateShort(dueAt) : formatEditorEditDueDateTime(dueAt, now)}
 					</span>
 					{(!hideOverdueLabel || dueAt > now.epochMilliseconds) && (
 						<span className={cn("text-sm", getEditorEditDueSubtitleClassName(dueAt, view, now))}>

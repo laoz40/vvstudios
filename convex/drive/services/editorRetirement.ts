@@ -20,10 +20,12 @@ import {
 	planEditorRetirementSession,
 	type RetiredAssetPermission
 } from "#convex/drive/lib/editorRetirement";
+import {
+	queryEditorAccessToRemove,
+	writePreviousEditorRemovalFailed
+} from "#convex/drive/lib/editorDrivePermissionsSteps";
 import { deleteDrivePermission } from "#convex/drive/services/googleDriveOperations";
 import {
-	loadEditorDriveAccessToRemove,
-	markPreviousEditorRemovalFailed,
 	removePreviousEditorDriveAccess,
 	type DriveEditorPermissionsError
 } from "#convex/drive/services/editorDrivePermissions";
@@ -103,7 +105,7 @@ function removeRetiredSessionAndRecordFailure(
 	editorTokenIdentifier: string
 ) {
 	const remove = safeTry<null, EditorRetirementError>(async function* () {
-		const access = yield* loadEditorDriveAccessToRemove(ctx, request);
+		const access = yield* queryEditorAccessToRemove(ctx, request);
 
 		return ok(
 			yield* removePreviousEditorDriveAccess(ctx, {
@@ -127,7 +129,7 @@ function recordRetirementAssetsDriveFailure(
 	return safeTry(async function* () {
 		yield* ResultAsync.combine(
 			retiredAssetBookingIds(assets).map((bookingId) =>
-				markPreviousEditorRemovalFailed(ctx, { bookingId, editorTokenIdentifier })
+				writePreviousEditorRemovalFailed(ctx, { bookingId, editorTokenIdentifier })
 			)
 		);
 
