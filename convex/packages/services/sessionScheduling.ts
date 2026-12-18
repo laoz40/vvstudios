@@ -1,13 +1,11 @@
-import {
-	createdPackageSessionSaveArgs,
-	checkRateLimitForPackageSession
-} from "#convex/packages/lib/sessionSchedulingSteps";
+import { createdPackageSessionSaveArgs } from "#convex/packages/lib/sessionSchedulingSteps";
 
 import { err, ok, safeTry } from "neverthrow";
 import type { Id } from "#convex/_generated/dataModel";
 import type { ActionCtx } from "#convex/_generated/server";
 import {
 	cancelPackageSessionBooking,
+	checkPackageIdSubmitRateLimit,
 	cleanupCancelledPackageSessionDrive,
 	deletePackageSessionCalendarEvent,
 	deleteOrphanPackageSessionCalendarEvent,
@@ -80,9 +78,9 @@ export function loadPackageCreateRequestAndCheckRateLimit(
 			now
 		});
 
-		const validatedDetails = yield* checkRateLimitForPackageSession(ctx, details);
+		yield* checkPackageIdSubmitRateLimit(ctx, details.packageRecord._id);
 
-		return ok(validatedDetails);
+		return ok(details);
 	});
 }
 
@@ -103,7 +101,7 @@ export function syncNewPackageSessionCalendar(
 			details: calendarDetails
 		});
 
-		return ok({ calendar, details });
+		return ok(calendar);
 	});
 }
 

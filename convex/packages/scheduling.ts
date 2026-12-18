@@ -20,17 +20,15 @@ import {
 	loadPackageSessionOwnedByToken
 } from "#convex/packages/services/sessionCancel";
 import {
+	clearReminderAndSchedulePackageAdjustment,
 	rejectFullPackageAndParseSessionStartTime,
-	rejectPackageCreateWhenUnavailableOrFull,
+	rejectUnavailableOrFullPackageAndParseStartTime,
 	parsePackageRescheduleStartTime,
-	parsePackageSessionCreateStartTime,
-	clearPackageExpiryReminderStateWhenPending,
 	insertPackageSessionBookingRow,
 	loadEditablePackageSessionForReschedule,
 	loadValidPackageAndBookingSettings,
 	loadEditablePackageSessionForUnschedule,
-	loadValidPackageAndCapacityConsumingSessions,
-	schedulePackageAdjustmentWhenAllSessionsBooked
+	loadValidPackageAndCapacityConsumingSessions
 } from "#convex/packages/services/sessionMutations";
 import {
 	loadPackageCreateRequestAndCheckRateLimit,
@@ -99,19 +97,14 @@ export const createPackageSession = action({
 
 		return safeTry(async function* () {
 			const details = yield* loadPackageCreateRequestAndCheckRateLimit(ctx, args, now);
-
-			const { calendar, details: calendarDetails } = yield* syncNewPackageSessionCalendar(
-				ctx,
-				args,
-				details
-			);
+			const calendar = yield* syncNewPackageSessionCalendar(ctx, args, details);
 
 			const booking = yield* saveCreatedPackageSessionAfterCalendar(
 				ctx,
 				args,
 				now,
 				calendar,
-				calendarDetails
+				details
 			);
 
 			return ok(booking);
@@ -228,16 +221,19 @@ export const validatePackageSessionRequest = internalQuery({
 		safeTry(async function* () {
 			const { packageRecord, settings } = yield* loadValidPackageAndBookingSettings(ctx, args);
 
-			const { packageRecord: validatedPackage, settings: validatedSettings } =
-				yield* rejectPackageCreateWhenUnavailableOrFull(ctx, args, packageRecord, settings);
-
-			const parsed = yield* parsePackageSessionCreateStartTime(
+			const sessionStartAt = yield* rejectUnavailableOrFullPackageAndParseStartTime(
+				ctx,
 				args,
-				validatedPackage,
-				validatedSettings
+				packageRecord,
+				settings
 			);
 
-			return ok(parsed);
+			return ok({
+				packageRecord,
+				eventBufferMinutes: settings.eventBufferMinutes,
+				leadTimeMinutes: settings.leadTimeMinutes,
+				sessionStartAt
+			});
 		}).match(tupleOk, tupleErr)
 });
 
@@ -270,26 +266,22 @@ export const saveCreatedPackageSession = internalMutation({
 			const { packageFromDb, packageSessions } =
 				yield* loadValidPackageAndCapacityConsumingSessions(ctx, args);
 
-			const { packageFromDb: validatedPackage, sessionStartAt } =
-				yield* rejectFullPackageAndParseSessionStartTime(args, packageFromDb, packageSessions);
+			const sessionStartAt = yield* rejectFullPackageAndParseSessionStartTime(
+				args,
+				packageFromDb,
+				packageSessions
+			);
 
-			const { bookingId, packageFromDb: insertedPackage } = yield* insertPackageSessionBookingRow(
+			const bookingId = yield* insertPackageSessionBookingRow(
 				ctx,
 				args,
-				validatedPackage,
+				packageFromDb,
 				sessionStartAt
 			);
 
-			const { bookingId: clearedBookingId, packageFromDb: clearedPackage } =
-				yield* clearPackageExpiryReminderStateWhenPending(ctx, insertedPackage, bookingId);
+			yield* clearReminderAndSchedulePackageAdjustment(ctx, packageFromDb);
 
-			const scheduled = yield* schedulePackageAdjustmentWhenAllSessionsBooked(
-				ctx,
-				clearedPackage._id,
-				clearedBookingId
-			);
-
-			return ok(scheduled);
+			return ok({ bookingId });
 		}).match(tupleOk, tupleErr)
 });
 

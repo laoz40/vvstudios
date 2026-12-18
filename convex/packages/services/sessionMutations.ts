@@ -2,14 +2,17 @@ import { ok, safeTry } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 
+import { env } from "#convex/env";
+import { getBookingAvailabilitySettings } from "#convex/booking/lib/settings";
+import { scheduleDriveSetup } from "#convex/drive/lib/driveScheduling";
 import { getOrCreateDriveClientId } from "#convex/drive/services/setup";
+import { getSessionStartAt } from "#convex/sessions/lib/adminEdit";
 import { insertBookingWithClientNotes } from "#convex/sessions/lib/insertBooking";
 
 import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/lib/adjustmentJobs";
 import {
 	getCapacityConsumingPackageSessions,
 	rejectLockedEditablePackageSession,
-	rejectWhenPackageCapacityFull,
 	requireRemainingPackageCapacity
 } from "#convex/packages/lib/scheduling";
 import { type ValidPackage } from "#convex/packages/lib/lookup";
@@ -28,12 +31,7 @@ import {
 	clearPendingPackageReminder,
 	attachPackageSessionForToken,
 	loadSettingsForEditableSession,
-	loadBookingSettingsForPackage,
-	parseCreateStartTimeForPackage,
-	parseRescheduleStartTimeForSession,
-	loadCapacityConsumingSessionsForPackage,
-	parseCreatedSessionStartTime,
-	scheduleDriveSetupAfterPackageSessionInsert
+	parseRescheduleStartTimeForSession
 } from "#convex/packages/lib/sessionMutationsSteps";
 
 function checkPackageSessionAvailability(
@@ -92,16 +90,19 @@ export type PackageUnscheduleRequestDetails = LibPackageUnscheduleRequestDetails
 
 export type SaveCreatedPackageSessionArgs = LibSaveCreatedPackageSessionArgs;
 
-export function loadValidPackageAndBookingSettings(ctx: QueryCtx, args: PackageSessionRequestArgs) {
+export function loadValidPackageAndBookingSettings(
+	ctx: QueryCtx,
+	args: { token: string; now: number }
+) {
 	return safeTry(async function* () {
 		const packageRecord = yield* getValidPackageByToken(ctx, args.token, args.now);
-		const details = yield* loadBookingSettingsForPackage(ctx, packageRecord);
+		const settings = yield* getBookingAvailabilitySettings(ctx);
 
-		return ok(details);
+		return ok({ packageRecord, settings });
 	});
 }
 
-export function rejectPackageCreateWhenUnavailableOrFull(
+export function rejectUnavailableOrFullPackageAndParseStartTime(
 	ctx: QueryCtx,
 	args: PackageSessionRequestArgs,
 	packageRecord: ValidPackage,
@@ -109,36 +110,23 @@ export function rejectPackageCreateWhenUnavailableOrFull(
 ) {
 	return safeTry(async function* () {
 		yield* checkPackageSessionAvailability(args, packageRecord, settings, args.now);
-		const capacity = yield* loadAvailablePackageCapacity(ctx, packageRecord, settings);
 
-		return ok(capacity);
-	});
-}
-
-function loadAvailablePackageCapacity(
-	ctx: QueryCtx,
-	packageRecord: ValidPackage,
-	settings: BookingAvailabilitySettings
-) {
-	return safeTry(async function* () {
 		const sessions = yield* getCapacityConsumingPackageSessions(
 			ctx,
 			packageRecord._id,
 			packageRecord.packageSize
 		);
 
-		const capacity = yield* rejectWhenPackageCapacityFull(packageRecord, settings, sessions);
+		yield* requireRemainingPackageCapacity(packageRecord, sessions);
 
-		return ok(capacity);
+		const sessionStartAt = yield* getSessionStartAt(
+			args.date,
+			args.time,
+			env.GOOGLE_CALENDAR_TIMEZONE
+		);
+
+		return ok(sessionStartAt);
 	});
-}
-
-export function parsePackageSessionCreateStartTime(
-	args: PackageSessionRequestArgs,
-	packageRecord: ValidPackage,
-	settings: { eventBufferMinutes: number; leadTimeMinutes: number }
-) {
-	return parseCreateStartTimeForPackage(args, packageRecord, settings);
 }
 
 export function loadEditablePackageSessionForReschedule(
@@ -191,10 +179,15 @@ export function loadValidPackageAndCapacityConsumingSessions(
 	args: { token: string; now: number }
 ) {
 	return safeTry(async function* () {
-		const packageRecord = yield* getValidPackageByToken(ctx, args.token, args.now);
-		const capacity = yield* loadCapacityConsumingSessionsForPackage(ctx, packageRecord);
+		const packageFromDb = yield* getValidPackageByToken(ctx, args.token, args.now);
 
-		return ok(capacity);
+		const packageSessions = yield* getCapacityConsumingPackageSessions(
+			ctx,
+			packageFromDb._id,
+			packageFromDb.packageSize
+		);
+
+		return ok({ packageFromDb, packageSessions });
 	});
 }
 
@@ -205,9 +198,14 @@ export function rejectFullPackageAndParseSessionStartTime(
 ) {
 	return safeTry(function* () {
 		yield* requireRemainingPackageCapacity(packageFromDb, packageSessions);
-		const startTime = yield* parseCreatedSessionStartTime(args, packageFromDb);
 
-		return ok(startTime);
+		const sessionStartAt = yield* getSessionStartAt(
+			args.date,
+			args.time,
+			env.GOOGLE_CALENDAR_TIMEZONE
+		);
+
+		return ok(sessionStartAt);
 	});
 }
 
@@ -223,62 +221,29 @@ export function insertPackageSessionBookingRow(
 			packageDriveClientArgs(packageFromDb)
 		);
 
-		const booking = yield* persistPackageSessionAfterDriveClient(
-			ctx,
+		const bookingFields = buildPackageBookingFields(
 			args,
 			packageFromDb,
 			sessionStartAt,
 			driveClientId
 		);
 
-		return ok(booking);
+		const bookingId = yield* insertBookingWithClientNotes(ctx, bookingFields, args.notes);
+
+		yield* scheduleDriveSetup(ctx, { bookingId, sessionStartAt, duration: packageFromDb.duration });
+
+		return ok(bookingId);
 	});
 }
 
-function persistPackageSessionAfterDriveClient(
+export function clearReminderAndSchedulePackageAdjustment(
 	ctx: MutationCtx,
-	args: SaveCreatedPackageSessionArgs,
-	packageFromDb: ValidPackage,
-	sessionStartAt: number,
-	driveClientId: Id<"driveClients">
-) {
-	const bookingFields = buildPackageBookingFields(
-		args,
-		packageFromDb,
-		sessionStartAt,
-		driveClientId
-	);
-
-	return safeTry(async function* () {
-		const booking = yield* insertBookingWithClientNotes(ctx, bookingFields, args.notes);
-
-		const scheduledBooking = yield* scheduleDriveSetupAfterPackageSessionInsert(
-			ctx,
-			packageFromDb,
-			sessionStartAt,
-			booking
-		);
-
-		return ok(scheduledBooking);
-	});
-}
-
-export function clearPackageExpiryReminderStateWhenPending(
-	ctx: MutationCtx,
-	packageFromDb: ValidPackage,
-	bookingId: Id<"bookings">
-) {
-	return clearPendingPackageReminder(ctx, packageFromDb, bookingId);
-}
-
-export function schedulePackageAdjustmentWhenAllSessionsBooked(
-	ctx: MutationCtx,
-	packageId: Id<"packages">,
-	bookingId: Id<"bookings">
+	packageFromDb: ValidPackage
 ) {
 	return safeTry(async function* () {
-		yield* schedulePackageAdjustmentWhenSessionsComplete(ctx, packageId);
+		yield* clearPendingPackageReminder(ctx, packageFromDb);
+		yield* schedulePackageAdjustmentWhenSessionsComplete(ctx, packageFromDb._id);
 
-		return ok({ bookingId });
+		return ok(null);
 	});
 }

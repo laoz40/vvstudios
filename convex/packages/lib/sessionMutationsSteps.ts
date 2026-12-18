@@ -1,16 +1,12 @@
-import { err, okAsync, type Result } from "neverthrow";
+import { err, okAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { getBookingAvailabilitySettings } from "#convex/booking/lib/settings";
 
 import { patchPackageExpiryReminderStateCleared } from "#convex/packages/lib/updates";
-import { scheduleDriveSetup } from "#convex/drive/lib/driveScheduling";
 import { formatDriveClientFolderName } from "#/domain/drive/folder-names";
 
-import {
-	getCapacityConsumingPackageSessions,
-	getPackageSessionForToken
-} from "#convex/packages/lib/scheduling";
+import { getPackageSessionForToken } from "#convex/packages/lib/scheduling";
 import { sessionConsumesPackageCapacity } from "#/domain/booking/package-capacity";
 import { type ValidPackage } from "#convex/packages/lib/lookup";
 
@@ -76,28 +72,6 @@ export function loadSettingsForEditableSession(
 	}));
 }
 
-export function loadBookingSettingsForPackage(ctx: QueryCtx, packageRecord: ValidPackage) {
-	return getBookingAvailabilitySettings(ctx).map((settings: BookingAvailabilitySettings) => ({
-		packageRecord,
-		settings
-	}));
-}
-
-export function parseCreateStartTimeForPackage(
-	args: PackageSessionRequestArgs,
-	packageRecord: ValidPackage,
-	settings: { eventBufferMinutes: number; leadTimeMinutes: number }
-) {
-	return getSessionStartAt(args.date, args.time, env.GOOGLE_CALENDAR_TIMEZONE).map(
-		(sessionStartAt: number) => ({
-			packageRecord,
-			eventBufferMinutes: settings.eventBufferMinutes,
-			leadTimeMinutes: settings.leadTimeMinutes,
-			sessionStartAt
-		})
-	);
-}
-
 export function parseRescheduleStartTimeForSession(
 	args: PackageRescheduleRequestArgs,
 	details: {
@@ -114,43 +88,6 @@ export function parseRescheduleStartTimeForSession(
 			sessionStartAt
 		})
 	);
-}
-
-export function loadCapacityConsumingSessionsForPackage(
-	ctx: MutationCtx,
-	packageFromDb: ValidPackage
-) {
-	return getCapacityConsumingPackageSessions(ctx, packageFromDb._id, packageFromDb.packageSize).map(
-		(packageSessions: Doc<"bookings">[]) => ({ packageFromDb, packageSessions })
-	);
-}
-
-export function parseCreatedSessionStartTime(
-	args: { date: string; time: string },
-	packageFromDb: ValidPackage
-): Result<
-	{ packageFromDb: ValidPackage; sessionStartAt: number },
-	Exclude<
-		import("#convex/sessions/lib/calendarTime").SessionTimeParseError,
-		{ reason: "BOOKING_INVALID_DURATION" }
-	>
-> {
-	return getSessionStartAt(args.date, args.time, env.GOOGLE_CALENDAR_TIMEZONE).map(
-		(sessionStartAt: number) => ({ packageFromDb, sessionStartAt })
-	);
-}
-
-export function scheduleDriveSetupAfterPackageSessionInsert(
-	ctx: MutationCtx,
-	packageFromDb: ValidPackage,
-	sessionStartAt: number,
-	bookingId: Id<"bookings">
-) {
-	return scheduleDriveSetup(ctx, {
-		bookingId,
-		sessionStartAt,
-		duration: packageFromDb.duration
-	}).map(() => ({ bookingId, packageFromDb }));
 }
 
 export function buildPackageBookingFields(
@@ -190,19 +127,12 @@ export function buildPackageBookingFields(
 	};
 }
 
-export function clearPendingPackageReminder(
-	ctx: MutationCtx,
-	packageFromDb: ValidPackage,
-	bookingId: Id<"bookings">
-) {
+export function clearPendingPackageReminder(ctx: MutationCtx, packageFromDb: ValidPackage) {
 	if (packageFromDb.packageReminderState?.type !== "expiry") {
-		return okAsync({ bookingId, packageFromDb });
+		return okAsync(null);
 	}
 
-	return patchPackageExpiryReminderStateCleared(ctx, packageFromDb._id).map(() => ({
-		bookingId,
-		packageFromDb
-	}));
+	return patchPackageExpiryReminderStateCleared(ctx, packageFromDb._id);
 }
 
 export function packageSessionAvailabilityArgs(
