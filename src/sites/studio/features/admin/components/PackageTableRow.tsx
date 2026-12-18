@@ -31,12 +31,9 @@ import {
 } from "#studio/features/admin/lib/admin-packages";
 import { formatAdminDashboardDuration } from "#studio/features/admin/lib/admin-sessions";
 import { formatAudAmount, getAudAmountRowShowCents } from "#/domain/booking/money";
+import { formatTimestampDateShort } from "#/domain/time/studio-time";
 import { getStripeInvoiceAmountClassName } from "#studio/features/admin/lib/stripe-invoice-billing";
-import {
-	formatShortMonthFullDate,
-	formatBookingRelativeDate,
-	getSydneyDateValue
-} from "#studio/lib/bookingdatetime";
+import { formatBookingRelativeDate, getSydneyDateValue } from "#studio/lib/bookingdatetime";
 
 function getPackageDashboardDateLabel(kind: AdminPackageDashboardDate["kind"]): string {
 	switch (kind) {
@@ -77,7 +74,7 @@ function PackageTableDateCell({
 			<AdminTableInfoPopover
 				content={relativeDateLabel}
 				className={cn(isPastDue ? "text-destructive" : isDueClose && "text-primary")}>
-				{formatShortMonthFullDate(dashboardDate.timestamp)}
+				{formatTimestampDateShort(dashboardDate.timestamp)}
 			</AdminTableInfoPopover>
 			<span className="text-xs text-muted-foreground">{label}</span>
 		</div>

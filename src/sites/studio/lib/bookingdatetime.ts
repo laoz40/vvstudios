@@ -2,7 +2,6 @@ import { getBookingStartTimestamp } from "#/domain/booking/editor-due";
 import {
 	formatMinutesToTime,
 	formatTimeValue,
-	formatTimestampDateShort,
 	getTimeZoneDateKey,
 	getTimeZoneParts,
 	parseDateValue,
@@ -55,10 +54,6 @@ export function formatBookingDateSummary(dateValue: string) {
 		weekday: "short",
 		year: "numeric"
 	}).format(date);
-}
-
-export function formatShortMonthFullDate(timestamp: Temporal.Instant | number) {
-	return formatTimestampDateShort(timestamp);
 }
 
 export function getSydneyDateValue(timestamp: Temporal.Instant | number = Temporal.Now.instant()) {
