@@ -87,7 +87,7 @@ export function loadPackageRowByStripeSessionId(ctx: QueryCtx, stripeSessionId: 
 
 export function loadPublicPackageStatusByStripeSessionId(ctx: QueryCtx, stripeSessionId: string) {
 	return safeTry(async function* () {
-		const packageRow = yield* loadPackageRowByStripeSessionId(ctx, stripeSessionId);
+		const packageRow = yield* lookupPackageByStripeSessionId(ctx, stripeSessionId);
 
 		return ok(buildPublicPackageStatusResponseIfPresent(packageRow));
 	});
