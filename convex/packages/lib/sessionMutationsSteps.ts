@@ -12,23 +12,11 @@ import { type ValidPackage } from "#convex/packages/lib/lookup";
 
 import type { BookingAvailabilitySettings } from "#/domain/booking/availability";
 
-import { getSessionStartAt } from "#convex/sessions/lib/adminEdit";
 import { buildBookingSearchBlob } from "#convex/shared/lib/adminSearch/adminSearchBlob";
 import { env } from "#convex/env";
 import { getPackageSessionAddons, type BookingService } from "#/domain/booking/catalog";
 
 type RecordingSpace = BookingService;
-
-interface PackageSessionRequestArgs {
-	token: string;
-	date: string;
-	time: string;
-	now: number;
-}
-
-interface PackageRescheduleRequestArgs extends PackageSessionRequestArgs {
-	bookingId: Id<"bookings">;
-}
 
 export interface PackageUnscheduleRequestDetails {
 	session: Doc<"bookings">;
@@ -70,24 +58,6 @@ export function loadSettingsForEditableSession(
 		session,
 		settings
 	}));
-}
-
-export function parseRescheduleStartTimeForSession(
-	args: PackageRescheduleRequestArgs,
-	details: {
-		session: Doc<"bookings">;
-		packageRecord: ValidPackage;
-		settings: { eventBufferMinutes: number };
-	}
-) {
-	return getSessionStartAt(args.date, args.time, env.GOOGLE_CALENDAR_TIMEZONE).map(
-		(sessionStartAt: number) => ({
-			session: details.session,
-			packageRecord: details.packageRecord,
-			eventBufferMinutes: details.settings.eventBufferMinutes,
-			sessionStartAt
-		})
-	);
 }
 
 export function buildPackageBookingFields(

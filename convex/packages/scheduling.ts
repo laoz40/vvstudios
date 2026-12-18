@@ -21,11 +21,11 @@ import {
 } from "#convex/packages/services/sessionCancel";
 import {
 	clearReminderAndSchedulePackageAdjustment,
+	getEditablePackageSession,
 	rejectFullPackageAndParseSessionStartTime,
 	rejectUnavailableOrFullPackageAndParseStartTime,
-	parsePackageRescheduleStartTime,
+	rejectUnavailableRescheduleAndParseStartTime,
 	insertPackageSessionBookingRow,
-	loadEditablePackageSessionForReschedule,
 	loadValidPackageAndBookingSettings,
 	loadEditablePackageSessionForUnschedule,
 	loadValidPackageAndCapacityConsumingSessions
@@ -241,10 +241,20 @@ export const validatePackageRescheduleRequest = internalQuery({
 	args: { ...requestArgs, bookingId: v.id("bookings") },
 	handler: (ctx, args) =>
 		safeTry(async function* () {
-			const details = yield* loadEditablePackageSessionForReschedule(ctx, args);
-			const parsed = yield* parsePackageRescheduleStartTime(args, details);
+			const { session, packageRecord, settings } = yield* getEditablePackageSession(ctx, args);
 
-			return ok(parsed);
+			const sessionStartAt = yield* rejectUnavailableRescheduleAndParseStartTime(
+				args,
+				packageRecord,
+				settings
+			);
+
+			return ok({
+				session,
+				packageRecord,
+				eventBufferMinutes: settings.eventBufferMinutes,
+				sessionStartAt
+			});
 		}).match(tupleOk, tupleErr)
 });
 

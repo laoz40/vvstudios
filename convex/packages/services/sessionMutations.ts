@@ -30,8 +30,7 @@ import {
 	buildPackageBookingFields,
 	clearPendingPackageReminder,
 	attachPackageSessionForToken,
-	loadSettingsForEditableSession,
-	parseRescheduleStartTimeForSession
+	loadSettingsForEditableSession
 } from "#convex/packages/lib/sessionMutationsSteps";
 
 function checkPackageSessionAvailability(
@@ -45,13 +44,7 @@ function checkPackageSessionAvailability(
 	);
 }
 
-interface EditablePackageSessionDetails {
-	packageRecord: ValidPackage;
-	session: Doc<"bookings">;
-	settings: BookingAvailabilitySettings;
-}
-
-function getEditablePackageSession(
+export function getEditablePackageSession(
 	ctx: QueryCtx,
 	args: { token: string; bookingId: Id<"bookings">; now: number }
 ) {
@@ -70,10 +63,6 @@ interface PackageSessionRequestArgs {
 	date: string;
 	time: string;
 	now: number;
-}
-
-interface PackageRescheduleRequestArgs extends PackageSessionRequestArgs {
-	bookingId: Id<"bookings">;
 }
 
 interface PackageUnscheduleRequestArgs {
@@ -129,38 +118,22 @@ export function rejectUnavailableOrFullPackageAndParseStartTime(
 	});
 }
 
-export function loadEditablePackageSessionForReschedule(
-	ctx: QueryCtx,
-	args: PackageRescheduleRequestArgs
-) {
-	return safeTry(async function* () {
-		const details = yield* getEditablePackageSession(ctx, args);
-		const validatedDetails = yield* requireRescheduleSlotAvailable(args, details);
-
-		return ok(validatedDetails);
-	});
-}
-
-function requireRescheduleSlotAvailable(
-	args: PackageRescheduleRequestArgs,
-	details: EditablePackageSessionDetails
+export function rejectUnavailableRescheduleAndParseStartTime(
+	args: { date: string; time: string; now: number },
+	packageRecord: ValidPackage,
+	settings: BookingAvailabilitySettings
 ) {
 	return safeTry(function* () {
-		yield* checkPackageSessionAvailability(args, details.packageRecord, details.settings, args.now);
+		yield* checkPackageSessionAvailability(args, packageRecord, settings, args.now);
 
-		return ok(details);
+		const sessionStartAt = yield* getSessionStartAt(
+			args.date,
+			args.time,
+			env.GOOGLE_CALENDAR_TIMEZONE
+		);
+
+		return ok(sessionStartAt);
 	});
-}
-
-export function parsePackageRescheduleStartTime(
-	args: PackageRescheduleRequestArgs,
-	details: {
-		session: Doc<"bookings">;
-		packageRecord: ValidPackage;
-		settings: { eventBufferMinutes: number };
-	}
-) {
-	return parseRescheduleStartTimeForSession(args, details);
 }
 
 export function loadEditablePackageSessionForUnschedule(
