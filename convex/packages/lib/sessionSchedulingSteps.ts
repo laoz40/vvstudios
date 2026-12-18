@@ -1,10 +1,4 @@
-import type { ActionCtx } from "#convex/_generated/server";
-import { checkPackageIdSubmitRateLimit } from "#convex/packages/lib/schedulingActionBoundaries";
-
-import type {
-	PackageSessionRequestDetails,
-	SaveCreatedPackageSessionArgs
-} from "#convex/packages/lib/sessionMutationsSteps";
+import type { SaveCreatedPackageSessionArgs } from "#convex/packages/lib/sessionMutationsSteps";
 
 import type { BookingService } from "#/domain/booking/catalog";
 
@@ -17,13 +11,6 @@ export interface PackageSessionArgs {
 	service: RecordingSpace;
 	notes?: string;
 	remotePodcast: boolean;
-}
-
-export function checkRateLimitForPackageSession(
-	ctx: ActionCtx,
-	details: PackageSessionRequestDetails
-) {
-	return checkPackageIdSubmitRateLimit(ctx, details.packageRecord._id).map(() => details);
 }
 
 export function createdPackageSessionSaveArgs(

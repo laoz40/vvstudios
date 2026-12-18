@@ -195,3 +195,11 @@ Check for an equivalent proposal before adding an entry. Keep unapproved entries
 - Risk is 5 out of 10. A missed client update can lead to an incorrect edit.
 - Existing dashboard checks do not cover read status or partial scrolling.
 - Use an end-to-end check with two signed-in browser contexts to cover visibility, persistence and separate identities.
+
+### Reject full package bookings and clean up orphan calendar events
+
+- Behavior: `createPackageSession` rejects requests when a package has no remaining capacity, prevents two competing attempts from claiming the final package slot, and deletes the newly created Google Calendar event when `saveCreatedPackageSession` rejects after calendar creation.
+- Regression: dropping or reordering the initial or pre-save capacity check lets customers overbook a package, or breaking error recovery leaves stray Calendar events behind after a rejected save.
+- Risk: 7/10. Overbooking grants unpaid studio sessions and stray Calendar events block real studio availability until removed manually.
+- Gap: `convex/tests/packageScheduling.test.ts` checks invalid, expired, and valid paid tokens only, and `convex/tests/packageCalendarErrors.test.ts` covers event creation and replacement without testing a rejected save after calendar creation.
+- Level: extend Convex endpoint integration coverage through `api.packages.scheduling.createPackageSession` with Google Calendar stubbed via MSW. Browser E2E cannot deterministically reproduce a competing last-slot mutation rejection between Calendar creation and final save.

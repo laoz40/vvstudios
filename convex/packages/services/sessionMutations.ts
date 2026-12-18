@@ -2,6 +2,8 @@ import { ok, safeTry } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 
+import { getBookingAvailabilitySettings } from "#convex/booking/lib/settings";
+import { scheduleDriveSetup } from "#convex/drive/lib/driveScheduling";
 import { getOrCreateDriveClientId } from "#convex/drive/services/setup";
 import { insertBookingWithClientNotes } from "#convex/sessions/lib/insertBooking";
 
@@ -9,7 +11,6 @@ import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/
 import {
 	getCapacityConsumingPackageSessions,
 	rejectLockedEditablePackageSession,
-	rejectWhenPackageCapacityFull,
 	requireRemainingPackageCapacity
 } from "#convex/packages/lib/scheduling";
 import { type ValidPackage } from "#convex/packages/lib/lookup";
@@ -28,12 +29,8 @@ import {
 	clearPendingPackageReminder,
 	attachPackageSessionForToken,
 	loadSettingsForEditableSession,
-	loadBookingSettingsForPackage,
-	parseCreateStartTimeForPackage,
-	parseRescheduleStartTimeForSession,
-	loadCapacityConsumingSessionsForPackage,
-	parseCreatedSessionStartTime,
-	scheduleDriveSetupAfterPackageSessionInsert
+	parsePackageSessionStartAt,
+	parseRescheduleStartTimeForSession
 } from "#convex/packages/lib/sessionMutationsSteps";
 
 function checkPackageSessionAvailability(
@@ -92,12 +89,15 @@ export type PackageUnscheduleRequestDetails = LibPackageUnscheduleRequestDetails
 
 export type SaveCreatedPackageSessionArgs = LibSaveCreatedPackageSessionArgs;
 
-export function loadValidPackageAndBookingSettings(ctx: QueryCtx, args: PackageSessionRequestArgs) {
+export function loadValidPackageAndBookingSettings(
+	ctx: QueryCtx,
+	args: { token: string; now: number }
+) {
 	return safeTry(async function* () {
 		const packageRecord = yield* getValidPackageByToken(ctx, args.token, args.now);
-		const details = yield* loadBookingSettingsForPackage(ctx, packageRecord);
+		const settings = yield* getBookingAvailabilitySettings(ctx);
 
-		return ok(details);
+		return ok({ packageRecord, settings });
 	});
 }
 
@@ -109,36 +109,21 @@ export function rejectPackageCreateWhenUnavailableOrFull(
 ) {
 	return safeTry(async function* () {
 		yield* checkPackageSessionAvailability(args, packageRecord, settings, args.now);
-		const capacity = yield* loadAvailablePackageCapacity(ctx, packageRecord, settings);
 
-		return ok(capacity);
-	});
-}
-
-function loadAvailablePackageCapacity(
-	ctx: QueryCtx,
-	packageRecord: ValidPackage,
-	settings: BookingAvailabilitySettings
-) {
-	return safeTry(async function* () {
 		const sessions = yield* getCapacityConsumingPackageSessions(
 			ctx,
 			packageRecord._id,
 			packageRecord.packageSize
 		);
 
-		const capacity = yield* rejectWhenPackageCapacityFull(packageRecord, settings, sessions);
+		yield* requireRemainingPackageCapacity(packageRecord, sessions);
 
-		return ok(capacity);
+		return ok(null);
 	});
 }
 
-export function parsePackageSessionCreateStartTime(
-	args: PackageSessionRequestArgs,
-	packageRecord: ValidPackage,
-	settings: { eventBufferMinutes: number; leadTimeMinutes: number }
-) {
-	return parseCreateStartTimeForPackage(args, packageRecord, settings);
+export function parsePackageSessionCreateStartTime(args: { date: string; time: string }) {
+	return parsePackageSessionStartAt(args);
 }
 
 export function loadEditablePackageSessionForReschedule(
@@ -191,10 +176,15 @@ export function loadValidPackageAndCapacityConsumingSessions(
 	args: { token: string; now: number }
 ) {
 	return safeTry(async function* () {
-		const packageRecord = yield* getValidPackageByToken(ctx, args.token, args.now);
-		const capacity = yield* loadCapacityConsumingSessionsForPackage(ctx, packageRecord);
+		const packageFromDb = yield* getValidPackageByToken(ctx, args.token, args.now);
 
-		return ok(capacity);
+		const packageSessions = yield* getCapacityConsumingPackageSessions(
+			ctx,
+			packageFromDb._id,
+			packageFromDb.packageSize
+		);
+
+		return ok({ packageFromDb, packageSessions });
 	});
 }
 
@@ -205,9 +195,9 @@ export function rejectFullPackageAndParseSessionStartTime(
 ) {
 	return safeTry(function* () {
 		yield* requireRemainingPackageCapacity(packageFromDb, packageSessions);
-		const startTime = yield* parseCreatedSessionStartTime(args, packageFromDb);
+		const sessionStartAt = yield* parsePackageSessionStartAt(args);
 
-		return ok(startTime);
+		return ok(sessionStartAt);
 	});
 }
 
@@ -223,62 +213,31 @@ export function insertPackageSessionBookingRow(
 			packageDriveClientArgs(packageFromDb)
 		);
 
-		const booking = yield* persistPackageSessionAfterDriveClient(
-			ctx,
+		const bookingFields = buildPackageBookingFields(
 			args,
 			packageFromDb,
 			sessionStartAt,
 			driveClientId
 		);
 
-		return ok(booking);
-	});
-}
+		const bookingId = yield* insertBookingWithClientNotes(ctx, bookingFields, args.notes);
 
-function persistPackageSessionAfterDriveClient(
-	ctx: MutationCtx,
-	args: SaveCreatedPackageSessionArgs,
-	packageFromDb: ValidPackage,
-	sessionStartAt: number,
-	driveClientId: Id<"driveClients">
-) {
-	const bookingFields = buildPackageBookingFields(
-		args,
-		packageFromDb,
-		sessionStartAt,
-		driveClientId
-	);
+		yield* scheduleDriveSetup(ctx, { bookingId, sessionStartAt, duration: packageFromDb.duration });
 
-	return safeTry(async function* () {
-		const booking = yield* insertBookingWithClientNotes(ctx, bookingFields, args.notes);
-
-		const scheduledBooking = yield* scheduleDriveSetupAfterPackageSessionInsert(
-			ctx,
-			packageFromDb,
-			sessionStartAt,
-			booking
-		);
-
-		return ok(scheduledBooking);
+		return ok(bookingId);
 	});
 }
 
 export function clearPackageExpiryReminderStateWhenPending(
 	ctx: MutationCtx,
-	packageFromDb: ValidPackage,
-	bookingId: Id<"bookings">
+	packageFromDb: ValidPackage
 ) {
-	return clearPendingPackageReminder(ctx, packageFromDb, bookingId);
+	return clearPendingPackageReminder(ctx, packageFromDb);
 }
 
 export function schedulePackageAdjustmentWhenAllSessionsBooked(
 	ctx: MutationCtx,
-	packageId: Id<"packages">,
-	bookingId: Id<"bookings">
+	packageId: Id<"packages">
 ) {
-	return safeTry(async function* () {
-		yield* schedulePackageAdjustmentWhenSessionsComplete(ctx, packageId);
-
-		return ok({ bookingId });
-	});
+	return schedulePackageAdjustmentWhenSessionsComplete(ctx, packageId);
 }

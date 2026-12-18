@@ -60,17 +60,6 @@ export function requireRemainingPackageCapacity(
 	return ok(null);
 }
 
-export function rejectWhenPackageCapacityFull(
-	packageRecord: ValidPackage,
-	settings: BookingAvailabilitySettings,
-	bookings: Doc<"bookings">[]
-) {
-	return requireRemainingPackageCapacity(packageRecord, bookings).map(() => ({
-		packageRecord,
-		settings
-	}));
-}
-
 export type { ValidPackage, ValidPackageByTokenError } from "#convex/packages/lib/lookup";
 
 interface PackageAdminUpdateValues {
