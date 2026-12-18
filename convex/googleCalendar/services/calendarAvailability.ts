@@ -14,7 +14,7 @@ import {
 	loadDayBusyWindows,
 	type GoogleCalendarAvailabilityError
 } from "#convex/googleCalendar/services/calendarAvailabilityLoad";
-import { getBookingSettingsService } from "#convex/booking/services/settings";
+import { queryBookingAvailabilitySettings } from "#convex/booking/lib/settingsIo";
 import type { RescheduleLinkLookupError } from "#convex/sessions/lib/rescheduleLinks";
 import type { SessionAvailabilityValidationError } from "#convex/sessions/lib/calendarTime";
 import { checkSessionMeetsAvailabilitySettings } from "#convex/sessions/services/calendarTime";
@@ -40,7 +40,7 @@ export function loadAvailableBookingTimesForDay(
 
 function loadRescheduleBookingSettings(ctx: ActionCtx, details: ValidRescheduleDetails) {
 	return safeTry(async function* () {
-		const settings = yield* getBookingSettingsService(ctx);
+		const settings = yield* queryBookingAvailabilitySettings(ctx);
 
 		return ok({ details, settings });
 	});

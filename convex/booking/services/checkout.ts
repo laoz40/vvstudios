@@ -28,12 +28,7 @@ import {
 	rejectPendingPaymentSlotConflict
 } from "#convex/sessions/lib/pendingCheckoutSession";
 import { getBookingAvailabilitySettings } from "#convex/booking/lib/settings";
-import { checkBookingSubmitRateLimit } from "#convex/shared/services/rateLimits";
 import { checkSessionMeetsAvailabilitySettings } from "#convex/sessions/services/calendarTime";
-
-export function enforceBookingSubmitRateLimit(ctx: MutationCtx, submitRateLimitKey: string) {
-	return checkBookingSubmitRateLimit(ctx, submitRateLimitKey);
-}
 
 export function rejectCheckoutSlotUnavailable(
 	ctx: MutationCtx,

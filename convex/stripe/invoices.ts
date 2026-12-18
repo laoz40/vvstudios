@@ -4,11 +4,11 @@ import { v } from "convex/values";
 import { ok, safeTry } from "neverthrow";
 import { tupleErr, tupleOk } from "#/lib/result";
 import { action } from "#convex/_generated/server";
+import { getBookingSettingsService } from "#convex/booking/services/settings";
 import { requirePermissionActions } from "#convex/shared/services/authPermissions";
 import {
 	loadAdminBookingForReceiptPdf,
 	loadAdminPackageForReceiptPdf,
-	loadBookingSettingsForPdf,
 	loadPublicBookingInvoiceDownload,
 	loadPublicPackageReceiptDownload,
 	renderBookingInvoicePdfPayload,
@@ -25,7 +25,7 @@ export const getBookingReceiptPdfByStripeSessionId = action({
 				args.stripeSessionId
 			);
 
-			const bookingSettings = yield* loadBookingSettingsForPdf(ctx);
+			const bookingSettings = yield* getBookingSettingsService(ctx);
 
 			const receiptPdf = yield* renderBookingReceiptPdfPayload(
 				booking,
@@ -46,7 +46,7 @@ export const getBookingInvoicePdfByStripeSessionId = action({
 				args.stripeSessionId
 			);
 
-			const bookingSettings = yield* loadBookingSettingsForPdf(ctx);
+			const bookingSettings = yield* getBookingSettingsService(ctx);
 
 			const invoicePdf = yield* renderBookingInvoicePdfPayload(
 				booking,
@@ -67,7 +67,7 @@ export const getPackageReceiptPdfById = action({
 				args.packageId
 			);
 
-			const bookingSettings = yield* loadBookingSettingsForPdf(ctx);
+			const bookingSettings = yield* getBookingSettingsService(ctx);
 
 			const receiptPdf = yield* renderPackageReceiptPdfPayload(
 				packageRecord,
@@ -90,7 +90,7 @@ export const getAdminBookingReceiptPdfByBookingId = action({
 				args.bookingId
 			);
 
-			const bookingSettings = yield* loadBookingSettingsForPdf(ctx);
+			const bookingSettings = yield* getBookingSettingsService(ctx);
 
 			const receiptPdf = yield* renderBookingReceiptPdfPayload(
 				booking,
@@ -113,7 +113,7 @@ export const getAdminPackageReceiptPdfById = action({
 				args.packageId
 			);
 
-			const bookingSettings = yield* loadBookingSettingsForPdf(ctx);
+			const bookingSettings = yield* getBookingSettingsService(ctx);
 
 			const receiptPdf = yield* renderPackageReceiptPdfPayload(
 				packageRecord,
