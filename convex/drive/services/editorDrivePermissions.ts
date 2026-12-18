@@ -10,13 +10,13 @@ import {
 	requireBookingIdForEditorAccessSetup,
 	requireEditorFolder,
 	requireEditorFolders,
-	writeEditorPermissionsReady,
+	markEditorPermissionsReady,
 	saveEditorPermissionsStatus,
 	saveFailedEditorAssignmentEmailResult,
-	saveSentEditorAssignmentEmailAfterSend,
+	saveSentEditorAssignmentEmailResult,
 	ignoreNonSendableEditorAssignmentEmail,
 	writePreviousEditorDriveAccessCleared,
-	clearFailedEditorDriveAccess,
+	clearFailedEditorDriveAccessRecord,
 	loadEditorDriveSetup
 } from "#convex/drive/lib/editorDrivePermissionsSteps";
 import { queryDriveSetup } from "#convex/drive/lib/driveSetupLoad";
@@ -167,7 +167,7 @@ function grantEditorDrivePermissions(
 		yield* requireEditorFolders(setup);
 		const drive = yield* loadDriveClient();
 		yield* applyEditorDrivePermissionsForDrive(ctx, setup, drive);
-		yield* writeEditorPermissionsReady(ctx, setup);
+		yield* markEditorPermissionsReady(ctx, setup);
 
 		return ok(null);
 	});
@@ -196,7 +196,7 @@ function sendClaimedEditorAssignmentEmail(ctx: ActionCtx, claim: EditorAssignmen
 			sessionStartAt: claim.sessionStartAt
 		});
 
-		return ok(yield* saveSentEditorAssignmentEmailAfterSend(ctx, claim));
+		return ok(yield* saveSentEditorAssignmentEmailResult(ctx, claim));
 	});
 
 	return sendAndSave.orElse((error) => recordFailedEditorAssignmentEmail(ctx, claim, error));
@@ -363,7 +363,7 @@ export function removeFailedEditorDriveAccess(
 		const drive = yield* loadDriveClientIfNeeded(removal !== null);
 		yield* revokeFailedEditorDrivePermissions(drive, removal);
 
-		return ok(yield* clearFailedEditorDriveAccess(ctx, removal));
+		return ok(yield* clearFailedEditorDriveAccessRecord(ctx, removal));
 	});
 }
 

@@ -70,10 +70,6 @@ export function markEditorPermissionsReady(ctx: ActionCtx, setup: EditorDriveSet
 	return saveEditorPermissionsStatus(ctx, setup, "ready");
 }
 
-export function writeEditorPermissionsReady(ctx: ActionCtx, setup: EditorDriveSetupRecord) {
-	return markEditorPermissionsReady(ctx, setup);
-}
-
 export function saveSentEditorAssignmentEmailResult(
 	ctx: ActionCtx,
 	claim: EditorAssignmentEmailClaim
@@ -100,13 +96,6 @@ export function saveFailedEditorAssignmentEmailResult(
 			status: "failed"
 		})
 	);
-}
-
-export function saveSentEditorAssignmentEmailAfterSend(
-	ctx: ActionCtx,
-	claim: EditorAssignmentEmailClaim
-) {
-	return saveSentEditorAssignmentEmailResult(ctx, claim);
 }
 
 export function ignoreNonSendableEditorAssignmentEmail(error: DriveEditorPermissionsError) {
@@ -156,10 +145,6 @@ export function clearFailedEditorDriveAccessRecord(
 			retired: removal.editorRetired
 		})
 	);
-}
-
-export function clearFailedEditorDriveAccess(ctx: ActionCtx, removal: FailedEditorRemoval | null) {
-	return clearFailedEditorDriveAccessRecord(ctx, removal);
 }
 
 export function queryEditorAccessToRemove(
