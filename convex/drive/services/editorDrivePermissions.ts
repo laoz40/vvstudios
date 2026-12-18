@@ -1,9 +1,7 @@
 "use node";
 
 import {
-	queryEditorAccessToRemove,
 	writePreviousEditorRemovalFailed,
-	queryFailedEditorRemoval,
 	writeEditorPermission,
 	claimEditorEmail,
 	editorPermissionCleanupFolder,
@@ -62,27 +60,6 @@ export type DriveEditorPermissionsError =
 interface EditorPermissionRequirement {
 	fileId: string;
 	role: "reader" | "writer";
-}
-
-export function loadEditorDriveAccessToRemove(
-	ctx: ActionCtx,
-	args: { bookingId: Id<"bookings">; editorTokenIdentifier: string } | null
-): ResultAsync<EditorDriveAccessToRemove | null, DriveEditorPermissionsError> {
-	return queryEditorAccessToRemove(ctx, args);
-}
-
-export function markPreviousEditorRemovalFailed(
-	ctx: ActionCtx,
-	args: { bookingId: Id<"bookings">; editorTokenIdentifier: string }
-): ResultAsync<null, DriveEditorPermissionsError> {
-	return writePreviousEditorRemovalFailed(ctx, args);
-}
-
-export function loadFailedEditorRemoval(
-	ctx: ActionCtx,
-	args: { bookingId: Id<"bookings"> } | null
-): ResultAsync<FailedEditorRemoval | null, DriveEditorPermissionsError> {
-	return queryFailedEditorRemoval(ctx, args);
 }
 
 function requireEditorPermission(
@@ -431,7 +408,7 @@ function recordUnsavedEditorPermissionRemovalFailure(
 	removalError: DriveEditorPermissionsError
 ) {
 	return safeTry(async function* () {
-		yield* markPreviousEditorRemovalFailed(ctx, {
+		yield* writePreviousEditorRemovalFailed(ctx, {
 			bookingId: setup.booking._id,
 			editorTokenIdentifier: setup.editor.tokenIdentifier
 		});
