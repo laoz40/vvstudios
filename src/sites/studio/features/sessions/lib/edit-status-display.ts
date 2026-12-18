@@ -93,9 +93,7 @@ export type DeliverableStatus = NonNullable<Doc<"bookings">["editStatus"]>;
 
 type DeliverableDisplayStatus = DeliverableStatus | "unassigned";
 
-type SessionRecord = Doc<"bookings">;
-
-type SessionStatus = SessionRecord["status"];
+type SessionStatus = Doc<"bookings">["status"];
 
 export const sessionStatusLabelMap: Record<SessionStatus, string> = {
 	abandoned: "Abandoned",
@@ -205,11 +203,21 @@ export function getEditorDeliverableBadgeStyles(status: DeliverableStatus) {
 	};
 }
 
-export function getDeliverableStatus(session: SessionRecord): DeliverableStatus {
+interface DeliverableStatusInput {
+	editStatus?: Doc<"bookings">["editStatus"];
+}
+
+export function getDeliverableStatus(session: DeliverableStatusInput): DeliverableStatus {
 	return session.editStatus ?? "to_edit";
 }
 
-export function isDeliverableSession(session: SessionRecord, now = Date.now()) {
+interface DeliverableSessionInput {
+	status: SessionStatus;
+	date: Doc<"bookings">["date"];
+	time: Doc<"bookings">["time"];
+}
+
+export function isDeliverableSession(session: DeliverableSessionInput, now = Date.now()) {
 	if (session.status !== "confirmed" && session.status !== "email_failed") {
 		return false;
 	}
