@@ -106,6 +106,7 @@
 		"no-undef": "error",
 		"no-unreachable": "error",
 		"project/no-em-dash": "error",
+		"project/no-forwarding-wrapper": "error",
 		"project/no-indexed-return-type": "error",
 		"project/no-intersection-types": "error",
 		"naming/no-vague-function-names": "error",
@@ -408,6 +409,7 @@
 			"files": ["src/components/ui/**"],
 			"plugins": ["jsx-a11y"],
 			"rules": {
+				"project/no-forwarding-wrapper": "off",
 				"project/no-use-effect": "off",
 				"project/no-intersection-types": "off",
 				"typescript/consistent-type-definitions": "off",

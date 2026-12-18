@@ -1,13 +1,12 @@
 import path from "node:path";
 import * as ts from "typescript/unstable/ast";
 import { ModuleGraph } from "./shared/module-graph.ts";
-import { isConvexHandlerFile, isConvexLibFile, isConvexServiceFile } from "./shared/paths.ts";
-
-const BOUNDARY_LIBS = new Set([
-	"convex/shared/lib/result.ts",
-	"convex/shared/lib/logger.ts",
-	"convex/shared/lib/driveValidators.ts"
-]);
+import {
+	CONVEX_BOUNDARY_LIB_PATHS,
+	isConvexLibFile,
+	isConvexServiceFile
+} from "./shared/paths.ts";
+import { checkConvexServiceWrappers, isConvexCheckHandler } from "./shared/service-wrappers.ts";
 
 const MESSAGES = {
 	libService: "Lib must not depend on services, including through re-exports.",
@@ -34,11 +33,7 @@ export function checkConvexLayers(root: string): string[] {
 			const relative = path.relative(root, file).replaceAll("\\", "/");
 			const lib = isConvexLibFile(file);
 			const service = isConvexServiceFile(file);
-			const handler =
-				!lib &&
-				!service &&
-				relative !== "convex/devSeed.ts" &&
-				(isConvexHandlerFile(file) || graph.isEndpoint(file));
+			const handler = isConvexCheckHandler(graph, file, relative);
 			const report = (node: ts.Node, rule: keyof typeof MESSAGES) => {
 				const before = source.text.slice(0, ts.skipTrivia(source.text, node.pos)).split("\n");
 				const line = before.length;
@@ -71,7 +66,7 @@ export function checkConvexLayers(root: string): string[] {
 					files.some(
 						(target) =>
 							isConvexLibFile(target) &&
-							!BOUNDARY_LIBS.has(path.relative(root, target).replaceAll("\\", "/"))
+							!CONVEX_BOUNDARY_LIB_PATHS.has(path.relative(root, target).replaceAll("\\", "/"))
 					)
 				)
 					report(dependency.node, "handlerLibImport");
@@ -109,6 +104,7 @@ export function checkConvexLayers(root: string): string[] {
 				}
 			}
 		}
+		violations.push(...checkConvexServiceWrappers(graph, root));
 		return violations.sort();
 	} finally {
 		graph.close();
