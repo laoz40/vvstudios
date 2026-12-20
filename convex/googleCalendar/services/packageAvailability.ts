@@ -2,9 +2,10 @@
 
 import { ok, ResultAsync, safeTry } from "neverthrow";
 import type { ActionCtx } from "#convex/_generated/server";
-import { loadPackageByToken } from "#convex/googleCalendar/lib/packageAvailability";
 import {
 	groupedPackageBusyWindows,
+	loadActiveReservationBusyWindows,
+	loadPackageByToken,
 	packageAvailabilityDates,
 	type PackageAvailabilityContext
 } from "#convex/googleCalendar/lib/packageAvailability";
@@ -48,20 +49,28 @@ interface PackageAvailabilityWithBusyWindows extends PackageAvailabilityContext 
 }
 
 export function loadPackageBookableRangeBusyWindows(
+	ctx: ActionCtx,
 	context: PackageAvailabilityContext
 ): ResultAsync<PackageAvailabilityWithBusyWindows, PackageAvailabilityError> {
 	return safeTry(async function* () {
-		const busyWindows = yield* tryGoogleCalendarAvailability(() =>
-			getBusyWindowsInRange({
-				calendar: context.client.calendar,
-				calendarIds: context.client.calendarIds,
+		const [calendarBusyWindows, reservationBusyWindows] = yield* ResultAsync.combine([
+			tryGoogleCalendarAvailability(() =>
+				getBusyWindowsInRange({
+					calendar: context.client.calendar,
+					calendarIds: context.client.calendarIds,
+					timeMax: context.availabilityRange.timeMax,
+					timeMin: context.availabilityRange.timeMin,
+					timeZone: context.client.timeZone
+				})
+			),
+			loadActiveReservationBusyWindows(ctx, {
+				now: Date.now(),
 				timeMax: context.availabilityRange.timeMax,
-				timeMin: context.availabilityRange.timeMin,
-				timeZone: context.client.timeZone
+				timeMin: context.availabilityRange.timeMin
 			})
-		);
+		]);
 
-		return ok({ ...context, busyWindows });
+		return ok({ ...context, busyWindows: [...calendarBusyWindows, ...reservationBusyWindows] });
 	});
 }
 

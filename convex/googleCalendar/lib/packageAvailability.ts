@@ -22,6 +22,15 @@ export function loadPackageByToken(ctx: ActionCtx, token: string) {
 	);
 }
 
+export function loadActiveReservationBusyWindows(
+	ctx: ActionCtx,
+	args: { now: number; timeMax: string; timeMin: string }
+) {
+	return fromConvexTuple(
+		ctx.runQuery(internal.sessions.scheduling.getActiveReservationBusyWindows, args)
+	);
+}
+
 export function packageAvailabilityDates(packageFromDb: { expiresAt: number }) {
 	return {
 		startDate: formatDateValue(startOfToday()),
