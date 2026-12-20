@@ -203,3 +203,11 @@ Check for an equivalent proposal before adding an entry. Keep unapproved entries
 - Risk: 7/10. Overbooking grants unpaid studio sessions and stray Calendar events block real studio availability until removed manually.
 - Gap: `convex/tests/packageScheduling.test.ts` checks invalid, expired, and valid paid tokens only, and `convex/tests/packageCalendarErrors.test.ts` covers event creation and replacement without testing a rejected save after calendar creation.
 - Level: extend Convex endpoint integration coverage through `api.packages.scheduling.createPackageSession` with Google Calendar stubbed via MSW. Browser E2E cannot deterministically reproduce a competing last-slot mutation rejection between Calendar creation and final save.
+
+### Enforce studio slot conflicts and active holds in package scheduling
+
+- Behavior: `getPackageBusyWindows` includes active Convex studio holds within the bookable range while ignoring expired or out-of-range holds. `createPackageSession` rejects slots overlapping confirmed bookings, `email_failed` bookings, or active holds before creating a Google Calendar event, allows expired holds, and deletes any newly created Calendar event if a conflicting booking or hold appears before the final save.
+- Regression: a package session double-books a studio slot held by an in-flight booking or reschedule, offers a held slot in the picker, or leaves an orphan Google Calendar event after a mid-flight conflict.
+- Risk: 8/10. Double-booked studio sessions cause scheduling conflicts for paying customers and stray Calendar events block real availability until removed manually.
+- Gap: `convex/tests/packageScheduling.test.ts` checks token validity and basic session creation only; `e2e/package-payment.spec.ts` does not exercise concurrent holds or mid-flight conflicts.
+- Level: extend Convex endpoint integration coverage in `convex/tests/packageScheduling.test.ts` through `api.packages.scheduling.createPackageSession` and `api.packages.schedulingCalendar.getPackageBusyWindows` with Google Calendar stubbed via MSW. Browser E2E cannot deterministically reproduce a mid-flight hold appearing between Calendar creation and final save.

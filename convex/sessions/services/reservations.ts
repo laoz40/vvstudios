@@ -1,4 +1,4 @@
-import { ok, ResultAsync, safeTry } from "neverthrow";
+import { err, ok, ResultAsync, safeTry } from "neverthrow";
 import type { Id } from "#convex/_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
 import { getBookingRow } from "#convex/sessions/lib/lookup";
@@ -7,27 +7,51 @@ import {
 	type SessionReservation
 } from "#convex/sessions/lib/reservations";
 import {
+	clearMatchingReservation,
 	collectActiveReservationBookings,
 	collectConfirmedBookingsForSlot,
-	loadConfirmedReservationBookings,
-	loadActiveReservationBookings,
-	requireNonConflictingStudioSlot,
+	reservationConflictsWithSlot,
 	toActiveReservationBusyWindows,
-	writeAvailableReservation,
-	clearMatchingReservation,
+	writeSessionReservation,
 	type ReserveSessionArgs,
 	type SlotConflictCheckArgs
 } from "#convex/sessions/lib/reservationsSteps";
 import { getSessionFromDb } from "#convex/sessions/services/lookup";
 
+function hasConflictingStudioSlot(
+	ctx: QueryCtx | MutationCtx,
+	args: SlotConflictCheckArgs
+): ResultAsync<boolean, never> {
+	return ResultAsync.combine([
+		collectConfirmedBookingsForSlot(ctx, args),
+		collectActiveReservationBookings(ctx, args.now - SLOT_RESERVATION_TTL_MS)
+	]).map(([confirmedBookings, activeReservations]) =>
+		reservationConflictsWithSlot({
+			excludeBookingId: args.excludeBookingId,
+			duration: args.duration,
+			sessionStartAt: args.sessionStartAt,
+			eventBufferMinutes: args.eventBufferMinutes,
+			confirmedBookings,
+			activeReservations
+		})
+	);
+}
+
 export function reserveSessionTime(ctx: MutationCtx, args: ReserveSessionArgs) {
 	return safeTry(async function* () {
 		const session = yield* getSessionFromDb(ctx, args.bookingId);
-		const reservationInput = { ctx, args, session };
-		const confirmedBookings = yield* loadConfirmedReservationBookings(reservationInput);
-		const activeBookings = yield* loadActiveReservationBookings(confirmedBookings);
 
-		return ok(yield* writeAvailableReservation(activeBookings));
+		const hasConflict = yield* hasConflictingStudioSlot(ctx, {
+			excludeBookingId: session._id,
+			duration: args.duration,
+			sessionStartAt: args.sessionStartAt,
+			eventBufferMinutes: args.eventBufferMinutes,
+			now: args.now
+		});
+
+		if (hasConflict) return ok({ outcome: "unavailable" as const });
+
+		return ok(yield* writeSessionReservation(ctx, args, session));
 	});
 }
 
@@ -56,21 +80,11 @@ export function listActiveReservationBusyWindows(
 export function rejectConflictingStudioSlot(
 	ctx: QueryCtx | MutationCtx,
 	args: SlotConflictCheckArgs
-) {
+): ResultAsync<null, { reason: "BOOKING_TIME_UNAVAILABLE" }> {
 	return safeTry(async function* () {
-		const [confirmedBookings, activeReservations] = yield* ResultAsync.combine([
-			collectConfirmedBookingsForSlot(ctx, args),
-			collectActiveReservationBookings(ctx, args.now - SLOT_RESERVATION_TTL_MS)
-		]);
+		const hasConflict = yield* hasConflictingStudioSlot(ctx, args);
 
-		yield* requireNonConflictingStudioSlot({
-			excludeBookingId: args.excludeBookingId,
-			duration: args.duration,
-			sessionStartAt: args.sessionStartAt,
-			eventBufferMinutes: args.eventBufferMinutes,
-			confirmedBookings,
-			activeReservations
-		});
+		if (hasConflict) return err({ reason: "BOOKING_TIME_UNAVAILABLE" as const });
 
 		return ok(null);
 	});
