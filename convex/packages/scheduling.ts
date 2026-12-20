@@ -22,8 +22,8 @@ import {
 import {
 	clearReminderAndSchedulePackageAdjustment,
 	getEditablePackageSession,
-	rejectFullOrConflictingPackageAndParseStartTime,
-	rejectUnavailableOrFullPackageAndParseStartTime,
+	revalidatePackageSessionStartAt,
+	validatePackageSessionStartAt,
 	rejectUnavailableRescheduleAndParseStartTime,
 	insertPackageSessionBookingRow,
 	loadValidPackageAndBookingSettings,
@@ -221,7 +221,7 @@ export const validatePackageSessionRequest = internalQuery({
 		safeTry(async function* () {
 			const { packageRecord, settings } = yield* loadValidPackageAndBookingSettings(ctx, args);
 
-			const sessionStartAt = yield* rejectUnavailableOrFullPackageAndParseStartTime(
+			const sessionStartAt = yield* validatePackageSessionStartAt(
 				ctx,
 				args,
 				packageRecord,
@@ -276,7 +276,7 @@ export const saveCreatedPackageSession = internalMutation({
 			const { packageFromDb, packageSessions, settings } =
 				yield* loadValidPackageAndCapacityConsumingSessions(ctx, args);
 
-			const sessionStartAt = yield* rejectFullOrConflictingPackageAndParseStartTime(
+			const sessionStartAt = yield* revalidatePackageSessionStartAt(
 				ctx,
 				args,
 				packageFromDb,

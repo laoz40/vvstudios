@@ -92,7 +92,7 @@ export function loadValidPackageAndBookingSettings(
 	});
 }
 
-export function rejectUnavailableOrFullPackageAndParseStartTime(
+export function validatePackageSessionStartAt(
 	ctx: QueryCtx,
 	args: PackageSessionRequestArgs,
 	packageRecord: ValidPackage,
@@ -173,7 +173,7 @@ export function loadValidPackageAndCapacityConsumingSessions(
 	});
 }
 
-export function rejectFullOrConflictingPackageAndParseStartTime(
+export function revalidatePackageSessionStartAt(
 	ctx: MutationCtx,
 	args: { date: string; time: string },
 	packageFromDb: ValidPackage,
