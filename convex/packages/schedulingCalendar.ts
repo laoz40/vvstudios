@@ -58,7 +58,7 @@ export const getPackageBusyWindows = action({
 	> =>
 		await safeTry(async function* () {
 			const availability = yield* loadValidPackageForCalendarAvailability(ctx, args);
-			const busyWindows = yield* loadPackageBookableRangeBusyWindows(availability);
+			const busyWindows = yield* loadPackageBookableRangeBusyWindows(ctx, availability);
 			const groupedBusyWindows = yield* groupPackageBusyWindowsByMonth(busyWindows);
 
 			return ok(groupedBusyWindows);

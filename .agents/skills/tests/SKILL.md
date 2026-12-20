@@ -26,7 +26,7 @@ These examples guide selection; they are not a checklist of tests to add.
 
 - Use E2E tests only. Cover feature behavior and business rules through observable UI outcomes, preferably within existing user journeys rather than separate tests for every rule.
 - Do not introduce unit or integration tests without explicit user approval and a concrete risk that E2E cannot adequately or practically verify.
-- Don't write new tests without explicit user approval. Instead record candidates in [test proposals](../../../docs/test-proposals.md) and continue implementation. Remember it's ok to not add a test for each change.
+- Don't write new tests — including adding new `test()`/`it()` cases to existing test files — without explicit user approval. Instead record candidates in [test proposals](../../../docs/test-proposals.md) and continue implementation. Remember it's ok to not add a test for each change.
 - Before selecting E2E flows or verifying browser behavior, read the [verification skill](../verify-vvstudios/SKILL.md) for commands, browser prerequisites, and evidence requirements.
 - Preserve the CI session and package checkout tests, which open checkout without completing payment because of Stripe hCaptcha. Local payment, reschedule, and package-scheduling specs protect distinct behavior.
 

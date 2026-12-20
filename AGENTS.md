@@ -53,5 +53,5 @@ Read [GLOSSARY.md](./GLOSSARY.md) before naming domain concepts or writing custo
 
 ## Testing
 
-- Read [tests skill](./.agents/skills/tests/SKILL.md) before proposing or updating tests.
-- Do not write new tests without explicit user approval; record candidates in [docs/test-proposals.md](./docs/test-proposals.md) and continue implementation.
+- Read [tests skill](./.agents/skills/tests/SKILL.md) before proposing, writing, or editing tests.
+- Do not write new tests — including adding new `test()`/`it()` cases to existing test files — without explicit user approval; record candidates in [docs/test-proposals.md](./docs/test-proposals.md) and continue implementation.

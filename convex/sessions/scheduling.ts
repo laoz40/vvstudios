@@ -1,8 +1,12 @@
 import { v } from "convex/values";
 import { ok, safeTry } from "neverthrow";
 import { tupleErr, tupleOk } from "#/lib/result";
-import { internalMutation } from "#convex/_generated/server";
-import { reserveSessionTime, unreserveSessionTime } from "#convex/sessions/services/reservations";
+import { internalMutation, internalQuery } from "#convex/_generated/server";
+import {
+	listActiveReservationBusyWindows,
+	reserveSessionTime,
+	unreserveSessionTime
+} from "#convex/sessions/services/reservations";
 import { bookingDetailsFieldsValidator } from "#convex/sessions/checkout";
 import { bookingAddonsValidator } from "#convex/schema";
 import {
@@ -36,6 +40,11 @@ export const clearSessionReservation = internalMutation({
 	args: { bookingId: v.id("bookings"), reservation: sessionReservationValidator },
 	handler: async (ctx, args) =>
 		(await unreserveSessionTime(ctx, args.bookingId, args.reservation)).match(tupleOk, tupleErr)
+});
+
+export const getActiveReservationBusyWindows = internalQuery({
+	args: { now: v.number(), timeMin: v.string(), timeMax: v.string() },
+	handler: (ctx, args) => listActiveReservationBusyWindows(ctx, args).match(tupleOk, tupleErr)
 });
 
 export const saveAdminSessionUpdate = internalMutation({

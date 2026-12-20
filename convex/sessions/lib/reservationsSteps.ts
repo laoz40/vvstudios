@@ -1,14 +1,13 @@
-import { MAX_BOOKING_DURATION_MINUTES } from "#/domain/booking/catalog";
+import { getDurationMinutes, MAX_BOOKING_DURATION_MINUTES } from "#/domain/booking/catalog";
 import { okAsync, type ResultAsync } from "neverthrow";
 import type { Doc, Id } from "#convex/_generated/dataModel";
-import type { MutationCtx } from "#convex/_generated/server";
-import { doSessionWindowsOverlap } from "#convex/sessions/lib/calendarTime";
+import type { MutationCtx, QueryCtx } from "#convex/_generated/server";
+import { doSessionWindowsOverlap, type BusyWindow } from "#convex/sessions/lib/calendarTime";
 import { okOrThrow } from "#convex/shared/lib/result";
 import {
 	clearedSessionReservationPatch,
 	getReservedTarget,
 	sessionHasReservation,
-	SLOT_RESERVATION_TTL_MS,
 	type SessionReservation
 } from "#convex/sessions/lib/reservations";
 
@@ -30,10 +29,14 @@ function clearBookingReservationFields(ctx: MutationCtx, bookingId: Id<"bookings
 	);
 }
 
-function collectConfirmedBookingsInWindow(
-	ctx: MutationCtx,
-	args: { searchStartAt: number; searchEndAt: number }
+export function collectConfirmedBookingsForSlot(
+	ctx: QueryCtx | MutationCtx,
+	args: { eventBufferMinutes: number; sessionStartAt: number }
 ) {
+	const searchPaddingMs = (MAX_BOOKING_DURATION_MINUTES + args.eventBufferMinutes) * 60 * 1000;
+	const searchStartAt = args.sessionStartAt - searchPaddingMs;
+	const searchEndAt = args.sessionStartAt + searchPaddingMs;
+
 	return okOrThrow(
 		Promise.all([
 			ctx.db
@@ -41,8 +44,8 @@ function collectConfirmedBookingsInWindow(
 				.withIndex("by_status_and_sessionStartAt", (query) =>
 					query
 						.eq("status", "confirmed")
-						.gte("sessionStartAt", args.searchStartAt)
-						.lte("sessionStartAt", args.searchEndAt)
+						.gte("sessionStartAt", searchStartAt)
+						.lte("sessionStartAt", searchEndAt)
 				)
 				.collect(),
 			ctx.db
@@ -50,15 +53,18 @@ function collectConfirmedBookingsInWindow(
 				.withIndex("by_status_and_sessionStartAt", (query) =>
 					query
 						.eq("status", "email_failed")
-						.gte("sessionStartAt", args.searchStartAt)
-						.lte("sessionStartAt", args.searchEndAt)
+						.gte("sessionStartAt", searchStartAt)
+						.lte("sessionStartAt", searchEndAt)
 				)
 				.collect()
 		])
 	).map((rows) => rows.flat());
 }
 
-function collectActiveReservationBookings(ctx: MutationCtx, reservationCreatedAfter: number) {
+export function collectActiveReservationBookings(
+	ctx: QueryCtx | MutationCtx,
+	reservationCreatedAfter: number
+) {
 	return okOrThrow(
 		ctx.db
 			.query("bookings")
@@ -70,7 +76,7 @@ function collectActiveReservationBookings(ctx: MutationCtx, reservationCreatedAf
 }
 
 export function reservationConflictsWithSlot(args: {
-	session: Doc<"bookings">;
+	excludeBookingId?: Id<"bookings">;
 	duration: string;
 	sessionStartAt: number;
 	eventBufferMinutes: number;
@@ -79,7 +85,7 @@ export function reservationConflictsWithSlot(args: {
 }) {
 	const conflictingConfirmedBooking = args.confirmedBookings.some(
 		(candidate) =>
-			candidate._id !== args.session._id &&
+			candidate._id !== args.excludeBookingId &&
 			doSessionWindowsOverlap({
 				firstDuration: args.duration,
 				firstStartAt: args.sessionStartAt,
@@ -90,7 +96,7 @@ export function reservationConflictsWithSlot(args: {
 	);
 
 	const conflictingReservation = args.activeReservations.some((candidate) => {
-		if (candidate._id === args.session._id) return false;
+		if (candidate._id === args.excludeBookingId) return false;
 		const target = getReservedTarget(candidate);
 
 		if (target === null) return false;
@@ -107,6 +113,46 @@ export function reservationConflictsWithSlot(args: {
 	return conflictingConfirmedBooking || conflictingReservation;
 }
 
+export interface SlotConflictCheckArgs {
+	duration: string;
+	eventBufferMinutes: number;
+	excludeBookingId?: Id<"bookings">;
+	now: number;
+	sessionStartAt: number;
+}
+
+export function toActiveReservationBusyWindows(
+	activeReservations: Doc<"bookings">[],
+	timeMin: string,
+	timeMax: string
+): BusyWindow[] {
+	const rangeStartMs = Date.parse(timeMin);
+	const rangeEndMs = Date.parse(timeMax);
+	const busyWindows: BusyWindow[] = [];
+
+	for (const booking of activeReservations) {
+		const target = getReservedTarget(booking);
+
+		if (target === null) continue;
+
+		const durationMinutes = getDurationMinutes(target.duration);
+
+		if (durationMinutes === null) continue;
+
+		const startMs = target.sessionStartAt;
+		const endMs = startMs + durationMinutes * 60 * 1000;
+
+		if (endMs <= rangeStartMs || startMs >= rangeEndMs) continue;
+
+		busyWindows.push({
+			start: new Date(startMs).toISOString(),
+			end: new Date(endMs).toISOString()
+		});
+	}
+
+	return busyWindows;
+}
+
 export interface ReserveSessionArgs {
 	bookingId: Id<"bookings">;
 	duration: string;
@@ -119,54 +165,11 @@ export type ReserveSessionOutcome =
 	| { outcome: "unavailable" }
 	| { outcome: "reserved"; reservation: SessionReservation };
 
-export interface ReservationContext {
-	ctx: MutationCtx;
-	args: ReserveSessionArgs;
-	session: Doc<"bookings">;
-}
-
-export function loadConfirmedReservationBookings(context: ReservationContext) {
-	const searchPaddingMs =
-		(MAX_BOOKING_DURATION_MINUTES + context.args.eventBufferMinutes) * 60 * 1000;
-
-	return collectConfirmedBookingsInWindow(context.ctx, {
-		searchStartAt: context.args.sessionStartAt - searchPaddingMs,
-		searchEndAt: context.args.sessionStartAt + searchPaddingMs
-	}).map((confirmedBookings) => ({ ...context, confirmedBookings }));
-}
-
-interface ConfirmedReservationContext extends ReservationContext {
-	confirmedBookings: Doc<"bookings">[];
-}
-
-interface LoadedReservationContext extends ConfirmedReservationContext {
-	activeReservations: Doc<"bookings">[];
-}
-
-export function loadActiveReservationBookings(context: ConfirmedReservationContext) {
-	return collectActiveReservationBookings(
-		context.ctx,
-		context.args.now - SLOT_RESERVATION_TTL_MS
-	).map((activeReservations) => ({ ...context, activeReservations }));
-}
-
-export function writeAvailableReservation(
-	context: LoadedReservationContext
+export function writeSessionReservation(
+	ctx: MutationCtx,
+	args: ReserveSessionArgs,
+	session: Doc<"bookings">
 ): ResultAsync<ReserveSessionOutcome, never> {
-	const { ctx, args, session, confirmedBookings, activeReservations } = context;
-
-	if (
-		reservationConflictsWithSlot({
-			session,
-			duration: args.duration,
-			sessionStartAt: args.sessionStartAt,
-			eventBufferMinutes: args.eventBufferMinutes,
-			confirmedBookings,
-			activeReservations
-		})
-	)
-		return okAsync({ outcome: "unavailable" });
-
 	const reservedAt = Math.max(args.now, (session.reservationCreatedAt ?? 0) + 1);
 
 	const reservation = { reservedAt, sessionStartAt: args.sessionStartAt, duration: args.duration };
