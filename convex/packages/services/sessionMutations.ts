@@ -8,6 +8,7 @@ import { scheduleDriveSetup } from "#convex/drive/lib/driveScheduling";
 import { getOrCreateDriveClientId } from "#convex/drive/services/setup";
 import { getSessionStartAt } from "#convex/sessions/lib/adminEdit";
 import { insertBookingWithClientNotes } from "#convex/sessions/lib/insertBooking";
+import { rejectConflictingStudioSlot } from "#convex/sessions/services/reservations";
 
 import { schedulePackageAdjustmentWhenSessionsComplete } from "#convex/packages/lib/adjustmentJobs";
 import {
@@ -114,6 +115,13 @@ export function rejectUnavailableOrFullPackageAndParseStartTime(
 			env.GOOGLE_CALENDAR_TIMEZONE
 		);
 
+		yield* rejectConflictingStudioSlot(ctx, {
+			duration: packageRecord.duration,
+			eventBufferMinutes: settings.eventBufferMinutes,
+			now: args.now,
+			sessionStartAt
+		});
+
 		return ok(sessionStartAt);
 	});
 }
@@ -153,6 +161,7 @@ export function loadValidPackageAndCapacityConsumingSessions(
 ) {
 	return safeTry(async function* () {
 		const packageFromDb = yield* getValidPackageByToken(ctx, args.token, args.now);
+		const settings = yield* getBookingAvailabilitySettings(ctx);
 
 		const packageSessions = yield* getCapacityConsumingPackageSessions(
 			ctx,
@@ -160,16 +169,18 @@ export function loadValidPackageAndCapacityConsumingSessions(
 			packageFromDb.packageSize
 		);
 
-		return ok({ packageFromDb, packageSessions });
+		return ok({ packageFromDb, packageSessions, settings });
 	});
 }
 
-export function rejectFullPackageAndParseSessionStartTime(
+export function rejectFullOrConflictingPackageAndParseStartTime(
+	ctx: MutationCtx,
 	args: { date: string; time: string },
 	packageFromDb: ValidPackage,
-	packageSessions: Doc<"bookings">[]
+	packageSessions: Doc<"bookings">[],
+	settings: BookingAvailabilitySettings
 ) {
-	return safeTry(function* () {
+	return safeTry(async function* () {
 		yield* requireRemainingPackageCapacity(packageFromDb, packageSessions);
 
 		const sessionStartAt = yield* getSessionStartAt(
@@ -177,6 +188,13 @@ export function rejectFullPackageAndParseSessionStartTime(
 			args.time,
 			env.GOOGLE_CALENDAR_TIMEZONE
 		);
+
+		yield* rejectConflictingStudioSlot(ctx, {
+			duration: packageFromDb.duration,
+			eventBufferMinutes: settings.eventBufferMinutes,
+			now: Date.now(),
+			sessionStartAt
+		});
 
 		return ok(sessionStartAt);
 	});
