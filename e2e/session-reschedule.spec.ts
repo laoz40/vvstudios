@@ -13,6 +13,7 @@
  *    Slot indices rotate across runs so reruns are less likely to hit the same Google Calendar window.
  */
 import { test } from "@playwright/test";
+import { localE2eUrl } from "./helpers/local-url";
 import {
 	agreeToTerms,
 	closePaymentModal,
@@ -63,7 +64,7 @@ test.describe("session reschedule", () => {
 				since: startedAt
 			});
 
-			await page.goto(rescheduleUrl);
+			await page.goto(localE2eUrl(rescheduleUrl));
 
 			const previousBooking = await readExistingBookingSummary(page);
 			await completeReschedule(page, {

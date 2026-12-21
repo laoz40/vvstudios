@@ -21,19 +21,18 @@ Choose the command for the changed flow:
 
 When Convex functions changed, follow the [Convex deployment workflow](../../../docs/convex-three-layers.md#workflow) before running E2E. Add `--convex` to the selected verification command when that workflow permits; the runner completes deployment before E2E starts.
 
-Payment E2E requires headed Chromium. When a graphical display is unavailable (for example, in a remote shell), use `xvfb-run -a` if it is available, such as `xvfb-run -a bun run test:e2e:session-payment --headed`. Do not switch payment E2E to headless mode; Stripe hCaptcha requires headed Chromium. If neither a display nor `xvfb-run` is available, tell the user and ask whether they want Xvfb installed. The verification runner's display preflight applies when using `bun run verify --e2e ...`; in remote environments, invoke the headed Playwright script directly under `xvfb-run` after the same doctor and launch checks.
+Payment E2E requires headed Chromium. When a graphical display is unavailable (for example, in a remote shell), use `xvfb-run -a` if it is available, such as `xvfb-run -a bun run test:e2e:isolated e2e/session-payment.spec.ts --workers=1 --timeout=90000 --headed`. Do not switch payment E2E to headless mode; Stripe hCaptcha requires headed Chromium. If neither a display nor `xvfb-run` is available, tell the user and ask whether they want Xvfb installed. The verification runner's display preflight applies when using `bun run verify --e2e ...`; in remote environments, use the isolated launcher under `xvfb-run`.
 
-## Launch
+## Launch for manual browser checks
 
 1. From repo root, install deps if needed: `bun i`.
 2. Require `.env.local` with these names set (never log values): `VITE_CONVEX_URL`, `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_STRIPE_PUBLISHABLE_KEY`, `VITE_FREE_TOUR_URL`.
 3. Convex is **shared cloud**. Do not start a long-running `convex dev`. Use `npx convex dev --once` only when function code changed and no `convex dev` is already running elsewhere.
 4. **One Vite on port 3000** (`127.0.0.1`, `strictPort` in `vite.config.ts`). If something else listens on 3000, run doctor. If it is not the pid recorded by this skill, **refuse** to drive or start another instance.
-5. **No parallel booking proofs** on the same Convex deployment. Run payment, package, and reschedule Playwright scripts with `--workers=1` (already set in `package.json` for those scripts).
-6. Start the app: `bun run dev` from repo root, or use the launch helper (writes pid/log under this skill's `state/`).
-7. **Ready** when `GET http://localhost:3000` returns HTML whose `<title>` matches `/Podcast Studio Hire Sydney | VV Studios/`.
-8. Record the **listener pid** on port 3000 in `.agents/skills/verify-vvstudios/state/dev.pid` and the `bun run dev` spawn pid in `state/dev.spawn.pid`. Append stdout/stderr to `state/dev.log`.
-9. Optional `bun run convex:seed-dev` seeds **dashboard admin data only**. Do not use it to prove customer booking flows. Create customer state through the UI (see repo `tests` skill).
+5. Start the app: `bun run dev` from repo root, or use the launch helper (writes pid/log under this skill's `state/`).
+6. **Ready** when `GET http://localhost:3000` returns HTML whose `<title>` matches `/Podcast Studio Hire Sydney | VV Studios/`.
+7. Record the **listener pid** on port 3000 in `.agents/skills/verify-vvstudios/state/dev.pid` and the `bun run dev` spawn pid in `state/dev.spawn.pid`. Append stdout/stderr to `state/dev.log`.
+8. Optional `bun run convex:seed-dev` seeds **dashboard admin data only**. Do not use it to prove customer booking flows. Create customer state through the UI (see repo `tests` skill).
 
 Exact helper invocations (from repo root):
 
@@ -57,6 +56,12 @@ bun .agents/skills/verify-vvstudios/doctor.ts
 
 Checks HTTP on port 3000, home document title, whether `state/dev.pid` matches a live process that owns the listener (via `ss`), and that required env **names** exist (values loaded from `.env.local`, never printed). Exit **0** when you may launch or drive **our** server, or when port 3000 is free and env is complete. Exit **1** with a single-line reason when a foreign listener, wrong title, stale pid, or missing env blocks verification.
 
+## E2E with an isolated server
+
+Run `bun run test:e2e:isolated e2e/session-payment.spec.ts --workers=1 --headed` (or select another spec). Use this launcher for E2E so each run gets its own server. The launcher starts Vite on an available port and passes its URL to Playwright. Shared booking slots and Convex data can still conflict between runs. Use `xvfb-run -a` before the command if headed Chromium has no display. Each run stores artifacts in a separate system temporary directory, printed by Playwright on failure. The launcher stops its server when the run ends.
+
+For payment tests, Playwright redirects the configured `http://localhost:3000/booking-complete` return to the isolated server, and translates matching local email links before opening them. This does not verify the origin in the original link. Normal commands and manual testing retain the port 3000 workflow.
+
 ## Drive
 
 Read [features/README.md](./features/README.md), then the feature file for the flow under test.
@@ -67,9 +72,9 @@ Read [features/README.md](./features/README.md), then the feature file for the f
 | --- | --- | --- |
 | CI-safe smoke | `bun run test:e2e` | Always runs `home.spec.ts` and `book.spec.ts`; extra CLI args are appended, not a filter |
 | Home title only | `bunx playwright test e2e/home.spec.ts --workers=1` | Document title on `/` |
-| Single session pay + confirm | `bun run test:e2e:session-payment --headed` | Local only; Stripe test card, hCaptcha. In remote shells, prefix with `xvfb-run -a` when no display is available. |
-| Package pay + schedule session 1 | `bun run test:e2e:package-payment --headed` | Needs `E2E_RESEND_API_KEY` or `RESEND_API_KEY` in `.env.local`; Convex `STRIPE_CHECKOUT_RETURN_URL` origin must be `http://localhost:3000`. In remote shells, prefix with `xvfb-run -a` when no display is available. |
-| Book, pay, reschedule | `bun run test:e2e:session-reschedule --headed` | Same Resend key and `STRIPE_CHECKOUT_RETURN_URL` origin. In remote shells, prefix with `xvfb-run -a` when no display is available. |
+| Single session pay + confirm | `bun run test:e2e:isolated e2e/session-payment.spec.ts --workers=1 --timeout=90000 --headed` | Local only; Stripe test card, hCaptcha. In remote shells, prefix with `xvfb-run -a` when no display is available. |
+| Package pay + schedule session 1 | `bun run test:e2e:isolated e2e/package-payment.spec.ts --workers=1 --timeout=180000 --headed` | Needs `E2E_RESEND_API_KEY` or `RESEND_API_KEY` in `.env.local`; Convex `STRIPE_CHECKOUT_RETURN_URL` origin must be `http://localhost:3000`. In remote shells, prefix with `xvfb-run -a` when no display is available. |
+| Book, pay, reschedule | `bun run test:e2e:isolated e2e/session-reschedule.spec.ts --workers=1 --timeout=180000 --headed` | Same Resend key and `STRIPE_CHECKOUT_RETURN_URL` origin. In remote shells, prefix with `xvfb-run -a` when no display is available. |
 | Clerk login + admin dashboard | `bun .agents/skills/verify-vvstudios/drive-auth.ts` | Needs `E2E_ADMIN_EMAIL` and `E2E_CLERK_SECRET_KEY` or `CLERK_SECRET_KEY`. Admin role only. |
 | Editor dashboard | `bun .agents/skills/verify-vvstudios/drive-editor.ts` | Creates a temp Clerk editor (`+clerk_test` email), assigns a past confirmed session as admin, asserts the customer on **Edits** / **History**, restores assignment, retires the profile, deletes the Clerk user |
 

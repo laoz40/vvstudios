@@ -22,10 +22,10 @@ Preconditions:
 
 - `E2E_RESEND_API_KEY` or `RESEND_API_KEY` in `.env.local` (same Resend account Convex uses).
 - Convex `STRIPE_CHECKOUT_RETURN_URL` origin must be `http://localhost:3000` so the emailed scheduling link opens in Playwright.
-- Stripe test keys and our dev server on port 3000.
-- Run `bun run test:e2e:package-payment --headed` with `--workers=1` (script default). In a remote shell without a display, prefix it with `xvfb-run -a` if available. If neither is available, tell the user and ask whether they want Xvfb installed.
+- Stripe test keys; the isolated launcher starts the dev server.
+- Run `bun run test:e2e:isolated e2e/package-payment.spec.ts --workers=1 --timeout=180000 --headed`. In a remote shell without a display, prefix it with `xvfb-run -a` if available. If neither is available, tell the user and ask whether they want Xvfb installed.
 
-- **Package checkout and email.** Run `bun run test:e2e:package-payment --headed` (or `xvfb-run -a bun run test:e2e:package-payment --headed` without a display). Spec skips with a clear message if Resend API key is missing.
+- **Package checkout and email.** Run `bun run test:e2e:isolated e2e/package-payment.spec.ts --workers=1 --timeout=180000 --headed` (or `xvfb-run -a bun run test:e2e:isolated e2e/package-payment.spec.ts --workers=1 --timeout=180000 --headed` without a display). Spec skips with a clear message if Resend API key is missing.
 - **Confirmation.** After pay, heading **4-Session Package confirmed** (or chosen size) and URL `/booking-complete` with `session_id=`.
 - **Schedule URL.** Helper `waitForPackageScheduleUrl` polls Resend since test start; `page.goto(scheduleUrl)` shows heading **Schedule your package sessions**.
 - **Save session 1.** `scheduleFirstPackageSession` clicks **Schedule**, fills calendar via `[data-slot="calendar"]`, clicks **SAVE SESSION**. Success text **Calendar event created. Check your email for the invitation.** appears.

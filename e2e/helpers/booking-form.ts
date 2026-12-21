@@ -366,6 +366,16 @@ function stripeCheckoutFrame(page: Page) {
 }
 
 export async function completeStripePayment(page: Page) {
+	const baseUrl = process.env.E2E_BASE_URL;
+
+	if (baseUrl && baseUrl !== "http://localhost:3000") {
+		await page.route("http://localhost:3000/booking-complete?*", async (route) => {
+			const original = new URL(route.request().url());
+			const target = new URL(original.pathname + original.search + original.hash, baseUrl);
+			await route.fulfill({ status: 302, headers: { location: target.href } });
+		});
+	}
+
 	const checkout = stripeCheckoutFrame(page);
 
 	await expect(checkout.getByText("TEST MODE")).toBeVisible({ timeout: 30_000 });

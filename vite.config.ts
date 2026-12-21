@@ -11,7 +11,7 @@ const config = defineConfig({
 	server: {
 		host: "127.0.0.1",
 		port: 3000,
-		strictPort: true,
+		strictPort: process.env.E2E_DYNAMIC_PORT !== "1",
 		allowedHosts: [".trycloudflare.com", ".ts.net"]
 	},
 	plugins: [
