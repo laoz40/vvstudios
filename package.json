@@ -13,6 +13,7 @@
 	},
 	"scripts": {
 		"dev": "vite dev --port 3000",
+		"dev:remote": "bun scripts/dev-remote.ts",
 		"build": "vite build",
 		"preview": "vite preview",
 		"format": "bun fmt .",
