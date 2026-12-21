@@ -6,7 +6,7 @@ This directory is the maintained source for verifying customer-facing VV Studios
 
 - Working directory is the repository root (where `package.json` defines `bun run dev`).
 - `.env.local` defines `VITE_CONVEX_URL`, `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_STRIPE_PUBLISHABLE_KEY`, and `VITE_FREE_TOUR_URL` without printing values in logs.
-- Run `bun .agents/skills/verify-vvstudios/doctor.ts`. If port 3000 is free, run `bun .agents/skills/verify-vvstudios/launch.ts` and re-run doctor until it reports our pid.
+- For manual browser checks, run `bun .agents/skills/verify-vvstudios/doctor.ts`. If port 3000 is free, run `bun .agents/skills/verify-vvstudios/launch.ts` and re-run doctor until it reports our pid. For E2E, use the isolated launcher in the main verification skill.
 - Never drive `http://localhost:3000` when doctor reports a **foreign** listener on port 3000.
 - Set `RUN_ID` (for example `date +%s`) and write proof under `tmp/verify-vvstudios/$RUN_ID/`.
 - Playwright loads `.env.local` via `playwright.config.ts`. Local payment and reschedule specs also need `E2E_RESEND_API_KEY` or `RESEND_API_KEY` when the recipe polls Resend. Clerk login and admin dashboard need `E2E_ADMIN_EMAIL` and `E2E_CLERK_SECRET_KEY` or `CLERK_SECRET_KEY`. Editor dashboard creates a temp Clerk user with that secret (no `E2E_EDITOR_EMAIL`).

@@ -13,6 +13,7 @@
 	},
 	"scripts": {
 		"dev": "vite dev --port 3000",
+		"dev:remote": "bun scripts/dev-remote.ts",
 		"build": "vite build",
 		"preview": "vite preview",
 		"format": "bun fmt .",
@@ -29,6 +30,7 @@
 		"test:e2e:package-payment": "playwright test e2e/package-payment.spec.ts --workers=1 --timeout=180000",
 		"test:e2e:session-reschedule": "playwright test e2e/session-reschedule.spec.ts --workers=1 --timeout=180000",
 		"test:e2e:package-schedule": "playwright test e2e/package-payment.spec.ts --workers=1 --timeout=180000",
+		"test:e2e:isolated": "bun scripts/e2e-isolated.ts",
 		"test:e2e:ui": "playwright test --ui",
 		"email:preview": "email dev --dir ./scripts",
 		"pdf:preview": "bun run scripts/preview-booking-invoice-pdf.ts",

@@ -5,10 +5,11 @@ loadLocalEnvFilesFromModule(import.meta.url);
 
 const port = 3000;
 
-const baseURL = `http://localhost:${port}`;
+const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
 
 export default defineConfig({
 	testDir: "e2e",
+	outputDir: process.env.E2E_OUTPUT_DIR ?? "test-results",
 	fullyParallel: true,
 	forbidOnly: Boolean(process.env.CI),
 	retries: 0,
@@ -23,12 +24,14 @@ export default defineConfig({
 		timezoneId: "Australia/Sydney"
 	},
 	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-	webServer: {
-		command: "bun run dev",
-		url: baseURL,
-		reuseExistingServer: !process.env.CI,
-		timeout: 60_000,
-		stdout: "pipe",
-		stderr: "pipe"
-	}
+	webServer: process.env.E2E_BASE_URL
+		? undefined
+		: {
+				command: "bun run dev",
+				url: baseURL,
+				reuseExistingServer: !process.env.CI,
+				timeout: 60_000,
+				stdout: "pipe",
+				stderr: "pipe"
+			}
 });

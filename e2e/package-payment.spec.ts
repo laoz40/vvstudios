@@ -12,6 +12,7 @@
  *    scheduling link, schedule session 1 of N, and read back the updated scheduling UI.
  */
 import { test } from "@playwright/test";
+import { localE2eUrl } from "./helpers/local-url";
 import {
 	agreeToTerms,
 	closePaymentModal,
@@ -70,7 +71,7 @@ test.describe("package payment", () => {
 			});
 
 			stage = "first session scheduling";
-			await page.goto(scheduleUrl);
+			await page.goto(localE2eUrl(scheduleUrl));
 			await scheduleFirstPackageSession(page, getE2eBookingSlotOffset(test.info().parallelIndex));
 			await expectFirstPackageSessionScheduled(page, packageSize);
 		} catch (error) {
