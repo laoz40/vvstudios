@@ -21,9 +21,9 @@ Preconditions:
 
 - `E2E_RESEND_API_KEY` or `RESEND_API_KEY` in `.env.local`.
 - Convex `STRIPE_CHECKOUT_RETURN_URL` origin must be `http://localhost:3000` so invoice links open in Playwright.
-- `--workers=1` via `bun run test:e2e:session-reschedule --headed`.
+- `--workers=1` via `bun run test:e2e:session-reschedule --headed`. In a remote shell without a display, prefix with `xvfb-run -a` if available. If neither a display nor `xvfb-run` is available, tell the user and ask whether they want Xvfb installed.
 
-- **End-to-end reschedule.** Run `bun run test:e2e:session-reschedule --headed`. Exit code 0 on happy path.
+- **End-to-end reschedule.** Run `bun run test:e2e:session-reschedule --headed` (or `xvfb-run -a bun run test:e2e:session-reschedule --headed` without a display). Exit code 0 on happy path.
 - **Pay and confirm first.** Spec runs `fillSingleSessionBookingForm`, terms, `completeStripePayment`, and **Your booking is confirmed!** before polling Resend.
 - **Reschedule page.** `page.goto(rescheduleUrl)` shows heading **Reschedule your booking**; `readExistingBookingSummary` captures prior date and time from **Existing booking**.
 - **Submit change.** `completeReschedule` picks a different slot (`startingDayIndex + 1`, `timeIndex` 1), clicks **UPDATE BOOKING**, then **Update Booking** inside the **Selected Session** dialog.

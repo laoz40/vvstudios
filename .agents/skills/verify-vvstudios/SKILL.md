@@ -21,7 +21,7 @@ Choose the command for the changed flow:
 
 When Convex functions changed, follow the [Convex deployment workflow](../../../docs/convex-three-layers.md#workflow) before running E2E. Add `--convex` to the selected verification command when that workflow permits; the runner completes deployment before E2E starts.
 
-Payment E2E requires headed Chromium and a usable display. The runner checks display/browser availability before local checks and exits immediately if unavailable. Complete payment E2E on a machine with a usable display.
+Payment E2E requires headed Chromium. When a graphical display is unavailable (for example, in a remote shell), use `xvfb-run -a` if it is available, such as `xvfb-run -a bun run test:e2e:session-payment --headed`. Do not switch payment E2E to headless mode; Stripe hCaptcha requires headed Chromium. If neither a display nor `xvfb-run` is available, tell the user and ask whether they want Xvfb installed. The verification runner's display preflight applies when using `bun run verify --e2e ...`; in remote environments, invoke the headed Playwright script directly under `xvfb-run` after the same doctor and launch checks.
 
 ## Launch
 
@@ -67,9 +67,9 @@ Read [features/README.md](./features/README.md), then the feature file for the f
 | --- | --- | --- |
 | CI-safe smoke | `bun run test:e2e` | Always runs `home.spec.ts` and `book.spec.ts`; extra CLI args are appended, not a filter |
 | Home title only | `bunx playwright test e2e/home.spec.ts --workers=1` | Document title on `/` |
-| Single session pay + confirm | `bun run test:e2e:session-payment --headed` | Local only; Stripe test card, hCaptcha |
-| Package pay + schedule session 1 | `bun run test:e2e:package-payment --headed` | Needs `E2E_RESEND_API_KEY` or `RESEND_API_KEY` in `.env.local`; Convex `STRIPE_CHECKOUT_RETURN_URL` origin must be `http://localhost:3000` |
-| Book, pay, reschedule | `bun run test:e2e:session-reschedule --headed` | Same Resend key and `STRIPE_CHECKOUT_RETURN_URL` origin |
+| Single session pay + confirm | `bun run test:e2e:session-payment --headed` | Local only; Stripe test card, hCaptcha. In remote shells, prefix with `xvfb-run -a` when no display is available. |
+| Package pay + schedule session 1 | `bun run test:e2e:package-payment --headed` | Needs `E2E_RESEND_API_KEY` or `RESEND_API_KEY` in `.env.local`; Convex `STRIPE_CHECKOUT_RETURN_URL` origin must be `http://localhost:3000`. In remote shells, prefix with `xvfb-run -a` when no display is available. |
+| Book, pay, reschedule | `bun run test:e2e:session-reschedule --headed` | Same Resend key and `STRIPE_CHECKOUT_RETURN_URL` origin. In remote shells, prefix with `xvfb-run -a` when no display is available. |
 | Clerk login + admin dashboard | `bun .agents/skills/verify-vvstudios/drive-auth.ts` | Needs `E2E_ADMIN_EMAIL` and `E2E_CLERK_SECRET_KEY` or `CLERK_SECRET_KEY`. Admin role only. |
 | Editor dashboard | `bun .agents/skills/verify-vvstudios/drive-editor.ts` | Creates a temp Clerk editor (`+clerk_test` email), assigns a past confirmed session as admin, asserts the customer on **Edits** / **History**, restores assignment, retires the profile, deletes the Clerk user |
 
