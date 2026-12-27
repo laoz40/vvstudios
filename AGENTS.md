@@ -22,9 +22,9 @@ Read [GLOSSARY.md](./GLOSSARY.md) before naming domain concepts or writing custo
 
 ## Verify changes
 
-- Non-functional edits (comments, docs, wording): skip checks.
-- Small, low-risk code changes: run relevant checks (`lint:fix`, `format`, `typecheck`).
-- Substantive changes and pre-PR: run `bun run verify` (add `--convex` when Convex functions changed; sync must finish before E2E).
+- Skip checks for edits limited to documentation, comments or wording.
+- During development, run `bun run verify:quick` after editing code, tests or configuration. When changing a user flow or fixing a bug, run the affected test directly while iterating.
+- Before opening or updating a PR that changes code, tests or configuration, run `bun run verify` once on the final changes. Include the relevant `--e2e <flow>` per the verification skill and add `--convex` when Convex functions changed. Sync must finish before E2E. Reuse a passing run if the final tree and environment are unchanged.
 - Read [verify-vvstudios](./.agents/skills/verify-vvstudios/SKILL.md) before creating a PR with functional changes, verifying browser behavior, or investigating failed CI.
 
 ## Code maintainability

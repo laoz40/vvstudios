@@ -11,7 +11,7 @@ Timezone for browser checks: **Australia/Sydney** (matches Playwright config).
 
 ## Pre-PR verification
 
-Run relevant E2E flows once against the final changes, immediately before creating a PR. For routine development verification, run `bun run verify` without E2E. The [verification runner](../../../scripts/verify.sh) installs dependencies and runs local checks in order, stopping on failure.
+Run relevant E2E flows once against the final changes, immediately before creating a PR. For routine development verification, run `bun run verify:quick`. The [verification runner](../../../scripts/verify.sh) installs dependencies and runs local checks in order, stopping on failure.
 
 Choose the command for the changed flow:
 
