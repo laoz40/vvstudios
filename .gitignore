@@ -12,6 +12,7 @@ dist-ssr
 __unconfig*
 todos.json
 .vercel
+.convex/
 .fallow/
 
 test-results/

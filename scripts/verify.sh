@@ -59,10 +59,52 @@ done
 
 if "$deploy_convex"; then
   bun -e 'if (process.env.CONVEX_DEPLOY_KEY) { console.error("Unset CONVEX_DEPLOY_KEY before deploying the configured dev deployment."); process.exit(1); }'
-  if pgrep -f '[/]convex/.* dev( |$)' >/dev/null; then
-    echo "Convex dev is already running; omit --convex and let it finish syncing first." >&2
-    exit 1
+
+  read_convex_deployment() {
+    local env_file="$1"
+    [[ -f "$env_file" ]] || return 0
+    grep -E '^CONVEX_DEPLOYMENT=' "$env_file" 2>/dev/null \
+      | tail -n 1 \
+      | cut -d= -f2- \
+      | sed 's/[[:space:]]*#.*//' \
+      | tr -d "\"'[:space:]"
+  }
+
+  get_process_cwd() {
+    local pid="$1"
+    if [[ -e "/proc/$pid/cwd" ]]; then
+      readlink -f "/proc/$pid/cwd" 2>/dev/null || true
+    elif command -v lsof >/dev/null 2>&1; then
+      lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -n 1 || true
+    fi
+  }
+
+  current_cwd="$(pwd -P)"
+  current_deployment="$(read_convex_deployment .env.local)"
+  is_local_deployment=false
+  if [[ "$current_deployment" == local:* ]]; then
+    is_local_deployment=true
   fi
+
+  for pid in $(pgrep -f '[/]convex/.* dev( |$)' || true); do
+    proc_cwd="$(get_process_cwd "$pid")"
+    if [[ -n "$proc_cwd" && "$proc_cwd" == "$current_cwd" ]]; then
+      echo "Convex dev is already running in this workspace; omit --convex and let it finish syncing first." >&2
+      exit 1
+    fi
+    if ! "$is_local_deployment"; then
+      if [[ -z "$proc_cwd" ]]; then
+        echo "Convex dev is already running; omit --convex and let it finish syncing first." >&2
+        exit 1
+      fi
+      other_deployment="$(read_convex_deployment "$proc_cwd/.env.local")"
+      if [[ "$other_deployment" != local:* ]] && { [[ -z "$current_deployment" || -z "$other_deployment" || "$other_deployment" == "$current_deployment" ]]; }; then
+        echo "Convex dev is already running against the same cloud dev deployment ($proc_cwd); omit --convex and let it finish syncing first." >&2
+        exit 1
+      fi
+    fi
+  done
+
   bunx convex dev --once
 fi
 
