@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { stripVTControlCharacters } from "node:util";
 
 const isCi = Boolean(process.env.CI);
 
@@ -36,7 +37,8 @@ const startIsolatedServer = () => {
 		const lines = createInterface({ input: proc.stdout });
 		lines.on("line", (line) => {
 			console.log(line);
-			const match = line.match(/https?:\/\/(?:localhost|127\.0\.0\.1):(\d+)\//u);
+			const cleanLine = stripVTControlCharacters(line);
+			const match = cleanLine.match(/https?:\/\/(?:localhost|127\.0\.0\.1):(\d+)\//u);
 
 			if (match) {
 				clearTimeout(timeout);
