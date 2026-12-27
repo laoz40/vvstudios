@@ -30,4 +30,3 @@ Self-service reschedule (`/reschedule/`), package scheduling (`/package-schedule
 - [docs/convex-three-layers.md](./docs/convex-three-layers.md): Convex feature layout, handler/service/lib boundaries, `bookings` table naming, package slot capacity, and Drive sharing behavior.
 - [docs/convex-logging.md](./docs/convex-logging.md): Operational error logging rules.
 - [docs/ci-convex-previews.md](./docs/ci-convex-previews.md): Per-PR Convex E2E previews and safety checks.
-- [docs/local-convex-worktrees.md](./docs/local-convex-worktrees.md): Per-worktree local Convex bootstrap and switching to cloud dev for Stripe webhook testing.
