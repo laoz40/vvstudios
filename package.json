@@ -22,6 +22,7 @@
 		"lint:fix": "bun scripts/lint.ts --fix",
 		"typecheck": "bun check --no-script",
 		"verify": "bash scripts/verify.sh",
+		"verify:quick": "bash scripts/verify-quick.sh",
 		"test": "vitest run",
 		"dead-code": "fallow dead-code",
 		"dupes": "fallow dupes --fail-on-issues",
@@ -34,7 +35,8 @@
 		"email:preview": "email dev --dir ./scripts",
 		"pdf:preview": "bun run scripts/preview-booking-invoice-pdf.ts",
 		"pdf:receipt-preview": "bun run scripts/preview-booking-receipt-pdf.ts",
-		"convex:seed-dev": "convex run devSeed:seedDashboard"
+		"convex:seed-dev": "convex run devSeed:seedDashboard",
+		"worktree:setup": "bun scripts/setup-worktree.ts"
 	},
 	"dependencies": {
 		"@clerk/clerk-react": "^5.61.12",
