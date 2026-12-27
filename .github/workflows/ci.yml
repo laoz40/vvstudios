@@ -170,6 +170,35 @@ jobs:
           E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
         run: bun run test:e2e
 
+      - name: Clean up Convex preview deployment
+        if: success() && github.event_name == 'pull_request' && steps.e2e-filter.outputs.run == 'true'
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+          CONVEX_MANAGEMENT_TOKEN: ${{ secrets.CONVEX_MANAGEMENT_TOKEN }}
+        run: |
+          if [ -z "$CONVEX_MANAGEMENT_TOKEN" ]; then
+            echo "CONVEX_MANAGEMENT_TOKEN is not set; skipping preview cleanup."
+            printf 'Skipped Convex preview cleanup: add `CONVEX_MANAGEMENT_TOKEN` (a Convex Team or Project Access Token) to GitHub Secrets to enable automatic cleanup.\n' \
+              >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [[ ! "$PREVIEW_URL" =~ ^https://([a-z0-9-]+)(\.[a-z0-9-]+)?\.convex\.cloud$ ]]; then
+            echo "::warning::Unexpected preview URL format; skipping Convex preview cleanup."
+            exit 0
+          fi
+
+          deployment_name="${BASH_REMATCH[1]}"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $CONVEX_MANAGEMENT_TOKEN" \
+            "https://api.convex.dev/v1/deployments/${deployment_name}/delete")
+
+          if [[ "$status" =~ ^2[0-9][0-9]$ ]]; then
+            echo "Deleted Convex preview deployment ${deployment_name} (HTTP ${status})."
+          else
+            echo "::warning::Failed to delete Convex preview deployment ${deployment_name} (HTTP ${status})."
+          fi
+
       - name: Upload Playwright report
         if: failure() && github.event_name == 'pull_request' && steps.e2e-filter.outputs.run == 'true'
         uses: actions/upload-artifact@v4
